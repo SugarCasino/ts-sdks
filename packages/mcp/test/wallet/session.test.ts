@@ -3,6 +3,7 @@
 
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import openBrowser from 'open';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as crypto from '../../src/utils/crypto.js';
 import * as session from '../../src/wallet/session.js';
@@ -13,8 +14,6 @@ const testHome = vi.hoisted(
 const keychainEntries = vi.hoisted(() => new Map<string, string>());
 const keychainUnavailable = vi.hoisted(() => ({ value: false }));
 
-const openBrowser = vi.hoisted(() => vi.fn<(url: string) => Promise<void>>());
-vi.mock('open', () => ({ default: openBrowser }));
 vi.mock('node:os', () => ({ homedir: () => testHome }));
 vi.mock('@napi-rs/keyring', () => ({
 	Entry: class Entry {
@@ -39,7 +38,7 @@ vi.mock('@napi-rs/keyring', () => ({
 
 async function startSetup() {
 	await session.createSessionWalletSetup();
-	const launch = new URL(openBrowser.mock.lastCall![0]);
+	const launch = new URL(vi.mocked(openBrowser).mock.lastCall![0]);
 	return { setupUrl: launch.origin + '/', token: launch.hash.slice(1) };
 }
 

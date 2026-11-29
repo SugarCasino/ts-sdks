@@ -11,5 +11,6 @@ export default defineConfig({
 			reporter: ['text', 'html', 'lcov'],
 		},
 		restoreMocks: true,
+		setupFiles: ['./test/setup.ts'],
 	},
 });

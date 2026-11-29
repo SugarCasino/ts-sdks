@@ -4,6 +4,7 @@
 import { rm } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { TransactionDataBuilder } from '@mysten/sui/transactions';
+import openBrowser from 'open';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as crypto from '../../src/utils/crypto.js';
 import * as bridge from '../../src/wallet/bridge.js';
@@ -15,7 +16,6 @@ const testHome = vi.hoisted(
 );
 const mocks = vi.hoisted(() => ({
 	waitForTransaction: vi.fn<(input: unknown) => Promise<unknown>>(),
-	open: vi.fn<() => Promise<void>>(() => Promise.resolve()),
 }));
 
 vi.mock('@mysten/sui/grpc', () => ({
@@ -24,7 +24,6 @@ vi.mock('@mysten/sui/grpc', () => ({
 	},
 }));
 vi.mock('node:os', () => ({ homedir: () => testHome }));
-vi.mock('open', () => ({ default: mocks.open }));
 
 const webOrigin = 'http://localhost:5173';
 const address = `0x${'a'.repeat(64)}`;
@@ -82,7 +81,7 @@ const postChunks = (url: string, chunks: Array<Uint8Array>) =>
 beforeEach(async () => {
 	await rm(testHome, { force: true, recursive: true });
 	vi.unstubAllEnvs();
-	mocks.open.mockClear();
+	vi.mocked(openBrowser).mockClear();
 });
 
 afterEach(async () => {
@@ -258,17 +257,17 @@ describe('wallet loopback bridges', () => {
 			network: 'testnet',
 			webOrigin,
 		});
-		expect(mocks.open).toHaveBeenCalledWith(login.url);
+		expect(openBrowser).toHaveBeenCalledWith(login.url);
 		login.close();
 
-		mocks.open.mockClear();
+		vi.mocked(openBrowser).mockClear();
 		const logout = await bridge.createLogoutBridge({
 			network: 'testnet',
 			all: false,
 			webOrigin,
 			open: false,
 		});
-		expect(mocks.open).not.toHaveBeenCalled();
+		expect(openBrowser).not.toHaveBeenCalled();
 		logout.close();
 	});
 
