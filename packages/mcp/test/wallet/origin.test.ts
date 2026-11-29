@@ -18,6 +18,10 @@ describe('MCP frontend origin', () => {
 		expect(() => {
 			assertHostedApprovalSupport('testnet');
 		}).toThrow(/supports game transactions only/u);
+		vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', 'https://mcp.sugar.win/approval');
+		expect(() => {
+			assertHostedApprovalSupport('testnet');
+		}).toThrow(/supports game transactions only/u);
 		vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', 'https://wallet.example.test');
 		expect(() => {
 			assertHostedApprovalSupport('testnet');
