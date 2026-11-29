@@ -6,16 +6,14 @@ import { act } from 'react';
 import { expect, test, vi } from 'vitest';
 import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
+import * as animationContext from '../../../src/animation/AnimationContext.js';
 import { AccessoryRendererProvider } from '../../../src/components/accessories/AccessorySlot.js';
 import { BullsharkImage } from '../../../src/components/bullshark/BullsharkImage.js';
 import { CapyImage } from '../../../src/components/capy/CapyImage.js';
 import type { AccessoryMetadata } from '../../../src/types/accessory.type.js';
 import { parseMatrix } from '../../../src/utils/matrix.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
-const context = vi.hoisted(() => ({ store: null as AnimationStore | null }));
-vi.mock('../../../src/animation/AnimationContext.js', () => ({
-	useAnimationStore: () => context.store,
-}));
+
 const cup: AccessoryMetadata = {
 	type: 'object',
 	name: 'cup',
@@ -51,7 +49,7 @@ test.each([
 	async (_species, Renderer) => {
 		const view = createTestRoot();
 		const store = new AnimationStore();
-		context.store = store;
+		vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
 		const render = (foreground: boolean) =>
 			view.render(
 				<svg>
@@ -91,7 +89,6 @@ test.each([
 			expect(arm.getAttribute('transform')).toBe(detached);
 		} finally {
 			await view.unmount();
-			context.store = null;
 		}
 	},
 );

@@ -3,14 +3,9 @@
 
 import { mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as storage from '../../src/wallet/storage.js';
-
-const testHome = vi.hoisted(
-	() => `${process.env['TMPDIR'] ?? '/tmp'}/sugar-mcp-storage-${process.pid}`,
-);
-
-vi.mock('node:os', () => ({ homedir: () => testHome }));
+import { testHome } from '../system-mocks.js';
 
 beforeEach(async () => {
 	await rm(testHome, { force: true, recursive: true });

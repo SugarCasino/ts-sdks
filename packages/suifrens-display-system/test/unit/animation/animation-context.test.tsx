@@ -6,30 +6,19 @@ import { act } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AnimationController } from '../../../src/animation/animation-controller.js';
 import { AnimationProvider } from '../../../src/animation/AnimationContext.js';
-import { startWaapiAnimation } from '../../../src/animation/waapi-backend.js';
+import { getCorePresetSequence } from '../../../src/animation/presets/core.js';
+import * as deferredPresets from '../../../src/animation/presets/resolver.js';
+import * as waapi from '../../../src/animation/waapi-backend.js';
 import type { AnimationSequence } from '../../../src/types/animation.type.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
 
-const resolver = vi.hoisted(() => ({
-	load: vi.fn<(name: string) => Promise<AnimationSequence | null>>(),
-	walk: { name: 'walk', duration: 100, tracks: [] },
-}));
-vi.mock('../../../src/animation/presets/core.js', () => ({
-	getCorePresetSequence: (name: string) => (name === 'walk' ? resolver.walk : undefined),
-}));
-
-vi.mock('../../../src/animation/presets/resolver.js', () => ({
-	isDeferredPreset: (name: string) => ['run', 'hit', 'death'].includes(name),
-	loadDeferredPresetSequence: resolver.load,
-}));
-vi.mock('../../../src/animation/waapi-backend.js', () => ({
-	startWaapiAnimation: vi.fn<typeof startWaapiAnimation>(() => ({ handled: false })),
-}));
-
+const load = vi.fn<(name: string) => Promise<AnimationSequence | null>>();
 let view: ReturnType<typeof createTestRoot>;
 beforeEach(() => {
 	view = createTestRoot();
-	resolver.load.mockReset();
+	load.mockReset();
+	vi.spyOn(deferredPresets, 'loadDeferredPresetSequence').mockImplementation(load);
+	vi.spyOn(waapi, 'startWaapiAnimation').mockReturnValue({ handled: false });
 });
 afterEach(async () => {
 	await view.unmount();
@@ -51,7 +40,7 @@ test('switching deferred presets never plays the previous sequence and ignores o
 	const run = pendingSequence();
 	const hit = pendingSequence();
 	const death = pendingSequence();
-	resolver.load
+	load
 		.mockReturnValueOnce(run.promise)
 		.mockReturnValueOnce(hit.promise)
 		.mockReturnValueOnce(death.promise);
@@ -112,7 +101,7 @@ test('switching deferred presets never plays the previous sequence and ignores o
 test('explicit and synchronous sequences remain immediate; rejected loads cannot replace them', async () => {
 	const applied = vi.spyOn(AnimationController.prototype, 'applyConfig');
 	const pending = pendingSequence();
-	resolver.load.mockReturnValue(pending.promise);
+	load.mockReturnValue(pending.promise);
 	await view.render(
 		<svg>
 			<AnimationProvider animation={{ preset: 'run', playState: 'idle' }}>{null}</AnimationProvider>
@@ -125,13 +114,13 @@ test('explicit and synchronous sequences remain immediate; rejected loads cannot
 			</AnimationProvider>
 		</svg>,
 	);
-	expect(applied.mock.lastCall?.[0]).toMatchObject({ sequence: resolver.walk });
+	expect(applied.mock.lastCall?.[0]).toMatchObject({ sequence: getCorePresetSequence('walk') });
 	await act(async () => {
 		pending.reject(new Error('load failed'));
 
 		await Promise.resolve();
 	});
-	expect(applied.mock.lastCall?.[0]).toMatchObject({ sequence: resolver.walk });
+	expect(applied.mock.lastCall?.[0]).toMatchObject({ sequence: getCorePresetSequence('walk') });
 	const sequence = { name: 'custom', duration: 200, tracks: [] };
 	await view.render(
 		<svg>
@@ -144,7 +133,7 @@ test('explicit and synchronous sequences remain immediate; rejected loads cannot
 test('a failed current deferred load leaves animation disabled', async () => {
 	const applied = vi.spyOn(AnimationController.prototype, 'applyConfig');
 	const pending = pendingSequence();
-	resolver.load.mockReturnValue(pending.promise);
+	load.mockReturnValue(pending.promise);
 	await view.render(
 		<svg>
 			<AnimationProvider animation={{ preset: 'run', playState: 'idle' }}>{null}</AnimationProvider>
@@ -188,7 +177,7 @@ test.each([
 		waapi: { handled: true, play, pause, cleanup },
 		javascript: { handled: false },
 	} as const;
-	vi.mocked(startWaapiAnimation).mockReturnValueOnce(backends[engine]);
+	vi.mocked(waapi.startWaapiAnimation).mockReturnValueOnce(backends[engine]);
 	const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0);
 	const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
 	vi.spyOn(AnimationController.prototype, 'needsAnimationFrame').mockReturnValue(true);

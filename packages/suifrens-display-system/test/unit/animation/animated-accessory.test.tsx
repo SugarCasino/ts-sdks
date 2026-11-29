@@ -6,17 +6,14 @@ import { act, createRef, forwardRef, memo, type ReactElement, type Ref } from 'r
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
+import * as animationContext from '../../../src/animation/AnimationContext.js';
 import { useAnimatedPartTransform } from '../../../src/hooks/use-animated-part-transform.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
 
-const context = vi.hoisted(() => ({ store: null as AnimationStore | null }));
-vi.mock('../../../src/animation/AnimationContext.js', () => ({
-	useAnimationStore: () => context.store,
-}));
 let view: ReturnType<typeof createTestRoot>;
 beforeEach(() => {
 	view = createTestRoot();
-	context.store = null;
+	vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(null);
 });
 afterEach(async () => {
 	await view.unmount();
@@ -42,7 +39,7 @@ test('base transforms update without a provider and after leaving a legacy anima
 	expect(view.container.querySelector('[data-part]')?.getAttribute('transform')).toBe(
 		'matrix(1,0,0,1,10,20)',
 	);
-	context.store = store;
+	vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
 	await view.render(
 		<svg>
 			<Part base="matrix(1,0,0,1,10,20)" />
@@ -61,7 +58,7 @@ test('base transforms update without a provider and after leaving a legacy anima
 		</svg>,
 	);
 	expect(view.container.querySelector('[data-part]')?.getAttribute('transform')).not.toBe(animated);
-	context.store = null;
+	vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(null);
 	await view.render(
 		<svg>
 			<Part base="matrix(1,0,0,1,50,60)" />
@@ -81,7 +78,8 @@ test('base transforms update without a provider and after leaving a legacy anima
 });
 
 test('direct DOM mode returns the current base transform', async () => {
-	context.store = new AnimationStore();
+	const store = new AnimationStore();
+	vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
 	await view.render(
 		<svg>
 			<Part base="translate(10,20)" />
@@ -213,7 +211,7 @@ test('a function component receiving a React 19 ref prop keeps its own ref targe
 
 test('a transformed accessory root is detected without falling back to the wrong part', async () => {
 	const store = new AnimationStore();
-	context.store = store;
+	vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
 	await view.render(
 		<svg>
 			<AnimatedAccessory fallbackPart="head">
@@ -234,7 +232,7 @@ test('a transformed accessory root is detected without falling back to the wrong
 
 test('fallback accessory registrations share the original base transform and clean up independently', async () => {
 	const store = new AnimationStore();
-	context.store = store;
+	vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
 	await view.render(
 		<svg>
 			<AnimatedAccessory fallbackPart="head">

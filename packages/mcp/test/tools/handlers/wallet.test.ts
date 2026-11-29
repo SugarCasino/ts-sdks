@@ -3,6 +3,8 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import * as runtime from '../../../src/runtime/index.js';
+import * as shared from '../../../src/tools/handlers/shared.js';
 import {
 	fundSessionWalletTool,
 	getSessionWalletTool,
@@ -11,67 +13,8 @@ import {
 	sugarLogoutTool,
 } from '../../../src/tools/handlers/wallet.js';
 import { toolOutputSchema } from '../../../src/tools/schemas/output.js';
-import type * as McpUtils from '../../../src/utils/index.js';
-
-const mocks = vi.hoisted(() => ({
-	createSessionWalletSetup: vi.fn<(options?: unknown) => Promise<unknown>>(),
-	listBalances: vi.fn<() => Promise<unknown>>(),
-	listSessionWallets: vi.fn<() => Promise<unknown>>(),
-	loadCredentials: vi.fn<() => Promise<unknown>>(),
-	loadSessionWallet: vi.fn<() => Promise<unknown>>(),
-	encodeQR: vi.fn<() => string>(),
-	runSugarCommand: vi.fn<(...args: Array<string>) => { command: string; pid: number }>(),
-}));
-
-vi.mock('qr', () => ({
-	encodeQR: mocks.encodeQR,
-}));
-
-vi.mock('../../../src/runtime/index.js', () => ({
-	createSugarClient: (input: { network?: 'mainnet' | 'testnet' | undefined }) => ({
-		config: { network: input.network ?? 'testnet' },
-		client: {
-			core: {
-				listBalances: mocks.listBalances,
-			},
-		},
-	}),
-}));
-
-vi.mock('../../../src/utils/index.js', async (importOriginal) => {
-	const actual = await importOriginal<typeof McpUtils>();
-	return {
-		...actual,
-		formatBaseUnitAmount: ({ value }: { value: string }) =>
-			value === '1200000000'
-				? '1.2'
-				: value === '1000000000'
-					? '1'
-					: value === '2500000'
-						? '0.0025'
-						: value,
-		runSugarCommand: mocks.runSugarCommand,
-	};
-});
-
-vi.mock('../../../src/wallet/index.js', () => ({
-	createSessionWalletSetup: mocks.createSessionWalletSetup,
-	getExecutionStatus: vi.fn<() => void>(),
-	listSessionWallets: mocks.listSessionWallets,
-	loadCredentials: mocks.loadCredentials,
-	loadSessionWallet: mocks.loadSessionWallet,
-	resolveWebOrigin: () => 'https://mcp.testnet.sugar.win',
-}));
-
-vi.mock('../../../src/tools/handlers/shared.js', () => ({
-	asTextResponse: (structuredContent: unknown) => ({
-		content: [{ type: 'text', text: JSON.stringify(structuredContent) }],
-		structuredContent,
-	}),
-	getConfigInput: (input: unknown) => input,
-	resolveCoinDisplayMetadata: () => Promise.resolve({ decimals: 9, symbol: 'SUI' }),
-	resolveWalletOwner: vi.fn<() => void>(),
-}));
+import * as utils from '../../../src/utils/index.js';
+import * as wallet from '../../../src/wallet/index.js';
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const pairedAddress = testAddress('a');
@@ -80,29 +23,26 @@ const sessionWallet = {
 	id: 'wallet-1',
 	name: 'Daily bets',
 	address: sessionAddress,
+	createdAt: '2026-01-01T00:00:00Z',
+	source: 'created' as const,
 };
 
 describe('wallet tools', () => {
 	beforeEach(() => {
-		mocks.createSessionWalletSetup.mockReset();
-		mocks.listBalances.mockReset();
-		mocks.listSessionWallets.mockReset();
-		mocks.loadCredentials.mockReset();
-		mocks.loadSessionWallet.mockReset();
-		mocks.encodeQR.mockReset();
-		mocks.runSugarCommand.mockReset();
-		mocks.encodeQR.mockReturnValue('data:image/gif;base64,R0lGODlh');
-		mocks.listSessionWallets.mockResolvedValue([sessionWallet]);
-		mocks.listBalances.mockResolvedValue({
-			balances: [{ coinType: '0x2::sui::SUI', balance: '1200000000' }],
-			cursor: null,
-			hasNextPage: false,
+		vi.spyOn(wallet, 'createSessionWalletSetup').mockImplementation(() => Promise.resolve());
+		vi.spyOn(wallet, 'listSessionWallets').mockResolvedValue([sessionWallet]);
+		vi.spyOn(wallet, 'loadCredentials').mockResolvedValue({
+			version: 1,
+			defaultNetwork: 'testnet',
+			profiles: {},
 		});
+		vi.spyOn(wallet, 'loadSessionWallet').mockResolvedValue(null);
+		vi.spyOn(utils, 'runSugarCommand').mockReturnValue({ command: '', pid: undefined });
 	});
 
 	describe('sugar_login', () => {
 		it('starts the CLI login flow for the selected network', async () => {
-			mocks.runSugarCommand.mockReturnValue({
+			vi.mocked(utils.runSugarCommand).mockReturnValue({
 				command: 'npx -y @sugarcasino/mcp@test login --network mainnet',
 				pid: 1234,
 			});
@@ -114,7 +54,7 @@ describe('wallet tools', () => {
 				})
 				.parse(result.structuredContent);
 
-			expect(mocks.runSugarCommand).toHaveBeenCalledWith('login', '--network', 'mainnet');
+			expect(utils.runSugarCommand).toHaveBeenCalledWith('login', '--network', 'mainnet');
 			expect(content.connection).toMatchObject({
 				command: 'npx -y @sugarcasino/mcp@test login --network mainnet',
 				pid: 1234,
@@ -123,7 +63,7 @@ describe('wallet tools', () => {
 		});
 
 		it('passes bridge options to the CLI login flow', async () => {
-			mocks.runSugarCommand.mockReturnValue({
+			vi.mocked(utils.runSugarCommand).mockReturnValue({
 				command:
 					'npx -y @sugarcasino/mcp@test login --network testnet --timeout-ms 1000 --max-body-bytes 2048 --no-open',
 				pid: 1234,
@@ -136,7 +76,7 @@ describe('wallet tools', () => {
 				noOpen: true,
 			});
 
-			expect(mocks.runSugarCommand).toHaveBeenCalledWith(
+			expect(utils.runSugarCommand).toHaveBeenCalledWith(
 				'login',
 				'--network',
 				'testnet',
@@ -155,7 +95,7 @@ describe('wallet tools', () => {
 				network: 'testnet',
 			});
 
-			expect(mocks.createSessionWalletSetup).toHaveBeenCalledWith({
+			expect(wallet.createSessionWalletSetup).toHaveBeenCalledWith({
 				accountUrl: 'https://mcp.testnet.sugar.win/account',
 			});
 			expect(result.structuredContent).toMatchObject({
@@ -169,7 +109,7 @@ describe('wallet tools', () => {
 
 	describe('sugar_logout', () => {
 		it('starts the CLI logout flow for the selected network', async () => {
-			mocks.runSugarCommand.mockReturnValue({
+			vi.mocked(utils.runSugarCommand).mockReturnValue({
 				command: 'npx -y @sugarcasino/mcp@test logout --network testnet',
 				pid: 5678,
 			});
@@ -181,7 +121,7 @@ describe('wallet tools', () => {
 				})
 				.parse(result.structuredContent);
 
-			expect(mocks.runSugarCommand).toHaveBeenCalledWith('logout', '--network', 'testnet');
+			expect(utils.runSugarCommand).toHaveBeenCalledWith('logout', '--network', 'testnet');
 			expect(content.connection).toMatchObject({
 				command: 'npx -y @sugarcasino/mcp@test logout --network testnet',
 				pid: 5678,
@@ -190,7 +130,7 @@ describe('wallet tools', () => {
 		});
 
 		it('passes bridge options to the CLI logout flow', async () => {
-			mocks.runSugarCommand.mockReturnValue({
+			vi.mocked(utils.runSugarCommand).mockReturnValue({
 				command:
 					'npx -y @sugarcasino/mcp@test logout --network mainnet --timeout-ms 1000 --max-body-bytes 2048 --no-open',
 				pid: 5678,
@@ -203,7 +143,7 @@ describe('wallet tools', () => {
 				open: false,
 			});
 
-			expect(mocks.runSugarCommand).toHaveBeenCalledWith(
+			expect(utils.runSugarCommand).toHaveBeenCalledWith(
 				'logout',
 				'--network',
 				'mainnet',
@@ -217,10 +157,41 @@ describe('wallet tools', () => {
 	});
 
 	describe('get_session_wallet', () => {
+		const listBalances = vi.fn<runtime.SugarClientBundle['client']['core']['listBalances']>();
+		beforeEach(() => {
+			const bundle = runtime.createSugarClient({ network: 'testnet' });
+			vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
+			vi.spyOn(bundle.client.core, 'listBalances').mockImplementation(listBalances);
+			vi.spyOn(shared, 'resolveCoinDisplayMetadata').mockResolvedValue({
+				symbol: 'SUI',
+				decimals: 9,
+			});
+			listBalances.mockReset().mockResolvedValue({
+				balances: [
+					{
+						coinType: '0x2::sui::SUI',
+						balance: '1200000000',
+						addressBalance: '1200000000',
+						coinBalance: '0',
+					},
+				],
+				cursor: null,
+				hasNextPage: false,
+			});
+		});
 		it('returns formatted balances and a paired-wallet funding URL', async () => {
-			mocks.loadSessionWallet.mockResolvedValue(sessionWallet);
-			mocks.loadCredentials.mockResolvedValue({
-				profiles: { testnet: { address: pairedAddress } },
+			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
+			vi.mocked(wallet.loadCredentials).mockResolvedValue({
+				version: 1,
+				defaultNetwork: 'testnet',
+				profiles: {
+					testnet: {
+						address: pairedAddress,
+						walletType: 'wallet',
+						frontendOrigin: 'https://mcp.testnet.sugar.win',
+						connectedAt: sessionWallet.createdAt,
+					},
+				},
 			});
 
 			const result = await getSessionWalletTool({ network: 'testnet' });
@@ -246,13 +217,8 @@ describe('wallet tools', () => {
 			expect(content.sessionWallet.balances).toEqual([
 				expect.objectContaining({ balanceDisplay: '1.2', symbol: 'SUI' }),
 			]);
-			expect(mocks.encodeQR).toHaveBeenCalledWith(sessionAddress, 'data-url', {
-				ecc: 'medium',
-				border: 2,
-				scale: 4,
-			});
-			expect(content.sessionWallet.funding.addressQrCodeDataUrl).toMatch(
-				/^data:image\/gif;base64,/u,
+			expect(content.sessionWallet.funding.addressQrCodeDataUrl).toBe(
+				utils.createQrCodeDataUrl({ text: sessionAddress }),
 			);
 			expect(fundingUrl.pathname).toBe('/fund-session-wallet');
 			expect(fundingUrl.searchParams.get('destination')).toBe(sessionAddress);
@@ -260,10 +226,10 @@ describe('wallet tools', () => {
 		});
 
 		it('returns a setup view model when no wallet exists', async () => {
-			mocks.loadSessionWallet.mockResolvedValue(null);
-			mocks.loadCredentials.mockResolvedValue({ profiles: {} });
+			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(null);
+
 			const result = await getSessionWalletTool({ network: 'testnet' });
-			expect(mocks.createSessionWalletSetup).not.toHaveBeenCalled();
+			expect(wallet.createSessionWalletSetup).not.toHaveBeenCalled();
 			expect(JSON.stringify(result)).not.toContain('setupUrl');
 			expect(result.structuredContent).toMatchObject({
 				sessionWallet: {
@@ -275,16 +241,30 @@ describe('wallet tools', () => {
 		});
 
 		it('loads every balance page', async () => {
-			mocks.loadSessionWallet.mockResolvedValue(sessionWallet);
-			mocks.loadCredentials.mockResolvedValue({ profiles: {} });
-			mocks.listBalances
+			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
+
+			listBalances
 				.mockResolvedValueOnce({
-					balances: [{ coinType: '0x2::sui::SUI', balance: '1000000000' }],
+					balances: [
+						{
+							coinType: '0x2::sui::SUI',
+							balance: '1000000000',
+							addressBalance: '1000000000',
+							coinBalance: '0',
+						},
+					],
 					cursor: 'next-page',
 					hasNextPage: true,
 				})
 				.mockResolvedValueOnce({
-					balances: [{ coinType: '0x3::usdc::USDC', balance: '2500000' }],
+					balances: [
+						{
+							coinType: '0x3::usdc::USDC',
+							balance: '2500000',
+							addressBalance: '2500000',
+							coinBalance: '0',
+						},
+					],
 					cursor: null,
 					hasNextPage: false,
 				});
@@ -296,11 +276,11 @@ describe('wallet tools', () => {
 				})
 				.parse(result.structuredContent);
 
-			expect(mocks.listBalances).toHaveBeenNthCalledWith(1, {
+			expect(listBalances).toHaveBeenNthCalledWith(1, {
 				owner: sessionAddress,
 				cursor: null,
 			});
-			expect(mocks.listBalances).toHaveBeenNthCalledWith(2, {
+			expect(listBalances).toHaveBeenNthCalledWith(2, {
 				owner: sessionAddress,
 				cursor: 'next-page',
 			});
@@ -308,8 +288,7 @@ describe('wallet tools', () => {
 		});
 
 		it('explains how to enable funding when no wallet is paired', async () => {
-			mocks.loadSessionWallet.mockResolvedValue(sessionWallet);
-			mocks.loadCredentials.mockResolvedValue({ profiles: {} });
+			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
 
 			const result = await getSessionWalletTool({ network: 'testnet' });
 			const content = z
@@ -325,8 +304,7 @@ describe('wallet tools', () => {
 		});
 
 		it('returns JSON-safe structured content when no wallet is paired', async () => {
-			mocks.loadSessionWallet.mockResolvedValue(sessionWallet);
-			mocks.loadCredentials.mockResolvedValue({ profiles: {} });
+			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
 
 			const result = await getSessionWalletTool({ network: 'testnet' });
 
@@ -336,10 +314,19 @@ describe('wallet tools', () => {
 
 	describe('fund_session_wallet', () => {
 		it('returns a prefilled funding URL only when both wallets exist', async () => {
-			mocks.loadCredentials.mockResolvedValue({
-				profiles: { testnet: { address: pairedAddress } },
+			vi.mocked(wallet.loadCredentials).mockResolvedValue({
+				version: 1,
+				defaultNetwork: 'testnet',
+				profiles: {
+					testnet: {
+						address: pairedAddress,
+						walletType: 'wallet',
+						frontendOrigin: 'https://mcp.testnet.sugar.win',
+						connectedAt: sessionWallet.createdAt,
+					},
+				},
 			});
-			mocks.loadSessionWallet.mockResolvedValue(sessionWallet);
+			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
 
 			const result = await fundSessionWalletTool({ network: 'testnet' });
 			const content = z
@@ -354,8 +341,7 @@ describe('wallet tools', () => {
 		});
 
 		it('requires a paired wallet', async () => {
-			mocks.loadCredentials.mockResolvedValue({ profiles: {} });
-			mocks.loadSessionWallet.mockResolvedValue(sessionWallet);
+			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
 
 			await expect(fundSessionWalletTool({ network: 'testnet' })).rejects.toThrow(
 				'Call "sugar_login" first',

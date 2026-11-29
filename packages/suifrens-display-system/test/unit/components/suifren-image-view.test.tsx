@@ -2,17 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // @vitest-environment happy-dom
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ACCESSORIES, getAccessoriesByType } from '../../../src/accessories/index.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
+import * as waapi from '../../../src/animation/waapi-backend.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../src/embed.js';
 import { SuiFrenImage } from '../../../src/index.js';
 import type { SuiFrenAttributes } from '../../../src/types/suifren.type.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
 
-vi.mock('../../../src/animation/waapi-backend.js', () => ({
-	startWaapiAnimation: () => ({ handled: false }),
-}));
+beforeEach(() => {
+	vi.spyOn(waapi, 'startWaapiAnimation').mockReturnValue({ handled: false });
+});
 
 const attributes = {
 	mainColor: '6fbbee',

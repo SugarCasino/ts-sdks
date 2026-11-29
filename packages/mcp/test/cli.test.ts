@@ -3,73 +3,23 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runSugarCli } from '../src/cli.js';
-
-const mocks = vi.hoisted(() => ({
-	createLoginBridge: vi.fn<
-		(input: {
-			network: 'mainnet' | 'testnet';
-			webOrigin: string;
-			timeoutMs?: number | undefined;
-			maxBodyBytes?: number | undefined;
-			open?: boolean | undefined;
-		}) => Promise<{
-			url: string;
-			done: Promise<{ address: string; walletType: string }>;
-		}>
-	>(),
-	createLogoutBridge: vi.fn<
-		(input: {
-			network?: 'mainnet' | 'testnet' | undefined;
-			all: boolean;
-			webOrigin: string;
-			timeoutMs?: number | undefined;
-			maxBodyBytes?: number | undefined;
-			open?: boolean | undefined;
-		}) => Promise<{
-			url: string;
-			done: Promise<{ network?: string | undefined; all: boolean }>;
-			close: () => void;
-		}>
-	>(),
-	loadCredentials: vi.fn<() => Promise<unknown>>(),
-}));
-
-vi.mock('../src/server/index.js', () => ({
-	startSugarMcpServer: vi.fn<() => void>(),
-}));
-
-vi.mock('../src/wallet/index.js', () => ({
-	BRIDGE_TIMEOUT_MS_ENV: 'SUGAR_MCP_BRIDGE_TIMEOUT_MS',
-	clearCredentials: vi.fn<() => void>(),
-	createLoginBridge: mocks.createLoginBridge,
-	createLogoutBridge: mocks.createLogoutBridge,
-	DEFAULT_MAX_BODY_BYTES: 16 * 1024,
-	DEFAULT_TIMEOUT_MS: 5 * 60_000,
-	loadCredentials: mocks.loadCredentials,
-	BRIDGE_MAX_BODY_BYTES_ENV: 'SUGAR_MCP_BRIDGE_MAX_BODY_BYTES',
-	resolveWebOrigin: ({
-		network,
-		webUrl,
-	}: {
-		network: 'mainnet' | 'testnet';
-		webUrl?: string | undefined;
-	}) =>
-		webUrl ?? (network === 'mainnet' ? 'https://mcp.sugar.win' : 'https://mcp.testnet.sugar.win'),
-	setDefaultNetwork: vi.fn<() => void>(),
-	BRIDGE_WEB_URL_ENV: 'SUGAR_MCP_BRIDGE_WEB_URL',
-}));
+import * as wallet from '../src/wallet/index.js';
 
 const address = `0x${'a'.repeat(64)}`;
 
 describe('sugar cli bridge options', () => {
 	beforeEach(() => {
 		vi.unstubAllEnvs();
+		vi.spyOn(wallet, 'clearCredentials').mockImplementation(() => Promise.resolve());
 	});
 
 	it('passes bridge timeout, body size, and open flags to login bridges', async () => {
-		mocks.createLoginBridge.mockResolvedValue({
+		vi.spyOn(wallet, 'createLoginBridge').mockResolvedValue({
 			url: 'https://mcp.testnet.sugar.win/connection',
+			close: vi.fn<() => void>(),
 			done: Promise.resolve({
+				frontendOrigin: 'http://localhost:5173',
+				connectedAt: '2026-01-01T00:00:00Z',
 				address,
 				walletType: 'wallet',
 			}),
@@ -96,7 +46,7 @@ describe('sugar cli bridge options', () => {
 			stderr.mockRestore();
 		}
 
-		expect(mocks.createLoginBridge).toHaveBeenCalledWith({
+		expect(wallet.createLoginBridge).toHaveBeenCalledWith({
 			network: 'mainnet',
 			webOrigin: 'http://localhost:5173',
 			timeoutMs: 1000,
@@ -106,11 +56,12 @@ describe('sugar cli bridge options', () => {
 	});
 
 	it('opens both network logout pages for logout --all', async () => {
-		mocks.loadCredentials.mockResolvedValue({
+		vi.spyOn(wallet, 'loadCredentials').mockResolvedValue({
+			version: 1,
 			defaultNetwork: 'testnet',
 			profiles: {},
 		});
-		mocks.createLogoutBridge.mockImplementation((input) =>
+		vi.spyOn(wallet, 'createLogoutBridge').mockImplementation((input) =>
 			Promise.resolve({
 				url: `${input.webOrigin}/connection`,
 				done: Promise.resolve({ network: input.network, all: input.all }),
@@ -122,8 +73,8 @@ describe('sugar cli bridge options', () => {
 
 		await runSugarCli(['logout', '--all', '--json']);
 
-		expect(mocks.createLogoutBridge).toHaveBeenCalledTimes(2);
-		expect(mocks.createLogoutBridge).toHaveBeenNthCalledWith(1, {
+		expect(wallet.createLogoutBridge).toHaveBeenCalledTimes(2);
+		expect(wallet.createLogoutBridge).toHaveBeenNthCalledWith(1, {
 			network: 'mainnet',
 			all: true,
 			webOrigin: 'https://mcp.sugar.win',
@@ -131,7 +82,7 @@ describe('sugar cli bridge options', () => {
 			maxBodyBytes: undefined,
 			open: true,
 		});
-		expect(mocks.createLogoutBridge).toHaveBeenNthCalledWith(2, {
+		expect(wallet.createLogoutBridge).toHaveBeenNthCalledWith(2, {
 			network: 'testnet',
 			all: true,
 			webOrigin: 'https://mcp.testnet.sugar.win',
@@ -147,11 +98,12 @@ describe('sugar cli bridge options', () => {
 	});
 
 	it('uses one logout page for logout --all with a custom web URL', async () => {
-		mocks.loadCredentials.mockResolvedValue({
+		vi.spyOn(wallet, 'loadCredentials').mockResolvedValue({
+			version: 1,
 			defaultNetwork: 'testnet',
 			profiles: {},
 		});
-		mocks.createLogoutBridge.mockResolvedValue({
+		vi.spyOn(wallet, 'createLogoutBridge').mockResolvedValue({
 			url: 'http://localhost:5173/connection',
 			done: Promise.resolve({ all: true }),
 			close: vi.fn<() => void>(),
@@ -161,8 +113,8 @@ describe('sugar cli bridge options', () => {
 
 		await runSugarCli(['logout', '--all', '--web-url', 'http://localhost:5173', '--json']);
 
-		expect(mocks.createLogoutBridge).toHaveBeenCalledTimes(1);
-		expect(mocks.createLogoutBridge).toHaveBeenCalledWith({
+		expect(wallet.createLogoutBridge).toHaveBeenCalledTimes(1);
+		expect(wallet.createLogoutBridge).toHaveBeenCalledWith({
 			network: undefined,
 			all: true,
 			webOrigin: 'http://localhost:5173',
