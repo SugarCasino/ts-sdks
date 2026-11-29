@@ -5,9 +5,14 @@ import type { SugarNetwork } from '@sugarcasino/sdk';
 
 export const BRIDGE_WEB_URL_ENV: string = 'SUGAR_MCP_BRIDGE_WEB_URL';
 
+const HOSTED_WEB_ORIGINS: Record<SugarNetwork, string> = {
+	mainnet: 'https://mcp.sugar.win',
+	testnet: 'https://mcp.testnet.sugar.win',
+};
+
 export function assertHostedApprovalSupport(network: SugarNetwork): void {
 	const { origin } = new URL(resolveWebOrigin({ network }));
-	if (origin === 'https://mcp.sugar.win' || origin === 'https://mcp.testnet.sugar.win') {
+	if (Object.values(HOSTED_WEB_ORIGINS).includes(origin)) {
 		throw new Error(
 			'The hosted approval site supports game transactions only. Use "build" or "dry-run" mode for this action, or configure a compatible approval site.',
 		);
@@ -21,9 +26,5 @@ export function resolveWebOrigin({
 	network: SugarNetwork;
 	webUrl?: string | undefined;
 }): string {
-	return (
-		webUrl ??
-		process.env[BRIDGE_WEB_URL_ENV] ??
-		(network === 'mainnet' ? 'https://mcp.sugar.win' : `https://mcp.${network}.sugar.win`)
-	);
+	return webUrl ?? process.env[BRIDGE_WEB_URL_ENV] ?? HOSTED_WEB_ORIGINS[network];
 }
