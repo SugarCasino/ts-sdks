@@ -26,6 +26,7 @@ import type {
 import { fromMoveFloat, isMoveFloat } from './numeric.js';
 
 const textDecoder = new TextDecoder();
+const MOVE_VECTOR_PREFIX = 'vector<';
 
 /**
  * Extracts and normalizes the first generic coin type from a Move object type.
@@ -174,10 +175,10 @@ function isGameDetailValueType(value: string): value is GameDetailValueType {
 }
 
 function parseVectorValueType(valueType: GameDetailSchemaValueType): GameDetailValueType | null {
-	if (!valueType.startsWith('vector<') || !valueType.endsWith('>')) {
+	if (!valueType.startsWith(MOVE_VECTOR_PREFIX) || !valueType.endsWith('>')) {
 		return null;
 	}
-	const elementType = valueType.slice(7, -1);
+	const elementType = valueType.slice(MOVE_VECTOR_PREFIX.length, -1);
 	return isGameDetailValueType(elementType) ? elementType : null;
 }
 
