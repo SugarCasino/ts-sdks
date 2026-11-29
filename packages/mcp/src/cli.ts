@@ -5,6 +5,7 @@ import yargs, { type ArgumentsCamelCase, type Argv, type Options } from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { normalizeNetwork } from './runtime/client.js';
+import { DEFAULT_NETWORK } from './runtime/defaults.js';
 import { startSugarMcpServer } from './server/index.js';
 import { VERSION } from './version.js';
 import {
@@ -80,7 +81,7 @@ export async function runSugarCli(argv: Array<string> = hideBin(process.argv)): 
 				addBridgeOptions(command)
 					.option('network', {
 						choices: SUPPORTED_SUI_NETWORKS,
-						default: 'testnet',
+						default: DEFAULT_NETWORK,
 					})
 					.option('json', JSON_OPTION),
 			async (args) => {

@@ -3,6 +3,7 @@
 
 import { z } from 'zod/v4';
 import { SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
+import { DEFAULT_NETWORK } from '../../runtime/defaults.js';
 
 const coinMetadataSchema = z
 	.object({
@@ -50,7 +51,7 @@ export const configInputSchema = z
 	.object({
 		network: z
 			.enum(SUPPORTED_SUI_NETWORKS)
-			.default('testnet')
+			.default(DEFAULT_NETWORK)
 			.describe('Sui network. Only mainnet and testnet are supported.'),
 		providerUrl: z.url().optional().describe('Optional Sui gRPC endpoint URL.'),
 		config: configOverridesSchema.optional().describe('SDK-style SugarConfigOverrides.'),

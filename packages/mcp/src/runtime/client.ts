@@ -39,8 +39,6 @@ const DEFAULT_PROVIDER_URLS: Record<SugarNetwork, string> = {
 	testnet: 'https://fullnode.testnet.sui.io:443',
 };
 
-export const DEFAULT_NETWORK: SugarNetwork = 'testnet';
-
 export function normalizeNetwork(network?: string): SugarNetwork {
 	const resolvedNetwork = network ?? readPersistedDefaultNetwork();
 	return requireChoice({
