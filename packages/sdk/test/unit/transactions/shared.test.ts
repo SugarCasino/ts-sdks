@@ -4,14 +4,15 @@
 import type * as SuiTransactions from '@mysten/sui/transactions';
 import { fromHex, normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
 import { describe, expect, it, vi } from 'vitest';
-import { createBaseTransaction } from '../../../src/transactions/shared.js';
+import {
+	buildSharedStandardGameBetTransaction,
+	createBaseTransaction,
+} from '../../../src/transactions/shared.js';
 import { encodeUtf8, TEST_CONFIG } from '../../utils.js';
 import { createZeroCoinThunk } from './utils.js';
 
 describe('shared transaction helpers', () => {
-	it('accepts an explicit undefined partner and metadata without changing the wager', async () => {
-		const { buildSharedStandardGameBetTransaction } =
-			await import('../../../src/transactions/shared.js');
+	it('accepts an explicit undefined partner and metadata without changing the wager', () => {
 		const tx = buildSharedStandardGameBetTransaction({
 			config: TEST_CONFIG,
 			owner: '0xabc',
@@ -44,10 +45,7 @@ describe('shared transaction helpers', () => {
 		expect(data.gasData?.budget).toBe('999');
 	});
 
-	it('resolves standard game bet context before invoking the reward builder', async () => {
-		const { buildSharedStandardGameBetTransaction } =
-			await import('../../../src/transactions/shared.js');
-
+	it('resolves standard game bet context before invoking the reward builder', () => {
 		type RewardContext = Parameters<
 			Parameters<typeof buildSharedStandardGameBetTransaction>[0]['buildRewardCoin']
 		>[0];
@@ -91,6 +89,7 @@ describe('shared transaction helpers', () => {
 		const coinWithBalanceMock = vi.fn<
 			({ type }: { type: string }) => ReturnType<typeof createZeroCoinThunk>
 		>(({ type }) => createZeroCoinThunk(type));
+		vi.resetModules();
 		vi.doMock('@mysten/sui/transactions', async (importOriginal) => {
 			const actual = await importOriginal<typeof SuiTransactions>();
 			return {
@@ -99,10 +98,10 @@ describe('shared transaction helpers', () => {
 			};
 		});
 
-		const { buildSharedStandardGameBetTransaction } =
+		const { buildSharedStandardGameBetTransaction: buildWithMock } =
 			await import('../../../src/transactions/shared.js');
 
-		buildSharedStandardGameBetTransaction({
+		buildWithMock({
 			config: TEST_CONFIG,
 			owner: '0xabc',
 			coinType: '0x2::sui::SUI',
@@ -118,7 +117,7 @@ describe('shared transaction helpers', () => {
 			useGasCoin: undefined,
 		});
 
-		buildSharedStandardGameBetTransaction({
+		buildWithMock({
 			config: TEST_CONFIG,
 			owner: '0xabc',
 			coinType: '0x2::sui::SUI',
@@ -136,9 +135,7 @@ describe('shared transaction helpers', () => {
 		});
 	});
 
-	it('warns and skips reserved metadata keys', async () => {
-		const { buildSharedStandardGameBetTransaction } =
-			await import('../../../src/transactions/shared.js');
+	it('warns and skips reserved metadata keys', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		buildSharedStandardGameBetTransaction({
@@ -172,9 +169,7 @@ describe('shared transaction helpers', () => {
 		warn.mockRestore();
 	});
 
-	it('encodes wallet addresses in non-reserved metadata values', async () => {
-		const { buildSharedStandardGameBetTransaction } =
-			await import('../../../src/transactions/shared.js');
+	it('encodes wallet addresses in non-reserved metadata values', () => {
 		const accountManager = normalizeSuiAddress('0x456');
 
 		buildSharedStandardGameBetTransaction({

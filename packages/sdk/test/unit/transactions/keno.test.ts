@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
+import { buildKenoTransaction } from '../../../src/transactions/keno.js';
 import { createContractCallMock, getFirstMockArg, TEST_CONFIG } from '../../utils.js';
 import { loadTransactionModuleWithMock } from './utils.js';
 
@@ -30,9 +31,7 @@ describe('keno transaction builder', () => {
 		expect(options.arguments[5]).toEqual([1, 7, 20]);
 	});
 
-	it('rejects invalid picks', async () => {
-		const { buildKenoTransaction } = await import('../../../src/transactions/keno.js');
-
+	it('rejects invalid picks', () => {
 		expect(() =>
 			buildKenoTransaction({
 				owner: '0x123',

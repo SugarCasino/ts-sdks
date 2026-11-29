@@ -3,6 +3,7 @@
 
 import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
+import { transactionAmount } from '../../../src/transactions/shared.js';
 import {
 	buildClaimOwnSweetHouseRedeemRequestAfterDelayTransaction,
 	buildDepositSweetHouseTransaction,
@@ -22,8 +23,6 @@ const SWEETHOUSE_CONFIG = {
 		sweetHouse: '0x222',
 	},
 };
-
-import { transactionAmount } from '../../../src/transactions/shared.js';
 
 it('requires exact base units for transaction amounts', () => {
 	expect(() => transactionAmount(0.5)).toThrow(RangeError);

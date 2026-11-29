@@ -82,6 +82,7 @@
 		"clean": "rimraf dist",
 		"codegen": "sui-ts-codegen generate && pnpm run lint:fix",
 		"test": "vitest run",
+		"test:coverage": "vitest run --coverage",
 		"typecheck": "tsc",
 		"oxlint": "oxlint",
 		"oxlint:fix": "oxlint --fix",
@@ -95,6 +96,7 @@
 		"@mysten/codegen": "catalog:mysten",
 		"@mysten/sui": "catalog:mysten",
 		"@types/node": "catalog:typescript",
+		"@vitest/coverage-v8": "catalog:tooling",
 		"tsdown": "catalog:tooling",
 		"typescript": "catalog:typescript",
 		"vitest": "catalog:tooling"

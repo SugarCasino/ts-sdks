@@ -11,3 +11,4 @@ dist/
 tmp-generated/
 .vitest/
 storybook-static/
+coverage/

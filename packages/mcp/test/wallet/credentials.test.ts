@@ -3,15 +3,10 @@
 
 import { rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import * as credentials from '../../src/wallet/credentials.js';
+import { testHome } from '../system-mocks.js';
 
-const testHome = vi.hoisted(
-	() => `${process.env['TMPDIR'] ?? '/tmp'}/sugar-mcp-credentials-${process.pid}`,
-);
-
-vi.mock('node:os', () => ({ homedir: () => testHome }));
-
-const credentials = await import('../../src/wallet/credentials.js');
 const frontendOrigin = 'http://localhost:5173';
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const address = testAddress('a');

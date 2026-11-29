@@ -1,37 +1,18 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type * as SuiTransactions from '@mysten/sui/transactions';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Transaction } from '@mysten/sui/transactions';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	buildReferralCommissionClaimTransactionTool,
 	buildReferralLevelUpUsdRewardsClaimTransactionTool,
 } from '../../../src/tools/handlers/index.js';
 import { getBuildResult, getReadOnlyPlan } from '../../result-assertions.js';
 
-const mocks = vi.hoisted(() => ({
-	buildTransactionBytes: vi.fn<SuiTransactions.Transaction['build']>(),
-}));
-
-vi.mock('@mysten/sui/transactions', async (importOriginal) => {
-	const actual = await importOriginal<typeof SuiTransactions>();
-
-	return {
-		...actual,
-		Transaction: class MockTransaction extends actual.Transaction {
-			override build = mocks.buildTransactionBytes;
-		},
-	};
-});
-
 const owner = `0x${'a'.repeat(64)}`;
 
 beforeEach(() => {
-	mocks.buildTransactionBytes.mockResolvedValue(new Uint8Array([1]));
-});
-
-afterEach(() => {
-	mocks.buildTransactionBytes.mockReset();
+	vi.spyOn(Transaction.prototype, 'build').mockResolvedValue(new Uint8Array([1]));
 });
 
 describe('referral transaction tools', () => {

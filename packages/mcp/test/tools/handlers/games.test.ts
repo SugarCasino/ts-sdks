@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Transaction } from '@mysten/sui/transactions';
-import type * as SuiTransactions from '@mysten/sui/transactions';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSugarClient } from '../../../src/runtime/client.js';
 import { assertSessionGameTransaction } from '../../../src/tools/handlers/games.js';
 import {
@@ -21,21 +20,6 @@ import {
 import { getSugarPackageId } from '../../../src/tools/handlers/shared.js';
 import { getBuildResult, getReadOnlyPlan } from '../../result-assertions.js';
 
-const mocks = vi.hoisted(() => ({
-	buildTransactionBytes: vi.fn<SuiTransactions.Transaction['build']>(),
-}));
-
-vi.mock('@mysten/sui/transactions', async (importOriginal) => {
-	const actual = await importOriginal<typeof SuiTransactions>();
-
-	return {
-		...actual,
-		Transaction: class MockTransaction extends actual.Transaction {
-			override build = mocks.buildTransactionBytes;
-		},
-	};
-});
-
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const owner = testAddress('a');
 const gameId = testAddress('b');
@@ -50,12 +34,10 @@ function createMoveCallTransaction(packageId: string, module: string): Transacti
 	return transaction;
 }
 
+const buildTransactionBytes = vi.fn<Transaction['build']>();
 beforeEach(() => {
-	mocks.buildTransactionBytes.mockResolvedValue(new Uint8Array([1]));
-});
-
-afterEach(() => {
-	mocks.buildTransactionBytes.mockReset();
+	buildTransactionBytes.mockReset().mockResolvedValue(new Uint8Array([1]));
+	vi.spyOn(Transaction.prototype, 'build').mockImplementation(buildTransactionBytes);
 });
 
 describe('game transaction tools', () => {
@@ -198,7 +180,7 @@ describe('game transaction tools', () => {
 	});
 
 	it('returns serialized base64 bytes and summary for an SDK-backed build', async () => {
-		mocks.buildTransactionBytes.mockResolvedValue(new Uint8Array([1, 2, 3, 4]));
+		buildTransactionBytes.mockResolvedValue(new Uint8Array([1, 2, 3, 4]));
 
 		const result = await buildCoinflipTransactionTool({
 			mode: 'build',
@@ -217,7 +199,7 @@ describe('game transaction tools', () => {
 		expect(content.summary.coinDecimals).toBe(9);
 		expect(content.summary.gameInputs).toEqual({ side: 'heads' });
 		expect(content.summary).not.toHaveProperty('action');
-		expect(mocks.buildTransactionBytes).toHaveBeenCalledOnce();
+		expect(buildTransactionBytes).toHaveBeenCalledOnce();
 	});
 
 	it('treats stake input as the selected coin currency amount', async () => {

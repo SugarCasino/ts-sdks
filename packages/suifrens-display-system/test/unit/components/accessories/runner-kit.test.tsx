@@ -5,6 +5,7 @@
 import { act } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { AnimationStore } from '../../../../src/animation/animation-store.js';
+import * as animationContext from '../../../../src/animation/AnimationContext.js';
 import { AccessoryRendererProvider } from '../../../../src/components/accessories/AccessorySlot.js';
 import { KitArtwork } from '../../../../src/components/accessories/KitArtwork.js';
 import { CapyImage } from '../../../../src/components/capy/CapyImage.js';
@@ -14,15 +15,10 @@ import {
 } from '../../../../src/helpers/kits/runner-kit.js';
 import { createTestRoot } from '../../../helpers/react-dom.js';
 
-const context = vi.hoisted(() => ({ store: null as AnimationStore | null }));
-vi.mock('../../../../src/animation/AnimationContext.js', () => ({
-	useAnimationStore: () => context.store,
-}));
 let view: ReturnType<typeof createTestRoot> | undefined;
 afterEach(async () => {
 	await view?.unmount();
 	view = undefined;
-	context.store = null;
 });
 test('validates kit inputs and keeps fins and ears visible', () => {
 	expect(resolveRunnerKit({ color: 'url(bad)', number: 0 })).toEqual({
@@ -45,7 +41,8 @@ test.each(['runner shorts', 'runner shoes'])(
 	'%s registers both legs independently in the native animation store',
 	async (name) => {
 		view = createTestRoot();
-		context.store = new AnimationStore();
+		const store = new AnimationStore();
+		vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
 		const accessory = buildRunnerAccessories().find((item) => item.name === name)!;
 		await view.render(
 			<svg>
@@ -57,14 +54,14 @@ test.each(['runner shorts', 'runner shoes'])(
 		const frontBefore = front.getAttribute('transform');
 		const backBefore = back.getAttribute('transform');
 		await act(async () => {
-			context.store!.setPose('leftLeg', { rotate: 24 });
+			store.setPose('leftLeg', { rotate: 24 });
 
 			await Promise.resolve();
 		});
 		expect(front.getAttribute('transform')).not.toBe(frontBefore);
 		expect(back.getAttribute('transform')).toBe(backBefore);
 		await act(async () => {
-			context.store!.setPose('rightLeg', { rotate: -24 });
+			store.setPose('rightLeg', { rotate: -24 });
 
 			await Promise.resolve();
 		});
@@ -145,7 +142,8 @@ test.each(['full', 'head'] as const)(
 
 test('changing shoe color registers the replacement SVG legs for animation', async () => {
 	view = createTestRoot();
-	context.store = new AnimationStore();
+	const store = new AnimationStore();
+	vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
 
 	for (const color of ['#123456', '#654321']) {
 		const shoes = buildRunnerAccessories({ color }).find((item) => item.name === 'runner shoes');
@@ -159,7 +157,7 @@ test('changing shoe color registers the replacement SVG legs for animation', asy
 		const front = view.container.querySelector('#runner-shoes-frontleg')!;
 		expect(front.querySelector(`[stroke="${color}"]`)).not.toBeNull();
 		expect(
-			context.store
+			store
 				.getAnimationTargets()
 				.filter((target) => target.part === 'leftLeg')
 				.map((target) => target.element),

@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFile } from 'node:fs/promises';
+import fs from 'node:fs/promises';
 import { RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 
 export const SUGAR_MCP_APP_RESOURCE_URI = 'ui://sugar/transaction-inspector.html';
@@ -38,7 +38,7 @@ function hasErrorCode({ error, code }: { error: unknown; code: string }): boolea
 
 async function readSugarMcpAppHtml(): Promise<string> {
 	try {
-		return await readFile(new URL('../../dist/app/index.html', import.meta.url), 'utf8');
+		return await fs.readFile(new URL('../../dist/app/index.html', import.meta.url), 'utf8');
 	} catch (error) {
 		if (!hasErrorCode({ error, code: 'ENOENT' })) {
 			throw error;

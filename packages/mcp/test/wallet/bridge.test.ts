@@ -3,29 +3,14 @@
 
 import { rm } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
-import { TransactionDataBuilder } from '@mysten/sui/transactions';
+import { CoreClient, type SuiClientTypes } from '@mysten/sui/client';
+import { Transaction, TransactionDataBuilder } from '@mysten/sui/transactions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const testHome = vi.hoisted(
-	() => `${process.env['TMPDIR'] ?? '/tmp'}/sugar-mcp-bridge-${process.pid}`,
-);
-const mocks = vi.hoisted(() => ({
-	waitForTransaction: vi.fn<(input: unknown) => Promise<unknown>>(),
-	open: vi.fn<() => Promise<void>>(() => Promise.resolve()),
-}));
-
-vi.mock('@mysten/sui/grpc', () => ({
-	SuiGrpcClient: class {
-		core = { waitForTransaction: mocks.waitForTransaction };
-	},
-}));
-vi.mock('node:os', () => ({ homedir: () => testHome }));
-vi.mock('open', () => ({ default: mocks.open }));
-
-const credentials = await import('../../src/wallet/credentials.js');
-const bridge = await import('../../src/wallet/bridge.js');
-const crypto = await import('../../src/utils/crypto.js');
-const loopback = await import('../../src/wallet/loopback.js');
+import * as crypto from '../../src/utils/crypto.js';
+import * as bridge from '../../src/wallet/bridge.js';
+import * as credentials from '../../src/wallet/credentials.js';
+import * as loopback from '../../src/wallet/loopback.js';
+import { openBrowser, testHome } from '../system-mocks.js';
 
 const webOrigin = 'http://localhost:5173';
 const address = `0x${'a'.repeat(64)}`;
@@ -83,7 +68,7 @@ const postChunks = (url: string, chunks: Array<Uint8Array>) =>
 beforeEach(async () => {
 	await rm(testHome, { force: true, recursive: true });
 	vi.unstubAllEnvs();
-	mocks.open.mockClear();
+	openBrowser.mockClear();
 });
 
 afterEach(async () => {
@@ -181,6 +166,9 @@ describe('wallet loopback bridges', () => {
 	});
 
 	it('confirms only a matching successful on-chain receipt', async () => {
+		const waitForTransaction = vi
+			.spyOn(CoreClient.prototype, 'waitForTransaction')
+			.mockRejectedValue(new Error('Unexpected receipt lookup'));
 		await credentials.saveProfile({
 			network: 'testnet',
 			profile: {
@@ -201,13 +189,28 @@ describe('wallet loopback bridges', () => {
 		const state = new URL(approval.approvalUrl).searchParams.get('state');
 		const digest = TransactionDataBuilder.getDigestFromBytes(Uint8Array.of(0));
 		expect((await postJson(url, { state, address, digest: 'unrelated' })).status).toBe(400);
-		expect(mocks.waitForTransaction).not.toHaveBeenCalled();
-		const receipt = Promise.withResolvers<unknown>();
-		mocks.waitForTransaction.mockReturnValueOnce(receipt.promise);
+		expect(waitForTransaction).not.toHaveBeenCalled();
+		const receipt =
+			Promise.withResolvers<SuiClientTypes.TransactionResult<{ transaction: true }>>();
+		waitForTransaction.mockReturnValueOnce(receipt.promise);
 		expect((await postJson(url, { state, address, digest })).ok).toBe(true);
 		expect(bridge.getExecutionStatus(approval.requestId)?.status).toBe('pending');
 		receipt.resolve({
-			Transaction: { digest, transaction: { sender: address }, status: { success: true } },
+			$kind: 'Transaction',
+			Transaction: {
+				digest,
+				transaction: { ...new Transaction().getData(), sender: address },
+				status: { success: true, error: null },
+				signatures: [],
+				epoch: null,
+				timestampMs: null,
+				checkpoint: null,
+				balanceChanges: undefined,
+				effects: undefined,
+				events: undefined,
+				objectTypes: undefined,
+				bcs: undefined,
+			},
 		});
 		await vi.waitFor(() => {
 			expect(bridge.getExecutionStatus(approval.requestId)).toMatchObject({
@@ -259,17 +262,17 @@ describe('wallet loopback bridges', () => {
 			network: 'testnet',
 			webOrigin,
 		});
-		expect(mocks.open).toHaveBeenCalledWith(login.url);
+		expect(openBrowser).toHaveBeenCalledWith(login.url);
 		login.close();
 
-		mocks.open.mockClear();
+		openBrowser.mockClear();
 		const logout = await bridge.createLogoutBridge({
 			network: 'testnet',
 			all: false,
 			webOrigin,
 			open: false,
 		});
-		expect(mocks.open).not.toHaveBeenCalled();
+		expect(openBrowser).not.toHaveBeenCalled();
 		logout.close();
 	});
 

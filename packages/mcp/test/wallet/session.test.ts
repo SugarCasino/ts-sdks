@@ -4,16 +4,13 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as crypto from '../../src/utils/crypto.js';
+import * as session from '../../src/wallet/session.js';
+import { openBrowser, testHome } from '../system-mocks.js';
 
-const testHome = vi.hoisted(
-	() => `${process.env['TMPDIR'] ?? '/tmp'}/sugar-mcp-session-${process.pid}`,
-);
 const keychainEntries = vi.hoisted(() => new Map<string, string>());
 const keychainUnavailable = vi.hoisted(() => ({ value: false }));
 
-const openBrowser = vi.hoisted(() => vi.fn<(url: string) => Promise<void>>());
-vi.mock('open', () => ({ default: openBrowser }));
-vi.mock('node:os', () => ({ homedir: () => testHome }));
 vi.mock('@napi-rs/keyring', () => ({
 	Entry: class Entry {
 		constructor(
@@ -34,9 +31,6 @@ vi.mock('@napi-rs/keyring', () => ({
 		}
 	},
 }));
-
-const session = await import('../../src/wallet/session.js');
-const crypto = await import('../../src/utils/crypto.js');
 
 async function startSetup() {
 	await session.createSessionWalletSetup();

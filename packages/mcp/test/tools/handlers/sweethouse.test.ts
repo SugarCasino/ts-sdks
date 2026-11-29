@@ -1,8 +1,8 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type * as SuiTransactions from '@mysten/sui/transactions';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Transaction } from '@mysten/sui/transactions';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
 	buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionTool,
@@ -11,31 +11,14 @@ import {
 } from '../../../src/tools/handlers/index.js';
 import { getBuildResult } from '../../result-assertions.js';
 
-const mocks = vi.hoisted(() => ({
-	buildTransactionBytes: vi.fn<SuiTransactions.Transaction['build']>(),
-}));
-
-vi.mock('@mysten/sui/transactions', async (importOriginal) => {
-	const actual = await importOriginal<typeof SuiTransactions>();
-
-	return {
-		...actual,
-		Transaction: class MockTransaction extends actual.Transaction {
-			override build = mocks.buildTransactionBytes;
-		},
-	};
-});
-
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const owner = testAddress('a');
 const requestId = testAddress('b');
 
+const buildTransactionBytes = vi.fn<Transaction['build']>();
 beforeEach(() => {
-	mocks.buildTransactionBytes.mockResolvedValue(new Uint8Array([1]));
-});
-
-afterEach(() => {
-	mocks.buildTransactionBytes.mockReset();
+	buildTransactionBytes.mockReset().mockResolvedValue(new Uint8Array([1]));
+	vi.spyOn(Transaction.prototype, 'build').mockImplementation(buildTransactionBytes);
 });
 
 describe('SweetHouse transaction tools', () => {
@@ -122,7 +105,7 @@ describe('SweetHouse transaction tools', () => {
 		expect(depositSummary.commands).toEqual([]);
 		expect(redeemSummary.commands).toEqual([]);
 		expect(claimSummary.commands).toEqual([]);
-		expect(mocks.buildTransactionBytes).toHaveBeenCalledTimes(3);
+		expect(buildTransactionBytes).toHaveBeenCalledTimes(3);
 	});
 
 	it('reports hosted approval support before accessing the network or wallet', async () => {
