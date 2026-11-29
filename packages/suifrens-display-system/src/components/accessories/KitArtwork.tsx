@@ -17,6 +17,11 @@ import type { SoccerTeamKit } from '../../types/soccer-kit.type.js';
 import { SvgArtwork } from './SvgArtwork.js';
 
 const SOCCER_KIT_LABEL_SCALE = 1.24;
+const SOCCER_KIT_SHORT_LABEL_MAX_LENGTH = 2;
+const SOCCER_KIT_LABEL_BASE_WIDTH = 56;
+const SHORT_SOCCER_LABEL = { fontSize: 35, widthRatio: 0.68 };
+const LONG_SOCCER_LABEL = { fontSize: 28, widthRatio: 0.74 };
+const RUNNER_BIB_MIRROR_TRANSLATE_X = 393;
 
 function applyValues(source: string, values: Record<string, string | number>): string {
 	// Only validated colors, codes, numbers and internal SVG transforms are substituted.
@@ -25,6 +30,8 @@ function applyValues(source: string, values: Record<string, string | number>): s
 
 function renderSoccerArtwork(source: string, kit: SoccerTeamKit, id: string): string {
 	const code = kit.code === 'GLOBAL' ? 'GLO' : kit.code;
+	const labelStyle =
+		code.length > SOCCER_KIT_SHORT_LABEL_MAX_LENGTH ? LONG_SOCCER_LABEL : SHORT_SOCCER_LABEL;
 	const patterns = KIT_TEMPLATES['patterns/' + kit.pattern];
 	source = source.replaceAll(PATTERN_SLOT_PATTERN, (_, slot: string) => {
 		const pattern = patterns?.[slot];
@@ -41,8 +48,8 @@ function renderSoccerArtwork(source: string, kit: SoccerTeamKit, id: string): st
 		accent: kit.accent,
 		pattern: kit.pattern,
 		label: code,
-		fontSize: (code.length > 2 ? 28 : 35) * SOCCER_KIT_LABEL_SCALE,
-		textLength: 56 * SOCCER_KIT_LABEL_SCALE * (code.length > 2 ? 0.74 : 0.68),
+		fontSize: labelStyle.fontSize * SOCCER_KIT_LABEL_SCALE,
+		textLength: SOCCER_KIT_LABEL_BASE_WIDTH * SOCCER_KIT_LABEL_SCALE * labelStyle.widthRatio,
 		primaryContrast: contrastColor(kit.primary),
 		secondaryContrast: contrastColor(kit.secondary),
 	});
@@ -73,7 +80,9 @@ export function KitArtwork({
 			id,
 			color: kit.color,
 			number: kit.number,
-			bibTransform: kit.mirrorBib ? 'translate(393 0) scale(-1 1)' : '',
+			bibTransform: kit.mirrorBib
+				? `translate(${RUNNER_BIB_MIRROR_TRANSLATE_X} 0) scale(-1 1)`
+				: '',
 		});
 	} else {
 		const soccer = options?.type === 'soccer' ? options : undefined;

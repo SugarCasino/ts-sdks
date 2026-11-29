@@ -26,6 +26,7 @@ import {
 const PLAYGROUND_WIDTH = 960;
 const PLAYGROUND_HEIGHT = 540;
 const SPRITE_SIZE = 240;
+const DEMO_EMOTE_DURATION_MS = 1600;
 
 const bounds = { width: PLAYGROUND_WIDTH, height: PLAYGROUND_HEIGHT, padding: SPRITE_SIZE / 2 };
 const initialPosition = { x: PLAYGROUND_WIDTH / 2, y: PLAYGROUND_HEIGHT - bounds.padding };
@@ -328,13 +329,13 @@ export const ControlPadPlayground: Story = {
 				if (event.code === 'Space') {
 					controls.requestJump();
 				} else if (event.code === 'Digit1') {
-					controls.triggerEmote('heartEyes', 1600);
+					controls.triggerEmote('heartEyes', DEMO_EMOTE_DURATION_MS);
 				} else if (event.code === 'Digit2') {
-					controls.triggerEmote('laughing', 1600);
+					controls.triggerEmote('laughing', DEMO_EMOTE_DURATION_MS);
 				} else if (event.code === 'Digit3') {
-					controls.triggerEmote('angry', 1600);
+					controls.triggerEmote('angry', DEMO_EMOTE_DURATION_MS);
 				} else if (event.code === 'Digit4') {
-					controls.triggerEmote('cool', 1600);
+					controls.triggerEmote('cool', DEMO_EMOTE_DURATION_MS);
 				} else if (event.code === 'KeyR') {
 					controls.reset();
 				}
@@ -468,7 +469,7 @@ export const ControlPadPlayground: Story = {
 								icon={Heart}
 								ariaLabel="Heart eyes"
 								onPress={() => {
-									controls.triggerEmote('heartEyes', 1600);
+									controls.triggerEmote('heartEyes', DEMO_EMOTE_DURATION_MS);
 								}}
 							/>
 							<ControlButton
@@ -476,7 +477,7 @@ export const ControlPadPlayground: Story = {
 								icon={Laugh}
 								ariaLabel="Laughing"
 								onPress={() => {
-									controls.triggerEmote('laughing', 1600);
+									controls.triggerEmote('laughing', DEMO_EMOTE_DURATION_MS);
 								}}
 							/>
 							<ControlButton
@@ -484,7 +485,7 @@ export const ControlPadPlayground: Story = {
 								icon={Angry}
 								ariaLabel="Angry"
 								onPress={() => {
-									controls.triggerEmote('angry', 1600);
+									controls.triggerEmote('angry', DEMO_EMOTE_DURATION_MS);
 								}}
 							/>
 							<ControlButton
@@ -492,7 +493,7 @@ export const ControlPadPlayground: Story = {
 								icon={Glasses}
 								ariaLabel="Cool"
 								onPress={() => {
-									controls.triggerEmote('cool', 1600);
+									controls.triggerEmote('cool', DEMO_EMOTE_DURATION_MS);
 								}}
 							/>
 						</div>

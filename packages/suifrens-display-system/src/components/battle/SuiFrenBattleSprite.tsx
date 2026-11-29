@@ -7,6 +7,10 @@ import type { SuiFrenBattleSpriteProps } from '../../types/battle.type.js';
 import { MinecraftHealthBar } from './MinecraftHealthBar.js';
 
 const HIT_FLASH_FILTER_ID = 'hit-flash-red';
+const HIT_FLASH_DURATION_MS = 160;
+const DEFAULT_SPRITE_SIZE_PX = 220;
+const MIN_SPRITE_SIZE_PX = 120;
+const HEALTH_BAR_OFFSET_RATIO = 0.12;
 
 export function SuiFrenBattleSprite({
 	attributes,
@@ -15,15 +19,15 @@ export function SuiFrenBattleSprite({
 	maxHealth,
 	label,
 	facing = 'right',
-	size = 220,
+	size = DEFAULT_SPRITE_SIZE_PX,
 	shadow = true,
 	healthBarProps,
 	imageStyle,
 	hitFlashTrigger,
 	style,
 }: SuiFrenBattleSpriteProps) {
-	const spriteSize = Math.max(120, size);
-	const healthBarOffset = spriteSize * 0.12;
+	const spriteSize = Math.max(MIN_SPRITE_SIZE_PX, size);
+	const healthBarOffset = spriteSize * HEALTH_BAR_OFFSET_RATIO;
 	const [flash, setFlash] = useState({
 		trigger: hitFlashTrigger,
 		active: hitFlashTrigger != null,
@@ -57,7 +61,7 @@ export function SuiFrenBattleSprite({
 		flashTimeoutRef.current = window.setTimeout(() => {
 			setFlash((current) => ({ ...current, active: false }));
 			flashTimeoutRef.current = null;
-		}, 160);
+		}, HIT_FLASH_DURATION_MS);
 	}, [hitFlashTrigger]);
 
 	useEffect(

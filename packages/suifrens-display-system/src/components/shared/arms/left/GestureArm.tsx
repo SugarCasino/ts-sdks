@@ -21,8 +21,14 @@ type GestureArmProps = {
 
 const SHOULDER = getPartDefinition('leftArm').pivot;
 const NATIVE_ARM: Matrix = [2.9166107177734375, 0, 0, 2.9166107177734375, 1002.9, 1719.3];
+const THUMBS_UP_OFFSET = { x: -35, y: 35 };
+const THUMBS_UP_ROTATION_DEG = 105;
+const POINT_ROTATION_DEG = -94;
 const THUMBS_UP = multiplyMatrix(
-	multiplyMatrix(translateMatrix(-35, 35), rotateMatrix(105, SHOULDER.x, SHOULDER.y)),
+	multiplyMatrix(
+		translateMatrix(THUMBS_UP_OFFSET.x, THUMBS_UP_OFFSET.y),
+		rotateMatrix(THUMBS_UP_ROTATION_DEG, SHOULDER.x, SHOULDER.y),
+	),
 	multiplyMatrix(scaleMatrix(-1, 1, SHOULDER.x, SHOULDER.y), NATIVE_ARM),
 );
 const ARM_OUTER = 'M49.7 0 C33.7 10.8 22.4 25.3 15.6 43.5 C9.6 59.5 5.6 75.8 3.5 92.6 L1.6 108.7';
@@ -36,11 +42,11 @@ const POINTING_HAND = `C0 122 3 136 12 141 Q19 147 31 146 L32 156
 const POSES = {
 	thumbs_up: { transform: THUMBS_UP, palm: THUMB },
 	thumbs_down: {
-		transform: multiplyMatrix(scaleMatrix(1, -1, 0, SHOULDER.y + 35), THUMBS_UP),
+		transform: multiplyMatrix(scaleMatrix(1, -1, 0, SHOULDER.y + THUMBS_UP_OFFSET.y), THUMBS_UP),
 		palm: THUMB,
 	},
 	point: {
-		transform: multiplyMatrix(rotateMatrix(-94, SHOULDER.x, SHOULDER.y), NATIVE_ARM),
+		transform: multiplyMatrix(rotateMatrix(POINT_ROTATION_DEG, SHOULDER.x, SHOULDER.y), NATIVE_ARM),
 		palm: POINTING_HAND,
 	},
 } satisfies Record<SuiFrenGesture, { transform: Matrix; palm: string }>;
