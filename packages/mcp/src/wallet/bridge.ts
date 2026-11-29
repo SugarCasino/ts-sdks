@@ -374,14 +374,11 @@ export async function createExecutionBridge({
 						const result = await client.core.waitForTransaction({
 							digest: expectedDigest,
 							timeout: Math.max(1, deadline - Date.now()),
-							include: { transaction: true },
 						});
 						if (getExecutionStatus(requestId)?.status === 'pending' && Date.now() < deadline) {
 							const tx = result.Transaction ?? result.FailedTransaction;
 							const confirmed =
-								tx.digest === expectedDigest &&
-								tx.transaction.sender === profile.address &&
-								tx.status.success;
+								tx.digest === expectedDigest && tx.sender === profile.address && tx.status.success;
 							EXECUTIONS.set(
 								requestId,
 								confirmed

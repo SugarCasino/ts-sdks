@@ -13,8 +13,10 @@ catalogs:
     'tailwind-merge': ^3.7.1
   mysten:
     '@mysten/bcs': ^2.1.4
-    '@mysten/codegen': 0.12.24
-    '@mysten/sui': ^2.39.1
+    '@mysten/codegen': 0.12.26
+    '@mysten/dapp-kit-core': 2.0.1
+    '@mysten/dapp-kit-react': 3.0.1
+    '@mysten/sui': ^3.0.1
   tooling:
     '@tailwindcss/postcss': ^4.3.5
     '@tailwindcss/vite': ^4.3.5

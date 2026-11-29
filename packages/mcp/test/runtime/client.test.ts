@@ -107,6 +107,7 @@ describe('owner resolution', () => {
 
 describe('session execution', () => {
 	const transactionFields = {
+		sender: owner,
 		signatures: [],
 		epoch: null,
 		timestampMs: null,

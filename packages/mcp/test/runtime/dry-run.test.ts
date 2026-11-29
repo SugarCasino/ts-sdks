@@ -13,6 +13,7 @@ const gamePackageId = testAddress('c');
 
 const transactionDefaults: NonNullable<RawDryRunResult['Transaction']> = {
 	digest: 'simulation-digest',
+	sender: owner,
 	signatures: [],
 	epoch: null,
 	timestampMs: null,

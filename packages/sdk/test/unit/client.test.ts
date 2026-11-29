@@ -86,6 +86,7 @@ function createDynamicField(childId: string): SuiClientTypes.DynamicFieldEntry {
 		},
 		type: 'DynamicObject',
 		valueType: '0x2::object::ID',
+		value: undefined,
 		$kind: 'DynamicObject',
 		childId,
 	};
@@ -103,6 +104,7 @@ function createTypeNameDynamicField(
 		},
 		type: 'DynamicObject',
 		valueType: `${TEST_CONFIG.packageIds.coinflip}::coinflip::Parameters<${coinType}>`,
+		value: undefined,
 		$kind: 'DynamicObject',
 		childId,
 	};
@@ -497,8 +499,16 @@ class TestClient extends CoreClient {
 			chainIdentifier: 'testnet',
 		} satisfies SuiClientTypes.GetChainIdentifierResponse);
 
-	listDynamicFields: CoreClient['listDynamicFields'] = (options) => {
+	listDynamicFields<Include extends SuiClientTypes.DynamicFieldInclude = Record<string, never>>(
+		options: SuiClientTypes.ListDynamicFieldsOptions<Include>,
+	): Promise<SuiClientTypes.ListDynamicFieldsResponse<Include>>;
+	listDynamicFields(
+		options: SuiClientTypes.ListDynamicFieldsOptions<SuiClientTypes.DynamicFieldInclude>,
+	) {
 		return Promise.try(() => {
+			if (options.include?.value === true) {
+				throw new Error('Dynamic field values are not implemented by the test client.');
+			}
 			this.listDynamicFieldsCalls.push(options);
 			return {
 				dynamicFields: this.mockDynamicFields,
@@ -506,7 +516,7 @@ class TestClient extends CoreClient {
 				cursor: null,
 			};
 		});
-	};
+	}
 
 	override getDynamicObjectField<
 		Include extends SuiClientTypes.ObjectInclude = Record<string, never>,
@@ -569,11 +579,9 @@ class TestClient extends CoreClient {
 
 	resolveTransactionPlugin: CoreClient['resolveTransactionPlugin'] = () => async () => {};
 
-	verifyZkLoginSignature: CoreClient['verifyZkLoginSignature'] = () =>
-		Promise.resolve({
-			success: true,
-			errors: [],
-		});
+	verifySignature: CoreClient['verifySignature'] = () => {
+		throw new Error('Not implemented.');
+	};
 
 	getMoveFunction: CoreClient['getMoveFunction'] = () => {
 		return Promise.try(() => {
@@ -598,6 +606,10 @@ class TestClient extends CoreClient {
 	};
 
 	listEvents: CoreClient['listEvents'] = () => {
+		throw new Error('Not implemented.');
+	};
+
+	listCheckpoints: CoreClient['listCheckpoints'] = () => {
 		throw new Error('Not implemented.');
 	};
 }
