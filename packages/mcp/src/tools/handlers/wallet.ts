@@ -228,8 +228,8 @@ export async function getSessionWalletTool(input: SessionWalletInput): Promise<T
 				wallets,
 				note:
 					input.sessionWalletId != null && input.sessionWalletId !== ''
-						? 'No local session wallet exists with that ID. Create or recover a named session wallet, or call get_session_wallet without sessionWalletId to use the first wallet.'
-						: 'Call setup_session_wallet to create or recover a named wallet shared by mainnet and testnet.',
+						? 'No local session wallet exists with that ID. Create or recover a named session wallet, or call "get_session_wallet" without sessionWalletId to use the first wallet.'
+						: 'Call "setup_session_wallet" to create or recover a named wallet shared by mainnet and testnet.',
 			},
 		});
 	}
