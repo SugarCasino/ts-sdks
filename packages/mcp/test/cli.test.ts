@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { runSugarCli } from '../src/cli.js';
 
 const mocks = vi.hoisted(() => ({
 	createLoginBridge: vi.fn<
@@ -57,8 +58,6 @@ vi.mock('../src/wallet/index.js', () => ({
 	setDefaultNetwork: vi.fn<() => void>(),
 	BRIDGE_WEB_URL_ENV: 'SUGAR_MCP_BRIDGE_WEB_URL',
 }));
-
-const { runSugarCli } = await import('../src/cli.js');
 
 const address = `0x${'a'.repeat(64)}`;
 

@@ -1,8 +1,8 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { Transaction } from '@mysten/sui/transactions';
 import type * as SuiTransactions from '@mysten/sui/transactions';
+import { Transaction } from '@mysten/sui/transactions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSugarClient } from '../../../src/runtime/client.js';
 import { assertSessionGameTransaction } from '../../../src/tools/handlers/games.js';

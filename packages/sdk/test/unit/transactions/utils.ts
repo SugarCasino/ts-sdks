@@ -13,6 +13,7 @@ export async function loadTransactionModuleWithMock<TModule extends Record<strin
 	mockExports: Record<string, unknown>,
 	transactionModulePath: string,
 ) {
+	vi.resetModules();
 	vi.doMock(contractPath, () => mockExports);
 	return vi.importActual<TModule>(transactionModulePath);
 }

@@ -16,11 +16,11 @@ import { afterEach, assert, describe, expect, expectTypeOf, it, vi } from 'vites
 import { CoinStruct } from '../../src/bcs/index.js';
 import { sugar, type SugarClient } from '../../src/client.js';
 import { COINS, OBJECT_IDS } from '../../src/configs/index.js';
+import type * as CoinflipContract from '../../src/contracts/coinflip/coinflip.js';
 import {
 	CoinFlipSettingsKey,
 	Parameters as GeneratedCoinflipParameters,
 } from '../../src/contracts/coinflip/coinflip.js';
-import type * as CoinflipContract from '../../src/contracts/coinflip/coinflip.js';
 import { RedeemRequestCreatedEvent as GeneratedRedeemRequestCreatedEvent } from '../../src/contracts/core/sweethouse.js';
 import {
 	Parameters as GeneratedLimboParameters,

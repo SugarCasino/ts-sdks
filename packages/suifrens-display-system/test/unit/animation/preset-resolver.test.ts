@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 import { afterEach, expect, test, vi } from 'vitest';
+import { createPresetResolver } from '../../../src/animation/presets/resolver.js';
 
 afterEach(() => {
 	vi.doUnmock('../../../src/animation/presets/battle-royale.js');
@@ -36,7 +37,6 @@ test('a rejected catalogue load allows the next request to retry', async () => {
 });
 
 test('selects a catalogue by preset name and retries only the catalogue that failed', async () => {
-	const { createPresetResolver } = await import('../../../src/animation/presets/resolver.js');
 	const dance = { duration: 3, tracks: [] };
 	const hit = { duration: 1, tracks: [] };
 	const run = { duration: 2, tracks: [] };

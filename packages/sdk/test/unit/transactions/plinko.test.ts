@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
+import { buildPlinkoTransaction } from '../../../src/transactions/plinko.js';
 import { createContractCallMock, getFirstMockArg, TEST_CONFIG } from '../../utils.js';
 import { loadTransactionModuleWithMock } from './utils.js';
 
@@ -32,9 +33,7 @@ describe('plinko transaction builder', () => {
 		expect(options.arguments[4]).toBe(7);
 	});
 
-	it('rejects config ids outside the u8 range', async () => {
-		const { buildPlinkoTransaction } = await import('../../../src/transactions/plinko.js');
-
+	it('rejects config ids outside the u8 range', () => {
 		expect(() =>
 			buildPlinkoTransaction({
 				owner: '0x123',

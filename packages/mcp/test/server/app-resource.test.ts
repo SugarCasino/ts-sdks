@@ -2,6 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { assert, describe, expect, it, vi } from 'vitest';
+import {
+	createSugarMcpAppResourceResult,
+	NFT_IMAGE_RESOURCE_DOMAINS,
+	SUGAR_MCP_APP_RESOURCE_URI,
+} from '../../src/server/app-resource.js';
 
 const mocks = vi.hoisted(() => ({
 	readFile: vi.fn<(path: URL, encoding: 'utf8') => Promise<string>>(),
@@ -10,9 +15,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('node:fs/promises', () => ({
 	readFile: mocks.readFile,
 }));
-
-const { createSugarMcpAppResourceResult, NFT_IMAGE_RESOURCE_DOMAINS, SUGAR_MCP_APP_RESOURCE_URI } =
-	await import('../../src/server/app-resource.js');
 
 describe('MCP App resource', () => {
 	it('serves bundled MCP App HTML with CSP metadata', async () => {

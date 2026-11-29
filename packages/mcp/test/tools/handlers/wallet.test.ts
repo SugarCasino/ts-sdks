@@ -3,6 +3,13 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import {
+	fundSessionWalletTool,
+	getSessionWalletTool,
+	setupSessionWalletTool,
+	sugarLoginTool,
+	sugarLogoutTool,
+} from '../../../src/tools/handlers/wallet.js';
 import { toolOutputSchema } from '../../../src/tools/schemas/output.js';
 import type * as McpUtils from '../../../src/utils/index.js';
 
@@ -65,14 +72,6 @@ vi.mock('../../../src/tools/handlers/shared.js', () => ({
 	resolveCoinDisplayMetadata: () => Promise.resolve({ decimals: 9, symbol: 'SUI' }),
 	resolveWalletOwner: vi.fn<() => void>(),
 }));
-
-const {
-	fundSessionWalletTool,
-	getSessionWalletTool,
-	setupSessionWalletTool,
-	sugarLoginTool,
-	sugarLogoutTool,
-} = await import('../../../src/tools/handlers/wallet.js');
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const pairedAddress = testAddress('a');

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
+import { createQrCodeDataUrl } from '../../src/utils/qr-code.js';
 
 const mocks = vi.hoisted(() => ({
 	encodeQR: vi.fn<() => string>(),
@@ -10,8 +11,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('qr', () => ({
 	encodeQR: mocks.encodeQR,
 }));
-
-const { createQrCodeDataUrl } = await import('../../src/utils/qr-code.js');
 
 describe('createQrCodeDataUrl', () => {
 	it('uses the QR encoder data-url output with default options', () => {

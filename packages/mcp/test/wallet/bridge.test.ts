@@ -5,6 +5,10 @@ import { rm } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { TransactionDataBuilder } from '@mysten/sui/transactions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as crypto from '../../src/utils/crypto.js';
+import * as bridge from '../../src/wallet/bridge.js';
+import * as credentials from '../../src/wallet/credentials.js';
+import * as loopback from '../../src/wallet/loopback.js';
 
 const testHome = vi.hoisted(
 	() => `${process.env['TMPDIR'] ?? '/tmp'}/sugar-mcp-bridge-${process.pid}`,
@@ -21,11 +25,6 @@ vi.mock('@mysten/sui/grpc', () => ({
 }));
 vi.mock('node:os', () => ({ homedir: () => testHome }));
 vi.mock('open', () => ({ default: mocks.open }));
-
-const credentials = await import('../../src/wallet/credentials.js');
-const bridge = await import('../../src/wallet/bridge.js');
-const crypto = await import('../../src/utils/crypto.js');
-const loopback = await import('../../src/wallet/loopback.js');
 
 const webOrigin = 'http://localhost:5173';
 const address = `0x${'a'.repeat(64)}`;

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import type { buildSoccerTransaction } from '../../../src/transactions/soccer.js';
+import { buildSoccerTransaction } from '../../../src/transactions/soccer.js';
 import { createContractCallMock, getFirstMockArg, TEST_CONFIG } from '../../utils.js';
 import { loadTransactionModuleWithMock } from './utils.js';
 
@@ -34,9 +34,7 @@ describe('soccer transaction builder', () => {
 		expect(options.arguments.slice(4, 7)).toEqual([9, 250, 4]);
 	});
 
-	it('rejects out-of-range soccer selections', async () => {
-		const { buildSoccerTransaction } = await import('../../../src/transactions/soccer.js');
-
+	it('rejects out-of-range soccer selections', () => {
 		expect(() =>
 			buildSoccerTransaction({
 				owner: '0x123',

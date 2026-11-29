@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
+import { buildWheelTransaction } from '../../../src/transactions/wheel.js';
 import { createContractCallMock, getFirstMockArg, TEST_CONFIG } from '../../utils.js';
 import { loadTransactionModuleWithMock } from './utils.js';
 
@@ -28,9 +29,7 @@ describe('wheel transaction builder', () => {
 		expect(options.arguments[4]).toBe(9);
 	});
 
-	it('rejects invalid wheel config ids', async () => {
-		const { buildWheelTransaction } = await import('../../../src/transactions/wheel.js');
-
+	it('rejects invalid wheel config ids', () => {
 		expect(() =>
 			buildWheelTransaction({
 				owner: '0x123',

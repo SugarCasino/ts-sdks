@@ -3,6 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import packageJson from '../../package.json' with { type: 'json' };
+import { runSugarCommand } from '../../src/utils/command.js';
 
 const mocks = vi.hoisted(() => ({
 	spawn:
@@ -20,8 +21,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('node:child_process', () => ({
 	spawn: mocks.spawn,
 }));
-
-const { runSugarCommand } = await import('../../src/utils/command.js');
 
 describe('runSugarCommand', () => {
 	it('starts the current MCP package version with npx', () => {
