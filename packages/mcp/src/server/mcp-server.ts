@@ -4,6 +4,7 @@
 import { registerAppResource } from '@modelcontextprotocol/ext-apps/server';
 import {
 	McpServer,
+	ProtocolErrorCode,
 	SUPPORTED_PROTOCOL_VERSIONS,
 	type Transport,
 } from '@modelcontextprotocol/server';
@@ -70,7 +71,7 @@ export function serveSugarMcpStdio(transport: Transport = new StdioServerTranspo
 						jsonrpc: '2.0',
 						id: message.id,
 						error: {
-							code: -32022,
+							code: ProtocolErrorCode.UnsupportedProtocolVersion,
 							message: 'Unsupported protocol version',
 							data: { requested, supported: SUPPORTED_MCP_PROTOCOL_VERSIONS },
 						},
