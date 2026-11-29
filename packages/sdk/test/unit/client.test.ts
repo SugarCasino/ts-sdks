@@ -289,6 +289,8 @@ class TestClient extends CoreClient {
 
 	mockDynamicFields: Array<SuiClientTypes.DynamicFieldEntry> = [];
 
+	mockDynamicFieldsWithValues: Array<SuiClientTypes.DynamicFieldEntry<{ value: true }>> = [];
+
 	mockDynamicFieldLookups: Array<{
 		childId: string;
 		nameBcs?: Uint8Array;
@@ -506,12 +508,15 @@ class TestClient extends CoreClient {
 		options: SuiClientTypes.ListDynamicFieldsOptions<SuiClientTypes.DynamicFieldInclude>,
 	) {
 		return Promise.try(() => {
-			if (options.include?.value === true) {
-				throw new Error('Dynamic field values are not implemented by the test client.');
-			}
 			this.listDynamicFieldsCalls.push(options);
+			if (options.include?.value === true && this.mockDynamicFields.length > 0) {
+				throw new Error('Missing value for dynamic field');
+			}
 			return {
-				dynamicFields: this.mockDynamicFields,
+				dynamicFields:
+					options.include?.value === true
+						? this.mockDynamicFieldsWithValues
+						: this.mockDynamicFields,
 				hasNextPage: false,
 				cursor: null,
 			};
@@ -1295,20 +1300,40 @@ describe('SugarClient', () => {
 		expect(baseClient.getObjectsCalls).toHaveLength(0);
 	});
 
-	it('returns pvp coinflip games from the unresolved registry entries', async () => {
-		const client = createSugarTestClient({
-			objects: [createPvPCoinflipGameObject('0xopen'), createPvPCoinflipGameObject('0xpending')],
-			dynamicFields: [createDynamicField('0xopen'), createDynamicField('0xpending')],
-		});
-		vi.spyOn(client.sugar.bcs.PvPCoinflipGame, 'parse')
-			.mockReturnValueOnce(createDecodedPvPCoinflipGame('0xopen'))
-			.mockReturnValueOnce(createDecodedPvPCoinflipGame('0xpending'));
+	it('decodes PvP Coinflip games from one registry page without fetching their objects', async () => {
+		const client = createSugarTestClient();
+		const signal = new AbortController().signal;
+		const coinType = COINS.testnet.sui.coinType;
+		const valueType = `${TEST_CONFIG.packageIds.pvpCoinflip}::pvp_coinflip::Game<${coinType}>`;
+		const game = {
+			...createDecodedPvPCoinflipGame(TEST_OBJECT_ID),
+			creator: TEST_ADDRESS,
+			joiner: normalizeSuiAddress('0x0'),
+			winner: normalizeSuiAddress('0x0'),
+		};
+		client.mockDynamicFieldsWithValues = [
+			{
+				...createDynamicField(TEST_OBJECT_ID),
+				$kind: 'DynamicObject',
+				childId: TEST_OBJECT_ID,
+				valueType,
+				value: { type: valueType, bcs: GeneratedPvPCoinflipGame.serialize(game).toBytes() },
+			},
+		];
 
-		const games = await client.sugar.getPvPCoinflipGames();
-
-		expect(games).toHaveLength(2);
-		expect(games[0]?.id).toBe('0xopen');
-		expect(games[1]?.id).toBe('0xpending');
+		await expect(
+			client.sugar.getPvPCoinflipGames({ limit: 1, cursor: 'next', signal }),
+		).resolves.toEqual([{ ...game, coin_type: normalizeStructTag(coinType) }]);
+		expect(client.listDynamicFieldsCalls).toEqual([
+			{
+				parentId: TEST_CONFIG.registryIds.pvpCoinflip,
+				limit: 1,
+				cursor: 'next',
+				signal,
+				include: { value: true },
+			},
+		]);
+		expect(client.getObjectsCalls).toHaveLength(0);
 	});
 
 	it('resolves the pvp coinflip registry with the default package key type', async () => {
@@ -1424,7 +1449,7 @@ describe('SugarClient', () => {
 		);
 	});
 
-	it('skips unresolved PvP Coinflip games when throwOnError is false', async () => {
+	it('falls back to object reads and skips unavailable games when field values are missing', async () => {
 		const client = createSugarTestClient({
 			objects: [
 				createPvPCoinflipGameObject('0xopen'),
@@ -1445,6 +1470,11 @@ describe('SugarClient', () => {
 
 		expect(games).toHaveLength(2);
 		expect(games.map((game) => game.id)).toEqual(['0xopen', '0xpending']);
+		expect(client.listDynamicFieldsCalls.map(({ include }) => include?.value)).toEqual([
+			true,
+			false,
+		]);
+		expect(client.getObjectsCalls).toHaveLength(1);
 	});
 
 	it('exposes BCS schemas under their current event keys', () => {

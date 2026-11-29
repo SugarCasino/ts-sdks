@@ -271,17 +271,17 @@ export class SugarClient {
 	 * Lists unresolved PvP Coinflip games from the resolved registry and resolves each entry into
 	 * parsed on-chain game state.
 	 *
-	 * This fetches dynamic fields from the PvP Coinflip registry object, then bulk loads the
-	 * referenced game objects through `client.core.getObjects()`. Registry membership is the
+	 * This reads the game data from the PvP Coinflip registry's dynamic fields. If the node cannot
+	 * return the field values, it reads the referenced objects in bulk. Registry membership is the
 	 * unresolved-state signal: when a game is joined and resolved, the Move flow removes it from the
 	 * registry and deletes the live `Game` object. Use this when a product needs the current set of
 	 * open PvP Coinflip matches for browsing or lobby views.
 	 *
-	 * @param options Optional dynamic field pagination forwarded to `listDynamicFields()`, excluding
-	 *   `parentId`. Supported options such as `limit`, `cursor`, and `signal` are forwarded to the
-	 *   underlying lookup calls. Pass `throwOnError: true` to fail the whole lookup when any
-	 *   referenced game object cannot be fetched or parsed. By default, failed per-object lookups are
-	 *   skipped and only successfully parsed unresolved games are returned.
+	 * @param options Optional dynamic field pagination forwarded to `listDynamicFields()`. Supported
+	 *   options such as `limit`, `cursor`, and `signal` are forwarded to the underlying lookup calls.
+	 *   Pass `throwOnError: true` to fail the whole lookup when any referenced game object cannot be
+	 *   fetched or parsed. By default, failed per-object lookups are skipped and only successfully
+	 *   parsed unresolved games are returned.
 	 * @returns Parsed unresolved PvP Coinflip game objects for the requested registry page. When
 	 *   `throwOnError` is `false`, entries that fail object fetch or parse are omitted from the
 	 *   returned array.
@@ -290,20 +290,12 @@ export class SugarClient {
 		options?: WithThrowOnError<Omit<SuiClientTypes.ListDynamicFieldsOptions, 'parentId'>>,
 	): Promise<Array<InferBcsType<typeof PvPCoinflipGame> & { coin_type: string }>> {
 		const { throwOnError = false, ...listOptions } = options ?? { limit: DEFAULT_QUERY_LIMIT };
-		const { dynamicFields } = await this.#client.core.listDynamicFields({
+		const objects = await this.#listPvPCoinflipGameContents({
 			...listOptions,
 			parentId: await this.#getPvPCoinflipRegistryId(listOptions.signal),
 		});
 
-		const { objects } = await this.#client.core.getObjects({
-			objectIds: dynamicFields.map(({ childId }) => childId!),
-			...optionalOptions({ signal: listOptions.signal }),
-			include: {
-				content: true,
-			},
-		});
-
-		const resolvedGames = objects.map((object) => {
+		return objects.flatMap((object) => {
 			try {
 				if (object instanceof Error) {
 					throw object;
@@ -313,23 +305,54 @@ export class SugarClient {
 					throw new Error('Unable to resolve PvP Coinflip game from retrieved object');
 				}
 
-				return {
-					...PvPCoinflipGame.parse(object.content),
-					coin_type: parseCoinType(object.type),
-				} satisfies Awaited<ReturnType<SugarClient['getPvPCoinflipGames']>>[number];
+				return [
+					{
+						...PvPCoinflipGame.parse(object.content),
+						coin_type: parseCoinType(object.type),
+					},
+				];
 			} catch (error) {
-				return error instanceof Error ? error : new Error(String(error));
+				if (throwOnError) {
+					throw error instanceof Error ? error : new Error(String(error));
+				}
+				return [];
 			}
 		});
+	}
 
-		if (throwOnError) {
-			const firstError = resolvedGames.find((game) => game instanceof Error);
-			if (firstError) {
-				throw firstError;
-			}
+	async #listPvPCoinflipGameContents(
+		options: SuiClientTypes.ListDynamicFieldsOptions,
+	): Promise<Array<Error | { content: Uint8Array; type: string }>> {
+		try {
+			const { dynamicFields } = await this.#client.core.listDynamicFields({
+				...options,
+				include: { value: true },
+			});
+			return dynamicFields.flatMap((field) =>
+				field.$kind === 'DynamicObject'
+					? [{ content: field.value.bcs, type: field.value.type }]
+					: [],
+			);
+		} catch {
+			// A single missing value can reject the SDK's entire page.
+			options.signal?.throwIfAborted();
 		}
 
-		return resolvedGames.flatMap((game) => (game instanceof Error ? [] : [game]));
+		const { dynamicFields } = await this.#client.core.listDynamicFields({
+			...options,
+			include: { value: false },
+		});
+		const objectIds = dynamicFields.flatMap(({ childId }) => (childId == null ? [] : [childId]));
+		if (objectIds.length === 0) {
+			return [];
+		}
+
+		const { objects } = await this.#client.core.getObjects({
+			objectIds,
+			...optionalOptions({ signal: options.signal }),
+			include: { content: true },
+		});
+		return objects;
 	}
 
 	async #getSimulatedCommandReturnValue({
