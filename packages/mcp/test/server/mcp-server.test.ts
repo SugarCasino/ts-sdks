@@ -74,7 +74,20 @@ describe('MCP server registration', () => {
 			const serverVersion = client.getServerVersion();
 			const serverCapabilities = client.getServerCapabilities();
 
-			expect(sorted(result.tools.map((tool) => tool.name))).toEqual(sorted(publicToolNames));
+			const names = result.tools.map((tool) => tool.name);
+			expect(sorted(names)).toEqual(sorted(publicToolNames));
+			const config = await client.callTool({
+				name: 'read_config',
+				arguments: { network: 'testnet' },
+			});
+			const toolGroups = z.array(z.object({ tools: z.array(z.string()) }));
+			const { supportedGames, supportedFeatures } = z
+				.object({ supportedGames: toolGroups, supportedFeatures: toolGroups })
+				.parse(config.structuredContent);
+			for (const { tools } of [...supportedGames, ...supportedFeatures]) {
+				expect(tools.length).toBeGreaterThan(0);
+				expect(names).toEqual(expect.arrayContaining(tools));
+			}
 			expect(client.getServerCapabilities()?.tools).toEqual({
 				listChanged: true,
 			});

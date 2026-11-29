@@ -63,6 +63,7 @@ import {
 	sugarLogoutTool,
 	toolOutputSchema,
 } from '../tools/index.js';
+import { TOOL_NAMES } from '../tools/names.js';
 
 function errorText(error: unknown): string {
 	if (error instanceof Error) {
@@ -158,7 +159,7 @@ function defineTool<TInput>(definition: ToolDefinition<TInput>) {
 
 const toolDefinitions = [
 	defineTool({
-		name: 'setup_session_wallet',
+		name: TOOL_NAMES.setupSessionWallet,
 		title: 'Set Up Session Wallet',
 		description:
 			'Open a local, user-only setup page to create or recover a persistent session wallet. Recovery phrases never pass through MCP.',
@@ -168,7 +169,7 @@ const toolDefinitions = [
 		isAppTool: false,
 	}),
 	defineTool({
-		name: 'fund_session_wallet',
+		name: TOOL_NAMES.fundSessionWallet,
 		title: 'Fund Session Wallet',
 		description:
 			'Open a prefilled browser transfer form to fund the local session wallet from the paired wallet.',
@@ -178,7 +179,7 @@ const toolDefinitions = [
 		isAppTool: false,
 	}),
 	defineTool({
-		name: 'get_session_wallet',
+		name: TOOL_NAMES.getSessionWallet,
 		title: 'Get Session Wallet',
 		description:
 			'Read the persistent local session wallet address, balances, and a wallet-funding QR code without exposing its private key.',
@@ -188,7 +189,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'sugar_login',
+		name: TOOL_NAMES.sugarLogin,
 		title: 'Login to Sugar',
 		description: 'Open a secure browser wallet pairing flow.',
 		inputSchema: connectionInputSchema,
@@ -197,7 +198,7 @@ const toolDefinitions = [
 		isAppTool: false,
 	}),
 	defineTool({
-		name: 'sugar_logout',
+		name: TOOL_NAMES.sugarLogout,
 		title: 'Logout of Sugar',
 		description: 'Forget the paired wallet for the selected network.',
 		inputSchema: connectionInputSchema,
@@ -206,7 +207,7 @@ const toolDefinitions = [
 		isAppTool: false,
 	}),
 	defineTool({
-		name: 'get_connection_status',
+		name: TOOL_NAMES.getConnectionStatus,
 		title: 'Get Sugar Connection Status',
 		description: 'Read wallet connection status without exposing secrets.',
 		inputSchema: connectionInputSchema,
@@ -215,7 +216,7 @@ const toolDefinitions = [
 		isAppTool: false,
 	}),
 	defineTool({
-		name: 'get_execution_status',
+		name: TOOL_NAMES.getExecutionStatus,
 		title: 'Get Execution Status',
 		description: 'Check the browser approval status for an execute-mode transaction.',
 		inputSchema: getExecutionStatusInputSchema,
@@ -224,7 +225,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'get_wallet_balances',
+		name: TOOL_NAMES.getWalletBalances,
 		title: 'Get Wallet Balances',
 		description: 'List aggregate balances for the connected wallet or an explicit address.',
 		inputSchema: getWalletBalancesInputSchema,
@@ -233,7 +234,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'list_wallet_coins',
+		name: TOOL_NAMES.listWalletCoins,
 		title: 'List Wallet Coins',
 		description:
 			'List paginated individual coin objects for the connected wallet or an explicit address.',
@@ -243,7 +244,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'read_config',
+		name: TOOL_NAMES.readConfig,
 		title: 'Read Sugar Config',
 		description: 'Resolve Sugar SDK config for mainnet or testnet. Defaults to testnet.',
 		inputSchema: readConfigInputSchema,
@@ -252,7 +253,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'read_game_metadata',
+		name: TOOL_NAMES.readGameMetadata,
 		title: 'Read Sugar Game Metadata',
 		description: 'Read live on-chain parameters for one selected Sugar game and coin type.',
 		inputSchema: readGameMetadataInputSchema,
@@ -261,7 +262,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'list_nfts',
+		name: TOOL_NAMES.listNfts,
 		title: 'List Sugar NFTs',
 		description: 'List the Sugar NFT catalog and the matching NFTs owned by one address.',
 		inputSchema: listNftsInputSchema,
@@ -270,7 +271,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'get_referral_commission',
+		name: TOOL_NAMES.getReferralCommission,
 		title: 'Get Referral Commission',
 		description: 'Simulate the commission a referrer can claim for one configured coin type.',
 		inputSchema: getReferralCommissionInputSchema,
@@ -279,7 +280,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'get_referral_level_up_usd_rewards',
+		name: TOOL_NAMES.getReferralLevelUpUsdRewards,
 		title: 'Get Referral Level-up USD Rewards',
 		description: 'Simulate the USD level-up rewards a referrer can claim.',
 		inputSchema: getReferralLevelUpUsdRewardsInputSchema,
@@ -288,7 +289,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_referral_commission_claim_transaction',
+		name: TOOL_NAMES.buildReferralCommissionClaimTransaction,
 		title: 'Build Referral Commission Claim',
 		description: 'Build, dry-run, or inspect an unsigned referral commission claim transaction.',
 		inputSchema: buildReferralCommissionClaimTransactionInputSchema,
@@ -297,7 +298,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_referral_level_up_usd_rewards_claim_transaction',
+		name: TOOL_NAMES.buildReferralLevelUpUsdRewardsClaimTransaction,
 		title: 'Build Referral Level-up USD Rewards Claim',
 		description:
 			'Build, dry-run, or inspect an unsigned referral level-up USD rewards claim transaction.',
@@ -307,7 +308,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_nft_v1_mint_transaction',
+		name: TOOL_NAMES.buildNftV1MintTransaction,
 		title: 'Build NFT V1 Mint Transaction',
 		description: 'Build, dry-run, or inspect an unsigned NFT V1 mint transaction.',
 		inputSchema: buildNftV1MintTransactionInputSchema,
@@ -316,7 +317,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_sweethouse_deposit_transaction',
+		name: TOOL_NAMES.buildSweetHouseDepositTransaction,
 		title: 'Build SweetHouse Deposit',
 		description: 'Build, dry-run, or inspect an unsigned SweetHouse public pool deposit.',
 		inputSchema: buildSweetHouseDepositTransactionInputSchema,
@@ -325,7 +326,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_sweethouse_redeem_request_transaction',
+		name: TOOL_NAMES.buildSweetHouseRedeemRequestTransaction,
 		title: 'Build SweetHouse Redeem Request',
 		description: 'Build, dry-run, or inspect an unsigned SweetHouse redeem request.',
 		inputSchema: buildSweetHouseRedeemRequestTransactionInputSchema,
@@ -334,7 +335,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_sweethouse_claim_own_redeem_request_after_delay_transaction',
+		name: TOOL_NAMES.buildSweetHouseClaimOwnRedeemRequestAfterDelayTransaction,
 		title: 'Build SweetHouse Delayed Redeem Claim',
 		description:
 			'Build, dry-run, or inspect an unsigned SweetHouse delayed self-claim for a redeem request.',
@@ -344,7 +345,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_coinflip_transaction',
+		name: TOOL_NAMES.buildCoinflipTransaction,
 		title: 'Build Coinflip Transaction',
 		description: 'Build, dry-run, or inspect an unsigned Sugar coinflip transaction.',
 		inputSchema: coinflipInputSchema,
@@ -353,7 +354,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_limbo_transaction',
+		name: TOOL_NAMES.buildLimboTransaction,
 		title: 'Build Limbo Transaction',
 		description: 'Build, dry-run, or inspect an unsigned Sugar limbo transaction.',
 		inputSchema: limboInputSchema,
@@ -362,7 +363,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_keno_transaction',
+		name: TOOL_NAMES.buildKenoTransaction,
 		title: 'Build Keno Transaction',
 		description: 'Build, dry-run, or inspect an unsigned Sugar Keno transaction.',
 		inputSchema: kenoInputSchema,
@@ -371,7 +372,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_plinko_transaction',
+		name: TOOL_NAMES.buildPlinkoTransaction,
 		title: 'Build Plinko Transaction',
 		description: 'Build, dry-run, or inspect an unsigned Sugar plinko transaction.',
 		inputSchema: configIdInputSchema,
@@ -380,7 +381,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_wheel_transaction',
+		name: TOOL_NAMES.buildWheelTransaction,
 		title: 'Build Wheel Transaction',
 		description: 'Build, dry-run, or inspect an unsigned Sugar wheel transaction.',
 		inputSchema: configIdInputSchema,
@@ -389,7 +390,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_range_transaction',
+		name: TOOL_NAMES.buildRangeTransaction,
 		title: 'Build Range Transaction',
 		description: 'Build, dry-run, or inspect an unsigned Sugar range transaction.',
 		inputSchema: rangeInputSchema,
@@ -398,7 +399,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_soccer_transaction',
+		name: TOOL_NAMES.buildSoccerTransaction,
 		title: 'Build Soccer Transaction',
 		description: 'Build, dry-run, or inspect an unsigned Sugar Soccer transaction.',
 		inputSchema: soccerInputSchema,
@@ -407,7 +408,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_pvp_coinflip_create_transaction',
+		name: TOOL_NAMES.buildPvpCoinflipCreateTransaction,
 		title: 'Build PvP Coinflip Create',
 		description:
 			'Build, dry-run, or inspect an unsigned Sugar PvP Coinflip lobby creation transaction.',
@@ -417,7 +418,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_pvp_coinflip_join_transaction',
+		name: TOOL_NAMES.buildPvpCoinflipJoinTransaction,
 		title: 'Build PvP Coinflip Join',
 		description: 'Build, dry-run, or inspect an unsigned Sugar PvP Coinflip join transaction.',
 		inputSchema: pvpCoinflipJoinInputSchema,
@@ -426,7 +427,7 @@ const toolDefinitions = [
 		isAppTool: true,
 	}),
 	defineTool({
-		name: 'build_pvp_coinflip_cancel_transaction',
+		name: TOOL_NAMES.buildPvpCoinflipCancelTransaction,
 		title: 'Build PvP Coinflip Cancel',
 		description: 'Build, dry-run, or inspect an unsigned Sugar PvP Coinflip cancel transaction.',
 		inputSchema: pvpCoinflipCancelInputSchema,

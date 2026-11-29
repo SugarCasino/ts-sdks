@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { JSX } from 'react';
+import { TOOL_NAMES } from '../../../tools/names.js';
 import { asRecord } from '../../../utils/record.js';
 import { DefinitionList, Panel } from '../components/inspector-components.js';
 import { dynamicEntries } from '../lib/format.js';
@@ -34,8 +35,8 @@ export function ConfigView({ payload }: { payload: unknown }): JSX.Element {
 			<Panel title="Available tools">
 				<DefinitionList
 					entries={[
-						['Configuration', 'read_config'],
-						['Game metadata', 'read_game_metadata'],
+						['Configuration', TOOL_NAMES.readConfig],
+						['Game metadata', TOOL_NAMES.readGameMetadata],
 						...supportedGames.map((game): DefinitionEntry => [
 							String(game['label'] ?? game['id']),
 							Array.isArray(game['tools']) ? game['tools'].join(', ') : null,

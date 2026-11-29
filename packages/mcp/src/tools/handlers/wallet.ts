@@ -12,6 +12,7 @@ import {
 	loadSessionWallet,
 	resolveWebOrigin,
 } from '../../wallet/index.js';
+import { TOOL_NAMES } from '../names.js';
 import type {
 	ConnectionInput,
 	GetExecutionStatusInput,
@@ -225,8 +226,8 @@ export async function getSessionWalletTool(input: SessionWalletInput): Promise<T
 				wallets,
 				note:
 					input.sessionWalletId != null && input.sessionWalletId !== ''
-						? 'No local session wallet exists with that ID. Create or recover a named session wallet, or call "get_session_wallet" without sessionWalletId to use the first wallet.'
-						: 'Call "setup_session_wallet" to create or recover a named wallet shared by mainnet and testnet.',
+						? `No local session wallet exists with that ID. Create or recover a named session wallet, or call "${TOOL_NAMES.getSessionWallet}" without sessionWalletId to use the first wallet.`
+						: `Call "${TOOL_NAMES.setupSessionWallet}" to create or recover a named wallet shared by mainnet and testnet.`,
 			},
 		});
 	}
@@ -293,7 +294,7 @@ export async function getSessionWalletTool(input: SessionWalletInput): Promise<T
 				note:
 					fundingUrl != null && fundingUrl !== ''
 						? 'Open the funding URL to select a coin and amount from the paired wallet, then approve the transfer in the browser.'
-						: `Pair a wallet on ${bundle.config.network} with "sugar_login" before opening the funding flow.`,
+						: `Pair a wallet on ${bundle.config.network} with "${TOOL_NAMES.sugarLogin}" before opening the funding flow.`,
 			},
 		},
 	});
@@ -307,10 +308,12 @@ export async function fundSessionWalletTool(input: SessionWalletInput): Promise<
 	]);
 	const profile = credentials.profiles[config.network];
 	if (!profile) {
-		throw new Error('No wallet is connected for this network. Call "sugar_login" first.');
+		throw new Error(
+			`No wallet is connected for this network. Call "${TOOL_NAMES.sugarLogin}" first.`,
+		);
 	}
 	if (!sessionWallet) {
-		throw new Error('No session wallet exists. Call "setup_session_wallet" first.');
+		throw new Error(`No session wallet exists. Call "${TOOL_NAMES.setupSessionWallet}" first.`);
 	}
 
 	const fundingUrl = new URL('/fund-session-wallet', resolveWebOrigin({ network: config.network }));
