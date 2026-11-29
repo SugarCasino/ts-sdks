@@ -10,6 +10,11 @@ export default defineConfig({
 	// Vite serves plain SVG imports as URLs. Match Rolldown's text imports for artwork.
 	resolve: { alias: [{ find: ACCESSORY_SVG_IMPORT_PATTERN, replacement: '$1?raw' }] },
 	test: {
+		coverage: {
+			provider: 'v8',
+			include: ['src/**/*.{ts,tsx}'],
+			reporter: ['text', 'html', 'lcov'],
+		},
 		// Threads reduce worker startup cost while retaining per-file isolation.
 		pool: 'threads',
 		include: ['test/**/*.test.{ts,tsx}'],

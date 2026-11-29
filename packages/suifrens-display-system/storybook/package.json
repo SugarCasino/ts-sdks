@@ -24,7 +24,7 @@
 		"@types/react": "catalog:typescript",
 		"@types/react-dom": "catalog:typescript",
 		"@vitest/browser-playwright": "^5.1.2",
-		"@vitest/coverage-v8": "^5.1.2",
+		"@vitest/coverage-v8": "catalog:tooling",
 		"happy-dom": "catalog:tooling",
 		"lucide-react": "catalog:frontend",
 		"playwright": "^1.65.1",
