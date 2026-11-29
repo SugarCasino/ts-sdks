@@ -261,6 +261,10 @@ void test('member personal emails fail local configuration, commit attribution a
 			GIT_AUTHOR_EMAIL: personal.email,
 		});
 		assert.equal(config.status, 1);
+		assert.match(
+			config.stderr,
+			/Invalid Git author identity: personal email for organization member/,
+		);
 		assertRedacted(config);
 		const member = f.commit('member author', {
 			GIT_AUTHOR_NAME: 'Furbor',
@@ -269,6 +273,7 @@ void test('member personal emails fail local configuration, commit attribution a
 		const author = f.scan(['--range', base, member]);
 		assert.equal(author.status, 1);
 		assert.match(author.stderr, /author: personal email for organization member/);
+		assert.match(author.stderr, /Found 1 identity violation/);
 		assertRedacted(author);
 		const head = f.commit('member committer', {
 			GIT_COMMITTER_NAME: 'FakieSui',

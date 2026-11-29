@@ -11,7 +11,7 @@ export function parseNetwork(args: Array<string>): 'mainnet' | 'testnet' {
 		allowPositionals: true,
 	});
 	if (values.network !== 'mainnet' && values.network !== 'testnet') {
-		throw new Error('Invalid --network. Use mainnet or testnet.');
+		throw new Error('Invalid "--network" value. Use "mainnet" or "testnet".');
 	}
 	return values.network;
 }

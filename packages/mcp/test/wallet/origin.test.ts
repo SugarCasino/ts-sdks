@@ -12,7 +12,9 @@ describe('MCP frontend origin', () => {
 	it('limits hosted approvals to games and preserves custom approval sites', () => {
 		expect(() => {
 			assertHostedApprovalSupport('mainnet');
-		}).toThrow(/supports game transactions only/u);
+		}).toThrow(
+			/^The hosted approval site supports game transactions only\. Use "build" or "dry-run" mode/u,
+		);
 		expect(() => {
 			assertHostedApprovalSupport('testnet');
 		}).toThrow(/supports game transactions only/u);

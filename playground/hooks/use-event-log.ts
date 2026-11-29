@@ -7,7 +7,7 @@ export function useEventLog() {
 	const context = React.use(EventLogContext);
 
 	if (!context) {
-		throw new Error('useEventLog must be used inside EventLogProvider');
+		throw new Error('Call "useEventLog" inside "EventLogProvider".');
 	}
 
 	return context;

@@ -637,7 +637,9 @@ const execution = await client.signAndExecuteTransaction({
 });
 
 if (execution.$kind === 'FailedTransaction') {
-	throw new Error(execution.FailedTransaction.status.error?.message);
+	throw new Error(
+		`Transaction execution failed: ${execution.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
+	);
 }
 
 const finalResult = await client.waitForTransaction({
@@ -649,7 +651,9 @@ const finalResult = await client.waitForTransaction({
 });
 
 if (finalResult.$kind === 'FailedTransaction') {
-	throw new Error(finalResult.FailedTransaction.status.error?.message);
+	throw new Error(
+		`Transaction failed: ${finalResult.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
+	);
 }
 
 console.log(finalResult.Transaction.digest);
@@ -737,7 +741,9 @@ const execution = await client.signAndExecuteTransaction({
 });
 
 if (execution.$kind === 'FailedTransaction') {
-	throw new Error(execution.FailedTransaction.status.error?.message);
+	throw new Error(
+		`Transaction execution failed: ${execution.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
+	);
 }
 
 const finalResult = await client.waitForTransaction({
@@ -749,7 +755,9 @@ const finalResult = await client.waitForTransaction({
 });
 
 if (finalResult.$kind === 'FailedTransaction') {
-	throw new Error(finalResult.FailedTransaction.status.error?.message);
+	throw new Error(
+		`Transaction failed: ${finalResult.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
+	);
 }
 
 const transactionResult = finalResult.Transaction;

@@ -14,6 +14,8 @@ test('defaults to mainnet and accepts both network argument forms', () => {
 test.each([['--network', 'devnet'], ['--network'], ['--network=']])(
 	'rejects invalid or missing network values: %j',
 	(...args) => {
-		expect(() => parseNetwork(args)).toThrow('Invalid --network. Use mainnet or testnet.');
+		expect(() => parseNetwork(args)).toThrow(
+			'Invalid "--network" value. Use "mainnet" or "testnet".',
+		);
 	},
 );

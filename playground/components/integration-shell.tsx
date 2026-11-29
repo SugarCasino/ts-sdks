@@ -1038,7 +1038,9 @@ async function executeIntegrationTransaction({
 			transaction: buildResult.transaction,
 		});
 		if (execution.$kind === 'FailedTransaction') {
-			throw new Error(execution.FailedTransaction.status.error?.message);
+			throw new Error(
+				`Transaction execution failed: ${execution.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
+			);
 		}
 
 		const digest = execution.Transaction.digest;
@@ -1048,7 +1050,9 @@ async function executeIntegrationTransaction({
 			include: { events: true },
 		});
 		if (finalResult.$kind === 'FailedTransaction') {
-			throw new Error(finalResult.FailedTransaction.status.error?.message);
+			throw new Error(
+				`Transaction failed: ${finalResult.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
+			);
 		}
 
 		const rows = parseSugarEvents(currentClient, digest, finalResult.Transaction.events);

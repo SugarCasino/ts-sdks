@@ -42,7 +42,7 @@ export function dispatchVersionPublicationCheck(number, run = spawnSync) {
 		pr.headRefName.endsWith('/')
 	) {
 		throw new Error(
-			'Only the same-repository version pull request targeting main may be dispatched.',
+			'Only the same-repository version pull request targeting "main" may be dispatched.',
 		);
 	}
 	execute([

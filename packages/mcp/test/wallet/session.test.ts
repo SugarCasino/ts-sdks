@@ -18,7 +18,7 @@ vi.mock('@napi-rs/keyring', () => ({
 			private readonly account: string,
 		) {
 			if (keychainUnavailable.value) {
-				throw new Error('native keyring unavailable');
+				throw new Error('Native keyring unavailable');
 			}
 		}
 

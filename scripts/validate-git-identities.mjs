@@ -80,7 +80,7 @@ export function githubCommitLogins(sha, env = process.env, run = spawnSync) {
 					(accounts[role] === null || typeof accounts[role] === 'string'),
 			)
 		) {
-			throw new Error();
+			throw new Error('Missing or invalid GitHub commit account fields.');
 		}
 		return accounts;
 	} catch {
@@ -220,7 +220,7 @@ export function main(args = process.argv.slice(2)) {
 			const problem = identityProblem(identity);
 			if (problem) {
 				throw new Error(
-					`${field.toLowerCase()}: ${problem}. SugarCasino members must use a GitHub noreply email. Values withheld.`,
+					`Invalid Git ${field.toLowerCase()} identity: ${problem}. SugarCasino members must use a GitHub noreply email. Values withheld.`,
 				);
 			}
 		}
@@ -273,7 +273,7 @@ export function main(args = process.argv.slice(2)) {
 	}
 	if (problems.length) {
 		throw new Error(
-			`${problems.length} identity violation(s). Values withheld. See docs/git-publication-privacy.md.`,
+			`Found ${problems.length} identity violation(s). Values withheld. See docs/git-publication-privacy.md.`,
 		);
 	}
 	console.log(
