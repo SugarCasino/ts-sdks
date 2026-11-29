@@ -203,7 +203,7 @@ Dry-run summaries include:
 
 For `build`, `dry-run`, and paired-wallet `execute`, provide `owner`, a raw Sui address, SuiNS name such as `name.sui`, or SuiNS subname such as `sub.name.sui`. The server resolves SuiNS owners through the configured network before building or dry-running the unsigned transaction. In session execution (`mode: "execute", executionWallet: "session"`), MCP uses the local session-wallet address and no owner is required. `read-only` can be used to inspect a tool's requirements before providing an owner.
 
-The hosted approval site supports games. For SweetHouse, NFT minting and referral claims, use build or dry-run, or configure a compatible approval site. SweetHouse also supports session execution.
+The hosted approval site supports games. For SweetHouse, NFT minting and referral claims, use `build` or `dry-run` mode, or configure a compatible approval site. SweetHouse also supports session execution.
 
 `coinType` defaults to configured SUI. Transaction `stake`, `cashStake`, and SweetHouse `amount` inputs are currency amounts in the chosen coin, not base-unit integers. For example, `stake: 1` or `amount: 1` means `1` SUI or `1` USDC depending on the resolved coin type. The server converts these amounts to base units using the configured coin `decimals` before calling the SDK transaction builders.
 

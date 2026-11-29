@@ -161,7 +161,9 @@ export function ReferralPage() {
 			});
 
 			if (execution.$kind === 'FailedTransaction') {
-				throw new Error(execution.FailedTransaction.status.error?.message);
+				throw new Error(
+					`Transaction execution failed: ${execution.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
+				);
 			}
 
 			setStatus({ owner, digest: execution.Transaction.digest });

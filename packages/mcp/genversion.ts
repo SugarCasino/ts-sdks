@@ -32,13 +32,13 @@ async function replaceInFile(
 	filePath: URL,
 	pattern: RegExp,
 	replacement: string,
-	missingMessage: string,
+	expectedContent: string,
 ): Promise<void> {
 	const source = await readFile(filePath, 'utf8');
 	const nextSource = source.replace(pattern, replacement);
 
 	if (nextSource === source && !pattern.test(source)) {
-		throw new Error(`${missingMessage} in ${filePath.pathname}`);
+		throw new Error(`Missing ${expectedContent} in ${filePath.pathname}`);
 	}
 
 	if (nextSource !== source) {
@@ -50,7 +50,7 @@ const versionReplacement = `$1${packageJson.version}$2`;
 
 await Promise.all(
 	pluginManifestPaths.map((manifestPath) =>
-		replaceInFile(manifestPath, versionPattern, versionReplacement, 'Missing version field'),
+		replaceInFile(manifestPath, versionPattern, versionReplacement, 'the "version" field'),
 	),
 );
 
@@ -58,26 +58,26 @@ await replaceInFile(
 	mcpConfigPath,
 	mcpPackagePattern,
 	`$1@${packageJson.version}$2`,
-	'Missing @sugarcasino/mcp package specifier',
+	'the "@sugarcasino/mcp" package specifier',
 );
 
 await replaceInFile(
 	serverManifestPath,
 	versionPattern,
 	`$1${packageJson.version}$2`,
-	'Missing version field',
+	'the "version" field',
 );
 
 await replaceInFile(
 	serverManifestPath,
 	serverPackageVersionPattern,
 	`$1${packageJson.version}$2`,
-	'Missing @sugarcasino/mcp package version',
+	'the "@sugarcasino/mcp" package version',
 );
 
 await replaceInFile(
 	sourceVersionPath,
 	/(export const VERSION = ')[^']+(';)/u,
 	`$1${packageJson.version}$2`,
-	'Missing source VERSION export',
+	'the "VERSION" export',
 );

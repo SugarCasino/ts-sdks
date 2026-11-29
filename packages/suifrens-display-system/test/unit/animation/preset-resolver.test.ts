@@ -25,7 +25,7 @@ test('loads the catalogue on demand and shares it across different presets', asy
 
 test('a rejected catalogue load allows the next request to retry', async () => {
 	vi.doMock('../../../src/animation/presets/battle-royale.js', () => {
-		throw new Error('unavailable');
+		throw new Error('Unavailable');
 	});
 	const { loadDeferredPresetSequence } = await import('../../../src/animation/presets/resolver.js');
 	await expect(loadDeferredPresetSequence('run')).rejects.toThrow(/mocking a module|unavailable/iu);
