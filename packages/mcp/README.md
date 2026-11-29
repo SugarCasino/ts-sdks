@@ -23,13 +23,15 @@ Install the full skills with `npx skills add SugarCasino/agent-skills`.
 
 Requires Node.js `^24.0.0 || ^26.0.0`.
 
-Install for all detected coding agents with [add-mcp](https://www.npmjs.com/package/add-mcp):
+Install Sugar MCP for all detected coding agents with [add-mcp](https://www.npmjs.com/package/add-mcp).
 
 ```bash
 npx add-mcp @sugarcasino/mcp@latest --name sugar
 ```
 
 Add `-y` to skip the installer prompts. Restart or reload your MCP client after installation.
+
+For beta use, replace `@latest` with `@beta`.
 
 ### Manual configuration
 
@@ -51,7 +53,7 @@ Add the stdio server to your MCP client:
 Install the package directly when you need to import its programmatic API or run a local copy:
 
 ```bash
-npm install @sugarcasino/mcp
+npm install @sugarcasino/mcp@latest
 ```
 
 The server registers tools and resources through the MCP server and MCP Apps APIs. It targets MCP [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28). The server and bundled App use MCP SDK 2 and ext-apps 2 and support MCP Apps 1.x hosts.
@@ -91,7 +93,7 @@ claude plugin install sugar-mcp@sugar
 
 Inside an interactive Claude Code session, use `/plugin marketplace add SugarCasino/ts-sdks` and `/plugin install sugar-mcp@sugar` instead. For local development, replace `SugarCasino/ts-sdks` with `.` in either marketplace-add command. ChatGPT desktop local testing works by opening the repository, restarting the app, opening the Plugins directory in Work mode or Codex, then installing `sugar-mcp` from the `Sugar` source.
 
-For Cursor, the repository includes both the plugin manifest and a root `.cursor-plugin/marketplace.json` for multi-plugin repository flows. During local development, you can also copy or symlink `packages/mcp/plugin` into Cursor's local plugin directory and reload Cursor. If you only need MCP tools, configure `npx -y @sugarcasino/mcp` directly. You do not need a plugin wrapper.
+For Cursor, the repository includes both the plugin manifest and a root `.cursor-plugin/marketplace.json` for multi-plugin repository flows. During local development, you can also copy or symlink `packages/mcp/plugin` into Cursor's local plugin directory and reload Cursor. If you only need MCP tools, use the manual stdio configuration above.
 
 ### Local development
 
@@ -145,7 +147,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
 
 - Paired browser wallet
   - `sugar_login`, `sugar_logout`, and `get_connection_status` manage the paired browser wallet.
-  - `sugar_login` and `sugar_logout` start the same local `npx -y @sugarcasino/mcp ...` CLI flows used for command-line wallet management, so the pairing page for mainnet or testnet opens in the default browser without copying and pasting a URL.
+  - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version. The pairing page for mainnet or testnet opens in the default browser.
   - `sugar_login` and `sugar_logout` use the locally configured browser origin and accept `timeoutMs`, `maxBodyBytes`, `open`, and `noOpen` inputs matching the CLI bridge options.
   - `get_wallet_balances` and `list_wallet_coins` read aggregate balances or paginated coin objects. Both also accept an explicit address.
   - `get_execution_status` reports approval after the selected network confirms the requested transaction digest, sender and successful execution. Requests without confirmation expire.
@@ -162,7 +164,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Fund only the amount the user is willing to delegate to the local MCP process.
   - For game tools, use `mode: "execute", executionWallet: "session"` to make the session wallet the sender and submit immediately. `owner` is optional in this mode; if supplied, it must match the session-wallet address. Fund it for both the wager and gas. Session execution uses the default network provider and SDK configuration and accepts a partner. Before signing the final transaction bytes, the server verifies the game action, SweetHouse object, signer and reward recipient.
 - Command-line wallet management
-  - Run `npx -y @sugarcasino/mcp login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
+  - Run `npx -y @sugarcasino/mcp@latest login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions.
   - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the local credential file without opening a browser.
   - Set `SUGAR_MCP_BRIDGE_WEB_URL` or pass `--web-url` to use a local or custom connection-page origin.

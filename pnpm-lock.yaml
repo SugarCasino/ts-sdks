@@ -203,11 +203,17 @@ catalogs:
       specifier: ^2.1.4
       version: 2.1.4
     '@mysten/codegen':
-      specifier: 0.12.24
-      version: 0.12.24
+      specifier: ^0.12.26
+      version: 0.12.26
+    '@mysten/dapp-kit-core':
+      specifier: ^2.0.1
+      version: 2.0.1
+    '@mysten/dapp-kit-react':
+      specifier: ^3.0.1
+      version: 3.0.1
     '@mysten/sui':
-      specifier: ^2.39.1
-      version: 2.39.1
+      specifier: ^3.0.1
+      version: 3.0.1
   tooling:
     '@tailwindcss/postcss':
       specifier: ^4.3.5
@@ -301,7 +307,7 @@ importers:
         version: 2.1.4
       '@mysten/sui':
         specifier: catalog:mysten
-        version: 2.39.1(typescript@7.0.2)
+        version: 3.0.1(typescript@7.0.2)
       '@napi-rs/keyring':
         specifier: ^2.1.2
         version: 2.1.2
@@ -392,10 +398,10 @@ importers:
         version: 2.1.4
       '@mysten/codegen':
         specifier: catalog:mysten
-        version: 0.12.24
+        version: 0.12.26
       '@mysten/sui':
         specifier: catalog:mysten
-        version: 2.39.1(typescript@7.0.2)
+        version: 3.0.1(typescript@7.0.2)
       '@types/node':
         specifier: catalog:typescript
         version: 24.19.4
@@ -467,7 +473,7 @@ importers:
         version: 6.3.0(ajv-formats@3.0.1)(typebox@1.4.7)
       '@mysten/sui':
         specifier: catalog:mysten
-        version: 2.39.1(typescript@7.0.2)
+        version: 3.0.1(typescript@7.0.2)
       '@sugarcasino/suifrens-display-system':
         specifier: workspace:*
         version: link:../..
@@ -599,14 +605,14 @@ importers:
         specifier: catalog:mysten
         version: 2.1.4
       '@mysten/dapp-kit-core':
-        specifier: ^1.6.43
-        version: 1.6.43(@mysten/sui@2.39.1(typescript@7.0.2))(typescript@7.0.2)
+        specifier: catalog:mysten
+        version: 2.0.1(@mysten/sui@3.0.1(typescript@7.0.2))(typescript@7.0.2)
       '@mysten/dapp-kit-react':
-        specifier: ^2.1.45
-        version: 2.1.45(@mysten/sui@2.39.1(typescript@7.0.2))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)
+        specifier: catalog:mysten
+        version: 3.0.1(@mysten/sui@3.0.1(typescript@7.0.2))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)
       '@mysten/sui':
         specifier: catalog:mysten
-        version: 2.39.1(typescript@7.0.2)
+        version: 3.0.1(typescript@7.0.2)
       '@radix-ui/react-accordion':
         specifier: ^1.3.1
         version: 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1393,37 +1399,37 @@ packages:
   '@mysten/bcs@2.1.4':
     resolution: {integrity: sha512-ksfm0HGy82iDcuLaf4kAduaeTNqALH8D8WCdxxwU/L2Gpk4SnqoC7D8R4qMoMpCSkh56CFVG3Tme343Iz2P8PA==}
 
-  '@mysten/codegen@0.12.24':
-    resolution: {integrity: sha512-k019oFd6lAt1+IHgnnsuOjss/XsHCFQDMUQOYr4pYf/Lv1GVW+bkgIpav4o59mF1BByZ2qfTOktSe9+mhkFRHw==}
+  '@mysten/codegen@0.12.26':
+    resolution: {integrity: sha512-MMlp7+bp2P6QVnbhBfKlZIuooCGPV9AUaFOyQlIG0+C96WY4odJpGTcYmXGQMOVGPlXEg7gu9IQR1oLIRyQS5g==}
     hasBin: true
 
-  '@mysten/dapp-kit-core@1.6.43':
-    resolution: {integrity: sha512-ltM7VmB1nc4f4ZmRRWtEfUnZy9cZk0U7gjpfNRJQSVG2a3aGlQ7akDNIerjQV6PnDTH5V+2URZP9eElOQjYRqg==}
+  '@mysten/dapp-kit-core@2.0.1':
+    resolution: {integrity: sha512-8gAl9ZwH7opguf/SSHATTB2Spbj8H+W8bDaltPbukK2aN4AIHRySdDQannvEbjDteAPeXtS/wmHQdOt69nlpCw==}
     peerDependencies:
-      '@mysten/sui': ^2.39.1
+      '@mysten/sui': ^3.0.1
 
-  '@mysten/dapp-kit-react@2.1.45':
-    resolution: {integrity: sha512-d5bb2pl1mKn1zSssuDI1fxUUeu9OOLrx1MwJeoLTnRhctP2RMv2tX7gPJIkxfxvqfBuOEBVjMWhwN5YBo+Rqfw==}
+  '@mysten/dapp-kit-react@3.0.1':
+    resolution: {integrity: sha512-9aJfnOZWyhw1gsAqrmoEcDCt4IB2kByCZSdXn18D/FQjKRS0LKKrw+cfWHGAIEFA8n0bZriiY9YtPPCtp81dzg==}
     peerDependencies:
       '@types/react': '>=17.0.0'
       react: '>=17.0.0'
 
-  '@mysten/slush-wallet@1.3.8':
-    resolution: {integrity: sha512-geTKmAp3b7RirFred2ZUf6yqpLsNSe721utnA/ASBIgxzM6U7yECX/kBu21p2V3cQMsTLL1f72QLClBXXs1BPA==}
+  '@mysten/slush-wallet@2.0.1':
+    resolution: {integrity: sha512-Fo+WWnwII1It24gyf+ekJFtoDUuIsOTUVgayr/NCCdXJy9n8yx4pjoBUiYEFrNUr3ab0DwqhzrULTGK6GmAByg==}
     peerDependencies:
-      '@mysten/sui': ^2.39.1
+      '@mysten/sui': ^3.0.1
 
-  '@mysten/sui@2.39.1':
-    resolution: {integrity: sha512-cFhIn7WJcT6thzKlBO2OtqyLX5uigY/1IK0PRTa6o50Bcy0qLhacu+fjhqY7uHeXlXGrjc/kIsXs5o4KtPcieg==}
+  '@mysten/sui@3.0.1':
+    resolution: {integrity: sha512-humKrLNPyScafqwbl2axfffWO9YVK3blAkxHJyBy4tid5CZ1P19NIRlHv659oa8DhR8KeGpCTeb9/8xcoIDKkQ==}
     engines: {node: '>=22'}
 
   '@mysten/utils@0.4.2':
     resolution: {integrity: sha512-K/5eBuYKxUFCrYcic1lvYvWE9OVSH581cjVjwsSJGUqPit91nZq2acUwes+B4lo98VE/CILIUeBcyEIvuNxMhA==}
 
-  '@mysten/wallet-standard@0.21.38':
-    resolution: {integrity: sha512-JPmrqnNTTIL2fklJu+P9pht29he7fAV7oBhH2zG2l8WibYWPfLfesWa4jVRvvV7+AhyKqhzYY58nC7CFCpddHw==}
+  '@mysten/wallet-standard@0.22.1':
+    resolution: {integrity: sha512-k4qucZUjRZWZ7jswZLUOdJ/PhTg7UeQuTzLvxb6JkG9rL4DfDYJTv1dSXS6EhvNoNno4ouGwozdNxBsSncX2Sw==}
     peerDependencies:
-      '@mysten/sui': ^2.39.1
+      '@mysten/sui': ^3.0.0
 
   '@mysten/window-wallet-core@0.4.1':
     resolution: {integrity: sha512-0593Dt8q0VWXZBcRziksedxXncuFO7NCRZhxwDAnMGSpghZLeRw3qA2zX5eE8QQ1g+SR87X7Z8tu5TVzzw73Mw==}
@@ -6174,10 +6180,10 @@ snapshots:
       '@mysten/utils': 0.4.2
       '@scure/base': 2.4.0
 
-  '@mysten/codegen@0.12.24':
+  '@mysten/codegen@0.12.26':
     dependencies:
       '@mysten/bcs': 2.1.4
-      '@mysten/sui': 2.39.1(@typescript/typescript6@6.0.2)
+      '@mysten/sui': 3.0.1(@typescript/typescript6@6.0.2)
       '@stricli/auto-complete': 1.3.0
       '@stricli/core': 1.3.0
       '@types/node': 26.6.11
@@ -6190,15 +6196,15 @@ snapshots:
       - '@gql.tada/svelte-support'
       - '@gql.tada/vue-support'
 
-  '@mysten/dapp-kit-core@1.6.43(@mysten/sui@2.39.1(typescript@7.0.2))(typescript@7.0.2)':
+  '@mysten/dapp-kit-core@2.0.1(@mysten/sui@3.0.1(typescript@7.0.2))(typescript@7.0.2)':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@lit-labs/scoped-registry-mixin': 1.0.4
       '@lit/task': 1.0.3
-      '@mysten/slush-wallet': 1.3.8(@mysten/sui@2.39.1(typescript@7.0.2))(typescript@7.0.2)
-      '@mysten/sui': 2.39.1(typescript@7.0.2)
+      '@mysten/slush-wallet': 2.0.1(@mysten/sui@3.0.1(typescript@7.0.2))(typescript@7.0.2)
+      '@mysten/sui': 3.0.1(typescript@7.0.2)
       '@mysten/utils': 0.4.2
-      '@mysten/wallet-standard': 0.21.38(@mysten/sui@2.39.1(typescript@7.0.2))
+      '@mysten/wallet-standard': 0.22.1(@mysten/sui@3.0.1(typescript@7.0.2))
       '@nanostores/lit': 0.2.3(lit@3.3.3)(nanostores@1.5.5)
       '@wallet-standard/ui': 1.0.3
       '@wallet-standard/ui-registry': 1.1.1
@@ -6208,10 +6214,10 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@mysten/dapp-kit-react@2.1.45(@mysten/sui@2.39.1(typescript@7.0.2))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)':
+  '@mysten/dapp-kit-react@3.0.1(@mysten/sui@3.0.1(typescript@7.0.2))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)':
     dependencies:
       '@lit/react': 1.0.8(@types/react@19.3.3)
-      '@mysten/dapp-kit-core': 1.6.43(@mysten/sui@2.39.1(typescript@7.0.2))(typescript@7.0.2)
+      '@mysten/dapp-kit-core': 2.0.1(@mysten/sui@3.0.1(typescript@7.0.2))(typescript@7.0.2)
       '@nanostores/react': 1.1.0(nanostores@1.5.5)(react@19.3.1)
       '@types/react': 19.3.3
       nanostores: 1.5.5
@@ -6220,17 +6226,17 @@ snapshots:
       - '@mysten/sui'
       - typescript
 
-  '@mysten/slush-wallet@1.3.8(@mysten/sui@2.39.1(typescript@7.0.2))(typescript@7.0.2)':
+  '@mysten/slush-wallet@2.0.1(@mysten/sui@3.0.1(typescript@7.0.2))(typescript@7.0.2)':
     dependencies:
-      '@mysten/sui': 2.39.1(typescript@7.0.2)
+      '@mysten/sui': 3.0.1(typescript@7.0.2)
       '@mysten/utils': 0.4.2
-      '@mysten/wallet-standard': 0.21.38(@mysten/sui@2.39.1(typescript@7.0.2))
+      '@mysten/wallet-standard': 0.22.1(@mysten/sui@3.0.1(typescript@7.0.2))
       '@mysten/window-wallet-core': 0.4.1(typescript@7.0.2)
       valibot: 1.5.0(typescript@7.0.2)
     transitivePeerDependencies:
       - typescript
 
-  '@mysten/sui@2.39.1(@typescript/typescript6@6.0.2)':
+  '@mysten/sui@3.0.1(@typescript/typescript6@6.0.2)':
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
       '@mysten/bcs': 2.1.4
@@ -6253,7 +6259,7 @@ snapshots:
       - '@gql.tada/vue-support'
       - typescript
 
-  '@mysten/sui@2.39.1(typescript@7.0.2)':
+  '@mysten/sui@3.0.1(typescript@7.0.2)':
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
       '@mysten/bcs': 2.1.4
@@ -6278,9 +6284,9 @@ snapshots:
 
   '@mysten/utils@0.4.2': {}
 
-  '@mysten/wallet-standard@0.21.38(@mysten/sui@2.39.1(typescript@7.0.2))':
+  '@mysten/wallet-standard@0.22.1(@mysten/sui@3.0.1(typescript@7.0.2))':
     dependencies:
-      '@mysten/sui': 2.39.1(typescript@7.0.2)
+      '@mysten/sui': 3.0.1(typescript@7.0.2)
       '@wallet-standard/core': 1.1.2
 
   '@mysten/window-wallet-core@0.4.1(typescript@7.0.2)':

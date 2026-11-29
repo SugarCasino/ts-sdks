@@ -14,18 +14,26 @@ For Sui client, transaction and network APIs, see the [Sui TypeScript SDK docs](
 
 ## Installation
 
+Install Sugar SDK from npm.
+
 ```bash
-npm install --save @sugarcasino/sdk @mysten/sui @mysten/bcs
+npm install @sugarcasino/sdk@latest
 ```
 
-Requirements:
+For beta use, replace `@latest` with `@beta`.
+
+### Requirements
+
+These requirements apply to Sugar SDK releases built from this source.
 
 - Node.js `^24.0.0 || ^26.0.0`
 - ESM project configuration (`"type": "module"`)
-- `@mysten/sui@2`
+- `@mysten/sui@3.`
 - `@mysten/bcs@2`
 
-Requires Sui TypeScript SDK 2.0+.
+For an existing app, check the release's peer dependencies before updating its Mysten packages, for example with `npm view @sugarcasino/sdk@latest peerDependencies`.
+
+When upgrading an app to Sui 3, update any Mysten packages that share the Sui client, including dApp Kit if used. Follow the [Sui 3 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-3.0) for JSON-RPC and other API changes.
 
 ## Public exports
 
@@ -293,7 +301,7 @@ const base64 = await client.sugar.serializeTransactionToBase64({
 
 Lists unresolved PvP Coinflip games from the configured PvP registry for use in a lobby.
 
-The SDK reads the registry's dynamic fields on the active network and fetches the games in bulk with `client.core.getObjects()`. When a match is joined and resolved, the Move contract removes the registry entry and deletes the live `Game` object.
+The SDK reads the game objects from the registry's dynamic-field values on the active network. If the node cannot return those values, the SDK fetches the referenced objects in bulk. When a match is joined and resolved, the Move contract removes the registry entry and deletes the live `Game` object.
 
 By default, the lookup skips objects it cannot fetch or parse, including deleted games. Pass `throwOnError: true` to reject the lookup if any object fails.
 

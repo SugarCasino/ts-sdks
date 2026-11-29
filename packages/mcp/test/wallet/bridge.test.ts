@@ -4,7 +4,7 @@
 import { rm } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { CoreClient, type SuiClientTypes } from '@mysten/sui/client';
-import { Transaction, TransactionDataBuilder } from '@mysten/sui/transactions';
+import { TransactionDataBuilder } from '@mysten/sui/transactions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as crypto from '../../src/utils/crypto.js';
 import * as bridge from '../../src/wallet/bridge.js';
@@ -165,60 +165,67 @@ describe('wallet loopback bridges', () => {
 		});
 	});
 
-	it('confirms only a matching successful on-chain receipt', async () => {
-		const waitForTransaction = vi
-			.spyOn(CoreClient.prototype, 'waitForTransaction')
-			.mockRejectedValue(new Error('Unexpected receipt lookup'));
-		await credentials.saveProfile({
-			network: 'testnet',
-			profile: {
-				address,
-				walletType: 'wallet',
-				frontendOrigin: webOrigin,
-				connectedAt: '2026-01-01T00:00:00Z',
-			},
-		});
-		const approval = await bridge.createExecutionBridge({
-			network: 'testnet',
-			webOrigin,
-			transactionBytesBase64: 'AA==',
-			summary: {},
-			open: false,
-		});
-		const url = bridgeOrigin(approval.approvalUrl, 'port') + '/callback';
-		const state = new URL(approval.approvalUrl).searchParams.get('state');
-		const digest = TransactionDataBuilder.getDigestFromBytes(Uint8Array.of(0));
-		expect((await postJson(url, { state, address, digest: 'unrelated' })).status).toBe(400);
-		expect(waitForTransaction).not.toHaveBeenCalled();
-		const receipt =
-			Promise.withResolvers<SuiClientTypes.TransactionResult<{ transaction: true }>>();
-		waitForTransaction.mockReturnValueOnce(receipt.promise);
-		expect((await postJson(url, { state, address, digest })).ok).toBe(true);
-		expect(bridge.getExecutionStatus(approval.requestId)?.status).toBe('pending');
-		receipt.resolve({
-			$kind: 'Transaction',
-			Transaction: {
-				digest,
-				transaction: { ...new Transaction().getData(), sender: address },
-				status: { success: true, error: null },
-				signatures: [],
-				epoch: null,
-				timestampMs: null,
-				checkpoint: null,
-				balanceChanges: undefined,
-				effects: undefined,
-				events: undefined,
-				objectTypes: undefined,
-				bcs: undefined,
-			},
-		});
-		await vi.waitFor(() => {
-			expect(bridge.getExecutionStatus(approval.requestId)).toMatchObject({
-				status: 'approved',
-				digest,
+	it.each([
+		{ sender: address, expectedStatus: 'approved' },
+		{ sender: `0x${'b'.repeat(64)}`, expectedStatus: 'failed' },
+	])(
+		'sets approval to $expectedStatus for a receipt from $sender',
+		async ({ sender, expectedStatus }) => {
+			const waitForTransaction = vi
+				.spyOn(CoreClient.prototype, 'waitForTransaction')
+				.mockRejectedValue(new Error('Unexpected receipt lookup'));
+			await credentials.saveProfile({
+				network: 'testnet',
+				profile: {
+					address,
+					walletType: 'wallet',
+					frontendOrigin: webOrigin,
+					connectedAt: '2026-01-01T00:00:00Z',
+				},
 			});
-		});
-	});
+			const approval = await bridge.createExecutionBridge({
+				network: 'testnet',
+				webOrigin,
+				transactionBytesBase64: 'AA==',
+				summary: {},
+				open: false,
+			});
+			const url = bridgeOrigin(approval.approvalUrl, 'port') + '/callback';
+			const state = new URL(approval.approvalUrl).searchParams.get('state');
+			const digest = TransactionDataBuilder.getDigestFromBytes(Uint8Array.of(0));
+			expect((await postJson(url, { state, address, digest: 'unrelated' })).status).toBe(400);
+			expect(waitForTransaction).not.toHaveBeenCalled();
+			const receipt = Promise.withResolvers<SuiClientTypes.TransactionResult>();
+			waitForTransaction.mockReturnValueOnce(receipt.promise);
+			expect((await postJson(url, { state, address, digest })).ok).toBe(true);
+			expect(waitForTransaction).toHaveBeenCalledTimes(1);
+			const receiptRequest = waitForTransaction.mock.calls[0]?.[0];
+			expect(receiptRequest?.digest).toBe(digest);
+			expect(receiptRequest?.include).toBeUndefined();
+			expect(bridge.getExecutionStatus(approval.requestId)?.status).toBe('pending');
+			receipt.resolve({
+				$kind: 'Transaction',
+				Transaction: {
+					digest,
+					sender,
+					transaction: undefined,
+					status: { success: true, error: null },
+					signatures: [],
+					epoch: null,
+					timestampMs: null,
+					checkpoint: null,
+					balanceChanges: undefined,
+					effects: undefined,
+					events: undefined,
+					objectTypes: undefined,
+					bcs: undefined,
+				},
+			});
+			await vi.waitFor(() => {
+				expect(bridge.getExecutionStatus(approval.requestId)?.status).toBe(expectedStatus);
+			});
+		},
+	);
 
 	it('requires browser confirmation before removing the selected wallet profile', async () => {
 		await credentials.saveProfile({
