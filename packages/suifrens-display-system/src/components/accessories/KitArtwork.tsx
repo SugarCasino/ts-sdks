@@ -16,6 +16,8 @@ import type { AnimationPart } from '../../types/animation.type.js';
 import type { SoccerTeamKit } from '../../types/soccer-kit.type.js';
 import { SvgArtwork } from './SvgArtwork.js';
 
+const SOCCER_KIT_LABEL_SCALE = 1.24;
+
 function applyValues(source: string, values: Record<string, string | number>): string {
 	// Only validated colors, codes, numbers and internal SVG transforms are substituted.
 	return source.replaceAll(TEMPLATE_VARIABLE_PATTERN, (_, key: string) => String(values[key]));
@@ -39,8 +41,8 @@ function renderSoccerArtwork(source: string, kit: SoccerTeamKit, id: string): st
 		accent: kit.accent,
 		pattern: kit.pattern,
 		label: code,
-		fontSize: (code.length > 2 ? 28 : 35) * 1.24,
-		textLength: 56 * 1.24 * (code.length > 2 ? 0.74 : 0.68),
+		fontSize: (code.length > 2 ? 28 : 35) * SOCCER_KIT_LABEL_SCALE,
+		textLength: 56 * SOCCER_KIT_LABEL_SCALE * (code.length > 2 ? 0.74 : 0.68),
 		primaryContrast: contrastColor(kit.primary),
 		secondaryContrast: contrastColor(kit.secondary),
 	});
