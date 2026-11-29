@@ -16,14 +16,14 @@ import {
 import { resolvePriceInfoObjectId } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
+import { checkSpendingLimit } from '../helpers/spending-limit.js';
 import type {
 	PvPCoinflipAction,
 	PvPCoinflipTransactionOptions,
 	WithClient,
 	WithPartner,
 } from '../types/index.js';
-import { toBigInt } from '../utils/numeric.js';
-import { createBaseTransaction } from './shared.js';
+import { createBaseTransaction, transactionAmount } from './shared.js';
 
 type BuildPvPCoinflipTransactionOptions<TAction extends PvPCoinflipAction = PvPCoinflipAction> = {
 	[Action in PvPCoinflipAction]: (Action extends 'join'
@@ -43,7 +43,7 @@ type BuildPvPCoinflipTransactionOptions<TAction extends PvPCoinflipAction = PvPC
  */
 function buildPvPCoinflipJoinBetCoin(
 	options: WithClient<
-		Pick<PvPCoinflipTransactionOptions<'join'>, 'gameId' | 'coinType' | 'useGasCoin'>
+		Pick<PvPCoinflipTransactionOptions<'join'>, 'gameId' | 'coinType' | 'useGasCoin' | 'maxStake'>
 	>,
 ): TransactionArgument {
 	return async (tx: Transaction) => {
@@ -54,7 +54,7 @@ function buildPvPCoinflipJoinBetCoin(
 
 		return tx.coin({
 			type: options.coinType,
-			balance: BigInt(json.stake_per_player),
+			balance: checkSpendingLimit(BigInt(json.stake_per_player), options.maxStake),
 			...optionalOptions({ useGasCoin: options.useGasCoin }),
 		});
 	};
@@ -70,7 +70,7 @@ export function buildPvPCoinflipTransaction(
 
 	switch (options.action) {
 		case 'create': {
-			const stake = toBigInt(options.stake);
+			const stake = transactionAmount(options.stake);
 			const encodedMetadata = encodeBetMetadata(options);
 
 			tx.add(
