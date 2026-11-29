@@ -203,13 +203,13 @@ catalogs:
       specifier: ^2.1.4
       version: 2.1.4
     '@mysten/codegen':
-      specifier: 0.12.26
+      specifier: ^0.12.26
       version: 0.12.26
     '@mysten/dapp-kit-core':
-      specifier: 2.0.1
+      specifier: ^2.0.1
       version: 2.0.1
     '@mysten/dapp-kit-react':
-      specifier: 3.0.1
+      specifier: ^3.0.1
       version: 3.0.1
     '@mysten/sui':
       specifier: ^3.0.1
