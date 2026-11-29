@@ -1,5 +1,15 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.2
+
+### Major Changes
+
+- [#24](https://github.com/SugarCasino/ts-sdks/pull/24) [`2574674`](https://github.com/SugarCasino/ts-sdks/commit/25746741c58d9337f2f1aeb5120e59d73c45bf10) - Require `@mysten/sui@^3.0.1`. Upgrade any Mysten packages that share the application's Sui client or transaction builder to versions that support Sui SDK 3.
+
+### Patch Changes
+
+- [#24](https://github.com/SugarCasino/ts-sdks/pull/24) [`2574674`](https://github.com/SugarCasino/ts-sdks/commit/25746741c58d9337f2f1aeb5120e59d73c45bf10) - Read PvP Coinflip lobby games directly from registry dynamic-field values when available. Fall back to bulk object reads when the node cannot return page values.
+
 ## 0.1.0-beta.1
 
 ### Minor Changes
