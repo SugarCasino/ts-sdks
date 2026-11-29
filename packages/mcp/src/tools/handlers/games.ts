@@ -34,6 +34,7 @@ import {
 	resolveWebOrigin,
 } from '../../wallet/index.js';
 import { verifiedSessionBytes } from '../../wallet/session-transaction.js';
+import { TOOL_NAMES } from '../names.js';
 import type {
 	CoinflipInput,
 	ConfigIdInput,
@@ -492,13 +493,13 @@ async function resolveTransactionOwner({
 		const sessionWallet = await loadSessionWallet(input.sessionWalletId);
 		if (!sessionWallet) {
 			throw new Error(
-				'No session wallet exists. Call "setup_session_wallet" first, then fund its address before executing games.',
+				`No session wallet exists. Call "${TOOL_NAMES.setupSessionWallet}" first, then fund its address before executing games.`,
 			);
 		}
 		const sessionAddress = (await loadSessionSigner(input.sessionWalletId)).toSuiAddress();
 		if (sessionWallet.address !== sessionAddress) {
 			throw new Error(
-				'The saved session wallet address does not match its keychain signer. Recover the intended wallet with "setup_session_wallet" before executing games.',
+				`The saved session wallet address does not match its keychain signer. Recover the intended wallet with "${TOOL_NAMES.setupSessionWallet}" before executing games.`,
 			);
 		}
 		if (input.owner != null && input.owner !== '') {

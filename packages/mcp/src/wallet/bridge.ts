@@ -8,6 +8,7 @@ import { fromBase64 } from '@mysten/sui/utils';
 import open from 'open';
 import type { SugarNetwork } from '@sugarcasino/sdk';
 import { getProviderUrl } from '../runtime/client.js';
+import { TOOL_NAMES } from '../tools/names.js';
 import { randomHex, sameState } from '../utils/crypto.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import {
@@ -288,7 +289,9 @@ export async function createExecutionBridge({
 	const credentials = await loadCredentials();
 	const profile = credentials.profiles[network];
 	if (!profile) {
-		throw new Error(`No wallet is connected for ${network}. Call "sugar_login" first.`);
+		throw new Error(
+			`No wallet is connected for ${network}. Call "${TOOL_NAMES.sugarLogin}" first.`,
+		);
 	}
 	const state = randomHex(32);
 	const expectedDigest = TransactionDataBuilder.getDigestFromBytes(

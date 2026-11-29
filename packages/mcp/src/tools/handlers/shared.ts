@@ -16,6 +16,7 @@ import {
 import { formatBaseUnitAmount, isAmountFieldName, isRecord } from '../../utils/index.js';
 import { optionalOptions } from '../../utils/options.js';
 import { loadCredentials, loadSessionWallet } from '../../wallet/index.js';
+import { TOOL_NAMES } from '../names.js';
 import type { ReadConfigInput } from '../schemas/index.js';
 
 export const GAME_LABELS = {
@@ -60,17 +61,17 @@ const SUGAR_PACKAGE_FALLBACKS: Partial<Record<ResolvablePackage, string>> = {
 };
 
 const GAME_TO_TOOLS = {
-	coinflip: ['build_coinflip_transaction'],
-	keno: ['build_keno_transaction'],
-	limbo: ['build_limbo_transaction'],
-	plinko: ['build_plinko_transaction'],
-	range: ['build_range_transaction'],
-	soccer: ['build_soccer_transaction'],
-	wheel: ['build_wheel_transaction'],
+	coinflip: [TOOL_NAMES.buildCoinflipTransaction],
+	keno: [TOOL_NAMES.buildKenoTransaction],
+	limbo: [TOOL_NAMES.buildLimboTransaction],
+	plinko: [TOOL_NAMES.buildPlinkoTransaction],
+	range: [TOOL_NAMES.buildRangeTransaction],
+	soccer: [TOOL_NAMES.buildSoccerTransaction],
+	wheel: [TOOL_NAMES.buildWheelTransaction],
 	'pvp-coinflip': [
-		'build_pvp_coinflip_create_transaction',
-		'build_pvp_coinflip_join_transaction',
-		'build_pvp_coinflip_cancel_transaction',
+		TOOL_NAMES.buildPvpCoinflipCreateTransaction,
+		TOOL_NAMES.buildPvpCoinflipJoinTransaction,
+		TOOL_NAMES.buildPvpCoinflipCancelTransaction,
 	],
 } as const satisfies Record<Game, ReadonlyArray<string>>;
 
@@ -249,7 +250,7 @@ export async function resolveWalletOwner({
 	const profile = credentials.profiles[bundle.config.network];
 	if (!profile) {
 		throw new Error(
-			`No wallet is connected for ${bundle.config.network}. Call "sugar_login" first.`,
+			`No wallet is connected for ${bundle.config.network}. Call "${TOOL_NAMES.sugarLogin}" first.`,
 		);
 	}
 	return profile.address;
@@ -268,25 +269,25 @@ export function supportedFeatures(): ReadConfigResult['supportedFeatures'] {
 		{
 			id: 'nfts' as const,
 			label: 'NFTs',
-			tools: ['list_nfts', 'build_nft_v1_mint_transaction'],
+			tools: [TOOL_NAMES.listNfts, TOOL_NAMES.buildNftV1MintTransaction],
 		},
 		{
 			id: 'referrals' as const,
 			label: 'Referrals',
 			tools: [
-				'get_referral_commission',
-				'get_referral_level_up_usd_rewards',
-				'build_referral_commission_claim_transaction',
-				'build_referral_level_up_usd_rewards_claim_transaction',
+				TOOL_NAMES.getReferralCommission,
+				TOOL_NAMES.getReferralLevelUpUsdRewards,
+				TOOL_NAMES.buildReferralCommissionClaimTransaction,
+				TOOL_NAMES.buildReferralLevelUpUsdRewardsClaimTransaction,
 			],
 		},
 		{
 			id: 'sweethouse' as const,
 			label: 'SweetHouse',
 			tools: [
-				'build_sweethouse_deposit_transaction',
-				'build_sweethouse_redeem_request_transaction',
-				'build_sweethouse_claim_own_redeem_request_after_delay_transaction',
+				TOOL_NAMES.buildSweetHouseDepositTransaction,
+				TOOL_NAMES.buildSweetHouseRedeemRequestTransaction,
+				TOOL_NAMES.buildSweetHouseClaimOwnRedeemRequestAfterDelayTransaction,
 			],
 		},
 	];
