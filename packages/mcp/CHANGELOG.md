@@ -1,5 +1,13 @@
 # @sugarcasino/mcp
 
+## 0.0.1-beta.2
+
+### Patch Changes
+
+- [#24](https://github.com/SugarCasino/ts-sdks/pull/24) [`2574674`](https://github.com/SugarCasino/ts-sdks/commit/25746741c58d9337f2f1aeb5120e59d73c45bf10) - Upgrade to Sui SDK 3 and use the sender from the on-chain receipt to confirm browser wallet execution without requesting the full transaction data.
+- Updated dependencies [[`2574674`](https://github.com/SugarCasino/ts-sdks/commit/25746741c58d9337f2f1aeb5120e59d73c45bf10), [`2574674`](https://github.com/SugarCasino/ts-sdks/commit/25746741c58d9337f2f1aeb5120e59d73c45bf10)]:
+  - @sugarcasino/sdk@1.0.0-beta.2
+
 ## 0.0.1-beta.1
 
 ### Patch Changes
