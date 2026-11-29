@@ -14,18 +14,17 @@ For Sui client, transaction and network APIs, see the [Sui TypeScript SDK docs](
 
 ## Installation
 
+Install the published beta:
+
 ```bash
-npm install --save @sugarcasino/sdk @mysten/sui @mysten/bcs
+npm install @sugarcasino/sdk@beta
 ```
 
-Requirements:
+Use Node.js `^24.0.0 || ^26.0.0` in an ESM project (`"type": "module"`).
 
-- Node.js `^24.0.0 || ^26.0.0`
-- ESM project configuration (`"type": "module"`)
-- `@mysten/sui@2`
-- `@mysten/bcs@2`
+For an existing app, check the beta's peer dependencies with `npm view @sugarcasino/sdk@beta peerDependencies` before updating its Mysten packages.
 
-Requires Sui TypeScript SDK 2.0+.
+A Sugar SDK release built from this source requires `@mysten/sui@^3.0.1` and `@mysten/bcs@^2.1.4`. When upgrading an app to Sui 3, update any Mysten packages that share the Sui client, including dApp Kit if used. Follow the [Sui 3 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-3.0) for JSON-RPC and other API changes.
 
 ## Public exports
 

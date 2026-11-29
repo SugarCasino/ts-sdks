@@ -11,10 +11,10 @@ Build Sugar transactions on Sui with the TypeScript SDK or MCP server, and rende
 
 ## Install the MCP server
 
-Install Sugar MCP for all detected coding agents with [add-mcp](https://www.npmjs.com/package/add-mcp):
+Install the Sugar MCP beta for all detected coding agents with [add-mcp](https://www.npmjs.com/package/add-mcp):
 
 ```bash
-npx add-mcp @sugarcasino/mcp@latest --name sugar
+npx add-mcp @sugarcasino/mcp@beta --name sugar
 ```
 
 Add `-y` to skip the installer prompts. Restart or reload your MCP client after installation.
@@ -26,7 +26,7 @@ To configure an MCP client manually, use:
 	"mcpServers": {
 		"sugar": {
 			"command": "npx",
-			"args": ["-y", "@sugarcasino/mcp@latest"]
+			"args": ["-y", "@sugarcasino/mcp@beta"]
 		}
 	}
 }
