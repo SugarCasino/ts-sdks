@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { inspectMessage, main, warnAboutPersonalEmails } from './validate-git-identities.mjs';
