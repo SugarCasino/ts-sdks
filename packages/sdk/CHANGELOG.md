@@ -1,5 +1,17 @@
 # @sugarcasino/sdk
 
+## 0.1.0-beta.1
+
+### Minor Changes
+
+- [#17](https://github.com/SugarCasino/ts-sdks/pull/17) [`adef58b`](https://github.com/SugarCasino/ts-sdks/commit/adef58b0f0bcb11ee096e186cd3752f983e5acba) - Support optional maxPrice on NFT mints and maxStake on PvP joins to cap base-unit payments at build time.
+
+### Patch Changes
+
+- [#16](https://github.com/SugarCasino/ts-sdks/pull/16) [`fd06a01`](https://github.com/SugarCasino/ts-sdks/commit/fd06a01d1a8ff1919f9e3196899ee79dbcc69691) - Return independent configuration snapshots from getConfig().
+
+- [#17](https://github.com/SugarCasino/ts-sdks/pull/17) [`adef58b`](https://github.com/SugarCasino/ts-sdks/commit/adef58b0f0bcb11ee096e186cd3752f983e5acba) - Reject fractional and unsafe numeric transaction amounts. Pass bigint for larger amounts.
+
 ## 0.1.0-beta.0
 
 ### Minor Changes

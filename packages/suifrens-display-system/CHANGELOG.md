@@ -1,5 +1,11 @@
 # @sugarcasino/suifrens-display-system
 
+## 0.1.0-beta.3
+
+### Patch Changes
+
+- [#18](https://github.com/SugarCasino/ts-sdks/pull/18) [`726554e`](https://github.com/SugarCasino/ts-sdks/commit/726554e6d30782e0fda9b625c1e17c5b9891658d) - Keep renderer-generated identifiers independent of custom soccer kit properties.
+
 ## 0.1.0-beta.2
 
 ### Minor Changes
