@@ -13,7 +13,7 @@ import type { Entry } from '@napi-rs/keyring';
 import { generateMnemonic, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import open from 'open';
-import { randomHex, randomUuid, sameState } from '../utils/crypto.js';
+import { randomHex, randomUuid, sameState, WALLET_STATE_TOKEN_BYTES } from '../utils/crypto.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import {
 	asyncRequestListener,
@@ -30,6 +30,9 @@ const SESSION_WALLETS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'session-wal
 const DISPLAY_FILE: string = `~/${relative(homedir(), SESSION_WALLETS_FILE)}`;
 export const DEFAULT_SESSION_SETUP_TIMEOUT_MS: number = 10 * 60_000;
 export const SESSION_SETUP_TIMEOUT_MS_ENV: string = 'SUGAR_MCP_SESSION_SETUP_TIMEOUT_MS';
+const SESSION_SETUP_CLOSE_DELAY_MS = 500;
+const SESSION_FORM_MAX_CODE_UNITS = 16_384;
+const SESSION_MNEMONIC_ENTROPY_BITS = 256;
 const KEYCHAIN_UNAVAILABLE_MESSAGE: string =
 	'Session wallet secure storage is unavailable. Configure the operating-system keychain and retry.';
 
@@ -257,7 +260,7 @@ function readForm(request: IncomingMessage): Promise<URLSearchParams> {
 		request.setEncoding('utf8');
 		request.on('data', (chunk) => {
 			body += chunk;
-			if (body.length > 16_384) {
+			if (body.length > SESSION_FORM_MAX_CODE_UNITS) {
 				request.destroy();
 			}
 		});
@@ -276,8 +279,8 @@ export async function createSessionWalletSetup({
 		name: 'Session wallet setup timeout',
 		defaultValue: DEFAULT_SESSION_SETUP_TIMEOUT_MS,
 	});
-	const state = randomHex(32);
-	const launchToken = randomHex(32);
+	const state = randomHex(WALLET_STATE_TOKEN_BYTES);
+	const launchToken = randomHex(WALLET_STATE_TOKEN_BYTES);
 	let phase: 'launch' | 'form' | 'closed' = 'launch';
 	let mnemonic = '';
 	const deadline = Date.now() + resolvedTimeoutMs;
@@ -328,7 +331,7 @@ export async function createSessionWalletSetup({
 						return;
 					}
 					phase = 'form';
-					mnemonic = generateMnemonic(wordlist, 256);
+					mnemonic = generateMnemonic(wordlist, SESSION_MNEMONIC_ENTROPY_BITS);
 					response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
 					response.end(page({ state, mnemonic, currentWallet }));
 					return;
@@ -370,7 +373,7 @@ export async function createSessionWalletSetup({
 				response.end(success({ wallet, accountUrl }));
 				setTimeout(() => {
 					server.close();
-				}, 500).unref();
+				}, SESSION_SETUP_CLOSE_DELAY_MS).unref();
 			} catch (error) {
 				response.writeHead(400, {
 					'content-type': 'text/html; charset=utf-8',

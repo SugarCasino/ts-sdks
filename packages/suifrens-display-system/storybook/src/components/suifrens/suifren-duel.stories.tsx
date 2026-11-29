@@ -46,6 +46,26 @@ const FINAL_VICTORY_PRESET = 'victory';
 const FINAL_VICTORY_LOOPS = 2;
 const FINAL_IDLE_PRESET = 'idle';
 const FINAL_VICTORY_EXPRESSION: SuiFrenExpression = 'bigSmile';
+const MAX_ROAM_POSITION_ATTEMPTS = 24;
+const ROAM_SEPARATION_WIDTH_CAP_RATIO = 0.5;
+const ROAM_MIN_SEPARATION_SPRITE_RATIO = 1.6;
+const FINAL_PUNCH_PAUSE_MS = 200;
+const DEATH_ANIMATION_PAUSE_MS = 200;
+const FIGHT_POSITION_TRANSITION = 'transform 180ms ease-out';
+const DUEL_DEATH_STYLE = {
+	opacity: 0.28,
+	transition: 'filter 180ms ease-out, opacity 260ms ease-out',
+	transitionDelay: '0ms, 140ms',
+};
+const RING_DEATH_STYLE = {
+	opacity: 0.24,
+	transition: 'filter 200ms ease-out, opacity 280ms ease-out',
+	transitionDelay: '0ms, 160ms',
+};
+const DUEL_ACTIVE_FIGHTER_Z_INDEX = 5;
+const RING_ACTIVE_FIGHTER_Z_INDEX_OFFSET = 5;
+const DUEL_HEART_SIZE_PX = 18;
+const RING_HEART_SIZE_PX = 14;
 
 type MotionMode = 'roam' | 'fight';
 type WanderPreset = 'walk' | 'run' | 'sprint';
@@ -316,7 +336,7 @@ const leftWinScript: DuelScript<SuiFrenExpression> = {
 			label: 'Final punch (KO)',
 			attacker: { side: 'left', preset: 'punch', expression: 'angry' },
 			target: { expression: 'dizzyFace', damage: 1 },
-			afterMs: 200,
+			afterMs: FINAL_PUNCH_PAUSE_MS,
 		},
 		{
 			type: 'death',
@@ -324,7 +344,7 @@ const leftWinScript: DuelScript<SuiFrenExpression> = {
 			side: 'right',
 			preset: 'death2',
 			expression: 'dizzyFace',
-			afterMs: 200,
+			afterMs: DEATH_ANIMATION_PAUSE_MS,
 		},
 		{
 			type: 'victory',
@@ -572,11 +592,14 @@ export const Duel: Story = {
 			}
 			const minX = STAGE_PADDING_X + SPRITE_SIZE / 2;
 			const maxX = Math.max(minX, stageWidth - STAGE_PADDING_X - SPRITE_SIZE / 2);
-			const minSeparation = Math.min(stageWidth * 0.5, SPRITE_SIZE * 1.6);
+			const minSeparation = Math.min(
+				stageWidth * ROAM_SEPARATION_WIDTH_CAP_RATIO,
+				SPRITE_SIZE * ROAM_MIN_SEPARATION_SPRITE_RATIO,
+			);
 
 			let left = minX;
 			let right = maxX;
-			for (let i = 0; i < 24; i += 1) {
+			for (let i = 0; i < MAX_ROAM_POSITION_ATTEMPTS; i += 1) {
 				const candidateLeft = randomBetween(minX, maxX);
 				const candidateRight = randomBetween(minX, maxX);
 				if (Math.abs(candidateLeft - candidateRight) >= minSeparation) {
@@ -717,16 +740,16 @@ export const Duel: Story = {
 
 		const leftImageStyle = {
 			filter: leftDead ? 'grayscale(1)' : 'none',
-			opacity: leftDead ? 0.28 : 1,
-			transition: 'filter 180ms ease-out, opacity 260ms ease-out',
-			transitionDelay: leftDead ? '0ms, 140ms' : '0ms, 0ms',
+			opacity: leftDead ? DUEL_DEATH_STYLE.opacity : 1,
+			transition: DUEL_DEATH_STYLE.transition,
+			transitionDelay: leftDead ? DUEL_DEATH_STYLE.transitionDelay : '0ms, 0ms',
 		} as const;
 
 		const rightImageStyle = {
 			filter: rightDead ? 'grayscale(1)' : 'none',
-			opacity: rightDead ? 0.28 : 1,
-			transition: 'filter 180ms ease-out, opacity 260ms ease-out',
-			transitionDelay: rightDead ? '0ms, 140ms' : '0ms, 0ms',
+			opacity: rightDead ? DUEL_DEATH_STYLE.opacity : 1,
+			transition: DUEL_DEATH_STYLE.transition,
+			transitionDelay: rightDead ? DUEL_DEATH_STYLE.transitionDelay : '0ms, 0ms',
 		} as const;
 
 		const leftHitFlashTrigger = mode === 'fight' ? getHitFlashTrigger(state.left.animation) : null;
@@ -760,9 +783,9 @@ export const Duel: Story = {
 			bottom: 0,
 			left: 0,
 			transform: `translate3d(${positions.left - SPRITE_SIZE / 2}px, 0, 0)`,
-			transition: mode === 'fight' ? 'transform 180ms ease-out' : 'none',
+			transition: mode === 'fight' ? FIGHT_POSITION_TRANSITION : 'none',
 			willChange: 'transform',
-			zIndex: leftDead ? 1 : 5,
+			zIndex: leftDead ? 1 : DUEL_ACTIVE_FIGHTER_Z_INDEX,
 		} as const;
 
 		const rightSpriteStyle = {
@@ -770,9 +793,9 @@ export const Duel: Story = {
 			bottom: 0,
 			left: 0,
 			transform: `translate3d(${positions.right - SPRITE_SIZE / 2}px, 0, 0)`,
-			transition: mode === 'fight' ? 'transform 180ms ease-out' : 'none',
+			transition: mode === 'fight' ? FIGHT_POSITION_TRANSITION : 'none',
 			willChange: 'transform',
-			zIndex: rightDead ? 1 : 5,
+			zIndex: rightDead ? 1 : DUEL_ACTIVE_FIGHTER_Z_INDEX,
 		} as const;
 
 		const phaseLabel = mode === 'roam' ? 'Roaming' : state.phase;
@@ -823,7 +846,7 @@ export const Duel: Story = {
 								healthBarProps={{
 									style: { color: 'inherit' },
 									showNumbers: false,
-									size: 18,
+									size: DUEL_HEART_SIZE_PX,
 									hearts: leftDead ? 0 : FIGHT_HEARTS,
 								}}
 							/>
@@ -841,7 +864,7 @@ export const Duel: Story = {
 								healthBarProps={{
 									style: { color: 'inherit' },
 									showNumbers: false,
-									size: 18,
+									size: DUEL_HEART_SIZE_PX,
 									hearts: rightDead ? 0 : FIGHT_HEARTS,
 								}}
 							/>
@@ -1723,9 +1746,9 @@ export const Ring: Story = {
 									: null;
 								const imageStyle = {
 									filter: isDead ? 'grayscale(1)' : 'none',
-									opacity: isDead ? 0.24 : 1,
-									transition: 'filter 200ms ease-out, opacity 280ms ease-out',
-									transitionDelay: isDead ? '0ms, 160ms' : '0ms, 0ms',
+									opacity: isDead ? RING_DEATH_STYLE.opacity : 1,
+									transition: RING_DEATH_STYLE.transition,
+									transitionDelay: isDead ? RING_DEATH_STYLE.transitionDelay : '0ms, 0ms',
 								} as const;
 								const label = isCurrentUser ? (
 									<span
@@ -1749,9 +1772,11 @@ export const Ring: Story = {
 									left: 0,
 									top: 0,
 									transform: `translate3d(${fighter.position.x - SPRITE_SIZE / 2}px, ${fighter.position.y - SPRITE_SIZE / 2}px, 0)`,
-									transition: fighter.status === 'fight' ? 'transform 180ms ease-out' : 'none',
+									transition: fighter.status === 'fight' ? FIGHT_POSITION_TRANSITION : 'none',
 									willChange: 'transform',
-									zIndex: isDead ? 0 : Math.round(fighter.position.y) + 5,
+									zIndex: isDead
+										? 0
+										: Math.round(fighter.position.y) + RING_ACTIVE_FIGHTER_Z_INDEX_OFFSET,
 								} as const;
 
 								if (fighter.kind === 'bullshark') {
@@ -1771,7 +1796,7 @@ export const Ring: Story = {
 											healthBarProps={{
 												style: { color: 'inherit' },
 												showNumbers: false,
-												size: 14,
+												size: RING_HEART_SIZE_PX,
 												hearts: isDead ? 0 : FIGHT_HEARTS,
 											}}
 										/>
@@ -1794,7 +1819,7 @@ export const Ring: Story = {
 										healthBarProps={{
 											style: { color: 'inherit' },
 											showNumbers: false,
-											size: 14,
+											size: RING_HEART_SIZE_PX,
 											hearts: isDead ? 0 : FIGHT_HEARTS,
 										}}
 									/>

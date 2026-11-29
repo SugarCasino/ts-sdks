@@ -6,8 +6,23 @@ import { useEffect, useRef } from 'react';
 import { AnimatedAccessory } from '../animation/AnimatedAccessory.js';
 import { useAnimationShadow, useAnimationStore } from '../animation/AnimationContext.js';
 
+const SHADOW_OPACITY = 0.3;
+const SHADOW_CENTER = { x: 1400.4, y: 2615.2 };
+const SHADOW_RADII = { x: 472.8, y: 130.6 };
+const SHADOW_PROJECTION_SCALE_Y = 0.12;
+const SHADOW_PROJECTION_TRANSLATE_Y = 2435.2;
+const SHADOW_PROJECTION_CENTER_Y = 1500;
+
 export function StandingGroundShadow() {
-	return <ellipse opacity={0.3} cx="1400.4" cy="2615.2" rx="472.8" ry="130.6" />;
+	return (
+		<ellipse
+			opacity={SHADOW_OPACITY}
+			cx={SHADOW_CENTER.x}
+			cy={SHADOW_CENTER.y}
+			rx={SHADOW_RADII.x}
+			ry={SHADOW_RADII.y}
+		/>
+	);
 }
 
 function AirborneGroundShadow({ visible }: { visible: boolean }) {
@@ -21,8 +36,10 @@ function AirborneGroundShadow({ visible }: { visible: boolean }) {
 	}, [store]);
 
 	return (
-		<g transform="translate(1400.4 2615.2)">
-			<g ref={ref}>{visible && <ellipse opacity={0.3} rx="472.8" ry="130.6" />}</g>
+		<g transform={`translate(${SHADOW_CENTER.x} ${SHADOW_CENTER.y})`}>
+			<g ref={ref}>
+				{visible && <ellipse opacity={SHADOW_OPACITY} rx={SHADOW_RADII.x} ry={SHADOW_RADII.y} />}
+			</g>
 		</g>
 	);
 }
@@ -39,10 +56,20 @@ export function AnimatedGroundShadow({ visible }: { visible: boolean }) {
 	// Project the rotating silhouette's footprint onto the ground plane.
 	// At rest this has the same center and radii as the standing shadow.
 	return (
-		<g transform="translate(0 2435.2) scale(1 0.12)">
+		<g
+			transform={`translate(0 ${SHADOW_PROJECTION_TRANSLATE_Y}) scale(1 ${SHADOW_PROJECTION_SCALE_Y})`}
+		>
 			<AnimatedAccessory fallbackPart="body">
 				<g>
-					{visible && <ellipse opacity={0.3} cx="1400.4" cy="1500" rx="472.8" ry={130.6 / 0.12} />}
+					{visible && (
+						<ellipse
+							opacity={SHADOW_OPACITY}
+							cx={SHADOW_CENTER.x}
+							cy={SHADOW_PROJECTION_CENTER_Y}
+							rx={SHADOW_RADII.x}
+							ry={SHADOW_RADII.y / SHADOW_PROJECTION_SCALE_Y}
+						/>
+					)}
 				</g>
 			</AnimatedAccessory>
 		</g>

@@ -20,6 +20,7 @@ import type {
 	ListWalletCoinsInput,
 	SessionWalletInput,
 } from '../schemas/index.js';
+import { DEFAULT_WALLET_COIN_PAGE_SIZE } from '../schemas/wallet.js';
 import {
 	asTextResponse,
 	getConfigInput,
@@ -92,7 +93,7 @@ export async function listWalletCoinsTool(input: ListWalletCoinsInput): Promise<
 	const result = await bundle.client.core.listCoins({
 		owner,
 		...optionalOptions({ coinType: input.coinType, cursor: input.cursor }),
-		limit: input.limit ?? 50,
+		limit: input.limit ?? DEFAULT_WALLET_COIN_PAGE_SIZE,
 	});
 	const metadata = await resolveCoinDisplayMetadata({
 		coinType: input.coinType ?? bundle.config.sdk.coins.sui.coinType,

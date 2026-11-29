@@ -8,6 +8,10 @@ type HeartFill = 0 | 0.5 | 1;
 
 type Pixel = { x: number; y: number };
 
+const DEFAULT_MAX_HEALTH = 20;
+const DEFAULT_HEART_COUNT = 10;
+const DEFAULT_HEART_SIZE_PX = 16;
+
 const HEART_SHAPE = [
 	'..##.##..',
 	'.#######.',
@@ -69,7 +73,7 @@ function buildHeartPixels(): { outlinePixels: Array<Pixel>; fillPixels: Array<Pi
 
 const { outlinePixels, fillPixels } = buildHeartPixels();
 
-function PixelHeart({ fill, size = 16 }: { fill: HeartFill; size?: number }) {
+function PixelHeart({ fill, size }: { fill: HeartFill; size: number }) {
 	const style: CSSProperties = { width: size, height: size * (HEART_HEIGHT / HEART_WIDTH) };
 	const emptyFill = '#374151';
 	const fullFill = '#ef4444';
@@ -98,9 +102,9 @@ function PixelHeart({ fill, size = 16 }: { fill: HeartFill; size?: number }) {
 
 export function MinecraftHealthBar({
 	health,
-	maxHealth = 20,
-	hearts = 10,
-	size = 16,
+	maxHealth = DEFAULT_MAX_HEALTH,
+	hearts = DEFAULT_HEART_COUNT,
+	size = DEFAULT_HEART_SIZE_PX,
 	label,
 	showNumbers = false,
 	style,

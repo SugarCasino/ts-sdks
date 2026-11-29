@@ -5,6 +5,10 @@ import { HEX_COLOR_PATTERN } from '../../constants/patterns.js';
 import type { AccessoryMetadata } from '../../types/accessory.type.js';
 import type { RunnerKitOptions } from '../../types/runner-kit.type.js';
 
+const DEFAULT_BIB_NUMBER = 1;
+const MIN_BIB_NUMBER = 1;
+const MAX_BIB_NUMBER = 99;
+
 export const RUNNER_ACCESSORY_NAMES = new Set([
 	'runner singlet',
 	'runner shorts',
@@ -23,10 +27,10 @@ export function resolveRunnerKit(value: unknown): Required<RunnerKitOptions> {
 		number:
 			typeof bibNumber === 'number' &&
 			Number.isInteger(bibNumber) &&
-			bibNumber >= 1 &&
-			bibNumber <= 99
+			bibNumber >= MIN_BIB_NUMBER &&
+			bibNumber <= MAX_BIB_NUMBER
 				? bibNumber
-				: 1,
+				: DEFAULT_BIB_NUMBER,
 		mirrorBib: mirrorBib === true,
 	};
 }

@@ -3,6 +3,9 @@
 
 import type { MoveFloat } from '../types/index.js';
 
+const MOVE_I64_BITS = 64;
+const MOVE_FLOAT_MANTISSA_FRACTION_BITS = 52;
+
 /**
  * Checks whether a value is a generated Move `i64` wrapper.
  *
@@ -51,7 +54,7 @@ export function isMoveFloat(value: unknown): value is MoveFloat {
  */
 export function fromMoveI64(i64: MoveFloat['exp']): number {
 	try {
-		return Number(BigInt.asIntN(64, BigInt(i64.bits ?? 0)));
+		return Number(BigInt.asIntN(MOVE_I64_BITS, BigInt(i64.bits ?? 0)));
 	} catch {
 		return 0;
 	}
@@ -73,7 +76,7 @@ export function fromMoveFloat(float: MoveFloat): number {
 	if (mantissa === 0n) {
 		return 0;
 	}
-	const exponent = fromMoveI64(float.exp) - 52;
+	const exponent = fromMoveI64(float.exp) - MOVE_FLOAT_MANTISSA_FRACTION_BITS;
 	const magnitude = Number(mantissa) * 2 ** exponent;
 	return float.is_negative ? -magnitude : magnitude;
 }

@@ -13,6 +13,8 @@ import {
 	type SuiFrenExpression,
 } from '@sugarcasino/suifrens-display-system/expressions';
 
+const EXPRESSION_PREVIEW_INTERVAL_MS = 500;
+
 export type ExpressionGalleryProps = Omit<SuiFrenImageProps, 'attributes'> & {
 	attributes: Omit<CapyAttributes, 'expression'> | Omit<BullsharkAttributes, 'expression'>;
 };
@@ -48,7 +50,7 @@ export function ExpressionTransitionPreview({ attributes, ...props }: Expression
 			if (randomExpression) {
 				setExpression(randomExpression);
 			}
-		}, 500);
+		}, EXPRESSION_PREVIEW_INTERVAL_MS);
 		return () => {
 			clearInterval(interval);
 		};

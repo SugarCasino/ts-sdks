@@ -2,9 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { connectionInputSchema } from '../../../src/tools/schemas/wallet.js';
+import {
+	connectionInputSchema,
+	listWalletCoinsInputSchema,
+} from '../../../src/tools/schemas/wallet.js';
 
 describe('wallet input schemas', () => {
+	it('defaults to 50 coins and accepts up to 100 per page', () => {
+		expect(listWalletCoinsInputSchema.parse({}).limit).toBe(50);
+		expect(listWalletCoinsInputSchema.parse({ limit: 100 }).limit).toBe(100);
+		expect(listWalletCoinsInputSchema.safeParse({ limit: 101 }).success).toBe(false);
+	});
+
 	it.each([
 		[
 			'all bridge options',

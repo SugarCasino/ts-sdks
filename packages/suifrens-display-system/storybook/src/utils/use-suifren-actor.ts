@@ -7,6 +7,25 @@ import type {
 	PlaybackOptions,
 } from '@sugarcasino/suifrens-display-system/animation';
 
+const ACTOR_DEFAULTS = {
+	moveSpeed: 280,
+	runMultiplier: 1.6,
+	crouchMultiplier: 0.6,
+	acceleration: 2200,
+	deceleration: 1800,
+	jumpStrength: 780,
+	gravity: 2400,
+	padding: 32,
+	reactSyncIntervalMs: 80,
+	emoteDurationMs: 1500,
+};
+const MIN_CROUCH_ANIMATION_SPEED = 0.5;
+const TARGET_VELOCITY_EPSILON = 0.0001;
+const STOP_SPEED_THRESHOLD = 2;
+const FACING_INPUT_THRESHOLD = 0.1;
+const MOVEMENT_INPUT_THRESHOLD = 0.05;
+const WALK_ANIMATION_SPEED_THRESHOLD = 8;
+
 export type LocomotionState = 'idle' | 'walk' | 'run' | 'jump' | 'crouch' | 'crouchWalk';
 export type FacingDirection = 'left' | 'right';
 
@@ -116,7 +135,7 @@ function deriveAnimation(locomotion: LocomotionState, speedMultiplier: number): 
 				preset: 'crouchWalk',
 				playback: {
 					iterations: 'infinite',
-					speed: Math.max(0.5, Math.min(1, speedMultiplier)),
+					speed: Math.max(MIN_CROUCH_ANIMATION_SPEED, Math.min(1, speedMultiplier)),
 				},
 			};
 		case 'crouch':
@@ -148,17 +167,17 @@ export function useSuiFrenActor<TExpression extends string = string>(
 	const config = useMemo<DerivedConfig<TExpression>>(
 		() => ({
 			bounds,
-			moveSpeed: options.moveSpeed ?? 280,
-			runMultiplier: options.runMultiplier ?? 1.6,
-			crouchMultiplier: options.crouchMultiplier ?? 0.6,
-			acceleration: options.acceleration ?? 2200,
-			deceleration: options.deceleration ?? 1800,
-			jumpStrength: options.jumpStrength ?? 780,
-			gravity: options.gravity ?? 2400,
-			padding: options.bounds?.padding ?? 32,
+			moveSpeed: options.moveSpeed ?? ACTOR_DEFAULTS.moveSpeed,
+			runMultiplier: options.runMultiplier ?? ACTOR_DEFAULTS.runMultiplier,
+			crouchMultiplier: options.crouchMultiplier ?? ACTOR_DEFAULTS.crouchMultiplier,
+			acceleration: options.acceleration ?? ACTOR_DEFAULTS.acceleration,
+			deceleration: options.deceleration ?? ACTOR_DEFAULTS.deceleration,
+			jumpStrength: options.jumpStrength ?? ACTOR_DEFAULTS.jumpStrength,
+			gravity: options.gravity ?? ACTOR_DEFAULTS.gravity,
+			padding: options.bounds?.padding ?? ACTOR_DEFAULTS.padding,
 			startPosition,
 			defaultExpression: options.defaultExpression,
-			reactSyncIntervalMs: options.reactSyncIntervalMs ?? 80,
+			reactSyncIntervalMs: options.reactSyncIntervalMs ?? ACTOR_DEFAULTS.reactSyncIntervalMs,
 		}),
 		[
 			bounds,
@@ -273,7 +292,7 @@ export function useSuiFrenActor<TExpression extends string = string>(
 			for (const axis of ['x', 'y'] as const) {
 				const target = desiredVelocity[axis];
 				const currentVelocity = planarVelocityRef.current[axis];
-				if (Math.abs(target) > 0.0001) {
+				if (Math.abs(target) > TARGET_VELOCITY_EPSILON) {
 					const delta = target - currentVelocity;
 					const applied = Math.sign(delta) * Math.min(Math.abs(delta), accelerationStep);
 					nextPlanarVelocity[axis] = currentVelocity + applied;
@@ -281,7 +300,7 @@ export function useSuiFrenActor<TExpression extends string = string>(
 					const decay = Math.min(Math.abs(currentVelocity), decelerationStep);
 					nextPlanarVelocity[axis] = currentVelocity - Math.sign(currentVelocity) * decay;
 				}
-				if (Math.abs(nextPlanarVelocity[axis]) < 2) {
+				if (Math.abs(nextPlanarVelocity[axis]) < STOP_SPEED_THRESHOLD) {
 					nextPlanarVelocity[axis] = 0;
 				}
 			}
@@ -305,7 +324,11 @@ export function useSuiFrenActor<TExpression extends string = string>(
 			}
 
 			const facing: FacingDirection =
-				normalizedX < -0.1 ? 'left' : normalizedX > 0.1 ? 'right' : current.facing;
+				normalizedX < -FACING_INPUT_THRESHOLD
+					? 'left'
+					: normalizedX > FACING_INPUT_THRESHOLD
+						? 'right'
+						: current.facing;
 
 			let consumedJump = false;
 			if (controls.jumpRequested && !jumpingRef.current && !controls.crouch) {
@@ -325,7 +348,7 @@ export function useSuiFrenActor<TExpression extends string = string>(
 				}
 			}
 
-			const moving = directionMagnitude > 0.05;
+			const moving = directionMagnitude > MOVEMENT_INPUT_THRESHOLD;
 			const planarSpeed = Math.hypot(nextPlanarVelocity.x, nextPlanarVelocity.y);
 			let locomotion: LocomotionState = current.locomotion;
 			if (jumpingRef.current || elevation > 0) {
@@ -334,7 +357,7 @@ export function useSuiFrenActor<TExpression extends string = string>(
 				locomotion = moving ? 'crouchWalk' : 'crouch';
 			} else if (runEnabled) {
 				locomotion = 'run';
-			} else if (moving || planarSpeed > 8) {
+			} else if (moving || planarSpeed > WALK_ANIMATION_SPEED_THRESHOLD) {
 				locomotion = 'walk';
 			} else {
 				locomotion = 'idle';
@@ -433,14 +456,17 @@ export function useSuiFrenActor<TExpression extends string = string>(
 		controlsRef.current.jumpRequested = true;
 	}, []);
 
-	const triggerEmote = useCallback((expression: TExpression, durationMs = 1500) => {
-		const until = performance.now() + durationMs;
-		emoteRef.current = { expression, until };
-		const next = { ...stateRef.current, expression };
-		stateRef.current = next;
-		syncedStateRef.current = next;
-		setReactState(next);
-	}, []);
+	const triggerEmote = useCallback(
+		(expression: TExpression, durationMs = ACTOR_DEFAULTS.emoteDurationMs) => {
+			const until = performance.now() + durationMs;
+			emoteRef.current = { expression, until };
+			const next = { ...stateRef.current, expression };
+			stateRef.current = next;
+			syncedStateRef.current = next;
+			setReactState(next);
+		},
+		[],
+	);
 
 	const setBaseExpression = useCallback((expression: TExpression) => {
 		baseExpressionRef.current = expression;

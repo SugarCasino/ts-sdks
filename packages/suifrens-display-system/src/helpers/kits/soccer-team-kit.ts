@@ -11,6 +11,8 @@ import type {
 } from '../../types/soccer-kit.type.js';
 
 const DARK_STROKE = '#050916';
+const LIGHT_COLOR_LUMA_THRESHOLD = 196;
+const RGB_LUMA_WEIGHTS = { red: 0.2126, green: 0.7152, blue: 0.0722 };
 
 function isSoccerCountryCode(value: string): value is SoccerTeamCountryCode {
 	return Object.hasOwn(SOCCER_TEAM_KITS, value);
@@ -70,7 +72,9 @@ export function isLightHex(value: string): boolean {
 	const red = parseInt(hex.slice(1, 3), 16);
 	const green = parseInt(hex.slice(3, 5), 16);
 	const blue = parseInt(hex.slice(5, 7), 16);
-	return red * 0.2126 + green * 0.7152 + blue * 0.0722 >= 196;
+	const luma =
+		red * RGB_LUMA_WEIGHTS.red + green * RGB_LUMA_WEIGHTS.green + blue * RGB_LUMA_WEIGHTS.blue;
+	return luma >= LIGHT_COLOR_LUMA_THRESHOLD;
 }
 
 export function contrastColor(value: string): '#ffffff' | typeof DARK_STROKE {

@@ -12,6 +12,11 @@ import type {
 	UseDuelScriptResult,
 } from '../types/battle.type.js';
 
+const DEFAULT_DUEL_MAX_HEALTH = 20;
+const DEFAULT_HIT_REACTION_DELAY_MS = 140;
+const DEFAULT_POST_ATTACK_PAUSE_MS = 140;
+const DEFAULT_VICTORY_ITERATIONS = 5;
+
 function wait(ms: number, signal: AbortSignal): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
 		if (signal.aborted) {
@@ -50,7 +55,8 @@ export function useDuelScript<TExpression extends string = string>({
 	disabled = false,
 }: UseDuelScriptOptions<TExpression>): UseDuelScriptResult<TExpression> {
 	const maxHealth = useMemo(
-		() => asSideMap(maxHealthProp, { left: 20, right: 20 }),
+		() =>
+			asSideMap(maxHealthProp, { left: DEFAULT_DUEL_MAX_HEALTH, right: DEFAULT_DUEL_MAX_HEALTH }),
 		[maxHealthProp],
 	);
 	const initialHealth = useMemo(
@@ -242,8 +248,8 @@ export function useDuelScript<TExpression extends string = string>({
 							break;
 						}
 						const hitPreset = target.preset ?? 'hit';
-						const hitDelayMs = target.delayMs ?? 140;
-						const afterMs = step.afterMs ?? 140;
+						const hitDelayMs = target.delayMs ?? DEFAULT_HIT_REACTION_DELAY_MS;
+						const afterMs = step.afterMs ?? DEFAULT_POST_ATTACK_PAUSE_MS;
 
 						if (attacker.expression != null && attacker.expression !== '') {
 							setExpression(attacker.side, attacker.expression);
@@ -315,7 +321,7 @@ export function useDuelScript<TExpression extends string = string>({
 						}
 
 						const preset = step.preset ?? 'victory';
-						const playback = { iterations: step.iterations ?? 5 };
+						const playback = { iterations: step.iterations ?? DEFAULT_VICTORY_ITERATIONS };
 						if (step.expression != null && step.expression !== '') {
 							setExpression(step.side, step.expression);
 						}

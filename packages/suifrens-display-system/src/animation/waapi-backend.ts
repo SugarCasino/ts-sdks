@@ -33,7 +33,8 @@ type WaapiStartResult =
 			handled: false;
 	  };
 
-const SAMPLE_INTERVAL_MS = 1000 / 30;
+const KEYFRAME_SAMPLES_PER_SECOND = 30;
+const SAMPLE_INTERVAL_MS = 1000 / KEYFRAME_SAMPLES_PER_SECOND;
 
 declare global {
 	var __SUIFREN_ANIMATION_BACKEND__: BackendPreference | undefined;
