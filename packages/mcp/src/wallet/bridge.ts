@@ -9,7 +9,12 @@ import open from 'open';
 import type { SugarNetwork } from '@sugarcasino/sdk';
 import { getProviderUrl } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
-import { randomHex, sameState } from '../utils/crypto.js';
+import {
+	EXECUTION_REQUEST_ID_BYTES,
+	randomHex,
+	sameState,
+	WALLET_STATE_TOKEN_BYTES,
+} from '../utils/crypto.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import {
 	clearCredentials,
@@ -31,6 +36,7 @@ export const DEFAULT_TIMEOUT_MS: number = 5 * 60_000;
 export const DEFAULT_MAX_BODY_BYTES: number = 16 * 1024;
 export const BRIDGE_TIMEOUT_MS_ENV: string = 'SUGAR_MCP_BRIDGE_TIMEOUT_MS';
 export const BRIDGE_MAX_BODY_BYTES_ENV: string = 'SUGAR_MCP_BRIDGE_MAX_BODY_BYTES';
+const BRIDGE_CLOSE_DELAY_MS = 100;
 
 export type BridgeOptions = {
 	timeoutMs?: number | undefined;
@@ -193,7 +199,7 @@ export async function createLoginBridge({
 	webOrigin: string;
 } & BridgeOptions): Promise<LoginBridge> {
 	const options = resolveBridgeOptions(bridgeOptions);
-	const state = randomHex(32);
+	const state = randomHex(WALLET_STATE_TOKEN_BYTES);
 	const loopback = await createLoopbackServer(webOrigin);
 	const { server, port, close } = loopback;
 	let preflight = false;
@@ -257,7 +263,7 @@ export async function createLoginBridge({
 				clearTimeout(timeout);
 				respond({ response, status: 200, body: { ok: true } });
 				resolve(profile);
-				setTimeout(close, 100).unref();
+				setTimeout(close, BRIDGE_CLOSE_DELAY_MS).unref();
 			} catch {
 				respond({ response, status: 400, body: { error: 'Invalid request' } });
 			}
@@ -293,11 +299,11 @@ export async function createExecutionBridge({
 			`No wallet is connected for ${network}. Call "${TOOL_NAMES.sugarLogin}" first.`,
 		);
 	}
-	const state = randomHex(32);
+	const state = randomHex(WALLET_STATE_TOKEN_BYTES);
 	const expectedDigest = TransactionDataBuilder.getDigestFromBytes(
 		fromBase64(transactionBytesBase64),
 	);
-	const requestId = randomHex(16);
+	const requestId = randomHex(EXECUTION_REQUEST_ID_BYTES);
 	EXECUTIONS.set(requestId, { requestId, status: 'pending' });
 	const loopback = await createLoopbackServer(webOrigin);
 	const { server, port, close } = loopback;
@@ -411,7 +417,7 @@ export async function createExecutionBridge({
 				EXECUTIONS.set(requestId, status);
 				clearTimeout(expire);
 				respond({ response, status: 200, body: { ok: true } });
-				setTimeout(close, 100).unref();
+				setTimeout(close, BRIDGE_CLOSE_DELAY_MS).unref();
 			} catch {
 				respond({ response, status: 400, body: { error: 'Invalid request' } });
 			}
@@ -436,7 +442,7 @@ export async function createLogoutBridge({
 	webOrigin: string;
 } & BridgeOptions): Promise<LogoutBridge> {
 	const options = resolveBridgeOptions(bridgeOptions);
-	const state = randomHex(32);
+	const state = randomHex(WALLET_STATE_TOKEN_BYTES);
 	const loopback = await createLoopbackServer(webOrigin);
 	const { server, port, close } = loopback;
 	const {
@@ -494,7 +500,7 @@ export async function createLogoutBridge({
 				clearTimeout(timeout);
 				respond({ response, status: 200, body: { ok: true } });
 				resolve({ network, all });
-				setTimeout(close, 100).unref();
+				setTimeout(close, BRIDGE_CLOSE_DELAY_MS).unref();
 			} catch {
 				respond({ response, status: 400, body: { error: 'Invalid request' } });
 			}

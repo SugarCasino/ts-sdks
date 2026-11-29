@@ -5,8 +5,18 @@ import type { timingSafeEqual as nodeEqualBytes } from 'node:crypto';
 import { fromHex } from '@mysten/sui/utils';
 import { bytesToHex, equalBytes as nobleEqualBytes, randomBytes } from '@noble/ciphers/utils.js';
 
-export const HEX_16_BYTE_PATTERN: RegExp = /^[0-9a-f]{32}$/iu;
-export const HEX_32_BYTE_PATTERN: RegExp = /^[0-9a-f]{64}$/iu;
+export const EXECUTION_REQUEST_ID_BYTES = 16;
+export const WALLET_STATE_TOKEN_BYTES = 32;
+const HEX_DIGITS_PER_BYTE = 2;
+
+export const HEX_16_BYTE_PATTERN: RegExp = new RegExp(
+	`^[0-9a-f]{${EXECUTION_REQUEST_ID_BYTES * HEX_DIGITS_PER_BYTE}}$`,
+	'iu',
+);
+export const HEX_32_BYTE_PATTERN: RegExp = new RegExp(
+	`^[0-9a-f]{${WALLET_STATE_TOKEN_BYTES * HEX_DIGITS_PER_BYTE}}$`,
+	'iu',
+);
 
 let nodeTimingSafeEqual: Promise<typeof nodeEqualBytes | null> | undefined;
 

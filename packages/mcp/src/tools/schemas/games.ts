@@ -16,6 +16,8 @@ import {
 } from './shared.js';
 
 const metadataSchema = z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]));
+const MOVE_U8_MAX = 255;
+const moveU8Schema = z.number().int().min(0).max(MOVE_U8_MAX);
 
 const commonBuildInputSchema = configInputSchema
 	.extend({
@@ -75,9 +77,9 @@ export const coinflipInputSchema = stakeBuildInputSchema
 
 export const kenoInputSchema = stakeBuildInputSchema
 	.extend({
-		configId: z.number().int().min(0).max(255).optional().describe('On-chain Keno config id.'),
+		configId: moveU8Schema.optional().describe('On-chain Keno config id.'),
 		picks: z
-			.array(z.number().int().min(0).max(255))
+			.array(moveU8Schema)
 			.optional()
 			.describe('Keno board positions selected by the player.'),
 	})
@@ -97,7 +99,7 @@ export const limboInputSchema = stakeBuildInputSchema
 
 export const configIdInputSchema = stakeBuildInputSchema
 	.extend({
-		configId: z.number().int().min(0).max(255).optional().describe('On-chain game config id.'),
+		configId: moveU8Schema.optional().describe('On-chain game config id.'),
 	})
 	.strict()
 	.superRefine((input, context) => {
@@ -124,7 +126,7 @@ export const rangeInputSchema = stakeBuildInputSchema
 
 export const soccerInputSchema = stakeBuildInputSchema
 	.extend({
-		configId: z.number().int().min(0).max(255).optional().describe('On-chain Soccer config id.'),
+		configId: moveU8Schema.optional().describe('On-chain Soccer config id.'),
 		countryId: z
 			.number()
 			.int()
@@ -132,13 +134,7 @@ export const soccerInputSchema = stakeBuildInputSchema
 			.max(65_535)
 			.optional()
 			.describe('On-chain Soccer country id.'),
-		shotZoneId: z
-			.number()
-			.int()
-			.min(0)
-			.max(255)
-			.optional()
-			.describe('On-chain Soccer shot zone id.'),
+		shotZoneId: moveU8Schema.optional().describe('On-chain Soccer shot zone id.'),
 	})
 	.strict()
 	.superRefine((input, context) => {

@@ -6,6 +6,9 @@ import { HEX_16_BYTE_PATTERN } from '../../utils/crypto.js';
 import { configInputSchema } from './config.js';
 import { COIN_TYPE_DESCRIPTION } from './shared.js';
 
+export const DEFAULT_WALLET_COIN_PAGE_SIZE = 50;
+const MAX_WALLET_COIN_PAGE_SIZE = 100;
+
 const walletOwnerSchema = z
 	.string()
 	.min(1)
@@ -29,7 +32,12 @@ export const listWalletCoinsInputSchema = configInputSchema
 		sessionWalletId: sessionWalletIdSchema,
 		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
 		cursor: z.string().min(1).nullable().optional(),
-		limit: z.number().int().min(1).max(100).default(50),
+		limit: z
+			.number()
+			.int()
+			.min(1)
+			.max(MAX_WALLET_COIN_PAGE_SIZE)
+			.default(DEFAULT_WALLET_COIN_PAGE_SIZE),
 	})
 	.strict();
 
