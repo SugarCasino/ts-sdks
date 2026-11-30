@@ -23,6 +23,7 @@ import type {
 	WithClient,
 	WithPartner,
 } from '../types/index.js';
+import { parseCoinType } from '../utils/parser.js';
 import { createBaseTransaction, transactionAmount } from './shared.js';
 
 type BuildPvPCoinflipTransactionOptions<TAction extends PvPCoinflipAction = PvPCoinflipAction> = {
@@ -47,13 +48,17 @@ function buildPvPCoinflipJoinBetCoin(
 	>,
 ): TransactionArgument {
 	return async (tx: Transaction) => {
-		const { json } = await PvPCoinflipGame.get({
+		const { json, type } = await PvPCoinflipGame.get({
 			client: options.client,
 			objectId: options.gameId,
 		});
 
+		const coinType = parseCoinType(type);
+		if (coinType !== options.coinType) {
+			throw new RangeError('The selected coin type does not match the PvP lobby currency.');
+		}
 		return tx.coin({
-			type: options.coinType,
+			type: coinType,
 			balance: checkSpendingLimit(BigInt(json.stake_per_player), options.maxStake),
 			...optionalOptions({ useGasCoin: options.useGasCoin }),
 		});

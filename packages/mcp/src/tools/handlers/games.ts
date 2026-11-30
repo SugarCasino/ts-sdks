@@ -22,6 +22,7 @@ import {
 } from '../../runtime/index.js';
 import {
 	BASE_UNIT_AMOUNT_PATTERN,
+	formatBaseUnitAmount,
 	POSITIVE_INTEGER_PATTERN,
 	toBaseUnits,
 	toCurrencyAmountText,
@@ -320,17 +321,40 @@ export async function buildPvpCoinflipJoinTransactionTool(
 		);
 	}
 
+	if (
+		getMode(input.mode) === 'execute' &&
+		input.executionWallet === 'session' &&
+		input.maxStake == null
+	) {
+		throw new Error('Session execution requires maxStake.');
+	}
 	const gameId = requireString({ value: input.gameId, fieldName: 'gameId' });
 	return buildTransactionTool({
 		input,
 		game: 'pvp-coinflip',
 		action: 'join',
 		gameInputs: { gameId },
-		createTransaction: async (bundle) =>
-			bundle.client.sugar.tx.pvpCoinflip.joinGame({
-				...(await gameTransactionOptions({ input, bundle })),
-				gameId,
-			}),
+		createTransaction: async (bundle, context) => {
+			const options = await gameTransactionOptions({ input, bundle });
+			const { decimals } = coinMetadataForAmount({
+				config: bundle.config,
+				coinType: input.coinType,
+			});
+			const { json } = await bundle.client.sugar.bcs.PvPCoinflipGame.get({
+				client: bundle.client,
+				objectId: gameId,
+			});
+			const stake = BigInt(json.stake_per_player);
+			if (
+				input.maxStake != null &&
+				stake > toBaseUnits({ value: input.maxStake, fieldName: 'maxStake', decimals })
+			) {
+				throw new RangeError('Lobby stake exceeds maxStake.');
+			}
+			context.stake = stake;
+			context.stakeDisplay = formatBaseUnitAmount({ value: stake, decimals });
+			return bundle.client.sugar.tx.pvpCoinflip.joinGame({ ...options, gameId, maxStake: stake });
+		},
 	});
 }
 
@@ -650,7 +674,10 @@ async function buildTransactionTool({
 	gameInputs,
 }: {
 	input: TransactionToolInput;
-	createTransaction: (bundle: SugarClientBundle) => Promise<Transaction>;
+	createTransaction: (
+		bundle: SugarClientBundle,
+		context: TransactionSummaryContext,
+	) => Promise<Transaction>;
 } & { game: Game } & Pick<
 		TransactionSummaryContext,
 		'action' | 'stake' | 'stakeDisplay' | 'gameInputs'
@@ -677,8 +704,19 @@ async function buildTransactionTool({
 		(stakeDisplay == null
 			? undefined
 			: toBaseUnits({ value: stakeDisplay, fieldName: 'stake', decimals: coin.decimals }));
-	const transaction = await createTransaction(bundle);
-	const context = {
+	const cashStake =
+		game === 'pvp-coinflip'
+			? undefined
+			: 'cashStake' in input && input.cashStake != null
+				? toBaseUnits({ value: input.cashStake, fieldName: 'cashStake', decimals: coin.decimals })
+				: baseStake;
+	const context: TransactionSummaryContext = {
+		...(cashStake == null
+			? {}
+			: {
+					cashStake: String(cashStake),
+					cashStakeDisplay: formatBaseUnitAmount({ value: cashStake, decimals: coin.decimals }),
+				}),
 		game,
 		action,
 		coinType: coin.coinType,
@@ -688,6 +726,7 @@ async function buildTransactionTool({
 		gasBudget: input.gasBudget,
 		gameInputs,
 	};
+	const transaction = await createTransaction(bundle, context);
 	if (mode === 'execute') {
 		if (input.executionWallet === 'session') {
 			assertSessionGameTransaction({ transaction, config: bundle.config, game });

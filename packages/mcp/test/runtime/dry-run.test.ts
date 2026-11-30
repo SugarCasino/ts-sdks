@@ -163,6 +163,26 @@ describe('dry-run summaries', () => {
 			},
 		});
 
+		const mixed = summarizeDryRun({
+			dryRun: {
+				...dryRun,
+				Transaction: {
+					...dryRun.Transaction,
+					balanceChanges: [
+						...dryRun.Transaction.balanceChanges,
+						{ address: owner, coinType: '0x3::usd::USD', amount: '1000000' },
+						{ address: owner, coinType: '0x4::x::X', amount: '1000' },
+					],
+				},
+			},
+			context: { coinDecimals: 6 },
+			coins: [{ coinType: '0x3::usd::USD', decimals: 6 }],
+		});
+		expect(mixed.balanceChanges.map((change) => change.amount.display)).toEqual([
+			'-0.009803836',
+			'1',
+			'1000 base units',
+		]);
 		expect(summary).toMatchObject({
 			success: true,
 			error: null,

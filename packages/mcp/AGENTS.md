@@ -49,6 +49,6 @@ pnpm --dir packages/mcp run lint
 - Keep tests in `packages/mcp/test/`, grouped into `tools/handlers/`, `tools/schemas/`, `runtime/`, `server/`, `wallet/`, `app/`, and `utils/`, with CLI and package-export coverage alongside them.
 - Wallet bridge tests may use local loopback servers and temporary storage; keep tests independent of live networks and real wallet credentials.
 - Follow the shared Vitest mock-reset, async assertion, regression coverage, and validation rules in the workspace instructions.
-- If MCP behavior needs an SDK change, read the [SDK instructions](../sdk/AGENTS.md), update the SDK, its tests and docs, and cover both publishable packages with changesets, separating their notes when the changes differ as required by the workspace conventions.
+- If MCP behavior needs an SDK change, read the [SDK instructions](../sdk/AGENTS.md), update the SDK, its tests and docs, and include one changeset for MCP and one for the SDK, each covering all changes to its package.
 
 Follow the workspace release, documentation, and PR rules. Review the `sugar-mcp` skill in `SugarCasino/agent-skills` when installation, configuration, tool usage, or App guidance changes.

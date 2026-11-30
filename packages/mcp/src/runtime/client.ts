@@ -185,6 +185,9 @@ function summarizeTransaction({
 			...(context.coinType != null && context.coinType !== ''
 				? { coinType: normalizeStructTag(context.coinType) }
 				: {}),
+			...(context.cashStake == null
+				? {}
+				: { cashStake: context.cashStake, cashStakeDisplay: context.cashStakeDisplay }),
 			...(context.stake == null ? {} : { stake: String(context.stake) }),
 			...(context.stakeDisplay != null && context.stakeDisplay !== ''
 				? { stakeDisplay: context.stakeDisplay }
@@ -235,6 +238,9 @@ function summarizeTransaction({
 		...(context.coinType != null && context.coinType !== ''
 			? { coinType: normalizeStructTag(context.coinType) }
 			: {}),
+		...(context.cashStake == null
+			? {}
+			: { cashStake: context.cashStake, cashStakeDisplay: context.cashStakeDisplay }),
 		...(context.stake == null ? {} : { stake: String(context.stake) }),
 		...(context.stakeDisplay != null && context.stakeDisplay !== ''
 			? { stakeDisplay: context.stakeDisplay }
@@ -264,7 +270,11 @@ export async function buildTransactionResult({
 		if (!isNonArrayRecord(dryRun)) {
 			throw new TypeError('Expected a dry-run result object.');
 		}
-		const dryRunSummary = summarizeDryRun({ dryRun: rawDryRun, context });
+		const dryRunSummary = summarizeDryRun({
+			dryRun: rawDryRun,
+			context,
+			coins: Object.values(config.sdk.coins),
+		});
 		const errors = extractDryRunErrors(rawDryRun);
 		return {
 			mode,

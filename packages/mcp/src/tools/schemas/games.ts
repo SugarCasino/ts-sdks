@@ -160,12 +160,22 @@ export const pvpCoinflipCreateInputSchema = commonBuildInputSchema
 
 export const pvpCoinflipJoinInputSchema = commonBuildInputSchema
 	.extend({
+		maxStake: currencyAmountSchema
+			.optional()
+			.describe('Maximum stake in the selected currency. Required for session execution.'),
 		gameId: suiObjectIdSchema.optional().describe('PvP Coinflip game object id.'),
 		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
 	})
 	.strict()
 	.superRefine((input, context) => {
 		requireTransactionFields({ input, context, fields: ['owner', 'gameId'] });
+		if (input.mode === 'execute' && input.executionWallet === 'session' && input.maxStake == null) {
+			context.addIssue({
+				code: 'custom',
+				path: ['maxStake'],
+				message: 'Session execution requires maxStake.',
+			});
+		}
 	});
 
 export const pvpCoinflipCancelInputSchema = cancelBuildInputSchema
