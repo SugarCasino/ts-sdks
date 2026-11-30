@@ -69,7 +69,7 @@ export function buildSharedStandardGameBetTransaction(
 	const normalizedOwner = normalizeSuiAddress(owner);
 	const normalizedCoinType = normalizeStructTag(coinType);
 	const resolvedStake = transactionAmount(stake);
-	const resolvedCashStake = transactionAmount(cashStake ?? stake);
+	const resolvedCashStake = cashStake == null ? resolvedStake : transactionAmount(cashStake);
 	const resolvedBetCount = transactionAmount(betCount ?? 1);
 	const encodedMetadata = encodeBetMetadata(options);
 	const priceInfoObjectId = resolvePriceInfoObjectId({

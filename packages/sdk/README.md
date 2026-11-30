@@ -89,7 +89,7 @@ Numeric helper behavior:
 
 - `DEFAULT_QUERY_LIMIT` is `50`, the reusable SDK default page size for paginated queries; `getPvPCoinflipGames()` currently uses it when called without options
 - Transaction builders require non-negative, safe integer numbers or `bigint` for base-unit amounts and bet counts.
-- `toBigInt(value)` accepts `bigint`, finite `number`, non-negative integer `string`, and `boolean` inputs and returns a normalized non-negative `bigint` while throwing `TypeError` for invalid input shapes and `RangeError` for negative values
+- `toBigInt(value)` accepts `bigint`, finite numbers, strings parsed by native `BigInt()`, and booleans. Numbers truncate toward zero (`5.9` becomes `5n` and `-0.9` becomes `0n`). String parsing accepts surrounding whitespace, empty or whitespace-only strings (zero), and hexadecimal, octal, and binary prefixes (for example, `'0x10'` becomes `16n`). Booleans convert to `1n` or `0n`. Invalid inputs throw `TypeError` and negative converted values throw `RangeError`.
 - `toU8(value)` accepts a finite integer `number` or plain integer `string` in the inclusive `0..255` range, throwing `TypeError` for non-numeric input and `RangeError` for booleans, fractional values, or out-of-range integers
 - `toU16(value)` accepts a finite integer `number` or plain integer `string` in the inclusive `0..65535` range, throwing `TypeError` for non-numeric input and `RangeError` for booleans, fractional values, or out-of-range integers
 - `toU32(value)` accepts a finite integer `number` or plain integer `string` in the inclusive `0..4294967295` range, throwing `TypeError` for non-numeric input and `RangeError` for booleans, fractional values, or out-of-range integers
@@ -369,7 +369,7 @@ Shared option shape:
 Shared behavior:
 
 - `stake` is the logical stake passed into the Move call
-- `cashStake` controls the withdrawn balance and defaults to `stake`
+- `cashStake` controls the withdrawn balance and defaults to `stake`. An explicit `0` sets the withdrawn balance to zero.
 - `betCount` defaults to `1`
 - `metadata` is encoded into `keys` and `values` byte arrays
 - `partner` configured via `sugar({ partner })` is prepended automatically to metadata as the partner wallet address

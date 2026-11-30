@@ -85,7 +85,29 @@ describe('shared transaction helpers', () => {
 		});
 	});
 
-	it('does not default useGasCoin in Mysten coin intent options', async () => {
+	it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1])('rejects invalid cash stake %s', (cashStake) => {
+		const buildRewardCoin =
+			vi.fn<Parameters<typeof buildSharedStandardGameBetTransaction>[0]['buildRewardCoin']>();
+		expect(() =>
+			buildSharedStandardGameBetTransaction({
+				config: TEST_CONFIG,
+				owner: '0xabc',
+				coinType: '0x2::sui::SUI',
+				stake: 1000,
+				cashStake,
+				buildRewardCoin,
+			}),
+		).toThrow(RangeError);
+		expect(buildRewardCoin).not.toHaveBeenCalled();
+	});
+
+	it('passes the cash stake and optional useGasCoin to Mysten coin intents', async ({
+		onTestFinished,
+	}) => {
+		onTestFinished(() => {
+			vi.doUnmock('@mysten/sui/transactions');
+			vi.resetModules();
+		});
 		const coinWithBalanceMock = vi.fn<
 			({ type }: { type: string }) => ReturnType<typeof createZeroCoinThunk>
 		>(({ type }) => createZeroCoinThunk(type));
@@ -122,15 +144,18 @@ describe('shared transaction helpers', () => {
 			owner: '0xabc',
 			coinType: '0x2::sui::SUI',
 			stake: 1000,
+			cashStake: 0,
 			useGasCoin: false,
 			buildRewardCoin: (resolvedContext) => {
+				expect(resolvedContext.stake).toBe(1000n);
+				expect(resolvedContext.cashStake).toBe(0n);
 				return createZeroCoinThunk(resolvedContext.coinType);
 			},
 		});
 
 		expect(coinWithBalanceMock).toHaveBeenLastCalledWith({
 			type: normalizeStructTag('0x2::sui::SUI'),
-			balance: 1000n,
+			balance: 0n,
 			useGasCoin: false,
 		});
 	});

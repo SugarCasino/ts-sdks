@@ -248,6 +248,8 @@ describe('wallet loopback bridges', () => {
 				digest,
 			});
 			expect((await postJson(url, { state, address, digest })).status).toBe(200);
+			expect((await postJson(url, { state, address, digest: 'unrelated' })).status).toBe(409);
+			expect((await postJson(url, { state, address, digest, rejected: true })).status).toBe(409);
 			expect(waitForTransaction).toHaveBeenCalledOnce();
 			receipt.resolve(receiptFor(sender, digest));
 			await vi.waitFor(() => {

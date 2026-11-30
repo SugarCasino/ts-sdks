@@ -419,11 +419,13 @@ export async function createExecutionBridge({
 					respond({ response, status: 403, body: { error: 'Invalid approval callback' } });
 					return;
 				}
+				const digest = payload['digest'];
+				const rejected = payload['rejected'] === true;
 				const statusBeforeCallback = getExecutionStatus(requestId);
 				if (
 					statusBeforeCallback?.digest === expectedDigest &&
-					payload['digest'] === expectedDigest &&
-					payload['rejected'] !== true
+					digest === expectedDigest &&
+					!rejected
 				) {
 					respond({ response, status: 200, body: { ok: true } });
 					return;
@@ -432,8 +434,8 @@ export async function createExecutionBridge({
 					respond({ response, status: 409, body: { error: 'Approval already processed' } });
 					return;
 				}
-				if (typeof payload['digest'] === 'string' && payload['rejected'] !== true) {
-					if (payload['digest'] !== expectedDigest) {
+				if (typeof digest === 'string' && !rejected) {
+					if (digest !== expectedDigest) {
 						respond({ response, status: 400, body: { error: 'Transaction digest mismatch' } });
 						return;
 					}
@@ -452,17 +454,14 @@ export async function createExecutionBridge({
 					}
 					return;
 				}
-				const status: ExecutionStatus =
-					payload['rejected'] === true
-						? { ...identity, status: 'rejected' }
-						: {
-								...identity,
-								status: 'failed',
-								error:
-									typeof payload['error'] === 'string'
-										? payload['error']
-										: 'Wallet approval failed',
-							};
+				const status: ExecutionStatus = rejected
+					? { ...identity, status: 'rejected' }
+					: {
+							...identity,
+							status: 'failed',
+							error:
+								typeof payload['error'] === 'string' ? payload['error'] : 'Wallet approval failed',
+						};
 				EXECUTIONS.set(requestId, status);
 				clearTimeout(expire);
 				respond({ response, status: 200, body: { ok: true } });
