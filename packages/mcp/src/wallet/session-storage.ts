@@ -105,12 +105,18 @@ export function listSessionWallets(): Promise<Array<SessionWallet>> {
 	);
 }
 
-export async function loadSessionWallet(id?: string): Promise<SessionWallet | null> {
-	const wallets = await listSessionWallets();
+export function selectSessionWallet(
+	wallets: ReadonlyArray<SessionWallet>,
+	id?: string,
+): SessionWallet | null {
 	return (
 		wallets.find((wallet) => wallet.id === id) ??
 		(id != null && id !== '' ? null : (wallets[0] ?? null))
 	);
+}
+
+export async function loadSessionWallet(id?: string): Promise<SessionWallet | null> {
+	return selectSessionWallet(await listSessionWallets(), id);
 }
 
 export async function loadSessionSigner(id?: string): Promise<Keypair> {

@@ -94,17 +94,26 @@ export function readPersistedDefaultNetwork(): SugarNetwork {
 	}
 }
 
-async function readCredentials(): Promise<StoredCredentials> {
-	const stored = await readWalletJson(CREDENTIALS_FILE);
+function emptyCredentials(): StoredCredentials {
+	return { version: 1, defaultNetwork: DEFAULT_NETWORK, profiles: {} };
+}
+
+async function readCredentials({ forUpdate = false } = {}): Promise<StoredCredentials> {
+	const stored = await readWalletJson(CREDENTIALS_FILE, { explainParseError: forUpdate });
 	if (stored === undefined) {
-		return { version: 1, defaultNetwork: DEFAULT_NETWORK, profiles: {} };
+		return emptyCredentials();
 	}
 	if (
 		!isNonArrayRecord(stored) ||
 		stored['version'] !== 1 ||
 		!isNonArrayRecord(stored['profiles'])
 	) {
-		throw new Error('Invalid connected wallet metadata. Restore credentials.json before retrying.');
+		if (forUpdate) {
+			throw new Error(
+				'Invalid connected wallet metadata. Restore credentials.json before retrying.',
+			);
+		}
+		return emptyCredentials();
 	}
 	const network = stored['defaultNetwork'];
 	return {
@@ -125,12 +134,15 @@ async function withCredentialsLock<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 export function saveCredentials(credentials: Credentials): Promise<void> {
-	return withCredentialsLock(() => writeWalletJson(CREDENTIALS_FILE, credentials));
+	return withCredentialsLock(async () => {
+		await readCredentials({ forUpdate: true });
+		await writeWalletJson(CREDENTIALS_FILE, credentials);
+	});
 }
 
 function updateCredentials(mutate: (credentials: StoredCredentials) => void): Promise<Credentials> {
 	return withCredentialsLock(async () => {
-		const credentials = await readCredentials();
+		const credentials = await readCredentials({ forUpdate: true });
 		mutate(credentials);
 		await writeWalletJson(CREDENTIALS_FILE, credentials);
 		return usableCredentials(credentials);

@@ -14,7 +14,10 @@ export async function ensureSugarMcpDataDirectory(): Promise<string> {
 	return SUGAR_MCP_DATA_DIRECTORY;
 }
 
-export async function readWalletJson(path: string): Promise<unknown> {
+export async function readWalletJson(
+	path: string,
+	{ explainParseError = true } = {},
+): Promise<unknown> {
 	let contents: string;
 	try {
 		contents = await readFile(path, 'utf8');
@@ -27,6 +30,9 @@ export async function readWalletJson(path: string): Promise<unknown> {
 	try {
 		return JSON.parse(contents) as unknown;
 	} catch (error) {
+		if (!explainParseError) {
+			throw error;
+		}
 		throw new Error(`Invalid wallet metadata in ${path}. Restore the file before retrying.`, {
 			cause: error,
 		});

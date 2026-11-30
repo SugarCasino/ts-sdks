@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as credentials from '../../src/wallet/credentials.js';
@@ -111,17 +111,34 @@ describe('wallet credentials', () => {
 		const invalid = '{"defaultNetwork":"mainnet","profiles":';
 		await writeFile(credentials.credentialsPath(), invalid);
 
+		await expect(credentials.loadCredentials()).rejects.toThrow(SyntaxError);
 		await expect(credentials.setDefaultNetwork('mainnet')).rejects.toThrow('Restore the file');
 		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(invalid);
 	});
 
-	it('preserves an unrecognized credentials envelope on profile removal', async () => {
-		await credentials.setDefaultNetwork('testnet');
-		const unknownVersion = JSON.stringify({ version: 2, profiles: {} });
-		await writeFile(credentials.credentialsPath(), unknownVersion);
+	it('propagates credential file read errors', async () => {
+		await mkdir(credentials.credentialsPath(), { recursive: true });
 
+		await expect(credentials.loadCredentials()).rejects.toMatchObject({ code: 'EISDIR' });
+		await expect(credentials.setDefaultNetwork('mainnet')).rejects.toMatchObject({
+			code: 'EISDIR',
+		});
+	});
+
+	it.each([
+		{ version: 2, defaultNetwork: 'mainnet', profiles: {} },
+		{ defaultNetwork: 'mainnet', profiles: 'legacy' },
+	])('uses read-only defaults for an unrecognized credentials envelope %j', async (envelope) => {
+		await credentials.setDefaultNetwork('testnet');
+		const stored = JSON.stringify(envelope);
+		await writeFile(credentials.credentialsPath(), stored);
+		const defaults = { version: 1, defaultNetwork: 'testnet', profiles: {} } as const;
+
+		await expect(credentials.loadCredentials()).resolves.toEqual(defaults);
+		expect(credentials.readPersistedDefaultNetwork()).toBe('mainnet');
 		await expect(credentials.removeProfile('testnet')).rejects.toThrow('Restore credentials.json');
-		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(unknownVersion);
+		await expect(credentials.saveCredentials(defaults)).rejects.toThrow('Restore credentials.json');
+		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(stored);
 	});
 
 	it('retains a healthy profile and preserves other stored metadata during updates', async () => {
