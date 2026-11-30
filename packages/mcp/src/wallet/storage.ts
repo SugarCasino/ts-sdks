@@ -1,9 +1,10 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { chmod, mkdir } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { chmod, mkdir, open, readFile, rename, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 export const SUGAR_MCP_DATA_DIRECTORY: string = join(homedir(), '.sugar-mcp');
 
@@ -11,4 +12,52 @@ export async function ensureSugarMcpDataDirectory(): Promise<string> {
 	await mkdir(SUGAR_MCP_DATA_DIRECTORY, { recursive: true, mode: 0o700 });
 	await chmod(SUGAR_MCP_DATA_DIRECTORY, 0o700);
 	return SUGAR_MCP_DATA_DIRECTORY;
+}
+
+export async function readWalletJson(path: string): Promise<unknown> {
+	let contents: string;
+	try {
+		contents = await readFile(path, 'utf8');
+	} catch (error) {
+		if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+			return undefined;
+		}
+		throw error;
+	}
+	try {
+		return JSON.parse(contents) as unknown;
+	} catch (error) {
+		throw new Error(`Invalid wallet metadata in ${path}. Restore the file before retrying.`, {
+			cause: error,
+		});
+	}
+}
+
+export async function writeWalletJson(path: string, value: unknown): Promise<void> {
+	const temporary = `${path}.${randomUUID()}.tmp`;
+	const file = await open(temporary, 'wx', 0o600);
+	try {
+		try {
+			await file.writeFile(`${JSON.stringify(value, null, 2)}\n`);
+			await file.sync();
+		} finally {
+			await file.close();
+		}
+		await rename(temporary, path);
+		await syncWalletDirectory(path);
+	} finally {
+		await rm(temporary, { force: true });
+	}
+}
+
+export async function syncWalletDirectory(path: string): Promise<void> {
+	// Windows does not support opening a directory through Node's file API.
+	if (process.platform !== 'win32') {
+		const directory = await open(dirname(path), 'r');
+		try {
+			await directory.sync();
+		} finally {
+			await directory.close();
+		}
+	}
 }
