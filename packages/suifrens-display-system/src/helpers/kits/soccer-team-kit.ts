@@ -33,7 +33,7 @@ function isSoccerTeamKit(value: unknown): value is SoccerTeamKit {
 
 	return (
 		typeof value.code === 'string' &&
-		TEAM_CODE_PATTERN.test(value.code) &&
+		(value.code === SOCCER_TEAM_KITS.GLOBAL.code || TEAM_CODE_PATTERN.test(value.code)) &&
 		[value.primary, value.secondary, value.accent].every(
 			(color) => typeof color === 'string' && HEX_COLOR_PATTERN.test(color),
 		) &&
