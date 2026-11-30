@@ -26,12 +26,12 @@ Requires Node.js `^24.0.0 || ^26.0.0`.
 Install Sugar MCP for all detected coding agents with [add-mcp](https://www.npmjs.com/package/add-mcp).
 
 ```bash
-npx add-mcp @sugarcasino/mcp@latest --name sugar
+npx add-mcp @sugarcasino/mcp@beta --name sugar
 ```
 
 Add `-y` to skip the installer prompts. Restart or reload your MCP client after installation.
 
-For beta use, replace `@latest` with `@beta`.
+Sugar MCP is published under the npm `beta` tag: `@latest` does not point to a release with the server yet.
 
 ### Manual configuration
 
@@ -42,7 +42,7 @@ Add the stdio server to your MCP client:
 	"mcpServers": {
 		"sugar": {
 			"command": "npx",
-			"args": ["-y", "@sugarcasino/mcp@latest"]
+			"args": ["-y", "@sugarcasino/mcp@beta"]
 		}
 	}
 }
@@ -53,7 +53,7 @@ Add the stdio server to your MCP client:
 Install the package directly when you need to import its programmatic API or run a local copy:
 
 ```bash
-npm install @sugarcasino/mcp@latest
+npm install @sugarcasino/mcp@beta
 ```
 
 The server registers tools and resources through the MCP server and MCP Apps APIs. It targets MCP [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28). The server and bundled App use MCP SDK 2 and ext-apps 2 and support MCP Apps 1.x hosts.
@@ -164,7 +164,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Fund only the amount the user is willing to delegate to the local MCP process.
   - For game tools, use `mode: "execute", executionWallet: "session"` to make the session wallet the sender and submit immediately. `owner` is optional in this mode; if supplied, it must match the session-wallet address. Fund it for both the wager and gas. Session execution uses the default network provider and SDK configuration and accepts a partner. Before signing the final transaction bytes, the server verifies the game action, SweetHouse object, signer and reward recipient.
 - Command-line wallet management
-  - Run `npx -y @sugarcasino/mcp@latest login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
+  - Run `npx -y @sugarcasino/mcp@beta login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking. The profiles remain in `credentials.json`.
   - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the local credential file without opening a browser.
   - Set `SUGAR_MCP_BRIDGE_WEB_URL` or pass `--web-url` to use a local or custom connection-page origin.
