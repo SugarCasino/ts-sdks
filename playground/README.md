@@ -44,11 +44,14 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 The app resolves the workspace-local `@sugarcasino/sdk` package through `workspace:^`. Use the root Turbo command to build the SDK dependency graph with `build:ci` before starting the app command.
 
-Build the app:
+Build the static export and preview it locally:
 
 ```bash
 pnpm turbo run build --filter='./playground'
+pnpm --dir playground start
 ```
+
+Open the preview on port 3000. To preview a Pages deployment under a subpath, set the same `BASE_PATH` for both commands and open that path in the browser.
 
 Local checks:
 

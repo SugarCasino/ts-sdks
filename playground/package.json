@@ -7,7 +7,7 @@
 	"scripts": {
 		"dev": "next dev",
 		"build": "next build",
-		"start": "next start",
+		"start": "vite preview --outDir out --port 3000 --strictPort",
 		"test": "vitest run",
 		"typecheck": "tsc",
 		"doctor": "react-doctor --yes",
@@ -52,6 +52,7 @@
 		"react-doctor": "catalog:tooling",
 		"tailwindcss": "catalog:tooling",
 		"typescript": "catalog:typescript",
+		"vite": "catalog:tooling",
 		"vitest": "catalog:tooling"
 	}
 }
