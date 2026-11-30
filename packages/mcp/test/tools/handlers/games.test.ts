@@ -224,13 +224,19 @@ describe('game transaction tools', () => {
 			const readGame = vi.spyOn(client.sugar.bcs.PvPCoinflipGame, 'get');
 			const lobby = vi.mocked(readGame, { partial: true, deep: true });
 			try {
-				lobby.mockResolvedValue({ json: { stake_per_player: String(baseUnits + 1n) } });
+				lobby.mockResolvedValue({
+					type: `0x42::pvp_coinflip::Game<${coinType}>`,
+					json: { stake_per_player: String(baseUnits + 1n) },
+				});
 				await expect(buildPvpCoinflipJoinTransactionTool(input)).rejects.toThrow(
 					'exceeds maxStake',
 				);
 				expect(buildTransactionBytes).not.toHaveBeenCalled();
 
-				lobby.mockResolvedValue({ json: { stake_per_player: String(baseUnits) } });
+				lobby.mockResolvedValue({
+					type: `0x42::pvp_coinflip::Game<${coinType}>`,
+					json: { stake_per_player: String(baseUnits) },
+				});
 				const result = await buildPvpCoinflipJoinTransactionTool(input);
 				expect(getBuildResult(result.structuredContent).summary).toMatchObject({
 					stake: String(baseUnits),

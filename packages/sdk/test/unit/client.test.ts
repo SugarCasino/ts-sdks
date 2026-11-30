@@ -793,10 +793,12 @@ describe('SugarClient', () => {
 	});
 
 	it('exposes standard, PvP, and NFT transaction factories', () => {
+		const coinType = COINS.testnet.sui.coinType;
 		const client = createSugarTestClient({
 			objects: [
 				{
 					...createPvPCoinflipGameObject('0x456'),
+					type: `${TEST_CONFIG.packageIds.pvpCoinflip}::pvp_coinflip::Game<${coinType}>`,
 					content: GeneratedPvPCoinflipGame.serialize({
 						id: '0x456',
 						creator: TEST_ADDRESS,
@@ -812,7 +814,6 @@ describe('SugarClient', () => {
 				},
 			],
 		});
-		const coinType = client.sugar.getConfig().coins.sui.coinType;
 
 		expect(client.sugar.tx.createGameBet).toBeTypeOf('function');
 		expect(client.sugar.tx.pvpCoinflip.createGame).toBeTypeOf('function');

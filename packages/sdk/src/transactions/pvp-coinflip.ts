@@ -6,14 +6,14 @@ import {
 	type Transaction,
 	type TransactionArgument,
 } from '@mysten/sui/transactions';
-import { normalizeStructTag } from '@mysten/sui/utils';
+import { normalizeStructTag, parseToUnits } from '@mysten/sui/utils';
 import {
 	cancelGame,
 	createGame,
 	joinGameV2,
 	Game as PvPCoinflipGame,
 } from '../contracts/pvp-coinflip/pvp_coinflip.js';
-import { resolvePriceInfoObjectId } from '../helpers/config.js';
+import { resolvePriceInfoObjectId, resolveSupportedCoin } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
 import { checkSpendingLimit } from '../helpers/spending-limit.js';
@@ -23,6 +23,7 @@ import type {
 	WithClient,
 	WithPartner,
 } from '../types/index.js';
+import { parseCoinType } from '../utils/parser.js';
 import { createBaseTransaction, transactionAmount } from './shared.js';
 
 type BuildPvPCoinflipTransactionOptions<TAction extends PvPCoinflipAction = PvPCoinflipAction> = {
@@ -43,18 +44,40 @@ type BuildPvPCoinflipTransactionOptions<TAction extends PvPCoinflipAction = PvPC
  */
 function buildPvPCoinflipJoinBetCoin(
 	options: WithClient<
-		Pick<PvPCoinflipTransactionOptions<'join'>, 'gameId' | 'coinType' | 'useGasCoin' | 'maxStake'>
+		Pick<
+			PvPCoinflipTransactionOptions<'join'>,
+			'config' | 'gameId' | 'coinType' | 'useGasCoin' | 'maxStake'
+		>
 	>,
 ): TransactionArgument {
 	return async (tx: Transaction) => {
-		const { json } = await PvPCoinflipGame.get({
+		const { json, type } = await PvPCoinflipGame.get({
 			client: options.client,
 			objectId: options.gameId,
 		});
 
+		const coinType = parseCoinType(type);
+		if (coinType !== options.coinType) {
+			throw new RangeError('The selected coin type does not match the PvP lobby currency.');
+		}
+		let maximum = options.maxStake;
+		if (typeof maximum === 'number') {
+			if (!Number.isFinite(maximum) || maximum < 0 || maximum > Number.MAX_SAFE_INTEGER) {
+				throw new RangeError(
+					'Numeric maxStake must be finite, non-negative and within the safe integer range.',
+				);
+			}
+			const asset = resolveSupportedCoin({ config: options.config, coinType });
+			// Expand scientific notation without rounding fractional base units.
+			const currencyAmount = maximum.toLocaleString('en-US', {
+				useGrouping: false,
+				maximumSignificantDigits: 21,
+			});
+			maximum = parseToUnits(currencyAmount, options.config.coins[asset].decimals);
+		}
 		return tx.coin({
-			type: options.coinType,
-			balance: checkSpendingLimit(BigInt(json.stake_per_player), options.maxStake),
+			type: coinType,
+			balance: checkSpendingLimit(BigInt(json.stake_per_player), maximum),
 			...optionalOptions({ useGasCoin: options.useGasCoin }),
 		});
 	};
