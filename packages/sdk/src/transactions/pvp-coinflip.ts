@@ -6,14 +6,14 @@ import {
 	type Transaction,
 	type TransactionArgument,
 } from '@mysten/sui/transactions';
-import { normalizeStructTag, parseToUnits } from '@mysten/sui/utils';
+import { normalizeStructTag } from '@mysten/sui/utils';
 import {
 	cancelGame,
 	createGame,
 	joinGameV2,
 	Game as PvPCoinflipGame,
 } from '../contracts/pvp-coinflip/pvp_coinflip.js';
-import { resolvePriceInfoObjectId, resolveSupportedCoin } from '../helpers/config.js';
+import { resolvePriceInfoObjectId } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
 import { checkSpendingLimit } from '../helpers/spending-limit.js';
@@ -44,10 +44,7 @@ type BuildPvPCoinflipTransactionOptions<TAction extends PvPCoinflipAction = PvPC
  */
 function buildPvPCoinflipJoinBetCoin(
 	options: WithClient<
-		Pick<
-			PvPCoinflipTransactionOptions<'join'>,
-			'config' | 'gameId' | 'coinType' | 'useGasCoin' | 'maxStake'
-		>
+		Pick<PvPCoinflipTransactionOptions<'join'>, 'gameId' | 'coinType' | 'useGasCoin' | 'maxStake'>
 	>,
 ): TransactionArgument {
 	return async (tx: Transaction) => {
@@ -60,24 +57,9 @@ function buildPvPCoinflipJoinBetCoin(
 		if (coinType !== options.coinType) {
 			throw new RangeError('The selected coin type does not match the PvP lobby currency.');
 		}
-		let maximum = options.maxStake;
-		if (typeof maximum === 'number') {
-			if (!Number.isFinite(maximum) || maximum < 0 || maximum > Number.MAX_SAFE_INTEGER) {
-				throw new RangeError(
-					'Numeric maxStake must be finite, non-negative and within the safe integer range.',
-				);
-			}
-			const asset = resolveSupportedCoin({ config: options.config, coinType });
-			// Expand scientific notation without rounding fractional base units.
-			const currencyAmount = maximum.toLocaleString('en-US', {
-				useGrouping: false,
-				maximumSignificantDigits: 21,
-			});
-			maximum = parseToUnits(currencyAmount, options.config.coins[asset].decimals);
-		}
 		return tx.coin({
 			type: coinType,
-			balance: checkSpendingLimit(BigInt(json.stake_per_player), maximum),
+			balance: checkSpendingLimit(BigInt(json.stake_per_player), options.maxStake),
 			...optionalOptions({ useGasCoin: options.useGasCoin }),
 		});
 	};

@@ -88,9 +88,6 @@ describe('pvp coinflip transaction builder', () => {
 	it.each([
 		{ asset: 'sui', maxStake: 1000n, limit: 1000n },
 		{ asset: 'usdc', maxStake: 1_500_000n, limit: 1_500_000n },
-		{ asset: 'usdc', maxStake: 1.5, limit: 1_500_000n },
-		{ asset: 'sui', maxStake: 1.5, limit: 1_500_000_000n },
-		{ asset: 'sui', maxStake: 1e-9, limit: 1n },
 	] as const)(
 		'caps a $asset join at $limit base units with maxStake=$maxStake',
 		async ({ asset, maxStake, limit }) => {
