@@ -40,6 +40,22 @@ describe('wallet credentials', () => {
 		expect(credentials.readPersistedDefaultNetwork()).toBe('mainnet');
 	});
 
+	it('merges concurrent network profile updates', async () => {
+		const profile = {
+			address,
+			walletType: 'wallet',
+			frontendOrigin,
+			connectedAt: '2026-01-01',
+		} as const;
+		await Promise.all([
+			credentials.saveProfile({ profile, network: 'mainnet' }),
+			credentials.saveProfile({ profile, network: 'testnet' }),
+		]);
+		expect((await credentials.loadCredentials()).profiles).toEqual({
+			mainnet: profile,
+			testnet: profile,
+		});
+	});
 	it('persists network-specific profiles with restrictive permissions', async () => {
 		await credentials.saveProfile({
 			network: 'mainnet',

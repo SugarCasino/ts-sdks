@@ -56,7 +56,7 @@ export type LogoutBridge = {
 };
 export type ExecutionStatus = {
 	requestId: string;
-	status: 'pending' | 'approved' | 'rejected' | 'failed' | 'expired';
+	status: 'pending' | 'unconfirmed' | 'approved' | 'rejected' | 'failed' | 'expired';
 	digest?: string | undefined;
 	error?: string | undefined;
 };
@@ -64,6 +64,49 @@ const EXECUTIONS: Map<string, ExecutionStatus> = new Map();
 
 export function getExecutionStatus(requestId: string): ExecutionStatus | null {
 	return EXECUTIONS.get(requestId) ?? null;
+}
+
+type ReceiptLookup = { network: SugarNetwork; sender: string; digest: string; checking: boolean };
+const unconfirmedReceipts = new Map<string, ReceiptLookup>();
+
+const RECEIPT_RECHECK_TIMEOUT_MS = 2000;
+
+async function checkReceipt(
+	requestId: string,
+	timeout = RECEIPT_RECHECK_TIMEOUT_MS,
+): Promise<void> {
+	const receipt = unconfirmedReceipts.get(requestId);
+	if (!receipt || receipt.checking) {
+		return;
+	}
+	receipt.checking = true;
+	try {
+		const { network, digest, sender } = receipt;
+		const client = new SuiGrpcClient({ network, baseUrl: getProviderUrl({ network }) });
+		const result = await client.core.waitForTransaction({ digest, timeout });
+		const tx = result.Transaction ?? result.FailedTransaction;
+		EXECUTIONS.set(
+			requestId,
+			tx.digest === digest && tx.sender === sender && tx.status.success
+				? { requestId, status: 'approved', digest }
+				: {
+						requestId,
+						status: 'failed',
+						digest,
+						error: 'On-chain execution did not confirm the requested wallet transaction.',
+					},
+		);
+		unconfirmedReceipts.delete(requestId);
+	} catch {
+		// Keep the digest available for another receipt lookup after a provider failure.
+	} finally {
+		receipt.checking = false;
+	}
+}
+
+export async function refreshExecutionStatus(requestId: string): Promise<ExecutionStatus | null> {
+	await checkReceipt(requestId);
+	return getExecutionStatus(requestId);
 }
 
 function resolveBridgeOptions(options: BridgeOptions = {}): {
@@ -307,10 +350,12 @@ export async function createExecutionBridge({
 	EXECUTIONS.set(requestId, { requestId, status: 'pending' });
 	const loopback = await createLoopbackServer(webOrigin);
 	const { server, port, close } = loopback;
-	let confirming = false;
+
 	const deadline = Date.now() + options.timeoutMs;
 	const expire = setTimeout(() => {
-		EXECUTIONS.set(requestId, { requestId, status: 'expired' });
+		if (getExecutionStatus(requestId)?.status === 'pending') {
+			EXECUTIONS.set(requestId, { requestId, status: 'expired' });
+		}
 		close();
 	}, options.timeoutMs).unref();
 	server.on(
@@ -364,7 +409,16 @@ export async function createExecutionBridge({
 					respond({ response, status: 403, body: { error: 'Invalid approval callback' } });
 					return;
 				}
-				if (confirming || getExecutionStatus(requestId)?.status !== 'pending') {
+				const statusBeforeCallback = getExecutionStatus(requestId);
+				if (
+					statusBeforeCallback?.digest === expectedDigest &&
+					payload['digest'] === expectedDigest &&
+					payload['rejected'] !== true
+				) {
+					respond({ response, status: 200, body: { ok: true } });
+					return;
+				}
+				if (statusBeforeCallback?.status !== 'pending') {
 					respond({ response, status: 409, body: { error: 'Approval already processed' } });
 					return;
 				}
@@ -373,33 +427,18 @@ export async function createExecutionBridge({
 						respond({ response, status: 400, body: { error: 'Transaction digest mismatch' } });
 						return;
 					}
-					confirming = true;
+					EXECUTIONS.set(requestId, { requestId, status: 'unconfirmed', digest: expectedDigest });
+					unconfirmedReceipts.set(requestId, {
+						network,
+						sender: profile.address,
+						digest: expectedDigest,
+						checking: false,
+					});
 					respond({ response, status: 200, body: { ok: true } });
-					const client = new SuiGrpcClient({ network, baseUrl: getProviderUrl({ network }) });
-					try {
-						const result = await client.core.waitForTransaction({
-							digest: expectedDigest,
-							timeout: Math.max(1, deadline - Date.now()),
-						});
-						if (getExecutionStatus(requestId)?.status === 'pending' && Date.now() < deadline) {
-							const tx = result.Transaction ?? result.FailedTransaction;
-							const confirmed =
-								tx.digest === expectedDigest && tx.sender === profile.address && tx.status.success;
-							EXECUTIONS.set(
-								requestId,
-								confirmed
-									? { requestId, status: 'approved', digest: expectedDigest }
-									: {
-											requestId,
-											status: 'failed',
-											error: 'On-chain execution did not confirm the requested wallet transaction.',
-										},
-							);
-							clearTimeout(expire);
-							close();
-						}
-					} catch {
-						// The bridge deadline expires requests without a confirmed receipt.
+					await checkReceipt(requestId, Math.max(1, deadline - Date.now()));
+					if (getExecutionStatus(requestId)?.status !== 'unconfirmed') {
+						clearTimeout(expire);
+						close();
 					}
 					return;
 				}
