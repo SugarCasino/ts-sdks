@@ -61,14 +61,14 @@ Use each package's scoped instructions for build, code generation, tests, and ty
 - `minor`: New public methods, new supported fields or additive public type changes
 - `major`: Breaking API changes, changed behavior contracts or removed support
 - Changeset notes must describe only package behavior for the packages listed in the changeset frontmatter. Do not mention root-only, workspace-only, playground-only, or tooling-only changes unless they directly affect that package's published behavior.
-- Do not edit changeset files inherited from `main` or unrelated previous work. Reuse a changeset on the current branch only when its package scope and topic match the new change; otherwise create a separate changeset.
-- Split changesets by topic and by package when the changes differ. Dependency updates and type-safety changes require separate release notes. Use a package-specific changeset when the implementation or user-facing impact differs between libraries; list multiple packages together only when the same note accurately describes the same change for all of them.
-- Keep each changeset to one topic and choose the release level for each listed package. Together, the branch changesets must cover every publishable package with source changes, including earlier work on the branch. Do not combine unrelated notes merely to keep one changeset per branch.
+- Add exactly one PR-owned changeset file per affected publishable package. List only that package in its frontmatter. When the PR changes several packages, give each package its own file.
+- Update the same file as the PR evolves. Summarize distinct user-facing changes in separate bullets and select the highest release level required by any change to that package.
+- Count files introduced by the PR relative to its base branch. Preserve changesets inherited from the base branch for their original releases.
 
 ### Implementation checks
 
 - Edit the relevant package under `packages/*/src/`.
-- Branch changesets must cover every publishable package with source changes, including earlier work. Reuse a note only for the same package scope and topic; otherwise add one under the conventions above. Update the matching note when behavior changes.
+- Before opening or updating a PR, check its diff against the base branch for exactly one changeset per affected publishable package.
 - Regenerate SDK bindings with `pnpm --dir packages/sdk run codegen` when contract bindings or generated SDK sources change. Run other generation required by the affected package.
 - Run tests and typechecks for every changed package using its scoped instructions.
 
