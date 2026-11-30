@@ -207,6 +207,8 @@ For `build`, `dry-run`, and paired-wallet `execute`, provide `owner`, a raw Sui 
 
 The hosted approval site supports games. For SweetHouse, NFT minting and referral claims, use `build` or `dry-run` mode, or configure a compatible approval site. SweetHouse also supports session execution.
 
+NFT V1 mint transactions accept an optional `maxPrice` as a nonnegative integer string in MIST, such as `"1500000000"` for 1.5 SUI. The SDK rejects a transaction build when the configured factory price exceeds this cap.
+
 PvP joins report the lobby stake and accept a currency-denominated `maxStake`. Session execution requires this cap. Standard wager summaries include both the logical stake and the wallet contribution. Dry-run balance changes use each asset’s configured decimals or display raw base units for unknown assets.
 
 `coinType` defaults to configured SUI. Transaction `stake`, `cashStake`, and SweetHouse `amount` inputs are currency amounts in the chosen coin, not base-unit integers. For example, `stake: 1` or `amount: 1` means `1` SUI or `1` USDC depending on the resolved coin type. The server converts these amounts to base units using the configured coin `decimals` before calling the SDK transaction builders.
