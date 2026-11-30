@@ -2,6 +2,7 @@
 
 import type { SugarClient } from '@sugarcasino/sdk';
 import { toBigInt } from '@sugarcasino/sdk/utils';
+import { formatAtomicAmount } from '@/lib/sugar-app';
 import type {
 	GameConfigOption,
 	PvPGameId,
@@ -21,20 +22,6 @@ type ConfigEntry = {
 		is_playable: boolean;
 	};
 };
-
-function formatAtomicAmount(value: bigint, decimals: number) {
-	const divisor = BigInt(10) ** BigInt(decimals);
-	const whole = value / divisor;
-	const fraction = value % divisor;
-
-	if (fraction === BigInt(0)) {
-		return whole.toString();
-	}
-
-	const trimmedFraction = fraction.toString().padStart(decimals, '0').replace(/0+$/u, '');
-
-	return `${whole.toString()}.${trimmedFraction}`;
-}
 
 function toStakeRange(minStake: bigint, maxStake: bigint, decimals: number): StakeRangeSummary {
 	return {

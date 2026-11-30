@@ -1,9 +1,11 @@
+import { normalizeStructTag } from '@mysten/sui/utils';
 import type { SugarClient } from '@sugarcasino/sdk';
 import { COIN_SIDES } from '@sugarcasino/sdk/games';
 import { parseOptionalNumber, toAtomicAmount } from '@/lib/sugar-app';
 import type {
 	PvPAction,
 	PvPCoinflipForms,
+	PvPCoinflipLobbyGame,
 	SharedFields,
 	StandardForms,
 	StandardGameId,
@@ -96,6 +98,23 @@ function parseKenoPicks(value: Array<string> | string) {
 	return picks;
 }
 
+export type ReviewedPvPLobby = Pick<PvPCoinflipLobbyGame, 'id' | 'coin_type' | 'stake_per_player'>;
+
+export function getReviewedLobbyStake(
+	lobby: ReviewedPvPLobby | null | undefined,
+	gameId: string,
+	coinType: string,
+) {
+	if (
+		lobby?.id !== gameId.trim() ||
+		normalizeStructTag(lobby.coin_type) !== normalizeStructTag(coinType)
+	) {
+		return null;
+	}
+
+	return BigInt(lobby.stake_per_player);
+}
+
 export function buildPvPPreviewFallback(
 	action: 'join' | 'cancel',
 	{
@@ -110,6 +129,7 @@ export function buildPvPPreviewFallback(
 		`owner: '${owner}',`,
 		`coinType: '${coinType}',`,
 		`gameId: '0xGAME_ID',`,
+		...(action === 'join' ? ['maxStake: reviewedStakeInBaseUnits,'] : []),
 	]);
 }
 
@@ -255,6 +275,7 @@ export function buildPvPTransaction(
 	owner: string,
 	coinDecimals: number,
 	coinType: string,
+	reviewedLobby?: ReviewedPvPLobby | null,
 ) {
 	const txApi = client.sugar.tx.pvpCoinflip;
 	switch (action) {
@@ -280,13 +301,21 @@ export function buildPvPTransaction(
 			}
 			const gameId = form.gameId?.trim() ?? '';
 			const options = { owner, coinType, gameId };
+			const codeLines = [`owner: '${owner}',`, `coinType: '${coinType}',`, `gameId: '${gameId}',`];
+			if (action === 'join') {
+				const maxStake = getReviewedLobbyStake(reviewedLobby, gameId, coinType);
+				if (maxStake == null) {
+					throw new Error('Select a PvP lobby card to review the stake for this currency.');
+				}
+				codeLines.push(`maxStake: ${maxStake}n,`);
+				return {
+					transaction: txApi.joinGame({ ...options, maxStake }),
+					code: toCodeBlock('const tx = client.sugar.tx.pvpCoinflip.joinGame(', codeLines),
+				};
+			}
 			return {
-				transaction: action === 'join' ? txApi.joinGame(options) : txApi.cancelGame(options),
-				code: toCodeBlock(`const tx = client.sugar.tx.pvpCoinflip.${action}Game(`, [
-					`owner: '${owner}',`,
-					`coinType: '${coinType}',`,
-					`gameId: '${gameId}',`,
-				]),
+				transaction: txApi.cancelGame(options),
+				code: toCodeBlock('const tx = client.sugar.tx.pvpCoinflip.cancelGame(', codeLines),
 			};
 		}
 		default:

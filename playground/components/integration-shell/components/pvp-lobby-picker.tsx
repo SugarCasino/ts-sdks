@@ -107,13 +107,14 @@ export function PvPLobbyPicker({
 										}}
 										className="focus-visible:ring-ring/50 absolute inset-0 z-0 h-auto w-auto rounded-2xl border-0 bg-transparent p-0 hover:bg-transparent focus-visible:ring-[3px] focus-visible:outline-none active:translate-y-0"
 										aria-label={`Select PvP lobby ${compactAddress(game.id)}`}
+										aria-pressed={selectedGameId === game.id}
 									/>
 									<div className="pointer-events-none relative z-10 flex flex-col gap-2">
 										<div className="flex items-start justify-between gap-3">
 											<div className="min-w-0 space-y-1">
 												<p className="text-muted-foreground text-sm uppercase">Amount</p>
-												<div className="text-foreground flex min-w-0 items-center gap-1 text-sm font-semibold whitespace-nowrap tabular-nums">
-													<span className="min-w-0 truncate">{amount}</span>
+												<div className="text-foreground flex min-w-0 items-center gap-1 text-sm font-semibold tabular-nums">
+													<span className="min-w-0 break-all">{amount}</span>
 													<span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium">
 														{coinKey ? (
 															<CoinIcon coinKey={coinKey} className="size-3.5 shrink-0" />

@@ -1,0 +1,34 @@
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { describe, expect, it, vi } from 'vitest';
+import { sugar } from '@sugarcasino/sdk';
+import { buildPvPTransaction } from '@/lib/transaction-builders';
+
+const owner = '0x1';
+const coinType = '0x2::sui::SUI';
+const form = { gameId: ' 0x3 ' };
+const review = { id: '0x3', coin_type: coinType, stake_per_player: '9007199254740993' };
+
+const client = new SuiGrpcClient({
+	network: 'testnet',
+	baseUrl: 'http://localhost',
+}).$extend(sugar());
+
+describe('PvP join transaction', () => {
+	it.each([
+		['a saved game ID alone', undefined],
+		['a different lobby ID', { ...review, id: '0x4' }],
+		['a different lobby currency', { ...review, coin_type: '0x5::usdc::USDC' }],
+	])('requires a matching review for %s', (_label, reviewedLobby) => {
+		const joinGame = vi.spyOn(client.sugar.tx.pvpCoinflip, 'joinGame');
+		expect(() =>
+			buildPvPTransaction(client, 'join', form, owner, 9, coinType, reviewedLobby),
+		).toThrow('Select a PvP lobby card');
+		expect(joinGame).not.toHaveBeenCalled();
+	});
+
+	it('preserves the game-ID-only cancel flow', () => {
+		const cancelGame = vi.spyOn(client.sugar.tx.pvpCoinflip, 'cancelGame');
+		buildPvPTransaction(client, 'cancel', form, owner, 9, coinType);
+		expect(cancelGame).toHaveBeenCalledWith({ owner, coinType, gameId: '0x3' });
+	});
+});

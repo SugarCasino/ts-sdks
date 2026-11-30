@@ -6,7 +6,7 @@ import { BookOpenText, Cog, Gamepad2, Swords } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as React from 'react';
-import { SUGAR_COINS, type SugarClient } from '@sugarcasino/sdk';
+import type { SugarClient } from '@sugarcasino/sdk';
 import { DEFAULT_RANGE_SCALE } from '@sugarcasino/sdk/utils';
 import { AppHeader } from '@/components/app-header';
 import { EventsTable } from '@/components/events-table';
@@ -34,11 +34,7 @@ import {
 	PvPStakeDescription,
 	StakeDescription,
 } from '@/components/integration-shell/components/stake-descriptions';
-import {
-	type CoinBalanceState,
-	formatBalance,
-	resolveCoinKeyForType,
-} from '@/components/integration-shell/helpers/coin';
+import { formatBalance, resolveCoinKeyForType } from '@/components/integration-shell/helpers/coin';
 import { parseError } from '@/components/integration-shell/helpers/errors';
 import { stringifyGameParameters } from '@/components/integration-shell/helpers/game-settings';
 import {
@@ -69,6 +65,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useEventLog } from '@/hooks/use-event-log';
 import { createPersistentForms } from '@/hooks/use-persistent-forms';
+import { useWalletBalances } from '@/hooks/use-wallet-balances';
 import { parseSugarEvents } from '@/lib/event-parsing';
 import {
 	findGameConfigOption,
@@ -77,8 +74,10 @@ import {
 	summarizeStandardGameParameters,
 } from '@/lib/on-chain-parameters';
 import {
+	clampStakeValue,
 	DEFAULT_PVP_FORMS,
 	DEFAULT_STANDARD_FORMS,
+	formatAtomicAmount,
 	getRangePointMax,
 	parseOptionalNumber,
 	resolveGameScale,
@@ -101,7 +100,9 @@ import {
 	buildPvPPreviewFallback,
 	buildPvPTransaction,
 	buildStandardTransaction,
+	getReviewedLobbyStake,
 	PREVIEW_PLAYER_ADDRESS,
+	type ReviewedPvPLobby,
 } from '@/lib/transaction-builders';
 import { cn } from '@/lib/utils';
 import { NON_NEGATIVE_INTEGER_PATTERN } from '@/lib/validation';
@@ -115,11 +116,6 @@ type UiState = {
 	showPrivateJoinLobbies: boolean;
 	isGameSettingsDialogOpen: boolean;
 };
-type CoinBalancesState = {
-	coinBalances: Record<SupportedCoinKey, CoinBalanceState>;
-	balanceOwner: string | null;
-};
-
 function clampBetCount<T extends StandardSharedFields>(form: T, max: bigint): T {
 	const betCount = form.betCount.trim();
 	const nextBetCount =
@@ -172,22 +168,20 @@ type LobbyState = {
 	isLoading: boolean;
 };
 type StandardParametersState = {
+	source: { game: StandardGameId; coinType: string } | null;
 	summary: StandardGameParametersSummary | null;
 	payload: unknown;
 	error: string | null;
 	isLoading: boolean;
 };
 type PvPParametersState = {
+	source: { game: PvPGameId; coinType: string } | null;
 	summary: PvPGameParametersSummary | null;
 	payload: unknown;
 	error: string | null;
 	isLoading: boolean;
 };
 
-const DEFAULT_COIN_BALANCES: Record<SupportedCoinKey, CoinBalanceState> = {
-	sui: { balance: null, isLoading: false, error: null },
-	usdc: { balance: null, isLoading: false, error: null },
-};
 const initialUiState: UiState = {
 	selectedCoin: 'sui',
 	status: null,
@@ -196,22 +190,20 @@ const initialUiState: UiState = {
 	showPrivateJoinLobbies: false,
 	isGameSettingsDialogOpen: false,
 };
-const initialCoinBalancesState: CoinBalancesState = {
-	coinBalances: DEFAULT_COIN_BALANCES,
-	balanceOwner: null,
-};
 const initialLobbyState: LobbyState = {
 	games: [],
 	error: null,
 	isLoading: false,
 };
 const initialStandardParametersState: StandardParametersState = {
+	source: null,
 	summary: null,
 	payload: null,
 	error: null,
 	isLoading: false,
 };
 const initialPvPParametersState: PvPParametersState = {
+	source: null,
 	summary: null,
 	payload: null,
 	error: null,
@@ -226,25 +218,27 @@ type UiAction =
 	| { type: 'set-show-private-join-lobbies'; value: boolean }
 	| { type: 'set-is-game-settings-dialog-open'; value: boolean }
 	| { type: 'clear-feedback' };
-type CoinBalancesAction =
-	| { type: 'reset' }
-	| { type: 'loading'; coinKeys: Array<SupportedCoinKey> }
-	| {
-			type: 'loaded';
-			owner: string;
-			results: Array<[SupportedCoinKey, CoinBalanceState]>;
-	  };
 type LobbyAction =
 	| { type: 'loading' }
 	| { type: 'loaded'; games: Array<PvPCoinflipLobbyGame> }
 	| { type: 'error'; error: string };
 type StandardParametersAction =
 	| { type: 'loading'; preservePrevious?: boolean | undefined }
-	| { type: 'loaded'; payload: unknown; summary: StandardGameParametersSummary }
+	| {
+			type: 'loaded';
+			payload: unknown;
+			summary: StandardGameParametersSummary;
+			source: NonNullable<StandardParametersState['source']>;
+	  }
 	| { type: 'error'; error: string };
 type PvPParametersAction =
 	| { type: 'loading'; preservePrevious?: boolean | undefined }
-	| { type: 'loaded'; payload: unknown; summary: PvPGameParametersSummary }
+	| {
+			type: 'loaded';
+			payload: unknown;
+			summary: PvPGameParametersSummary;
+			source: NonNullable<PvPParametersState['source']>;
+	  }
 	| { type: 'error'; error: string }
 	| { type: 'reset' };
 
@@ -266,41 +260,6 @@ function uiReducer(state: UiState, action: UiAction): UiState {
 			return { ...state, status: null, error: null };
 		default:
 			throw new Error('Unable to update the game controls. Refresh the page and try again.', {
-				cause: action satisfies never,
-			});
-	}
-}
-
-function coinBalancesReducer(
-	state: CoinBalancesState,
-	action: CoinBalancesAction,
-): CoinBalancesState {
-	switch (action.type) {
-		case 'reset':
-			return initialCoinBalancesState;
-		case 'loading': {
-			const nextBalances = { ...state.coinBalances };
-			for (const coinKey of action.coinKeys) {
-				nextBalances[coinKey] = {
-					...nextBalances[coinKey],
-					isLoading: true,
-					error: null,
-				};
-			}
-			return { ...state, coinBalances: nextBalances };
-		}
-		case 'loaded': {
-			const nextBalances = { ...state.coinBalances };
-			for (const [coinKey, value] of action.results) {
-				nextBalances[coinKey] = value;
-			}
-			return {
-				balanceOwner: action.owner,
-				coinBalances: nextBalances,
-			};
-		}
-		default:
-			throw new Error('Unable to update your balances. Refresh the page and try again.', {
 				cause: action satisfies never,
 			});
 	}
@@ -333,6 +292,7 @@ function standardParametersReducer(
 			return { ...initialStandardParametersState, isLoading: true };
 		case 'loaded':
 			return {
+				source: action.source,
 				summary: action.summary,
 				payload: action.payload,
 				error: null,
@@ -359,6 +319,7 @@ function pvpParametersReducer(
 			return { ...initialPvPParametersState, isLoading: true };
 		case 'loaded':
 			return {
+				source: action.source,
 				summary: action.summary,
 				payload: action.payload,
 				error: null,
@@ -373,30 +334,6 @@ function pvpParametersReducer(
 				cause: action satisfies never,
 			});
 	}
-}
-
-function clampStakeValue(stake: string, stakeRange?: StakeRangeSummary) {
-	if (!stakeRange) {
-		return stake;
-	}
-
-	const currentStake = parseOptionalNumber(stake);
-	const minStake = parseOptionalNumber(stakeRange.min);
-	const maxStake = parseOptionalNumber(stakeRange.max);
-
-	if (currentStake == null || minStake == null || maxStake == null) {
-		return stake;
-	}
-
-	if (currentStake < minStake) {
-		return stakeRange.min;
-	}
-
-	if (stakeRange.kind !== 'minimum' && currentStake > maxStake) {
-		return stakeRange.max;
-	}
-
-	return stake;
 }
 
 function resolvePlayableConfigId(
@@ -568,12 +505,14 @@ function IntegrationHero({
 
 function IntegrationSidebar({
 	currentCode,
+	needsLobbyReview,
 	handleExecute,
 	isExecuting,
 	status,
 	error,
 }: {
 	currentCode: string;
+	needsLobbyReview: boolean;
 	handleExecute: () => Promise<void>;
 	isExecuting: boolean;
 	status: string | null;
@@ -586,6 +525,7 @@ function IntegrationSidebar({
 				onExecute={() => {
 					void handleExecute();
 				}}
+				needsLobbyReview={needsLobbyReview}
 				isExecuting={isExecuting}
 				status={status}
 				error={error}
@@ -636,9 +576,9 @@ function PvPJoinControls({
 			</div>
 			<PvPLobbyPicker
 				title="Open lobbies to join"
-				description="Unresolved PvP lobbies are shown here. Selecting one fills the join form and switches the selected coin when needed."
+				description="Unresolved PvP lobbies are shown here. Select a lobby to review its stake and currency. The selected coin switches to the lobby currency."
 				emptyMessage="No matching unresolved PvP lobbies were found."
-				formatAmount={formatBalance}
+				formatAmount={formatAtomicAmount}
 				{...lobbyProps}
 			/>
 			<PvPCoinflipJoinForm value={formValue} />
@@ -694,6 +634,7 @@ function IntegrationControls({
 	pvpLobbyError,
 	isPvPLobbyLoading,
 	pvpForms,
+	needsLobbyReview,
 	coinTypes,
 	coinDecimals,
 	onRefreshPvPLobbies,
@@ -725,6 +666,7 @@ function IntegrationControls({
 	pvpLobbyError: string | null;
 	isPvPLobbyLoading: boolean;
 	pvpForms: PvPCoinflipForms;
+	needsLobbyReview: boolean;
 	coinTypes: Record<SupportedCoinKey, string>;
 	coinDecimals: Record<SupportedCoinKey, number>;
 	onRefreshPvPLobbies: () => void;
@@ -863,7 +805,7 @@ function IntegrationControls({
 				showPrivateJoinLobbies={showPrivateJoinLobbies}
 				setShowPrivateJoinLobbies={setShowPrivateJoinLobbies}
 				games={joinLobbyGames}
-				selectedGameId={pvpForms.join.gameId}
+				selectedGameId={needsLobbyReview ? '' : effectivePvpForms.join.gameId}
 				isLoading={isPvPLobbyLoading}
 				error={pvpLobbyError}
 				coinTypes={coinTypes}
@@ -977,6 +919,7 @@ async function executeIntegrationTransaction({
 	pvpAction,
 	refreshBalances,
 	refreshPvPLobbies,
+	reviewedLobby,
 	setPvpForms,
 	standardGame,
 }: {
@@ -1000,6 +943,7 @@ async function executeIntegrationTransaction({
 	pvpAction: PvPAction;
 	refreshBalances: () => Promise<void>;
 	refreshPvPLobbies: () => Promise<void>;
+	reviewedLobby: ReviewedPvPLobby | null;
 	setPvpForms: React.Dispatch<React.SetStateAction<PvPCoinflipForms>>;
 	standardGame: StandardGameId;
 }) {
@@ -1033,6 +977,7 @@ async function executeIntegrationTransaction({
 						owner,
 						coinDecimal,
 						coinType,
+						reviewedLobby,
 					);
 		const execution = await dAppKit.signAndExecuteTransaction({
 			transaction: buildResult.transaction,
@@ -1117,6 +1062,113 @@ function deriveGameSettings({
 	};
 }
 
+function getTransactionPreview({
+	mode,
+	pvpAction,
+	standardGame,
+	effectiveStandardForms,
+	effectivePvpForms,
+	activeReviewedLobby,
+	coinType,
+	coinDecimal,
+	previewOwner,
+	currentClient,
+}: {
+	mode: Mode;
+	pvpAction: PvPAction;
+	standardGame: StandardGameId;
+	effectiveStandardForms: StandardForms;
+	effectivePvpForms: PvPCoinflipForms;
+	activeReviewedLobby: ReviewedPvPLobby | null;
+	coinType: string;
+	coinDecimal: number;
+	previewOwner: string;
+	currentClient: Parameters<typeof buildStandardTransaction>[0];
+}) {
+	const isMissingPvPGameSelection =
+		mode === 'pvp' &&
+		(pvpAction === 'join' || pvpAction === 'cancel') &&
+		!effectivePvpForms[pvpAction].gameId.trim();
+
+	const needsLobbyReview =
+		mode === 'pvp' &&
+		pvpAction === 'join' &&
+		getReviewedLobbyStake(activeReviewedLobby, effectivePvpForms.join.gameId, coinType) == null;
+
+	let currentCode = '';
+	try {
+		currentCode =
+			mode === 'standard'
+				? buildStandardTransaction(
+						currentClient,
+						standardGame,
+						effectiveStandardForms[standardGame],
+						previewOwner,
+						coinDecimal,
+						coinType,
+					).code
+				: isMissingPvPGameSelection || needsLobbyReview
+					? buildPvPPreviewFallback(pvpAction, {
+							owner: previewOwner,
+							coinType,
+						})
+					: buildPvPTransaction(
+							currentClient,
+							pvpAction,
+							effectivePvpForms[pvpAction],
+							previewOwner,
+							coinDecimal,
+							coinType,
+							activeReviewedLobby,
+						).code;
+	} catch (buildError) {
+		currentCode = `// Unable to build sample code yet\n// ${parseError(buildError)}`;
+	}
+
+	return { currentCode, isMissingPvPGameSelection, needsLobbyReview };
+}
+
+function useLobbyReview(
+	pvpLobbyGames: Array<PvPCoinflipLobbyGame>,
+	normalizedCurrentAccount: string | null | undefined,
+	showPrivateJoinLobbies: boolean,
+) {
+	const [reviewedLobby, setReviewedLobby] = React.useState<ReviewedPvPLobby | null>(null);
+	const joinLobbyGames = React.useMemo(
+		() =>
+			pvpLobbyGames.filter((game) => {
+				if (!showPrivateJoinLobbies && game.is_private) {
+					return false;
+				}
+
+				if (normalizedCurrentAccount == null || normalizedCurrentAccount === '') {
+					return true;
+				}
+
+				return game.creator.toLowerCase() !== normalizedCurrentAccount;
+			}),
+		[pvpLobbyGames, normalizedCurrentAccount, showPrivateJoinLobbies],
+	);
+	const cancelLobbyGames = React.useMemo(
+		() =>
+			normalizedCurrentAccount != null && normalizedCurrentAccount !== ''
+				? pvpLobbyGames.filter((game) => game.creator.toLowerCase() === normalizedCurrentAccount)
+				: [],
+		[pvpLobbyGames, normalizedCurrentAccount],
+	);
+	const activeReviewedLobby =
+		reviewedLobby &&
+		joinLobbyGames.some(
+			(game) =>
+				game.id === reviewedLobby.id &&
+				game.coin_type === reviewedLobby.coin_type &&
+				game.stake_per_player === reviewedLobby.stake_per_player,
+		)
+			? reviewedLobby
+			: null;
+	return { joinLobbyGames, cancelLobbyGames, activeReviewedLobby, setReviewedLobby };
+}
+
 function useIntegrationState({
 	mode,
 	routeParams,
@@ -1141,10 +1193,6 @@ function useIntegrationState({
 	const [standardForms, setStandardForms] = useStandardForms();
 	const [pvpForms, setPvpForms] = usePvPForms();
 	const [uiState, dispatchUi] = React.useReducer(uiReducer, initialUiState);
-	const [coinBalancesState, dispatchCoinBalances] = React.useReducer(
-		coinBalancesReducer,
-		initialCoinBalancesState,
-	);
 	const [lobbyState, dispatchLobby] = React.useReducer(lobbyReducer, initialLobbyState);
 	const [standardParametersState, dispatchStandardParameters] = React.useReducer(
 		standardParametersReducer,
@@ -1160,10 +1208,6 @@ function useIntegrationState({
 		() => projectCoinMetadata(coinMetadata),
 		[coinMetadata],
 	);
-	const coinOptions = React.useMemo(
-		() => SUGAR_COINS.map((key) => [key, coinTypes[key]] as [SupportedCoinKey, string]),
-		[coinTypes],
-	);
 	const {
 		selectedCoin,
 		status,
@@ -1172,14 +1216,12 @@ function useIntegrationState({
 		showPrivateJoinLobbies,
 		isGameSettingsDialogOpen,
 	} = uiState;
-	const effectiveSelectedCoin = coinTypes[selectedCoin]
-		? selectedCoin
-		: (coinOptions[0]?.[0] ?? 'sui');
+	const effectiveSelectedCoin = coinTypes[selectedCoin] ? selectedCoin : 'sui';
 	const coinType = coinTypes[effectiveSelectedCoin];
 	const coinDecimal = coinDecimals[effectiveSelectedCoin];
 	const previewOwner = currentAccount?.address ?? PREVIEW_PLAYER_ADDRESS;
 	const visibleStatus = currentAccount ? status : null;
-	const { coinBalances, balanceOwner } = coinBalancesState;
+	const { coinBalances, balanceOwner, refreshBalances } = useWalletBalances(isRouteReady);
 	const { games: pvpLobbyGames, error: pvpLobbyError, isLoading: isPvPLobbyLoading } = lobbyState;
 	const {
 		summary: standardGameParameters,
@@ -1193,60 +1235,6 @@ function useIntegrationState({
 		error: pvpGameParametersError,
 		isLoading: isPvPGameParametersLoading,
 	} = pvpParametersState;
-	const refreshBalances = React.useCallback(async () => {
-		if (!isRouteReady) {
-			return;
-		}
-
-		if (!currentAccount) {
-			dispatchCoinBalances({ type: 'reset' });
-			return;
-		}
-
-		dispatchCoinBalances({
-			type: 'loading',
-			coinKeys: coinOptions.map(([coinKey]) => coinKey),
-		});
-
-		const results: Array<[SupportedCoinKey, CoinBalanceState]> = await Promise.all(
-			coinOptions.map(async ([coinKey, value]) => {
-				try {
-					const response = await currentClient.getBalance({
-						owner: currentAccount.address,
-						coinType: value,
-					});
-					return [
-						coinKey,
-						{
-							balance: formatBalance(BigInt(response.balance.balance), coinDecimals[coinKey]),
-							isLoading: false,
-							error: null,
-						},
-					];
-				} catch (balanceError) {
-					return [
-						coinKey,
-						{
-							balance: null,
-							isLoading: false,
-							error: parseError(balanceError),
-						},
-					];
-				}
-			}),
-		);
-
-		dispatchCoinBalances({
-			type: 'loaded',
-			owner: currentAccount.address,
-			results,
-		});
-	}, [coinDecimals, coinOptions, currentAccount, currentClient, isRouteReady]);
-
-	React.useEffect(() => {
-		void refreshBalances();
-	}, [refreshBalances]);
-
 	const refreshStandardGameParameters = React.useCallback(
 		async (ignoreCache = false) => {
 			if (!isRouteReady) {
@@ -1268,6 +1256,7 @@ function useIntegrationState({
 				dispatchStandardParameters({
 					type: 'loaded',
 					payload: parameters,
+					source: { game: standardGame, coinType },
 					summary: summarizeStandardGameParameters(standardGame, parameters, coinDecimal),
 				});
 			} catch (parametersError) {
@@ -1310,6 +1299,7 @@ function useIntegrationState({
 				dispatchPvPParameters({
 					type: 'loaded',
 					payload: parameters,
+					source: { game: pvpGame, coinType },
 					summary: summarizePvPGameParameters(pvpGame, parameters, coinDecimal),
 				});
 			} catch (parametersError) {
@@ -1656,61 +1646,20 @@ function useIntegrationState({
 		[pvpForms],
 	);
 
-	const joinLobbyGames = React.useMemo(
-		() =>
-			pvpLobbyGames.filter((game) => {
-				if (!showPrivateJoinLobbies && game.is_private) {
-					return false;
-				}
-
-				if (normalizedCurrentAccount == null || normalizedCurrentAccount === '') {
-					return true;
-				}
-
-				return game.creator.toLowerCase() !== normalizedCurrentAccount;
-			}),
-		[pvpLobbyGames, normalizedCurrentAccount, showPrivateJoinLobbies],
-	);
-	const cancelLobbyGames = React.useMemo(
-		() =>
-			normalizedCurrentAccount != null && normalizedCurrentAccount !== ''
-				? pvpLobbyGames.filter((game) => game.creator.toLowerCase() === normalizedCurrentAccount)
-				: [],
-		[pvpLobbyGames, normalizedCurrentAccount],
-	);
-	const isMissingPvPGameSelection =
-		mode === 'pvp' &&
-		(pvpAction === 'join' || pvpAction === 'cancel') &&
-		!effectivePvpForms[pvpAction].gameId.trim();
-
-	let currentCode = '';
-	try {
-		currentCode =
-			mode === 'standard'
-				? buildStandardTransaction(
-						currentClient,
-						standardGame,
-						effectiveStandardForms[standardGame],
-						previewOwner,
-						coinDecimal,
-						coinType,
-					).code
-				: isMissingPvPGameSelection
-					? buildPvPPreviewFallback(pvpAction, {
-							owner: previewOwner,
-							coinType,
-						})
-					: buildPvPTransaction(
-							currentClient,
-							pvpAction,
-							effectivePvpForms[pvpAction],
-							previewOwner,
-							coinDecimal,
-							coinType,
-						).code;
-	} catch (buildError) {
-		currentCode = `// Unable to build sample code yet\n// ${parseError(buildError)}`;
-	}
+	const { joinLobbyGames, cancelLobbyGames, activeReviewedLobby, setReviewedLobby } =
+		useLobbyReview(pvpLobbyGames, normalizedCurrentAccount, showPrivateJoinLobbies);
+	const { currentCode, isMissingPvPGameSelection, needsLobbyReview } = getTransactionPreview({
+		mode,
+		pvpAction,
+		standardGame,
+		effectiveStandardForms,
+		effectivePvpForms,
+		activeReviewedLobby,
+		coinType,
+		coinDecimal,
+		previewOwner,
+		currentClient,
+	});
 
 	const updateQuery = React.useCallback(
 		(updates: Record<string, string>) => {
@@ -1744,13 +1693,17 @@ function useIntegrationState({
 	}
 
 	function handleStandardStakeBlur(game: StandardGameId) {
-		if (!activeStakeRange) {
+		if (
+			!activeStakeRange ||
+			standardParametersState.source?.game !== game ||
+			standardParametersState.source.coinType !== coinType
+		) {
 			return;
 		}
 
 		setStandardForms((current) => {
 			const currentGameForm = current[game];
-			const nextStake = clampStakeValue(currentGameForm.stake, activeStakeRange);
+			const nextStake = clampStakeValue(currentGameForm.stake, activeStakeRange, coinDecimal);
 
 			if (nextStake === currentGameForm.stake) {
 				return current;
@@ -1767,12 +1720,20 @@ function useIntegrationState({
 	}
 
 	function handlePvPCreateStakeBlur() {
-		if (!pvpGameParameters?.stakeRange) {
+		if (
+			!pvpGameParameters?.stakeRange ||
+			pvpParametersState.source?.game !== pvpGame ||
+			pvpParametersState.source.coinType !== coinType
+		) {
 			return;
 		}
 
 		setPvpForms((current) => {
-			const nextStake = clampStakeValue(current.create.stake, pvpGameParameters.stakeRange);
+			const nextStake = clampStakeValue(
+				current.create.stake,
+				pvpGameParameters.stakeRange,
+				coinDecimal,
+			);
 
 			if (nextStake === current.create.stake) {
 				return current;
@@ -1791,6 +1752,13 @@ function useIntegrationState({
 	function handleSelectPvPLobby(action: 'join' | 'cancel', game: PvPCoinflipLobbyGame) {
 		updatePvPForm(action, { gameId: game.id });
 		const matchingCoinKey = resolveCoinKeyForType(game.coin_type, coinTypes);
+		if (action === 'join') {
+			setReviewedLobby(
+				matchingCoinKey
+					? { id: game.id, coin_type: game.coin_type, stake_per_player: game.stake_per_player }
+					: null,
+			);
+		}
 		if (matchingCoinKey) {
 			dispatchUi({ type: 'set-selected-coin', value: matchingCoinKey });
 		}
@@ -1813,6 +1781,7 @@ function useIntegrationState({
 			pvpAction,
 			refreshBalances,
 			refreshPvPLobbies,
+			reviewedLobby: activeReviewedLobby,
 			setPvpForms,
 			standardGame,
 		});
@@ -1855,6 +1824,7 @@ function useIntegrationState({
 		coinTypes,
 		coinDecimals,
 		currentCode,
+		needsLobbyReview,
 		handleExecute,
 		handleStandardStakeBlur,
 		handlePvPCreateStakeBlur,
@@ -2042,6 +2012,7 @@ function IntegrationContent({ mode }: { mode: Mode }) {
 					pvpLobbyError={integration.pvpLobbyError}
 					isPvPLobbyLoading={integration.isPvPLobbyLoading}
 					pvpForms={integration.pvpForms}
+					needsLobbyReview={integration.needsLobbyReview}
 					coinTypes={integration.coinTypes}
 					coinDecimals={integration.coinDecimals}
 					onRefreshPvPLobbies={() => void integration.refreshPvPLobbies()}
@@ -2056,6 +2027,7 @@ function IntegrationContent({ mode }: { mode: Mode }) {
 			sidebar={
 				<IntegrationSidebar
 					currentCode={integration.currentCode}
+					needsLobbyReview={integration.needsLobbyReview}
 					handleExecute={integration.handleExecute}
 					isExecuting={integration.isExecuting}
 					status={integration.visibleStatus}

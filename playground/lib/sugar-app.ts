@@ -1,6 +1,11 @@
 import { formatAddress, parseToUnits } from '@mysten/sui/utils';
 import { DEFAULT_RANGE_SCALE, RANGE_POINT_LIMIT } from '@sugarcasino/sdk/utils';
-import type { PvPCoinflipForms, SharedFields, StandardForms } from '@/lib/sugar-types';
+import type {
+	PvPCoinflipForms,
+	SharedFields,
+	StakeRangeSummary,
+	StandardForms,
+} from '@/lib/sugar-types';
 import { DECIMAL_AMOUNT_PATTERN } from '@/lib/validation';
 
 const DEFAULT_SHARED_FIELDS: SharedFields = {
@@ -95,6 +100,38 @@ export function toAtomicAmount(value: string | undefined, decimals: number) {
 		}
 		throw error;
 	}
+}
+
+export function clampStakeValue(stake: string, range: StakeRangeSummary, decimals: number) {
+	let atomicStake: bigint;
+	try {
+		atomicStake = toAtomicAmount(stake, decimals);
+	} catch {
+		// Keep invalid input visible so the transaction parser can explain the error.
+		return stake;
+	}
+
+	if (atomicStake < toAtomicAmount(range.min, decimals)) {
+		return range.min;
+	}
+	if (range.kind !== 'minimum' && atomicStake > toAtomicAmount(range.max, decimals)) {
+		return range.max;
+	}
+	return stake;
+}
+
+export function formatAtomicAmount(value: bigint, decimals: number) {
+	const divisor = BigInt(10) ** BigInt(decimals);
+	const whole = value / divisor;
+	const fraction = value % divisor;
+
+	if (fraction === BigInt(0)) {
+		return whole.toString();
+	}
+
+	const trimmedFraction = fraction.toString().padStart(decimals, '0').replace(/0+$/u, '');
+
+	return `${whole.toString()}.${trimmedFraction}`;
 }
 
 export function compactAddress(value?: string) {
