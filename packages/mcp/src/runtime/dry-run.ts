@@ -1,10 +1,10 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { SUI_DECIMALS } from '@mysten/sui/utils';
+import { normalizeStructTag, SUI_DECIMALS, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { GAMES } from '@sugarcasino/sdk/games';
 import { parseGameEvent, parseSugarEvent } from '@sugarcasino/sdk/utils';
-import { formatAmount, isAmountFieldName, isRecord } from '../utils/index.js';
+import { formatAmount, formatBaseUnitAmount, isAmountFieldName, isRecord } from '../utils/index.js';
 import type {
 	DryRunEventSummary,
 	DryRunSummary,
@@ -264,22 +264,34 @@ function summarizeDryRunEvent({
 export function summarizeDryRun({
 	dryRun,
 	context = {},
+	coins = [],
 }: {
 	dryRun: RawDryRunResult;
+	coins?: Array<{ coinType: string; decimals: number }>;
 	context?: TransactionSummaryFormattingContext | undefined;
 }): DryRunSummary {
 	const transaction = getDryRunTransaction(dryRun);
 	const { effects } = transaction;
 	const { success, error: statusError } = effects.status;
 	const error = statusError?.message ?? null;
-	const balanceChanges = transaction.balanceChanges.map((change) => ({
-		address: change.address,
-		coinType: change.coinType,
-		amount: formatAmount({ value: change.amount, decimals: context.coinDecimals }) ?? {
-			raw: change.amount,
-			display: '',
-		},
-	}));
+	const decimalsByType = new Map([
+		...coins.map((coin) => [normalizeStructTag(coin.coinType), coin.decimals] as const),
+		[normalizeStructTag(SUI_TYPE_ARG), SUI_DECIMALS] as const,
+	]);
+	const balanceChanges = transaction.balanceChanges.map((change) => {
+		const decimals = decimalsByType.get(normalizeStructTag(change.coinType));
+		return {
+			address: change.address,
+			coinType: change.coinType,
+			amount: {
+				raw: change.amount,
+				display:
+					decimals == null
+						? `${change.amount} base units`
+						: formatBaseUnitAmount({ value: change.amount, decimals }),
+			},
+		};
+	});
 	const events = transaction.events.reduce<Array<DryRunEventSummary>>((summaries, event) => {
 		const summary = summarizeDryRunEvent({ event, decimals: context.coinDecimals });
 		if (summary) {

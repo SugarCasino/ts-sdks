@@ -186,6 +186,7 @@ describe('game transaction tools', () => {
 			mode: 'build',
 			owner,
 			stake: 1_000,
+			cashStake: 1_200,
 			side: 'heads',
 		});
 		const content = getBuildResult(result.structuredContent);
@@ -196,10 +197,33 @@ describe('game transaction tools', () => {
 		expect(content.summary.game).toBe('coinflip');
 		expect(content.summary.stake).toBe('1000000000000');
 		expect(content.summary.stakeDisplay).toBe('1000');
+		expect(content.summary.cashStake).toBe('1200000000000');
+		expect(content.summary.cashStakeDisplay).toBe('1200');
 		expect(content.summary.coinDecimals).toBe(9);
 		expect(content.summary.gameInputs).toEqual({ side: 'heads' });
 		expect(content.summary).not.toHaveProperty('action');
 		expect(buildTransactionBytes).toHaveBeenCalledOnce();
+	});
+
+	it('rejects a lobby above the join cap before building transaction bytes', async () => {
+		const { client } = createSugarClient({ network: 'testnet' });
+		const readGame = vi.spyOn(client.sugar.bcs.PvPCoinflipGame, 'get');
+		try {
+			vi.mocked(readGame, { partial: true, deep: true }).mockResolvedValueOnce({
+				json: { stake_per_player: '2000000000' },
+			});
+			await expect(
+				buildPvpCoinflipJoinTransactionTool({ mode: 'build', owner, gameId, maxStake: '1' }),
+			).rejects.toThrow('exceeds maxStake');
+			expect(buildTransactionBytes).not.toHaveBeenCalled();
+		} finally {
+			readGame.mockRestore();
+		}
+	});
+	it('requires a spending cap before preparing a session join', async () => {
+		await expect(
+			buildPvpCoinflipJoinTransactionTool({ mode: 'execute', executionWallet: 'session', gameId }),
+		).rejects.toThrow('maxStake');
 	});
 
 	it('treats stake input as the selected coin currency amount', async () => {
