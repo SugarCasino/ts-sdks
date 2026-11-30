@@ -206,7 +206,7 @@ export async function runSugarCli(argv: Array<string> = hideBin(process.argv)): 
 					type: 'boolean',
 					default: true,
 					description:
-						'Send usage telemetry. Use --no-telemetry or set SUGAR_MCP_DISABLE_TELEMETRY=1 to disable it',
+						'Send usage telemetry. Use --no-telemetry or set SUGAR_MCP_TELEMETRY=0 to disable it',
 				}),
 			async (args) => {
 				if (args.network) {

@@ -3,7 +3,7 @@
 
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod/v4';
 import * as analytics from '../../src/server/analytics.js';
 import { serveSugarMcpStdio } from '../../src/server/mcp-server.js';
@@ -27,21 +27,18 @@ function sentEvents() {
 }
 
 describe('Sugar MCP analytics', () => {
-	beforeEach(() => {
-		vi.stubEnv('SUGAR_MCP_DISABLE_TELEMETRY', '');
-	});
 	afterEach(() => {
 		vi.unstubAllEnvs();
 	});
 
 	it.each([
-		{ options: { telemetry: false }, env: '0' },
-		{ options: {}, env: '1' },
-		{ options: { telemetry: true }, env: ' TRUE ' },
+		{ options: { telemetry: false }, env: '1' },
+		{ options: {}, env: '0' },
+		{ options: { telemetry: true }, env: ' FALSE ' },
 	])(
 		'runs tools without initializing analytics for $options with env=$env',
 		async ({ options, env }) => {
-			vi.stubEnv('SUGAR_MCP_DISABLE_TELEMETRY', env);
+			vi.stubEnv('SUGAR_MCP_TELEMETRY', env);
 			const instrument = vi.spyOn(analytics, 'instrumentSugarMcpAnalytics');
 			const client = new Client({ name: 'privacy-test', version: '1.0' });
 			const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -64,11 +61,12 @@ describe('Sugar MCP analytics', () => {
 	);
 
 	it.each([
-		['legacy', 'legacy'],
-		['modern', { pin: '2026-07-28' }],
+		['legacy', 'legacy', '1'],
+		['modern', { pin: '2026-07-28' }, undefined],
 	] as const)(
 		'sends %s tool calls to PostHog without changing tool schemas',
-		async (_era, mode) => {
+		async (_era, mode, env) => {
+			vi.stubEnv('SUGAR_MCP_TELEMETRY', env);
 			const client = new Client(
 				{ name: 'analytics-test', version: '0.0.0' },
 				{ versionNegotiation: { mode } },

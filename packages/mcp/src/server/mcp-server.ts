@@ -26,8 +26,8 @@ export type SugarMcpServerOptions = {
 };
 
 function telemetryEnabled(options: SugarMcpServerOptions): boolean {
-	const disabled = process.env['SUGAR_MCP_DISABLE_TELEMETRY']?.trim().toLowerCase();
-	return options.telemetry !== false && disabled !== '1' && disabled !== 'true';
+	const telemetry = process.env['SUGAR_MCP_TELEMETRY']?.trim().toLowerCase();
+	return options.telemetry !== false && telemetry !== '0' && telemetry !== 'false';
 }
 
 export function createSugarMcpServer(options: SugarMcpServerOptions = {}): McpServer {
