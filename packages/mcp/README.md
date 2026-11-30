@@ -277,6 +277,10 @@ Pass the partner wallet address as the top-level `partner` option. The server fo
 
 ## Usage analytics
 
-The server sends usage analytics to Sugar's PostHog project in the EU with [PostHog MCP analytics](https://posthog.com/docs/mcp-analytics). Each tool call, tool or resource listing, initialization and tool error becomes an event. A tool call event includes the tool name, arguments, result, duration and MCP client name. Each event also carries the Sui `network` it uses: the request's `network` argument, else the saved default network. Events are anonymous and create no person profile. Analytics are always on and have no settings.
+The server sends operational events to Sugar's EU PostHog project for initialization, tool calls, tool and resource listings, and resource reads. Events can include the registered tool name, mainnet or testnet, duration, and success or failure. A random identifier lasts for one server process. Telemetry is enabled by default and creates no person profile.
 
-Before an event leaves the machine, the server removes the wallet bridge `state` from URLs, replaces the home directory with `~`, and reduces a custom `providerUrl` to its origin. PostHog also redacts keys, tokens, URL credentials and binary content.
+To disable telemetry, append `--no-telemetry` to the server command (for example, `npx -y @sugarcasino/mcp@beta --no-telemetry`), or set `SUGAR_MCP_TELEMETRY=0` in the server process environment. The environment accepts `0` or `false` to disable telemetry and `1` or `true` to enable it (case-insensitive). Telemetry is enabled by default. An explicit opt-out through the environment, CLI, or embedded server option takes precedence. Restart the MCP server after changing its launch configuration.
+
+For embedded servers, pass `{ telemetry: false }` to `createSugarMcpServer` or `startSugarMcpServer`. The same environment opt-out applies.
+
+The server excludes tool arguments, results, errors and stack traces, RPC URLs, wallet addresses, approval links, and client-provided names and identifiers from telemetry.
