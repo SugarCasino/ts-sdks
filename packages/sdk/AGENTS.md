@@ -121,4 +121,4 @@ Standard game transactions must fail clearly if the chosen coin type has no requ
 - Keep tests in `packages/sdk/test/unit/`, grouped into `transactions/`, `helpers/`, and `utils/`, with client and public-export coverage alongside them. Reuse nearby fixtures and helpers.
 - Run the additional test-project typecheck whenever SDK tests change; the main package typecheck excludes tests.
 
-Follow the workspace release, documentation, and PR rules. SDK source changes require an `@sugarcasino/sdk` entry in a branch changeset scoped to the relevant topic, with the release level matching any public type or behavior changes.
+Follow the workspace release, documentation, and PR rules. SDK source changes require one `@sugarcasino/sdk` changeset per PR covering all SDK changes at the highest applicable release level.

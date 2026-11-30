@@ -52,6 +52,8 @@ export type TransactionSummaryDetails = {
 	coinType?: string | undefined;
 	stake?: string | undefined;
 	stakeDisplay?: string | undefined;
+	cashStake?: string | undefined;
+	cashStakeDisplay?: string | undefined;
 	coinDecimals?: number | undefined;
 	gameInputs?: Record<string, JsonValue> | undefined;
 };
@@ -273,7 +275,7 @@ export type ExecutionStatusResult = {
 	config: McpConfig;
 	execution: {
 		requestId: string;
-		status: 'pending' | 'approved' | 'rejected' | 'failed' | 'expired';
+		status: 'pending' | 'unconfirmed' | 'approved' | 'rejected' | 'failed' | 'expired';
 		digest?: string | undefined;
 		error?: string | undefined;
 	};

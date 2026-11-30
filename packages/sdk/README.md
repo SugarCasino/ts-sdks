@@ -456,7 +456,7 @@ Join:
 
 ```ts
 const tx = client.sugar.tx.pvpCoinflip.joinGame({
-	maxStake: 1_000_000_000n, // Optional maximum in coin base units, excluding gas.
+	maxStake: 1_500_000_000n, // 1.5 SUI in base units. For 1.5 USDC use 1_500_000n.
 	owner: '0x123',
 	coinType: '0x2::sui::SUI',
 	gameId: '0xGAME_ID',

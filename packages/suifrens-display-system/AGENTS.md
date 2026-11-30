@@ -56,6 +56,6 @@ For browser tests, install Chromium with `pnpm --filter @sugarcasino/suifrens-st
 
 ## Release
 
-Follow the workspace changeset and PR rules. Consumer-visible changes need an `@sugarcasino/suifrens-display-system` changeset, with one topic per note. Version through the workspace Changesets workflow.
+Follow the workspace changeset and PR rules. Consumer-visible changes need one `@sugarcasino/suifrens-display-system` changeset per PR covering all changes to the package. Version through the workspace Changesets workflow.
 
 Before committing, pushing or opening a PR, present the package contents, check results and relevant renders for explicit owner approval of the current revision and scope.

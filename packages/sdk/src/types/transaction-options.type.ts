@@ -101,6 +101,7 @@ export type CreatePvPCoinflipTransactionOptions = Pick<StakeTransactionOptions, 
 	};
 
 export type JoinPvPCoinflipTransactionOptions = SharedPvPCoinflipBetTransactionOptions & {
+	/** Maximum stake in the lobby currency's base units, excluding gas. */
 	maxStake?: bigint | undefined;
 	gameId: string;
 };

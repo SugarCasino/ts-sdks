@@ -6,10 +6,10 @@ import { createQrCodeDataUrl, formatBaseUnitAmount, runSugarCommand } from '../.
 import { optionalOptions } from '../../utils/options.js';
 import {
 	createSessionWalletSetup,
-	getExecutionStatus,
 	listSessionWallets,
 	loadCredentials,
 	loadSessionWallet,
+	refreshExecutionStatus,
 	resolveWebOrigin,
 } from '../../wallet/index.js';
 import { TOOL_NAMES } from '../names.js';
@@ -120,17 +120,15 @@ export async function listWalletCoinsTool(input: ListWalletCoinsInput): Promise<
 	});
 }
 
-export function getExecutionStatusTool(input: GetExecutionStatusInput): Promise<ToolTextResult> {
-	return Promise.try(() => {
-		const execution = getExecutionStatus(input.requestId);
-		if (!execution) {
-			throw new Error(
-				'Unknown execution request. It may have expired or this MCP server restarted.',
-			);
-		}
-		const { config } = createSugarClient(getConfigInput(input));
-		return asTextResponse({ network: config.network, config, execution });
-	});
+export async function getExecutionStatusTool(
+	input: GetExecutionStatusInput,
+): Promise<ToolTextResult> {
+	const execution = await refreshExecutionStatus(input.requestId);
+	if (!execution) {
+		throw new Error('Unknown execution request. It may have expired or this MCP server restarted.');
+	}
+	const { config } = createSugarClient(getConfigInput(input));
+	return asTextResponse({ network: config.network, config, execution });
 }
 
 export async function getConnectionStatusTool(input: ConnectionInput): Promise<ToolTextResult> {

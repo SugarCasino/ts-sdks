@@ -112,7 +112,7 @@ export const readOnlyToolAnnotations = {
 
 const transactionToolAnnotations = {
 	readOnlyHint: false,
-	destructiveHint: false,
+	destructiveHint: true,
 	idempotentHint: false,
 	openWorldHint: true,
 } satisfies ToolAnnotations;
@@ -164,7 +164,7 @@ const toolDefinitions = [
 		description:
 			'Open a local, user-only setup page to create or recover a persistent session wallet. Recovery phrases never pass through MCP.',
 		inputSchema: sessionWalletInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: { ...transactionToolAnnotations, destructiveHint: false },
 		handler: setupSessionWalletTool,
 		isAppTool: false,
 	}),

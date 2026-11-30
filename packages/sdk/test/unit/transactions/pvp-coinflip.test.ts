@@ -85,64 +85,80 @@ describe('pvp coinflip transaction builder', () => {
 		expect(options.arguments[5]).toEqual([Array.from(fromHex(partner)), encodeUtf8('vip')]);
 	});
 
-	it('passes join action arguments into the generated helper', async () => {
-		const joinGameV2 = createContractCallMock();
-		const getGame = vi
-			.fn<() => Promise<{ json: { stake_per_player: bigint } }>>()
-			.mockResolvedValue({
-				json: {
-					stake_per_player: 1000n,
-				},
-			});
-		const { buildPvPCoinflipTransaction: buildPvPCoinflipTransactionWithMock } =
-			await loadTransactionModuleWithMock<{
-				buildPvPCoinflipTransaction: typeof buildPvPCoinflipTransaction;
-			}>(
-				'../../../src/contracts/pvp-coinflip/pvp_coinflip.js',
-				{
-					createGame: createUnusedContractCallMock(),
-					joinGameV2,
-					cancelGame: createUnusedContractCallMock(),
-					Game: {
-						get: getGame,
+	it.each([
+		{ asset: 'sui', maxStake: 1000n, limit: 1000n },
+		{ asset: 'usdc', maxStake: 1_500_000n, limit: 1_500_000n },
+	] as const)(
+		'caps a $asset join at $limit base units with maxStake=$maxStake',
+		async ({ asset, maxStake, limit }) => {
+			const coinType = TEST_CONFIG.coins[asset].coinType;
+			const type = `0x42::pvp_coinflip::Game<${coinType}>`;
+			const joinGameV2 = createContractCallMock();
+			const getGame = vi
+				.fn<() => Promise<{ type: string; json: { stake_per_player: bigint } }>>()
+				.mockResolvedValue({
+					type,
+					json: {
+						stake_per_player: limit,
 					},
-				},
-				'../../../src/transactions/pvp-coinflip.js',
+				});
+			const { buildPvPCoinflipTransaction: buildPvPCoinflipTransactionWithMock } =
+				await loadTransactionModuleWithMock<{
+					buildPvPCoinflipTransaction: typeof buildPvPCoinflipTransaction;
+				}>(
+					'../../../src/contracts/pvp-coinflip/pvp_coinflip.js',
+					{
+						createGame: createUnusedContractCallMock(),
+						joinGameV2,
+						cancelGame: createUnusedContractCallMock(),
+						Game: {
+							get: getGame,
+						},
+					},
+					'../../../src/transactions/pvp-coinflip.js',
+				);
+			const partner = normalizeSuiAddress('0x456');
+			const client = new SuiGrpcClient({ network: 'testnet', baseUrl: 'https://sui.test' });
+
+			buildPvPCoinflipTransactionWithMock({
+				action: 'join',
+				maxStake,
+				owner: '0x123',
+				coinType,
+				gameId: '0x999',
+				client,
+				metadata: { label: 'vip' },
+				partner,
+				config: TEST_CONFIG,
+			});
+
+			const options = getFirstMockArg(joinGameV2);
+			expect(options.package).toBe(TEST_CONFIG.packageIds.pvpCoinflip);
+			expect(options.arguments[0]).toBe('0x999');
+			expect(options.arguments[1]).toBe(TEST_CONFIG.objectIds.sweetHouse);
+			expect(options.arguments[3]).toEqual(['partner', 'label']);
+			expect(options.arguments[4]).toEqual([Array.from(fromHex(partner)), encodeUtf8('vip')]);
+			expect(options.arguments[5]).toBe(TEST_CONFIG.coins[asset].priceInfoObjectId);
+			const resolveStake = options.arguments[2];
+			expect.assert(typeof resolveStake === 'function');
+			await Reflect.apply(resolveStake, undefined, [new Transaction()]);
+			getGame.mockResolvedValueOnce({ type, json: { stake_per_player: limit + 1n } });
+			await expect(Reflect.apply(resolveStake, undefined, [new Transaction()])).rejects.toThrow(
+				'spending limit',
 			);
-		const partner = normalizeSuiAddress('0x456');
-		const client = new SuiGrpcClient({ network: 'testnet', baseUrl: 'https://sui.test' });
-
-		buildPvPCoinflipTransactionWithMock({
-			action: 'join',
-			maxStake: 1000n,
-			owner: '0x123',
-			coinType: '0x2::sui::SUI',
-			gameId: '0x999',
-			client,
-			metadata: { label: 'vip' },
-			partner,
-			config: TEST_CONFIG,
-		});
-
-		const options = getFirstMockArg(joinGameV2);
-		expect(options.package).toBe(TEST_CONFIG.packageIds.pvpCoinflip);
-		expect(options.arguments[0]).toBe('0x999');
-		expect(options.arguments[1]).toBe(TEST_CONFIG.objectIds.sweetHouse);
-		expect(options.arguments[3]).toEqual(['partner', 'label']);
-		expect(options.arguments[4]).toEqual([Array.from(fromHex(partner)), encodeUtf8('vip')]);
-		expect(options.arguments[5]).toBe(TEST_CONFIG.coins.sui.priceInfoObjectId);
-		const resolveStake = options.arguments[2];
-		expect.assert(typeof resolveStake === 'function');
-		await Reflect.apply(resolveStake, undefined, [new Transaction()]);
-		getGame.mockResolvedValueOnce({ json: { stake_per_player: 1001n } });
-		await expect(Reflect.apply(resolveStake, undefined, [new Transaction()])).rejects.toThrow(
-			'spending limit',
-		);
-		expect(getGame).toHaveBeenCalledWith({
-			client,
-			objectId: '0x999',
-		});
-	});
+			getGame.mockResolvedValueOnce({
+				type: `0x42::pvp_coinflip::Game<0x99::other::OTHER>`,
+				json: { stake_per_player: limit },
+			});
+			await expect(Reflect.apply(resolveStake, undefined, [new Transaction()])).rejects.toThrow(
+				'lobby currency',
+			);
+			expect(getGame).toHaveBeenCalledWith({
+				client,
+				objectId: '0x999',
+			});
+		},
+	);
 
 	it('passes cancel action arguments into the generated helper', async () => {
 		const cancelGame = createContractCallMock();

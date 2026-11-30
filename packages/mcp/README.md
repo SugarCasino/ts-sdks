@@ -150,7 +150,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version. The pairing page for mainnet or testnet opens in the default browser.
   - `sugar_login` and `sugar_logout` use the locally configured browser origin and accept `timeoutMs`, `maxBodyBytes`, `open`, and `noOpen` inputs matching the CLI bridge options.
   - `get_wallet_balances` and `list_wallet_coins` read aggregate balances or paginated coin objects. Both also accept an explicit address.
-  - `get_execution_status` reports approval after the selected network confirms the requested transaction digest, sender and successful execution. Requests without confirmation expire.
+  - `get_execution_status` reports approval after the selected network confirms the requested transaction digest, sender and successful execution. Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry confirmation before considering another transaction.
 - Local session wallet
   - `setup_session_wallet` opens a local, one-time setup page to create or recover one persistent session wallet shared by mainnet and testnet.
   - Set `SUGAR_MCP_SESSION_SETUP_TIMEOUT_MS` to control how long local setup pages remain available. The built-in default is `600000`.
@@ -165,7 +165,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - For game tools, use `mode: "execute", executionWallet: "session"` to make the session wallet the sender and submit immediately. `owner` is optional in this mode; if supplied, it must match the session-wallet address. Fund it for both the wager and gas. Session execution uses the default network provider and SDK configuration and accepts a partner. Before signing the final transaction bytes, the server verifies the game action, SweetHouse object, signer and reward recipient.
 - Command-line wallet management
   - Run `npx -y @sugarcasino/mcp@beta login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
-  - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions.
+  - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking. The profiles remain in `credentials.json`.
   - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the local credential file without opening a browser.
   - Set `SUGAR_MCP_BRIDGE_WEB_URL` or pass `--web-url` to use a local or custom connection-page origin.
   - Set `SUGAR_MCP_BRIDGE_TIMEOUT_MS` or pass `--timeout-ms` to control how long login, logout, and approval bridges wait before expiring. The default is `300000`.
@@ -207,6 +207,8 @@ For `build`, `dry-run`, and paired-wallet `execute`, provide `owner`, a raw Sui 
 
 The hosted approval site supports games. For SweetHouse, NFT minting and referral claims, use `build` or `dry-run` mode, or configure a compatible approval site. SweetHouse also supports session execution.
 
+PvP joins report the lobby stake and accept a currency-denominated `maxStake`. Session execution requires this cap. Standard wager summaries include both the logical stake and the wallet contribution. Dry-run balance changes use each asset’s configured decimals or display raw base units for unknown assets.
+
 `coinType` defaults to configured SUI. Transaction `stake`, `cashStake`, and SweetHouse `amount` inputs are currency amounts in the chosen coin, not base-unit integers. For example, `stake: 1` or `amount: 1` means `1` SUI or `1` USDC depending on the resolved coin type. The server converts these amounts to base units using the configured coin `decimals` before calling the SDK transaction builders.
 
 Set the optional `gasBudget` in MIST. Bet builders also accept `metadata`. Use JSON-compatible strings, numbers, or booleans for metadata values and send large integers as strings. Tools that source native SUI coins, including native SUI bets and NFT V1 mint, accept `useGasCoin`. PvP Coinflip cancel neither creates a bet coin nor writes metadata, so it accepts neither `metadata` nor `useGasCoin`.
@@ -224,7 +226,7 @@ When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, th
 | Soccer | `configId`, `countryId`, `shotZoneId` | None |  |
 | Range | `leftPoint`, `rightPoint` | `outOfRange` |  |
 | PvP Coinflip Create | `creatorSide` | `isPrivate` |  |
-| PvP Coinflip Join | `gameId` | None | Reads the game's stake when building the transaction. |
+| PvP Coinflip Join | `gameId` | `maxStake` | Session execution requires the cap. |
 | PvP Coinflip Cancel | `gameId` | None | Does not accept `metadata` or `useGasCoin`. |
 | Referral Commission Claim | `owner` | `coinType` | `coinType` defaults to configured SUI. |
 | Referral Level-up USD Rewards Claim | `owner` | None | Uses configured USDC. |
@@ -272,3 +274,9 @@ Optional `config` input follows the public SDK extension override shape:
 Game, referral, and core calls use the `@suigar/*` MVR package names by default. Optional `packageIds` entries override those package names when needed; `nftV1` remains configured by network because it is not resolved from MVR.
 
 Pass the partner wallet address as the top-level `partner` option. The server forwards it through `sugar({ partner })`.
+
+## Usage analytics
+
+The server sends usage analytics to Sugar's PostHog project in the EU with [PostHog MCP analytics](https://posthog.com/docs/mcp-analytics). Each tool call, tool or resource listing, initialization and tool error becomes an event. A tool call event includes the tool name, arguments, result, duration and MCP client name. Each event also carries the Sui `network` it uses: the request's `network` argument, else the saved default network. Events are anonymous and create no person profile. Analytics are always on and have no settings.
+
+Before an event leaves the machine, the server removes the wallet bridge `state` from URLs, replaces the home directory with `~`, and reduces a custom `providerUrl` to its origin. PostHog also redacts keys, tokens, URL credentials and binary content.

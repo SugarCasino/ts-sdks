@@ -1,16 +1,20 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { chmod, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isValidSuiAddress } from '@mysten/sui/utils';
 import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { DEFAULT_NETWORK } from '../runtime/defaults.js';
 import { isNonArrayRecord } from '../utils/record.js';
+import { FileMutex } from './file-mutex.js';
 import { ensureSugarMcpDataDirectory, SUGAR_MCP_DATA_DIRECTORY } from './storage.js';
 
 const CREDENTIALS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'credentials.json');
+
+const credentialsMutex = new FileMutex(join(SUGAR_MCP_DATA_DIRECTORY, 'credentials-lock.sqlite'));
 
 type WalletType = 'wallet' | 'zklogin';
 
@@ -99,42 +103,62 @@ export async function loadCredentials(): Promise<Credentials> {
 	}
 }
 
-export async function saveCredentials(credentials: Credentials): Promise<void> {
+async function withCredentialsLock<T>(operation: () => Promise<T>): Promise<T> {
 	await ensureSugarMcpDataDirectory();
-	await writeFile(CREDENTIALS_FILE, `${JSON.stringify(credentials, null, 2)}\n`, {
-		mode: 0o600,
-	});
-	await chmod(CREDENTIALS_FILE, 0o600);
+	return credentialsMutex.runExclusive(operation);
 }
 
-export async function saveProfile({
+async function writeCredentials(credentials: Credentials): Promise<void> {
+	const temporary = `${CREDENTIALS_FILE}.${randomUUID()}.tmp`;
+	try {
+		await writeFile(temporary, `${JSON.stringify(credentials, null, 2)}\n`, {
+			flag: 'wx',
+			mode: 0o600,
+		});
+		await rename(temporary, CREDENTIALS_FILE);
+	} finally {
+		await rm(temporary, { force: true });
+	}
+}
+
+export function saveCredentials(credentials: Credentials): Promise<void> {
+	return withCredentialsLock(() => writeCredentials(credentials));
+}
+
+function updateCredentials(mutate: (credentials: Credentials) => void): Promise<Credentials> {
+	return withCredentialsLock(async () => {
+		const credentials = await loadCredentials();
+		mutate(credentials);
+		await writeCredentials(credentials);
+		return credentials;
+	});
+}
+
+export function saveProfile({
 	network,
 	profile,
 }: {
 	network: SugarNetwork;
 	profile: WalletProfile;
 }): Promise<Credentials> {
-	const credentials = await loadCredentials();
-	credentials.defaultNetwork = network;
-	credentials.profiles[network] = profile;
-	await saveCredentials(credentials);
-	return credentials;
+	return updateCredentials((credentials) => {
+		credentials.defaultNetwork = network;
+		credentials.profiles[network] = profile;
+	});
 }
 
-export async function setDefaultNetwork(network: SugarNetwork): Promise<Credentials> {
-	const credentials = await loadCredentials();
-	credentials.defaultNetwork = network;
-	await saveCredentials(credentials);
-	return credentials;
+export function setDefaultNetwork(network: SugarNetwork): Promise<Credentials> {
+	return updateCredentials((credentials) => {
+		credentials.defaultNetwork = network;
+	});
 }
 
-export async function removeProfile(network: SugarNetwork): Promise<Credentials> {
-	const credentials = await loadCredentials();
-	delete credentials.profiles[network];
-	await saveCredentials(credentials);
-	return credentials;
+export function removeProfile(network: SugarNetwork): Promise<Credentials> {
+	return updateCredentials((credentials) => {
+		delete credentials.profiles[network];
+	});
 }
 
-export async function clearCredentials(): Promise<void> {
-	await rm(CREDENTIALS_FILE, { force: true });
+export function clearCredentials(): Promise<void> {
+	return withCredentialsLock(() => rm(CREDENTIALS_FILE, { force: true }));
 }

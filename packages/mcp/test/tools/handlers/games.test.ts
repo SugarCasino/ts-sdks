@@ -186,6 +186,7 @@ describe('game transaction tools', () => {
 			mode: 'build',
 			owner,
 			stake: 1_000,
+			cashStake: 1_200,
 			side: 'heads',
 		});
 		const content = getBuildResult(result.structuredContent);
@@ -196,10 +197,62 @@ describe('game transaction tools', () => {
 		expect(content.summary.game).toBe('coinflip');
 		expect(content.summary.stake).toBe('1000000000000');
 		expect(content.summary.stakeDisplay).toBe('1000');
+		expect(content.summary.cashStake).toBe('1200000000000');
+		expect(content.summary.cashStakeDisplay).toBe('1200');
 		expect(content.summary.coinDecimals).toBe(9);
 		expect(content.summary.gameInputs).toEqual({ side: 'heads' });
 		expect(content.summary).not.toHaveProperty('action');
 		expect(buildTransactionBytes).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		{ asset: 'usdc', decimals: 6, baseUnits: 1_500_000n },
+		{ asset: 'sui', decimals: 9, baseUnits: 1_500_000_000n },
+	] as const)(
+		'enforces maxStake in $asset at the base-unit boundary',
+		async ({ asset, decimals, baseUnits }) => {
+			const { client } = createSugarClient({ network: 'testnet' });
+			const coinType = testConfig.sdk.coins[asset].coinType;
+			const input = {
+				mode: 'build',
+				network: 'testnet',
+				owner,
+				gameId,
+				coinType,
+				maxStake: '1.5',
+			} as const;
+			const readGame = vi.spyOn(client.sugar.bcs.PvPCoinflipGame, 'get');
+			const lobby = vi.mocked(readGame, { partial: true, deep: true });
+			try {
+				lobby.mockResolvedValue({
+					type: `0x42::pvp_coinflip::Game<${coinType}>`,
+					json: { stake_per_player: String(baseUnits + 1n) },
+				});
+				await expect(buildPvpCoinflipJoinTransactionTool(input)).rejects.toThrow(
+					'exceeds maxStake',
+				);
+				expect(buildTransactionBytes).not.toHaveBeenCalled();
+
+				lobby.mockResolvedValue({
+					type: `0x42::pvp_coinflip::Game<${coinType}>`,
+					json: { stake_per_player: String(baseUnits) },
+				});
+				const result = await buildPvpCoinflipJoinTransactionTool(input);
+				expect(getBuildResult(result.structuredContent).summary).toMatchObject({
+					stake: String(baseUnits),
+					stakeDisplay: '1.5',
+					coinDecimals: decimals,
+				});
+				expect(buildTransactionBytes).toHaveBeenCalledOnce();
+			} finally {
+				readGame.mockRestore();
+			}
+		},
+	);
+	it('requires a spending cap before preparing a session join', async () => {
+		await expect(
+			buildPvpCoinflipJoinTransactionTool({ mode: 'execute', executionWallet: 'session', gameId }),
+		).rejects.toThrow('maxStake');
 	});
 
 	it('treats stake input as the selected coin currency amount', async () => {

@@ -10,6 +10,7 @@ import {
 } from '@modelcontextprotocol/server';
 import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { VERSION } from '../version.js';
+import { flushSugarMcpAnalyticsOnExit, instrumentSugarMcpAnalytics } from './analytics.js';
 import {
 	createSugarMcpAppResourceMeta,
 	createSugarMcpAppResourceResult,
@@ -47,6 +48,7 @@ export function createSugarMcpServer(): McpServer {
 	} as const;
 
 	registerSugarTools({ server, appToolMeta: APP_TOOL_META });
+	instrumentSugarMcpAnalytics(server);
 
 	return server;
 }
@@ -54,6 +56,7 @@ export function createSugarMcpServer(): McpServer {
 export function startSugarMcpServer(): Promise<void> {
 	return Promise.try(() => {
 		serveSugarMcpStdio();
+		flushSugarMcpAnalyticsOnExit();
 	});
 }
 
