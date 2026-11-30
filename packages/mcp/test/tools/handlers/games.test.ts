@@ -205,21 +205,44 @@ describe('game transaction tools', () => {
 		expect(buildTransactionBytes).toHaveBeenCalledOnce();
 	});
 
-	it('rejects a lobby above the join cap before building transaction bytes', async () => {
-		const { client } = createSugarClient({ network: 'testnet' });
-		const readGame = vi.spyOn(client.sugar.bcs.PvPCoinflipGame, 'get');
-		try {
-			vi.mocked(readGame, { partial: true, deep: true }).mockResolvedValueOnce({
-				json: { stake_per_player: '2000000000' },
-			});
-			await expect(
-				buildPvpCoinflipJoinTransactionTool({ mode: 'build', owner, gameId, maxStake: '1' }),
-			).rejects.toThrow('exceeds maxStake');
-			expect(buildTransactionBytes).not.toHaveBeenCalled();
-		} finally {
-			readGame.mockRestore();
-		}
-	});
+	it.each([
+		{ asset: 'usdc', decimals: 6, baseUnits: 1_500_000n },
+		{ asset: 'sui', decimals: 9, baseUnits: 1_500_000_000n },
+	] as const)(
+		'enforces maxStake in $asset at the base-unit boundary',
+		async ({ asset, decimals, baseUnits }) => {
+			const { client } = createSugarClient({ network: 'testnet' });
+			const coinType = testConfig.sdk.coins[asset].coinType;
+			const input = {
+				mode: 'build',
+				network: 'testnet',
+				owner,
+				gameId,
+				coinType,
+				maxStake: '1.5',
+			} as const;
+			const readGame = vi.spyOn(client.sugar.bcs.PvPCoinflipGame, 'get');
+			const lobby = vi.mocked(readGame, { partial: true, deep: true });
+			try {
+				lobby.mockResolvedValue({ json: { stake_per_player: String(baseUnits + 1n) } });
+				await expect(buildPvpCoinflipJoinTransactionTool(input)).rejects.toThrow(
+					'exceeds maxStake',
+				);
+				expect(buildTransactionBytes).not.toHaveBeenCalled();
+
+				lobby.mockResolvedValue({ json: { stake_per_player: String(baseUnits) } });
+				const result = await buildPvpCoinflipJoinTransactionTool(input);
+				expect(getBuildResult(result.structuredContent).summary).toMatchObject({
+					stake: String(baseUnits),
+					stakeDisplay: '1.5',
+					coinDecimals: decimals,
+				});
+				expect(buildTransactionBytes).toHaveBeenCalledOnce();
+			} finally {
+				readGame.mockRestore();
+			}
+		},
+	);
 	it('requires a spending cap before preparing a session join', async () => {
 		await expect(
 			buildPvpCoinflipJoinTransactionTool({ mode: 'execute', executionWallet: 'session', gameId }),
