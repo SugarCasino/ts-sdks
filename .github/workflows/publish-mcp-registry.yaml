@@ -58,22 +58,16 @@ jobs:
           echo "@sugarcasino/mcp@${PACKAGE_VERSION} is available on npm."
 
       - name: Install MCP Registry publisher
-        shell: bash
-        run: |
-          archive="$RUNNER_TEMP/mcp-publisher.tar.gz"
-
-          curl --fail --location --retry 3 \
-            --output "$archive" \
-            "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz"
-          printf '%s  %s\n' 'ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59' "$archive" \
-            | sha256sum --check --strict
-          tar -xzf "$archive" mcp-publisher
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.11.16
+          install_args: --locked
 
       - name: Authenticate to MCP Registry
         shell: bash
-        run: ./mcp-publisher login github-oidc
+        run: mcp-publisher login github-oidc
 
       - name: Publish MCP server manifest
         working-directory: packages/mcp
         shell: bash
-        run: ../../mcp-publisher publish
+        run: mcp-publisher publish

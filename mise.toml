@@ -1,0 +1,2 @@
+[tools]
+"github:modelcontextprotocol/registry" = { version = "1.8.21", matching = "mcp-publisher" }
