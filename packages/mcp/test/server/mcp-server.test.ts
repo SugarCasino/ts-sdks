@@ -103,7 +103,13 @@ describe('MCP server registration', () => {
 			const transactionTools = result.tools.filter((tool) => tool.name.startsWith('build_'));
 			expect(transactionTools).toHaveLength(16);
 			for (const tool of transactionTools) {
-				expect(tool.description).toContain('Execute opens browser approval for the paired wallet.');
+				const requiresCompatibleSite = /^build_(nft|referral|sweethouse)_/u.test(tool.name);
+				expect(tool.description?.includes('requires a compatible approval site')).toBe(
+					requiresCompatibleSite,
+				);
+				expect(tool.description?.includes('opens browser approval for the paired wallet')).toBe(
+					!requiresCompatibleSite,
+				);
 				const supportsSessionWallet = !/^build_(nft|referral)_/u.test(tool.name);
 				expect(tool.description?.includes('sign and submit immediately')).toBe(
 					supportsSessionWallet,
