@@ -8,9 +8,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Type } from 'typebox';
 import { ACCESSORIES as suiFrensAccessories } from '@sugarcasino/suifrens-display-system/accessories';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
-import { IMAGE_LOGO_SCHEMA, renderImageLogo } from '../lib/image-logo.js';
+import { renderImageLogo } from '../lib/image-logo.js';
 import { type RenderRouteOptions, sendRenderBusy } from '../lib/render-capacity.js';
 import { renderImage } from '../lib/render-image.js';
+import { RENDER_QUERY_SCHEMAS } from '../lib/render-query-schema.js';
 
 export const accessories: FastifyPluginCallback<RenderRouteOptions> = (
 	fastify,
@@ -25,17 +26,7 @@ export const accessories: FastifyPluginCallback<RenderRouteOptions> = (
 					params: Type.Object({
 						name: Type.String(),
 					}),
-					querystring:
-						format === 'png'
-							? Type.Object({
-									width: Type.Optional(Type.Integer({ minimum: 1, maximum: 4096 })),
-									logo: IMAGE_LOGO_SCHEMA,
-									shadow: Type.Optional(Type.Boolean({ default: true })),
-								})
-							: Type.Object({
-									logo: IMAGE_LOGO_SCHEMA,
-									shadow: Type.Optional(Type.Boolean({ default: true })),
-								}),
+					querystring: RENDER_QUERY_SCHEMAS[format],
 					response: {
 						200:
 							format === 'svg'

@@ -10,9 +10,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Type } from 'typebox';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import { getSuiFrenAttributesAndAccessories } from '../client/sui-client.js';
-import { IMAGE_LOGO_SCHEMA, renderImageLogo } from '../lib/image-logo.js';
+import { renderImageLogo } from '../lib/image-logo.js';
 import { type RenderRouteOptions, sendRenderBusy } from '../lib/render-capacity.js';
 import { renderImage } from '../lib/render-image.js';
+import { RENDER_QUERY_SCHEMAS } from '../lib/render-query-schema.js';
 
 function parseObjectId(value: string) {
 	if (!/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value)) {
@@ -34,17 +35,7 @@ export const suifrens: FastifyPluginCallback<RenderRouteOptions> = (
 					params: Type.Object({
 						suifrenId: Type.String(),
 					}),
-					querystring:
-						format === 'png'
-							? Type.Object({
-									width: Type.Optional(Type.Integer({ minimum: 1, maximum: 4096 })),
-									logo: IMAGE_LOGO_SCHEMA,
-									shadow: Type.Optional(Type.Boolean({ default: true })),
-								})
-							: Type.Object({
-									logo: IMAGE_LOGO_SCHEMA,
-									shadow: Type.Optional(Type.Boolean({ default: true })),
-								}),
+					querystring: RENDER_QUERY_SCHEMAS[format],
 					response: {
 						200:
 							format === 'svg'
