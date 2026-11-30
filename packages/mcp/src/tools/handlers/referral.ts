@@ -40,7 +40,7 @@ function referralClaimTarget({
 	kind: ReferralClaimKind;
 }): string {
 	return `${getSugarPackageId({ config, pkg: 'referral' })}::referral::${
-		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards'
+		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards_v2'
 	}`;
 }
 
