@@ -85,6 +85,8 @@ describe('resolveSugarConfig', () => {
 		{ coinType: 'not-a-coin-type' },
 		{ decimals: Number.NaN },
 		{ decimals: 1.5 },
+		{ decimals: -1 },
+		{ decimals: 256 },
 		{ priceInfoObjectId: 'not-an-object-id' },
 	])('rejects invalid coin metadata with TypeError: %j', (metadata) => {
 		expect(() =>
@@ -93,6 +95,15 @@ describe('resolveSugarConfig', () => {
 				config: { coins: { sui: metadata } },
 			}),
 		).toThrow(new TypeError('Invalid coin metadata configuration for supported coin sui'));
+	});
+
+	it.each([0, 255])('accepts coin decimals at the u8 boundary (%i)', (decimals) => {
+		const { coins } = resolveSugarConfig({
+			network: 'testnet',
+			config: { coins: { usdc: { decimals } } },
+		});
+
+		expect(coins.usdc.decimals).toBe(decimals);
 	});
 
 	it('maps configured coins to supported coin object ids', () => {
