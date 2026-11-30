@@ -5,7 +5,7 @@ lockfile_version = 5
 [[tools."github:modelcontextprotocol/registry"]]
 version = "1.8.21"
 backend = "github:modelcontextprotocol/registry"
-specifiers = ["1.8.21"]
+specifiers = ["1.8"]
 
 [tools."github:modelcontextprotocol/registry".options]
 matching = "mcp-publisher"

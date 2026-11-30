@@ -1,2 +1,6 @@
 [tools]
-"github:modelcontextprotocol/registry" = { version = "1.8.21", matching = "mcp-publisher" }
+"github:modelcontextprotocol/registry" = { version = "1.8", matching = "mcp-publisher" }
+
+[settings]
+minimum_release_age = "48h"
+lockfile = true
