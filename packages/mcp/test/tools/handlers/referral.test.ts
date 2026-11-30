@@ -55,7 +55,7 @@ describe('referral transaction tools', () => {
 		});
 		const content = getReadOnlyPlan(result.structuredContent);
 
-		expect(content.plan.target).toContain('::claim_referrer_level_up_usd_rewards');
+		expect(content.plan.target).toMatch(/::referral::claim_referrer_level_up_usd_rewards_v2$/u);
 	});
 
 	it('builds SDK-backed commission and level-up USD reward claims', async () => {
