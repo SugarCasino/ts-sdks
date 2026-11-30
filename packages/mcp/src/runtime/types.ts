@@ -273,7 +273,7 @@ export type ExecutionStatusResult = {
 	config: McpConfig;
 	execution: {
 		requestId: string;
-		status: 'pending' | 'approved' | 'rejected' | 'failed' | 'expired';
+		status: 'pending' | 'unconfirmed' | 'approved' | 'rejected' | 'failed' | 'expired';
 		digest?: string | undefined;
 		error?: string | undefined;
 	};
