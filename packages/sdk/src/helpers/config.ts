@@ -113,7 +113,9 @@ function resolveCoinMetadata({
 	const metadata = { ...coinMetadata, ...configCoinMetadata };
 	if (
 		!isValidStructTag(metadata.coinType) ||
-		!Number.isSafeInteger(metadata.decimals) ||
+		!Number.isInteger(metadata.decimals) ||
+		metadata.decimals < 0 ||
+		metadata.decimals > 255 ||
 		!isValidSuiObjectId(metadata.priceInfoObjectId)
 	) {
 		throw new TypeError(`Invalid coin metadata configuration for supported coin ${coin}`);

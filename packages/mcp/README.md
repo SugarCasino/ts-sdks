@@ -271,6 +271,8 @@ Optional `config` input follows the public SDK extension override shape:
 }
 ```
 
+Coin metadata overrides accept integer `decimals` from 0 through 255, matching Sui coin metadata.
+
 Game, referral, and core calls use the `@suigar/*` MVR package names by default. Optional `packageIds` entries override those package names when needed; `nftV1` remains configured by network because it is not resolved from MVR.
 
 Pass the partner wallet address as the top-level `partner` option. The server forwards it through `sugar({ partner })`.

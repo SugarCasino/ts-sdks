@@ -8,7 +8,7 @@ import { DEFAULT_NETWORK } from '../../runtime/defaults.js';
 const coinMetadataSchema = z
 	.object({
 		coinType: z.string().min(1).optional(),
-		decimals: z.number().int().nonnegative().optional(),
+		decimals: z.number().int().min(0).max(255).optional(),
 		priceInfoObjectId: z.string().min(1).optional(),
 	})
 	.strict();
