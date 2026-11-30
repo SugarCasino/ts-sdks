@@ -41,6 +41,7 @@ pnpm --dir packages/mcp run lint
 - Do not reintroduce explicit coin object sourcing or copied transaction builders unless the SDK adds a public API for that behavior.
 - If a new MCP behavior requires an SDK change, add the SDK change, tests, docs, and an `@sugarcasino/sdk` changeset entry in the same task.
 - Build transactions through `client.sugar.tx`, inspect configuration through `client.sugar.getConfig()`, and avoid imports from private Sugar workspace packages.
+- `src/server/analytics.ts` instruments every server from `createSugarMcpServer()` with PostHog MCP analytics. Keep it without runtime settings and keep the injected `context`, `llm_model` and `conversation_id` arguments off, so tool schemas and results stay unchanged. Every event carries `network`, because Sugar's PostHog views filter on it. Extend `redactSugarMcpEvent` when a tool result starts carrying a new secret.
 
 ## Tests and cross-package changes
 
@@ -48,6 +49,7 @@ pnpm --dir packages/mcp run lint
 - Normalize absent optional tool config fields before forwarding nested configuration overrides to the SDK; do not widen SDK config validation or use casts to bypass schema/handler types.
 - Keep tests in `packages/mcp/test/`, grouped into `tools/handlers/`, `tools/schemas/`, `runtime/`, `server/`, `wallet/`, `app/`, and `utils/`, with CLI and package-export coverage alongside them.
 - Wallet bridge tests may use local loopback servers and temporary storage; keep tests independent of live networks and real wallet credentials.
+- `test/setup.ts` gives the PostHog client the mocked `analyticsFetch`, so analytics run in tests without reaching PostHog. Assert sent events through its calls.
 - Follow the shared Vitest mock-reset, async assertion, regression coverage, and validation rules in the workspace instructions.
 - If MCP behavior needs an SDK change, read the [SDK instructions](../sdk/AGENTS.md), update the SDK, its tests and docs, and include one changeset for MCP and one for the SDK, each covering all changes to its package.
 
