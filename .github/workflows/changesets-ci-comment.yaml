@@ -14,6 +14,7 @@ permissions:
 
 env:
   ACTIONS_BOT_ID: '41898282'
+  CHANGESET_COMMENT_MARKER: '<!-- codex:changesets-warning -->'
 
 jobs:
   comment:
@@ -58,9 +59,8 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const issue_number = Number(process.env.ISSUE_NUMBER);
-            const marker = '<!-- codex:changesets-warning -->';
             const body = [
-              marker,
+              process.env.CHANGESET_COMMENT_MARKER,
               '⚠️ 🦋 **Changesets heads-up:** This PR touches one or more publishable Sugar npm packages, but it does not include a changeset yet.',
               '',
               'Run `pnpm run changeset` from the repository root and choose the package(s) whose published behavior changed. If this is only docs, tests, or internal CI cleanup, no release note is needed and you can leave this warning alone.',
@@ -76,7 +76,8 @@ jobs:
             });
 
             const existingComment = comments.find((comment) =>
-              comment.user?.id === Number(process.env.ACTIONS_BOT_ID) && comment.body?.includes(marker)
+              comment.user?.id === Number(process.env.ACTIONS_BOT_ID) &&
+              comment.body?.includes(process.env.CHANGESET_COMMENT_MARKER)
             );
 
             if (existingComment) {
@@ -106,7 +107,6 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const issue_number = Number(process.env.ISSUE_NUMBER);
-            const marker = '<!-- codex:changesets-warning -->';
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner,
@@ -116,7 +116,8 @@ jobs:
             });
 
             const outdatedComments = comments.filter((comment) =>
-              comment.user?.id === Number(process.env.ACTIONS_BOT_ID) && comment.body?.includes(marker)
+              comment.user?.id === Number(process.env.ACTIONS_BOT_ID) &&
+              comment.body?.includes(process.env.CHANGESET_COMMENT_MARKER)
             );
 
             for (const comment of outdatedComments) {
