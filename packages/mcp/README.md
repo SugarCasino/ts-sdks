@@ -277,6 +277,10 @@ Pass the partner wallet address as the top-level `partner` option. The server fo
 
 ## Usage analytics
 
-The server sends operational events to Sugar's EU PostHog project for initialization, tool calls, tool and resource listings, and resource reads. Events can include the registered tool name, mainnet or testnet, duration, and success or failure. A random identifier lasts for one server process. Analytics are always on and create no person profile.
+The server sends operational events to Sugar's EU PostHog project for initialization, tool calls, tool and resource listings, and resource reads. Events can include the registered tool name, mainnet or testnet, duration, and success or failure. A random identifier lasts for one server process. Telemetry is enabled by default and creates no person profile.
+
+To disable telemetry, append `--no-telemetry` to the server command (for example, `npx -y @sugarcasino/mcp@beta --no-telemetry`), or set `SUGAR_MCP_DISABLE_TELEMETRY=1` in the server process environment. The environment also accepts `true` (case-insensitive). Either opt-out disables PostHog entirely, including when a client explicitly passes `--telemetry`. Restart the MCP server after changing its launch configuration.
+
+For embedded servers, pass `{ telemetry: false }` to `createSugarMcpServer` or `startSugarMcpServer`. The same environment opt-out applies.
 
 The server excludes tool arguments, results, errors and stack traces, RPC URLs, wallet addresses, approval links, and client-provided names and identifiers from telemetry.

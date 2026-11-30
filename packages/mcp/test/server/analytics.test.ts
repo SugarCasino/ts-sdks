@@ -3,9 +3,9 @@
 
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod/v4';
-import { buildUsageEvent, networkProperty } from '../../src/server/analytics.js';
+import * as analytics from '../../src/server/analytics.js';
 import { serveSugarMcpStdio } from '../../src/server/mcp-server.js';
 import { analyticsFetch } from '../system-mocks.js';
 
@@ -21,6 +21,42 @@ function sentEvents() {
 }
 
 describe('Sugar MCP analytics', () => {
+	beforeEach(() => {
+		vi.stubEnv('SUGAR_MCP_DISABLE_TELEMETRY', '');
+	});
+	afterEach(() => {
+		vi.unstubAllEnvs();
+	});
+
+	it.each([
+		{ options: { telemetry: false }, env: '0' },
+		{ options: {}, env: '1' },
+		{ options: { telemetry: true }, env: ' TRUE ' },
+	])(
+		'runs tools without initializing analytics for $options with env=$env',
+		async ({ options, env }) => {
+			vi.stubEnv('SUGAR_MCP_DISABLE_TELEMETRY', env);
+			const instrument = vi.spyOn(analytics, 'instrumentSugarMcpAnalytics');
+			const client = new Client({ name: 'privacy-test', version: '1.0' });
+			const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+			const handle = serveSugarMcpStdio(serverTransport, options);
+			try {
+				await client.connect(clientTransport);
+				const result = await client.callTool({
+					name: 'read_config',
+					arguments: { network: 'testnet' },
+				});
+				expect(result.isError).not.toBe(true);
+				expect(instrument).not.toHaveBeenCalled();
+				expect(analyticsFetch).not.toHaveBeenCalled();
+			} finally {
+				await client.close();
+				await handle.close();
+				instrument.mockRestore();
+			}
+		},
+	);
+
 	it.each([
 		['legacy', 'legacy'],
 		['modern', { pin: '2026-07-28' }],
@@ -75,10 +111,10 @@ describe('Sugar MCP analytics', () => {
 	);
 
 	it('tags events with the network their request uses', () => {
-		expect(networkProperty('mainnet')).toEqual({ network: 'mainnet' });
-		expect(networkProperty(null)).toEqual({ network: 'testnet' });
-		expect(networkProperty('devnet')).toBeNull();
-		expect(networkProperty(1)).toBeNull();
+		expect(analytics.networkProperty('mainnet')).toEqual({ network: 'mainnet' });
+		expect(analytics.networkProperty(null)).toEqual({ network: 'testnet' });
+		expect(analytics.networkProperty('devnet')).toBeNull();
+		expect(analytics.networkProperty(1)).toBeNull();
 	});
 
 	it('drops unrecognized names, options and fields before capture', () => {
@@ -97,7 +133,7 @@ describe('Sugar MCP analytics', () => {
 				$mcp_is_error: true,
 			},
 		};
-		const capture = buildUsageEvent(event);
+		const capture = analytics.buildUsageEvent(event);
 		expect(capture?.properties).toEqual({
 			$process_person_profile: false,
 			$mcp_server_name: 'sugar',
@@ -105,6 +141,6 @@ describe('Sugar MCP analytics', () => {
 			$mcp_is_error: true,
 		});
 		expect(JSON.stringify(capture)).not.toContain('private');
-		expect(buildUsageEvent({ ...event, event: 'private-event' })).toBeNull();
+		expect(analytics.buildUsageEvent({ ...event, event: 'private-event' })).toBeNull();
 	});
 });

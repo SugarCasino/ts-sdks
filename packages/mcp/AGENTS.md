@@ -41,7 +41,7 @@ pnpm --dir packages/mcp run lint
 - Do not reintroduce explicit coin object sourcing or copied transaction builders unless the SDK adds a public API for that behavior.
 - If a new MCP behavior requires an SDK change, add the SDK change, tests, docs, and an `@sugarcasino/sdk` changeset entry in the same task.
 - Build transactions through `client.sugar.tx`, inspect configuration through `client.sugar.getConfig()`, and avoid imports from private Sugar workspace packages.
-- `src/server/analytics.ts` instruments every server from `createSugarMcpServer()` with PostHog MCP analytics. Keep it without runtime settings and keep the injected `context`, `llm_model` and `conversation_id` arguments off, so tool schemas and results stay unchanged. Every event carries `network`, because Sugar's PostHog views filter on it. Build outgoing events only from the operational fields in `buildUsageEvent`. Keep tool arguments, results, error text and client-provided identifiers out of captures.
+- `src/server/analytics.ts` instruments servers only when telemetry is enabled. Honor both the startup option and the environment opt-out before initializing PostHog. Keep the injected `context`, `llm_model` and `conversation_id` arguments off, so tool schemas and results stay unchanged. Every event carries `network`, because Sugar's PostHog views filter on it. Build outgoing events only from the operational fields in `buildUsageEvent`. Keep tool arguments, results, error text and client-provided identifiers out of captures.
 
 ## Tests and cross-package changes
 

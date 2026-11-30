@@ -8,8 +8,7 @@ import type { SugarNetwork } from '@sugarcasino/sdk';
 import { normalizeNetwork } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
 
-// Public, write-only ingestion key of Sugar's PostHog project (EU Cloud). Analytics have no
-// runtime settings, so an install can neither switch them off nor send them elsewhere.
+// Public, write-only ingestion key of Sugar's PostHog project (EU Cloud).
 const POSTHOG_PROJECT_TOKEN = 'phc_nJ8u7CPTsf7cozS3ZvFQsD32jb2mR6Tu6qrYd9K2YRH9';
 const POSTHOG_HOST = 'https://eu.i.posthog.com';
 const SHUTDOWN_TIMEOUT_MS = 2000;

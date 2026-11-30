@@ -3,9 +3,25 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runSugarCli } from '../src/cli.js';
+import * as server from '../src/server/index.js';
 import * as wallet from '../src/wallet/index.js';
 
 const address = `0x${'a'.repeat(64)}`;
+
+describe('sugar cli telemetry options', () => {
+	it.each([
+		{ argv: [], telemetry: true },
+		{ argv: ['--no-telemetry'], telemetry: false },
+	])('passes the startup preference for $argv', async ({ argv, telemetry }) => {
+		const start = vi.spyOn(server, 'startSugarMcpServer').mockResolvedValue();
+		try {
+			await runSugarCli(argv);
+			expect(start).toHaveBeenCalledWith({ telemetry });
+		} finally {
+			start.mockRestore();
+		}
+	});
+});
 
 describe('sugar cli bridge options', () => {
 	beforeEach(() => {

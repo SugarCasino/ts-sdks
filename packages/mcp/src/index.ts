@@ -7,5 +7,9 @@
  * @module
  */
 
-export { createSugarMcpServer, startSugarMcpServer } from './server/index.js';
+export {
+	createSugarMcpServer,
+	startSugarMcpServer,
+	type SugarMcpServerOptions,
+} from './server/index.js';
 export { runSugarCli } from './cli.js';

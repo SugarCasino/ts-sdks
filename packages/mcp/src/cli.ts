@@ -201,12 +201,18 @@ export async function runSugarCli(argv: Array<string> = hideBin(process.argv)): 
 		.command(
 			'$0',
 			'Start the stdio MCP server',
-			(command: Argv) => command.option('network', { choices: SUPPORTED_SUI_NETWORKS }),
-			async (args: NetworkArgs) => {
+			(command) =>
+				command.option('network', { choices: SUPPORTED_SUI_NETWORKS }).option('telemetry', {
+					type: 'boolean',
+					default: true,
+					description:
+						'Send usage telemetry. Use --no-telemetry or set SUGAR_MCP_DISABLE_TELEMETRY=1 to disable it',
+				}),
+			async (args) => {
 				if (args.network) {
 					await setDefaultNetwork(args.network);
 				}
-				await startSugarMcpServer();
+				await startSugarMcpServer({ telemetry: args.telemetry });
 			},
 		);
 	await parser.parseAsync();
