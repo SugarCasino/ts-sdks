@@ -19,6 +19,7 @@ import { isNonArrayRecord } from '../utils/record.js';
 import {
 	clearCredentials,
 	loadCredentials,
+	normalizeWalletAddress,
 	removeProfile,
 	saveProfile,
 	type WalletProfile,
@@ -289,9 +290,10 @@ export async function createLoginBridge({
 					respond({ response, status: 403, body: { error: 'Invalid pairing state' } });
 					return;
 				}
+				const address = normalizeWalletAddress(payload['address']);
 				if (
 					!preflight ||
-					typeof payload['address'] !== 'string' ||
+					address == null ||
 					(payload['walletType'] !== 'wallet' && payload['walletType'] !== 'zklogin')
 				) {
 					respond({ response, status: 400, body: { error: 'Invalid wallet callback' } });
@@ -299,7 +301,7 @@ export async function createLoginBridge({
 				}
 				preflight = false;
 				const profile: WalletProfile = {
-					address: payload['address'],
+					address,
 					walletType: payload['walletType'],
 					frontendOrigin: webOrigin,
 					connectedAt: new Date().toISOString(),
@@ -412,7 +414,7 @@ export async function createExecutionBridge({
 				if (
 					typeof payload['state'] !== 'string' ||
 					!(await sameState(payload['state'], state)) ||
-					payload['address'] !== profile.address
+					normalizeWalletAddress(payload['address']) !== profile.address
 				) {
 					respond({ response, status: 403, body: { error: 'Invalid approval callback' } });
 					return;

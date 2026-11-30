@@ -12,6 +12,7 @@ import {
 	refreshExecutionStatus,
 	resolveWebOrigin,
 } from '../../wallet/index.js';
+import { selectSessionWallet } from '../../wallet/session-storage.js';
 import { TOOL_NAMES } from '../names.js';
 import type {
 	ConnectionInput,
@@ -212,11 +213,8 @@ export async function setupSessionWalletTool(input: SessionWalletInput): Promise
 
 export async function getSessionWalletTool(input: SessionWalletInput): Promise<ToolTextResult> {
 	const bundle = createSugarClient(getConfigInput(input));
-	const [wallet, wallets, credentials] = await Promise.all([
-		loadSessionWallet(input.sessionWalletId),
-		listSessionWallets(),
-		loadCredentials(),
-	]);
+	const [wallets, credentials] = await Promise.all([listSessionWallets(), loadCredentials()]);
+	const wallet = selectSessionWallet(wallets, input.sessionWalletId);
 	if (!wallet) {
 		return asTextResponse({
 			network: bundle.config.network,

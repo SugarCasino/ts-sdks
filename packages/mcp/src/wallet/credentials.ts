@@ -1,16 +1,20 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isValidSuiAddress } from '@mysten/sui/utils';
+import { normalizeSuiAddress } from '@mysten/sui/utils';
 import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { DEFAULT_NETWORK } from '../runtime/defaults.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import { FileMutex } from './file-mutex.js';
-import { ensureSugarMcpDataDirectory, SUGAR_MCP_DATA_DIRECTORY } from './storage.js';
+import {
+	ensureSugarMcpDataDirectory,
+	readWalletJson,
+	SUGAR_MCP_DATA_DIRECTORY,
+	writeWalletJson,
+} from './storage.js';
 
 const CREDENTIALS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'credentials.json');
 
@@ -31,46 +35,45 @@ type Credentials = {
 	profiles: Partial<Record<SugarNetwork, WalletProfile>>;
 };
 
-function empty(): Credentials {
-	return {
-		version: 1,
-		defaultNetwork: DEFAULT_NETWORK,
-		profiles: {},
-	};
+type StoredCredentials = Omit<Credentials, 'profiles'> & { profiles: Record<string, unknown> };
+
+export function normalizeWalletAddress(value: unknown): string | undefined {
+	if (typeof value !== 'string' || !/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value.trim())) {
+		return undefined;
+	}
+	return normalizeSuiAddress(value.trim());
 }
 
 function isValidSugarNetwork(value: unknown): value is SugarNetwork {
 	return SUPPORTED_SUI_NETWORKS.some((network) => network === value);
 }
 
-function isValidWalletProfile(value: unknown): value is WalletProfile {
+function parseWalletProfile(value: unknown): WalletProfile | undefined {
 	if (!isNonArrayRecord(value)) {
-		return false;
+		return undefined;
 	}
-	return (
-		typeof value['address'] === 'string' &&
-		isValidSuiAddress(value['address']) &&
-		(value['walletType'] === 'wallet' || value['walletType'] === 'zklogin') &&
-		typeof value['frontendOrigin'] === 'string' &&
-		typeof value['connectedAt'] === 'string'
-	);
+	const address = normalizeWalletAddress(value['address']);
+	const { walletType, frontendOrigin, connectedAt } = value;
+	if (
+		address == null ||
+		(walletType !== 'wallet' && walletType !== 'zklogin') ||
+		typeof frontendOrigin !== 'string' ||
+		typeof connectedAt !== 'string'
+	) {
+		return undefined;
+	}
+	return { address, walletType, frontendOrigin, connectedAt };
 }
 
-function isValidCredentials(value: unknown): value is Credentials {
-	if (!isNonArrayRecord(value)) {
-		return false;
+function usableCredentials(stored: StoredCredentials): Credentials {
+	const profiles: Credentials['profiles'] = {};
+	for (const network of SUPPORTED_SUI_NETWORKS) {
+		const profile = parseWalletProfile(stored.profiles[network]);
+		if (profile != null) {
+			profiles[network] = profile;
+		}
 	}
-	if (
-		value['version'] !== 1 ||
-		!isValidSugarNetwork(value['defaultNetwork']) ||
-		!isNonArrayRecord(value['profiles'])
-	) {
-		return false;
-	}
-
-	return Object.entries(value['profiles']).every(
-		([network, profile]) => isValidSugarNetwork(network) && isValidWalletProfile(profile),
-	);
+	return { ...stored, profiles };
 }
 
 export function credentialsPath(): string {
@@ -91,16 +94,38 @@ export function readPersistedDefaultNetwork(): SugarNetwork {
 	}
 }
 
-export async function loadCredentials(): Promise<Credentials> {
-	try {
-		const parsed: unknown = JSON.parse(await readFile(CREDENTIALS_FILE, 'utf8'));
-		return isValidCredentials(parsed) ? parsed : empty();
-	} catch (error) {
-		if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-			return empty();
-		}
-		throw error;
+function emptyCredentials(): StoredCredentials {
+	return { version: 1, defaultNetwork: DEFAULT_NETWORK, profiles: {} };
+}
+
+async function readCredentials({ forUpdate = false } = {}): Promise<StoredCredentials> {
+	const stored = await readWalletJson(CREDENTIALS_FILE, { explainParseError: forUpdate });
+	if (stored === undefined) {
+		return emptyCredentials();
 	}
+	if (
+		!isNonArrayRecord(stored) ||
+		stored['version'] !== 1 ||
+		!isNonArrayRecord(stored['profiles'])
+	) {
+		if (forUpdate) {
+			throw new Error(
+				'Invalid connected wallet metadata. Restore credentials.json before retrying.',
+			);
+		}
+		return emptyCredentials();
+	}
+	const network = stored['defaultNetwork'];
+	return {
+		...stored,
+		version: 1,
+		defaultNetwork: isValidSugarNetwork(network) ? network : DEFAULT_NETWORK,
+		profiles: stored['profiles'],
+	};
+}
+
+export async function loadCredentials(): Promise<Credentials> {
+	return usableCredentials(await readCredentials());
 }
 
 async function withCredentialsLock<T>(operation: () => Promise<T>): Promise<T> {
@@ -108,29 +133,19 @@ async function withCredentialsLock<T>(operation: () => Promise<T>): Promise<T> {
 	return credentialsMutex.runExclusive(operation);
 }
 
-async function writeCredentials(credentials: Credentials): Promise<void> {
-	const temporary = `${CREDENTIALS_FILE}.${randomUUID()}.tmp`;
-	try {
-		await writeFile(temporary, `${JSON.stringify(credentials, null, 2)}\n`, {
-			flag: 'wx',
-			mode: 0o600,
-		});
-		await rename(temporary, CREDENTIALS_FILE);
-	} finally {
-		await rm(temporary, { force: true });
-	}
-}
-
 export function saveCredentials(credentials: Credentials): Promise<void> {
-	return withCredentialsLock(() => writeCredentials(credentials));
+	return withCredentialsLock(async () => {
+		await readCredentials({ forUpdate: true });
+		await writeWalletJson(CREDENTIALS_FILE, credentials);
+	});
 }
 
-function updateCredentials(mutate: (credentials: Credentials) => void): Promise<Credentials> {
+function updateCredentials(mutate: (credentials: StoredCredentials) => void): Promise<Credentials> {
 	return withCredentialsLock(async () => {
-		const credentials = await loadCredentials();
+		const credentials = await readCredentials({ forUpdate: true });
 		mutate(credentials);
-		await writeCredentials(credentials);
-		return credentials;
+		await writeWalletJson(CREDENTIALS_FILE, credentials);
+		return usableCredentials(credentials);
 	});
 }
 
@@ -142,8 +157,12 @@ export function saveProfile({
 	profile: WalletProfile;
 }): Promise<Credentials> {
 	return updateCredentials((credentials) => {
+		const normalized = parseWalletProfile(profile);
+		if (normalized == null) {
+			throw new TypeError('Invalid connected wallet profile.');
+		}
 		credentials.defaultNetwork = network;
-		credentials.profiles[network] = profile;
+		credentials.profiles[network] = normalized;
 	});
 }
 

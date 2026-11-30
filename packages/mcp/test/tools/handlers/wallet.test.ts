@@ -205,7 +205,6 @@ describe('wallet tools', () => {
 			});
 		});
 		it('returns formatted balances and a paired-wallet funding URL', async () => {
-			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
 			vi.mocked(wallet.loadCredentials).mockResolvedValue({
 				version: 1,
 				defaultNetwork: 'testnet',
@@ -251,7 +250,7 @@ describe('wallet tools', () => {
 		});
 
 		it('returns a setup view model when no wallet exists', async () => {
-			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(null);
+			vi.mocked(wallet.listSessionWallets).mockResolvedValue([]);
 
 			const result = await getSessionWalletTool({ network: 'testnet' });
 			expect(wallet.createSessionWalletSetup).not.toHaveBeenCalled();
@@ -259,15 +258,39 @@ describe('wallet tools', () => {
 			expect(result.structuredContent).toMatchObject({
 				sessionWallet: {
 					status: 'setup-required',
-					wallets: [sessionWallet],
+					wallets: [],
 					note: expect.stringContaining('shared by mainnet and testnet') as unknown,
 				},
 			});
 		});
 
-		it('loads every balance page', async () => {
-			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
+		it('selects a specific wallet from the returned snapshot', async () => {
+			const secondWallet = { ...sessionWallet, id: 'wallet-2', address: testAddress('c') };
+			const wallets = [sessionWallet, secondWallet];
+			vi.mocked(wallet.listSessionWallets).mockResolvedValue(wallets);
 
+			const result = await getSessionWalletTool({
+				network: 'testnet',
+				sessionWalletId: secondWallet.id,
+			});
+
+			expect(wallet.listSessionWallets).toHaveBeenCalledTimes(1);
+			expect(wallet.loadSessionWallet).not.toHaveBeenCalled();
+			expect(result.structuredContent).toMatchObject({
+				sessionWallet: { status: 'ready', selectedSessionWalletId: secondWallet.id, wallets },
+			});
+			expect(listBalances).toHaveBeenCalledWith({ owner: secondWallet.address, cursor: null });
+		});
+
+		it('returns setup guidance for an unknown wallet ID', async () => {
+			const result = await getSessionWalletTool({ network: 'testnet', sessionWalletId: 'missing' });
+			expect(result.structuredContent).toMatchObject({
+				sessionWallet: { status: 'setup-required', wallets: [sessionWallet] },
+			});
+			expect(listBalances).not.toHaveBeenCalled();
+		});
+
+		it('loads every balance page', async () => {
 			listBalances
 				.mockResolvedValueOnce({
 					balances: [
@@ -313,8 +336,6 @@ describe('wallet tools', () => {
 		});
 
 		it('explains how to enable funding when no wallet is paired', async () => {
-			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
-
 			const result = await getSessionWalletTool({ network: 'testnet' });
 			const content = z
 				.object({
@@ -329,8 +350,6 @@ describe('wallet tools', () => {
 		});
 
 		it('returns JSON-safe structured content when no wallet is paired', async () => {
-			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
-
 			const result = await getSessionWalletTool({ network: 'testnet' });
 
 			expect(toolOutputSchema.safeParse(result.structuredContent).success).toBe(true);

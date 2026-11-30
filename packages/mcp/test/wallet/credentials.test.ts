@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as credentials from '../../src/wallet/credentials.js';
@@ -89,50 +89,82 @@ describe('wallet credentials', () => {
 		});
 	});
 
-	it('normalizes malformed persisted credential metadata', async () => {
-		await credentials.saveCredentials({
-			version: 1,
-			defaultNetwork: 'testnet',
-			profiles: {},
-		});
-		await writeFile(
-			credentials.credentialsPath(),
-			JSON.stringify({ defaultNetwork: 'devnet', profiles: 'invalid' }),
-		);
+	it('validates and stores canonical profile addresses', async () => {
+		const profile = {
+			address: `  0X${'A'.repeat(64)}  `,
+			walletType: 'wallet',
+			frontendOrigin,
+			connectedAt: '2026-01-01T00:00:00.000Z',
+		} as const;
+		await credentials.saveProfile({ network: 'testnet', profile });
+		const stored = await readFile(credentials.credentialsPath(), 'utf8');
+		expect(JSON.parse(stored)).toMatchObject({ profiles: { testnet: { address } } });
 
-		await expect(credentials.loadCredentials()).resolves.toEqual({
-			version: 1,
-			defaultNetwork: 'testnet',
-			profiles: {},
+		await expect(
+			credentials.saveProfile({ network: 'testnet', profile: { ...profile, address: '0x' } }),
+		).rejects.toThrow('Invalid connected wallet profile');
+		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(stored);
+	});
+
+	it('preserves unreadable metadata when updating the default network', async () => {
+		await credentials.setDefaultNetwork('testnet');
+		const invalid = '{"defaultNetwork":"mainnet","profiles":';
+		await writeFile(credentials.credentialsPath(), invalid);
+
+		await expect(credentials.loadCredentials()).rejects.toThrow(SyntaxError);
+		await expect(credentials.setDefaultNetwork('mainnet')).rejects.toThrow('Restore the file');
+		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(invalid);
+	});
+
+	it('propagates credential file read errors', async () => {
+		await mkdir(credentials.credentialsPath(), { recursive: true });
+
+		await expect(credentials.loadCredentials()).rejects.toMatchObject({ code: 'EISDIR' });
+		await expect(credentials.setDefaultNetwork('mainnet')).rejects.toMatchObject({
+			code: 'EISDIR',
 		});
 	});
 
-	it('rejects profiles with an invalid Sui address', async () => {
-		await credentials.saveCredentials({
+	it.each([
+		{ version: 2, defaultNetwork: 'mainnet', profiles: {} },
+		{ defaultNetwork: 'mainnet', profiles: 'legacy' },
+	])('uses read-only defaults for an unrecognized credentials envelope %j', async (envelope) => {
+		await credentials.setDefaultNetwork('testnet');
+		const stored = JSON.stringify(envelope);
+		await writeFile(credentials.credentialsPath(), stored);
+		const defaults = { version: 1, defaultNetwork: 'testnet', profiles: {} } as const;
+
+		await expect(credentials.loadCredentials()).resolves.toEqual(defaults);
+		expect(credentials.readPersistedDefaultNetwork()).toBe('mainnet');
+		await expect(credentials.removeProfile('testnet')).rejects.toThrow('Restore credentials.json');
+		await expect(credentials.saveCredentials(defaults)).rejects.toThrow('Restore credentials.json');
+		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(stored);
+	});
+
+	it('retains a healthy profile and preserves other stored metadata during updates', async () => {
+		const healthy = {
+			address,
+			walletType: 'wallet',
+			frontendOrigin,
+			connectedAt: '2026-01-01T00:00:00.000Z',
+		};
+		const stored = {
 			version: 1,
-			defaultNetwork: 'testnet',
-			profiles: {},
-		});
-		await writeFile(
-			credentials.credentialsPath(),
-			JSON.stringify({
-				version: 1,
-				defaultNetwork: 'testnet',
-				profiles: {
-					testnet: {
-						address: 'not-an-address',
-						walletType: 'wallet',
-						frontendOrigin,
-						connectedAt: '2026-01-01T00:00:00.000Z',
-					},
-				},
-			}),
-		);
+			defaultNetwork: 'devnet',
+			profiles: { mainnet: healthy, testnet: { ...healthy, address: 'invalid' } },
+		};
+		await credentials.setDefaultNetwork('testnet');
+		await writeFile(credentials.credentialsPath(), JSON.stringify(stored));
 
 		await expect(credentials.loadCredentials()).resolves.toEqual({
 			version: 1,
 			defaultNetwork: 'testnet',
-			profiles: {},
+			profiles: { mainnet: healthy },
+		});
+		await credentials.setDefaultNetwork('mainnet');
+		expect(JSON.parse(await readFile(credentials.credentialsPath(), 'utf8'))).toEqual({
+			...stored,
+			defaultNetwork: 'mainnet',
 		});
 	});
 });

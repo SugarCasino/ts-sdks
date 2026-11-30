@@ -174,7 +174,14 @@ describe('wallet loopback bridges', () => {
 		await expect(
 			postJson(`${origin}/callback`, {
 				state,
-				address,
+				address: 'invalid address',
+				walletType: 'wallet',
+			}),
+		).resolves.toMatchObject({ status: 400 });
+		await expect(
+			postJson(`${origin}/callback`, {
+				state,
+				address: `  0X${'A'.repeat(64)}  `,
 				walletType: 'wallet',
 			}),
 		).resolves.toMatchObject({ status: 200 });
@@ -183,6 +190,7 @@ describe('wallet loopback bridges', () => {
 			walletType: 'wallet',
 			frontendOrigin: webOrigin,
 		});
+		expect((await credentials.loadCredentials()).profiles.testnet?.address).toBe(address);
 	});
 
 	it('returns an approval request only to the paired frontend and records rejection', async () => {

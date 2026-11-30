@@ -1,20 +1,14 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage } from 'node:http';
 import { homedir } from 'node:os';
-import { join, relative } from 'node:path';
-import { decodeSuiPrivateKey, type Keypair } from '@mysten/sui/cryptography';
+import { relative } from 'node:path';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
-import { Secp256k1Keypair } from '@mysten/sui/keypairs/secp256k1';
-import { Secp256r1Keypair } from '@mysten/sui/keypairs/secp256r1';
-import type { Entry } from '@napi-rs/keyring';
 import { generateMnemonic, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import open from 'open';
-import { randomHex, randomUuid, sameState, WALLET_STATE_TOKEN_BYTES } from '../utils/crypto.js';
-import { isNonArrayRecord } from '../utils/record.js';
+import { randomHex, sameState, WALLET_STATE_TOKEN_BYTES } from '../utils/crypto.js';
 import {
 	asyncRequestListener,
 	getLoopbackServerPort,
@@ -22,151 +16,31 @@ import {
 	LOOPBACK_ORIGIN,
 	loopbackOrigin,
 } from './loopback.js';
-import { ensureSugarMcpDataDirectory, SUGAR_MCP_DATA_DIRECTORY } from './storage.js';
+import {
+	loadSessionWallet,
+	persistSessionWallet,
+	SESSION_WALLETS_FILE,
+	type SessionWallet,
+	signerFromPrivateKey,
+} from './session-storage.js';
 import { resolvePositiveInteger } from './utils.js';
 
-const KEYCHAIN_SERVICE: string = 'com.sugar.mcp';
-const SESSION_WALLETS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'session-wallets.json');
+export {
+	listSessionWallets,
+	loadSessionSigner,
+	loadSessionWallet,
+	type SessionWallet,
+} from './session-storage.js';
+
 const DISPLAY_FILE: string = `~/${relative(homedir(), SESSION_WALLETS_FILE)}`;
 export const DEFAULT_SESSION_SETUP_TIMEOUT_MS: number = 10 * 60_000;
 export const SESSION_SETUP_TIMEOUT_MS_ENV: string = 'SUGAR_MCP_SESSION_SETUP_TIMEOUT_MS';
 const SESSION_SETUP_CLOSE_DELAY_MS = 500;
 const SESSION_FORM_MAX_CODE_UNITS = 16_384;
 const SESSION_MNEMONIC_ENTROPY_BITS = 256;
-const KEYCHAIN_UNAVAILABLE_MESSAGE: string =
-	'Session wallet secure storage is unavailable. Configure the operating-system keychain and retry.';
-
-export type SessionWallet = {
-	id: string;
-	name: string;
-	address: string;
-	createdAt: string;
-	source: 'created' | 'imported' | 'private-key';
-};
-
 export type SessionWalletSetupOptions = {
 	accountUrl?: string | undefined;
 };
-
-async function keychain(id: string): Promise<Entry> {
-	try {
-		const { Entry } = await import('@napi-rs/keyring');
-		return new Entry(KEYCHAIN_SERVICE, `session-wallet:${id}`);
-	} catch (error) {
-		throw new Error(KEYCHAIN_UNAVAILABLE_MESSAGE, { cause: error });
-	}
-}
-
-async function saveWalletFile(wallets: Array<SessionWallet>): Promise<void> {
-	await ensureSugarMcpDataDirectory();
-	await writeFile(SESSION_WALLETS_FILE, `${JSON.stringify(wallets, null, 2)}\n`, {
-		mode: 0o600,
-	});
-	await chmod(SESSION_WALLETS_FILE, 0o600);
-}
-
-export async function listSessionWallets(): Promise<Array<SessionWallet>> {
-	try {
-		const stored: unknown = JSON.parse(await readFile(SESSION_WALLETS_FILE, 'utf8'));
-		return Array.isArray(stored) ? stored.filter((value) => isSessionWallet(value)) : [];
-	} catch (error) {
-		if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-			return [];
-		}
-		throw error;
-	}
-}
-
-export async function loadSessionWallet(id?: string): Promise<SessionWallet | null> {
-	const wallets = await listSessionWallets();
-	return (
-		wallets.find((wallet) => wallet.id === id) ??
-		(id != null && id !== '' ? null : (wallets[0] ?? null))
-	);
-}
-
-export async function loadSessionSigner(id?: string): Promise<Keypair> {
-	const wallet = await loadSessionWallet(id);
-	if (!wallet) {
-		throw new Error('No session wallet is available. Create or recover one first.');
-	}
-	const secret = await readSessionWalletSecret(wallet.id);
-	if (secret == null || secret === '') {
-		throw new Error('No session wallet is available. Create or recover one first.');
-	}
-	return signerFromPrivateKey(secret);
-}
-
-async function readSessionWalletSecret(id: string): Promise<string | null> {
-	try {
-		return (await keychain(id)).getPassword();
-	} catch (error) {
-		if (error instanceof Error && error.message === KEYCHAIN_UNAVAILABLE_MESSAGE) {
-			throw error;
-		}
-		throw new Error('Unable to read the session wallet signing key from secure storage.', {
-			cause: error,
-		});
-	}
-}
-
-function signerFromPrivateKey(privateKey: string): Keypair {
-	const { scheme, secretKey } = decodeSuiPrivateKey(privateKey);
-	switch (scheme) {
-		case 'ED25519':
-			return Ed25519Keypair.fromSecretKey(secretKey);
-		case 'Secp256k1':
-			return Secp256k1Keypair.fromSecretKey(secretKey);
-		case 'Secp256r1':
-			return Secp256r1Keypair.fromSecretKey(secretKey);
-		case 'MLDSA65':
-		case 'MultiSig':
-		case 'Passkey':
-		case 'ZkLogin':
-			throw new RangeError(`Unsupported Sui private-key scheme: ${scheme}.`);
-	}
-}
-
-async function persistSessionWallet({
-	signer,
-	source,
-	name,
-}: {
-	signer: Keypair;
-	source: SessionWallet['source'];
-	name: string;
-}): Promise<SessionWallet> {
-	const id = randomUuid();
-	await writeSessionWalletSecret({ id, secret: signer.getSecretKey() });
-	const wallet: SessionWallet = {
-		id,
-		name: name.trim() || `Session ${new Date().toLocaleDateString('en-CA')}`,
-		address: signer.toSuiAddress(),
-		createdAt: new Date().toISOString(),
-		source,
-	};
-	await saveWalletFile([...(await listSessionWallets()), wallet]);
-	return wallet;
-}
-
-async function writeSessionWalletSecret({
-	id,
-	secret,
-}: {
-	id: string;
-	secret: string;
-}): Promise<void> {
-	try {
-		(await keychain(id)).setPassword(secret);
-	} catch (error) {
-		if (error instanceof Error && error.message === KEYCHAIN_UNAVAILABLE_MESSAGE) {
-			throw error;
-		}
-		throw new Error('Unable to save the session wallet signing key to secure storage.', {
-			cause: error,
-		});
-	}
-}
 
 function persistMnemonicSessionWallet({
 	mnemonic,
@@ -406,17 +280,4 @@ export async function createSessionWalletSetup({
 			'Unable to open the local setup browser. Start setup again on a desktop with a default browser.',
 		);
 	}
-}
-
-function isSessionWallet(value: unknown): value is SessionWallet {
-	return (
-		isNonArrayRecord(value) &&
-		typeof value['id'] === 'string' &&
-		typeof value['name'] === 'string' &&
-		typeof value['address'] === 'string' &&
-		typeof value['createdAt'] === 'string' &&
-		(value['source'] === 'created' ||
-			value['source'] === 'imported' ||
-			value['source'] === 'private-key')
-	);
 }
