@@ -7,7 +7,7 @@
 		"dev": "next dev",
 		"build": "next build",
 		"start": "next start",
-		"test": "../packages/suifrens-display-system/node_modules/.bin/vitest run",
+		"test": "vitest run",
 		"typecheck": "tsc",
 		"doctor": "react-doctor --yes",
 		"oxlint": "oxlint",
@@ -47,8 +47,10 @@
 		"@types/node": "catalog:typescript",
 		"@types/react": "catalog:typescript",
 		"@types/react-dom": "catalog:typescript",
+		"happy-dom": "catalog:tooling",
 		"react-doctor": "catalog:tooling",
 		"tailwindcss": "catalog:tooling",
-		"typescript": "catalog:typescript"
+		"typescript": "catalog:typescript",
+		"vitest": "catalog:tooling"
 	}
 }

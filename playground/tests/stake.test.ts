@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { clampStakeValue, toAtomicAmount } from '@/lib/sugar-app';
 
 describe('stake input', () => {
