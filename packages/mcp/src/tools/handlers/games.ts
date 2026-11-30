@@ -368,7 +368,7 @@ export async function buildPvpCoinflipCancelTransactionTool(
 				game: 'pvp-coinflip',
 				action: 'cancel',
 				requiredInputs: ['owner', 'gameId'],
-				notes: ['Cancel only prepares the unsigned cancellation transaction for the game creator.'],
+				notes: ['The game creator is the sender of the cancellation transaction.'],
 			}),
 		);
 	}

@@ -7,6 +7,7 @@ import * as runtime from '../../../src/runtime/index.js';
 import * as shared from '../../../src/tools/handlers/shared.js';
 import {
 	fundSessionWalletTool,
+	getExecutionStatusTool,
 	getSessionWalletTool,
 	setupSessionWalletTool,
 	sugarLoginTool,
@@ -38,6 +39,30 @@ describe('wallet tools', () => {
 		});
 		vi.spyOn(wallet, 'loadSessionWallet').mockResolvedValue(null);
 		vi.spyOn(utils, 'runSugarCommand').mockReturnValue({ command: '', pid: undefined });
+	});
+
+	it('uses the originating network for status and config with a legacy network argument', async () => {
+		const requestId = 'a'.repeat(32);
+		vi.spyOn(wallet, 'refreshExecutionStatus').mockResolvedValue({
+			requestId,
+			network: 'testnet',
+			status: 'unconfirmed',
+			digest: 'submitted-digest',
+		});
+
+		const result = await getExecutionStatusTool({ requestId, network: 'mainnet' });
+
+		expect(wallet.refreshExecutionStatus).toHaveBeenCalledExactlyOnceWith(requestId);
+		expect(result.structuredContent).toMatchObject({
+			network: 'testnet',
+			config: { network: 'testnet' },
+			execution: {
+				requestId,
+				network: 'testnet',
+				status: 'unconfirmed',
+				digest: 'submitted-digest',
+			},
+		});
 	});
 
 	describe('sugar_login', () => {
