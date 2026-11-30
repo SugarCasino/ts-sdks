@@ -9,8 +9,11 @@ describe('toBigInt', () => {
 		expect(toBigInt(5n)).toBe(5n);
 		expect(toBigInt(5)).toBe(5n);
 		expect(toBigInt(5.9)).toBe(5n);
+		expect(toBigInt(-0.9)).toBe(0n);
 		expect(toBigInt('5')).toBe(5n);
 		expect(toBigInt('0005')).toBe(5n);
+		expect(toBigInt(' 0x10 ')).toBe(16n);
+		expect(toBigInt('  ')).toBe(0n);
 		expect(toBigInt(true)).toBe(1n);
 		expect(toBigInt(false)).toBe(0n);
 	});

@@ -96,15 +96,15 @@ function assertFiniteNumber(value: unknown, errorMessage: string): asserts value
 /**
  * Normalizes a value into a non-negative `bigint`.
  *
- * Accepted inputs: - `bigint` - finite `number` - base-10 integer `string` - `boolean`
- *
- * Number inputs are truncated toward zero before conversion, so `5.9` becomes `5n`. String and
- * boolean inputs are parsed through the native `BigInt(...)` constructor, so `true` becomes `1n`,
- * `false` becomes `0n`, and only integer strings are accepted.
+ * Finite numbers are truncated toward zero before conversion, so `5.9` becomes `5n` and `-0.9`
+ * becomes `0n`. Strings follow native `BigInt()` parsing, including surrounding whitespace, empty
+ * or whitespace-only strings (zero), and hexadecimal, octal, and binary prefixes. Booleans convert
+ * to `1n` or `0n`. The converted value must be non-negative.
  *
  * @param value Value to normalize.
  * @returns A non-negative `bigint`.
- * @throws When `value` is not a bigint, finite number, integer string, or boolean.
+ * @throws TypeError for an unsupported type, a non-finite number, or a string that BigInt cannot
+ *   parse.
  * @throws When the normalized value is negative.
  */
 export function toBigInt(value: unknown): bigint {
