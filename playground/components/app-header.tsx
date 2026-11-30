@@ -11,7 +11,6 @@ import { SUGAR_COINS } from '@sugarcasino/sdk';
 import { CoinSelectLabel } from '@/components/integration-shell/components/coin-select-label';
 import {
 	type CoinBalanceState,
-	formatBalance,
 	getCoinDisplayAmount,
 } from '@/components/integration-shell/helpers/coin';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -19,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useWalletBalances } from '@/hooks/use-wallet-balances';
 import { withBasePath } from '@/lib/paths';
 import type { SupportedCoinKey } from '@/lib/sugar-types';
 import { cn } from '@/lib/utils';
@@ -76,55 +76,10 @@ export function AppHeader({
 	const [localSelectedCoin, setLocalSelectedCoin] = React.useState<SupportedCoinKey>(
 		coinEntries[0]?.[0] ?? 'sui',
 	);
-	const [localBalances, setLocalBalances] = React.useState<
-		Partial<Record<SupportedCoinKey, CoinBalanceState>>
-	>({});
+	const local = useWalletBalances(coinBalances == null);
 	const activeCoin = selectedCoin ?? localSelectedCoin;
-	const activeBalances = account ? (coinBalances ?? localBalances) : {};
-	const activeBalanceOwner = coinBalances ? (balanceOwner ?? null) : (account?.address ?? null);
-
-	React.useEffect(() => {
-		if (coinBalances || !account) {
-			return;
-		}
-
-		let cancelled = false;
-		void Promise.all(
-			coinEntries.map(async ([coinKey, { coinType, decimals }]) => {
-				try {
-					const response = await client.getBalance({
-						owner: account.address,
-						coinType,
-					});
-					return [
-						coinKey,
-						{
-							balance: formatBalance(BigInt(response.balance.balance), decimals),
-							isLoading: false,
-							error: null,
-						},
-					] as const;
-				} catch (error) {
-					return [
-						coinKey,
-						{
-							balance: null,
-							isLoading: false,
-							error: error instanceof Error ? error.message : String(error),
-						},
-					] as const;
-				}
-			}),
-		).then((entries) => {
-			if (!cancelled) {
-				setLocalBalances(Object.fromEntries<CoinBalanceState>(entries));
-			}
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [account, client, coinBalances, coinEntries]);
+	const activeBalances = coinBalances ?? local.coinBalances;
+	const activeBalanceOwner = coinBalances ? (balanceOwner ?? null) : local.balanceOwner;
 
 	const handleCoinChange = (coin: SupportedCoinKey) => {
 		if (onSelectedCoinChange) {
@@ -146,11 +101,7 @@ export function AppHeader({
 						amount={getCoinDisplayAmount({
 							currentAccountAddress: account.address,
 							balanceOwner: activeBalanceOwner,
-							balanceState: activeBalances[activeCoin] ?? {
-								balance: null,
-								isLoading: true,
-								error: null,
-							},
+							balanceState: activeBalances[activeCoin],
 						})}
 						hideTickerOnMobile
 					/>
@@ -163,11 +114,7 @@ export function AppHeader({
 								amount={getCoinDisplayAmount({
 									currentAccountAddress: account.address,
 									balanceOwner: activeBalanceOwner,
-									balanceState: activeBalances[coinKey] ?? {
-										balance: null,
-										isLoading: true,
-										error: null,
-									},
+									balanceState: activeBalances[coinKey],
 								})}
 								hideTickerOnMobile={false}
 							/>

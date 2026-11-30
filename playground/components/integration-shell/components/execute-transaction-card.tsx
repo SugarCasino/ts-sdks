@@ -10,12 +10,19 @@ import { Spinner } from '@/components/ui/spinner';
 
 type Props = {
 	onExecute: () => void;
+	needsLobbyReview: boolean;
 	isExecuting: boolean;
 	status: string | null;
 	error: string | null;
 };
 
-export function ExecuteTransactionCard({ onExecute, isExecuting, status, error }: Props) {
+export function ExecuteTransactionCard({
+	onExecute,
+	needsLobbyReview,
+	isExecuting,
+	status,
+	error,
+}: Props) {
 	const currentAccount = useCurrentAccount();
 	const isHydrated = React.useSyncExternalStore(
 		() => () => {},
@@ -23,7 +30,7 @@ export function ExecuteTransactionCard({ onExecute, isExecuting, status, error }
 		() => false,
 	);
 
-	const isExecuteDisabled = !isHydrated || isExecuting || !currentAccount;
+	const isExecuteDisabled = !isHydrated || isExecuting || !currentAccount || needsLobbyReview;
 
 	return (
 		<Card>
@@ -33,7 +40,9 @@ export function ExecuteTransactionCard({ onExecute, isExecuting, status, error }
 					Execute transaction
 				</CardTitle>
 				<CardDescription>
-					The connected wallet signs and submits the same transaction shown in the code block.
+					{needsLobbyReview
+						? 'Select a lobby card to review the stake for its currency before joining.'
+						: 'The connected wallet signs and submits the same transaction shown in the code block.'}
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-4">

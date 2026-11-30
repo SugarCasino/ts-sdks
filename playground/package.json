@@ -7,6 +7,7 @@
 		"dev": "next dev",
 		"build": "next build",
 		"start": "next start",
+		"test": "../packages/suifrens-display-system/node_modules/.bin/vitest run",
 		"typecheck": "tsc",
 		"doctor": "react-doctor --yes",
 		"oxlint": "oxlint",
