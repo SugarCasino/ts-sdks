@@ -72,7 +72,12 @@ jobs:
               per_page: 100,
             });
 
-            const existingComment = comments.find((comment) => comment.body?.includes(marker));
+            const existingComment = comments.find((comment) =>
+              comment.user?.id === 41898282 &&
+              comment.user.login === 'github-actions[bot]' &&
+              comment.user.type === 'Bot' &&
+              comment.body?.includes(marker)
+            );
 
             if (existingComment) {
               await github.rest.issues.updateComment({
@@ -110,7 +115,14 @@ jobs:
               per_page: 100,
             });
 
-            for (const comment of comments.filter((comment) => comment.body?.includes(marker))) {
+            const outdatedComments = comments.filter((comment) =>
+              comment.user?.id === 41898282 &&
+              comment.user.login === 'github-actions[bot]' &&
+              comment.user.type === 'Bot' &&
+              comment.body?.includes(marker)
+            );
+
+            for (const comment of outdatedComments) {
               await github.rest.issues.deleteComment({
                 owner,
                 repo,
