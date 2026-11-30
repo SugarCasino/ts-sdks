@@ -126,15 +126,19 @@ test.each(['svg', 'png'])('validates and normalizes SuiFren IDs for %s', async (
 		client.getObject.mockRejectedValue(
 			new ObjectError('NOT_FOUND', 'missing', { reason: 'notFound' }),
 		);
-		const accepted = await Promise.all(
-			['0XA', 'a', 'a'.padStart(64, '0')].map((id) => app.inject(`/suifrens/${id}/${format}`)),
+		const acceptedIds = ['0XA', 'a', 'a'.padStart(64, '0')];
+		const responses = await Promise.all(
+			acceptedIds.map((id) => app.inject(`/suifrens/${id}/${format}`)),
 		);
-		expect(accepted.map((response) => response.statusCode)).toEqual([404, 404, 404]);
-		expect(client.getObject).toHaveBeenCalledTimes(3);
-		expect(client.getObject).toHaveBeenLastCalledWith({
-			objectId: `0x${'a'.padStart(64, '0')}`,
-			include: { content: true },
-		});
+		expect(responses.map((response) => response.statusCode)).toEqual([404, 404, 404]);
+		expect(client.getObject.mock.calls).toEqual(
+			acceptedIds.map(() => [
+				{
+					objectId: `0x${'a'.padStart(64, '0')}`,
+					include: { content: true },
+				},
+			]),
+		);
 	} finally {
 		await app.close();
 	}

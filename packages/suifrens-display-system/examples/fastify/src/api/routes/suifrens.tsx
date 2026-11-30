@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { bcs } from '@mysten/sui/bcs';
 import { ObjectError } from '@mysten/sui/client';
+import { normalizeSuiObjectId } from '@mysten/sui/utils';
 import type { FastifyPluginCallback } from 'fastify';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Type } from 'typebox';
@@ -15,15 +15,10 @@ import { type RenderRouteOptions, sendRenderBusy } from '../lib/render-capacity.
 import { renderImage } from '../lib/render-image.js';
 
 function parseObjectId(value: string) {
-	// The SDK's address codec accepts a bare prefix as zero.
-	if (value === '0x' || value === '0X') {
+	if (!/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value)) {
 		return null;
 	}
-	try {
-		return bcs.Address.parse(bcs.Address.serialize(value).toBytes());
-	} catch {
-		return null;
-	}
+	return normalizeSuiObjectId(value);
 }
 
 export const suifrens: FastifyPluginCallback<RenderRouteOptions> = (
