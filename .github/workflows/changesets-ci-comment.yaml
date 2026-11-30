@@ -56,6 +56,7 @@ jobs:
             const repo = context.repo.repo;
             const issue_number = Number(process.env.ISSUE_NUMBER);
             const marker = '<!-- codex:changesets-warning -->';
+            const actionsBotId = 41898282;
             const body = [
               marker,
               '⚠️ 🦋 **Changesets heads-up:** This PR touches one or more publishable Sugar npm packages, but it does not include a changeset yet.',
@@ -73,10 +74,7 @@ jobs:
             });
 
             const existingComment = comments.find((comment) =>
-              comment.user?.id === 41898282 &&
-              comment.user.login === 'github-actions[bot]' &&
-              comment.user.type === 'Bot' &&
-              comment.body?.includes(marker)
+              comment.user?.id === actionsBotId && comment.body?.includes(marker)
             );
 
             if (existingComment) {
@@ -107,6 +105,7 @@ jobs:
             const repo = context.repo.repo;
             const issue_number = Number(process.env.ISSUE_NUMBER);
             const marker = '<!-- codex:changesets-warning -->';
+            const actionsBotId = 41898282;
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner,
@@ -116,10 +115,7 @@ jobs:
             });
 
             const outdatedComments = comments.filter((comment) =>
-              comment.user?.id === 41898282 &&
-              comment.user.login === 'github-actions[bot]' &&
-              comment.user.type === 'Bot' &&
-              comment.body?.includes(marker)
+              comment.user?.id === actionsBotId && comment.body?.includes(marker)
             );
 
             for (const comment of outdatedComments) {

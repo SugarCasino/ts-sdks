@@ -60,8 +60,7 @@ jobs:
       - name: Install MCP Registry publisher
         shell: bash
         run: |
-          archive="$(mktemp)"
-          trap 'rm -f -- "$archive"' EXIT
+          archive="$RUNNER_TEMP/mcp-publisher.tar.gz"
 
           curl --fail --location --retry 3 \
             --output "$archive" \
