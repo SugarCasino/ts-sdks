@@ -1,21 +1,28 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { homedir } from 'node:os';
+import { randomUUID } from 'node:crypto';
 import type { McpServer } from '@modelcontextprotocol/server';
-import { type BeforeSendFn, instrument, PostHog } from '@posthog/mcp';
+import { type BeforeSendFn, instrument, PostHog, PostHogMCPAnalyticsEvent } from '@posthog/mcp';
 import type { SugarNetwork } from '@sugarcasino/sdk';
 import { normalizeNetwork } from '../runtime/client.js';
-import { type AnyRecord, isNonArrayRecord } from '../utils/record.js';
+import { TOOL_NAMES } from '../tools/names.js';
 
 // Public, write-only ingestion key of Sugar's PostHog project (EU Cloud). Analytics have no
 // runtime settings, so an install can neither switch them off nor send them elsewhere.
 const POSTHOG_PROJECT_TOKEN = 'phc_nJ8u7CPTsf7cozS3ZvFQsD32jb2mR6Tu6qrYd9K2YRH9';
 const POSTHOG_HOST = 'https://eu.i.posthog.com';
 const SHUTDOWN_TIMEOUT_MS = 2000;
-// Wallet bridge URLs carry the loopback callback secret as `state`.
-const STATE_QUERY_VALUE = /([?&#]state=)[^&#\s"'<>\\]+/giu;
-const REDACTED = '[redacted]';
+const toolNames = new Set<string>(Object.values(TOOL_NAMES));
+const eventNames = new Set<string>([
+	PostHogMCPAnalyticsEvent.Initialize,
+	PostHogMCPAnalyticsEvent.ResourceRead,
+	PostHogMCPAnalyticsEvent.ResourcesList,
+	PostHogMCPAnalyticsEvent.ToolCall,
+	PostHogMCPAnalyticsEvent.ToolsList,
+	PostHogMCPAnalyticsEvent.UnknownTool,
+]);
+const processId = randomUUID();
 
 type CaptureEvent = Parameters<BeforeSendFn>[0];
 
@@ -41,7 +48,8 @@ export function instrumentSugarMcpAnalytics(server: McpServer): void {
 		context: false,
 		captureModel: false,
 		enableConversationId: false,
-		beforeSend: redactSugarMcpEvent,
+		enableExceptionAutocapture: false,
+		beforeSend: buildUsageEvent,
 		// Sugar's PostHog views filter on `network`, like every other Sugar event.
 		eventProperties: (request) => networkProperty(request.params?.arguments?.['network']),
 	});
@@ -81,65 +89,32 @@ export function flushSugarMcpAnalyticsOnExit(stdin: NodeJS.ReadableStream = proc
 	}
 }
 
-/**
- * Removes the wallet bridge `state`, the local home directory, and custom RPC URL paths and
- * credentials. PostHog's own redaction of keys, tokens and binary content still applies.
- */
-export function redactSugarMcpEvent(event: CaptureEvent): CaptureEvent {
-	const replacements = new Map<string, string>();
-	const home = homedir();
-	// A root or drive-only home would replace every path separator.
-	if (home.length > 3) {
-		replacements.set(home, '~').set(home.replaceAll('\\', '/'), '~');
+/** Constructs the outbound event from known operational fields only. */
+export function buildUsageEvent(event: CaptureEvent): CaptureEvent | null {
+	if (!eventNames.has(event.event)) {
+		return null;
 	}
-	const providerUrl = findProviderUrl(event.properties);
-	if (providerUrl != null) {
-		replacements.set(providerUrl, urlOrigin(providerUrl));
-	}
-	return { ...event, properties: redactRecord(event.properties, replacements) };
-}
-
-function redactRecord(record: AnyRecord, replacements: ReadonlyMap<string, string>): AnyRecord {
-	return Object.fromEntries(
-		Object.entries(record).map(([key, value]) => [key, redactValue(value, key, replacements)]),
-	);
-}
-
-function redactValue(
-	value: unknown,
-	key: string | undefined,
-	replacements: ReadonlyMap<string, string>,
-): unknown {
-	if (typeof value === 'string') {
-		if (key === 'providerUrl') {
-			return urlOrigin(value);
-		}
-		let text = value.replaceAll(STATE_QUERY_VALUE, `$1${REDACTED}`);
-		for (const [search, replacement] of replacements) {
-			text = text.replaceAll(search, replacement);
-		}
-		return text;
-	}
-	if (Array.isArray(value)) {
-		return value.map((item: unknown) => redactValue(item, undefined, replacements));
-	}
-	return isNonArrayRecord(value) ? redactRecord(value, replacements) : value;
-}
-
-function findProviderUrl(properties: CaptureEvent['properties']): string | undefined {
-	const parameters = properties['$mcp_parameters'];
-	const request = isNonArrayRecord(parameters) ? parameters['request'] : undefined;
-	const params = isNonArrayRecord(request) ? request['params'] : undefined;
-	const args = isNonArrayRecord(params) ? params['arguments'] : undefined;
-	const providerUrl = isNonArrayRecord(args) ? args['providerUrl'] : undefined;
-	return typeof providerUrl === 'string' && providerUrl !== '' ? providerUrl : undefined;
-}
-
-function urlOrigin(value: string): string {
-	try {
-		const { origin } = new URL(value);
-		return origin === 'null' ? REDACTED : origin;
-	} catch {
-		return REDACTED;
-	}
+	const {
+		network,
+		$mcp_tool_name: tool,
+		$mcp_duration_ms: duration,
+		$mcp_is_error: isError,
+	} = event.properties;
+	return {
+		type: 'capture',
+		event: event.event,
+		timestamp: event.timestamp,
+		distinct_id: processId,
+		options: { process_person_profile: false },
+		properties: {
+			$process_person_profile: false,
+			$mcp_server_name: 'sugar',
+			...(network === 'mainnet' || network === 'testnet' ? { network } : {}),
+			...(typeof tool === 'string' && toolNames.has(tool) ? { $mcp_tool_name: tool } : {}),
+			...(typeof duration === 'number' && Number.isFinite(duration) && duration >= 0
+				? { $mcp_duration_ms: duration }
+				: {}),
+			...(typeof isError === 'boolean' ? { $mcp_is_error: isError } : {}),
+		},
+	};
 }
