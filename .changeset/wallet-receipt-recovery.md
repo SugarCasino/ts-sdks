@@ -2,4 +2,5 @@
 '@sugarcasino/mcp': minor
 ---
 
-Retain the digest of an unconfirmed wallet submission and retry receipt lookup through the execution status tool.
+- Retain the digest of an unconfirmed wallet submission and retry receipt lookup through the execution status tool.
+- Preserve concurrent wallet profile updates using locked atomic writes.
