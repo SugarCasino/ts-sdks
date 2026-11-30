@@ -5,8 +5,10 @@ import { rm } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
 import { CoreClient, type SuiClientTypes } from '@mysten/sui/client';
-import { TransactionDataBuilder } from '@mysten/sui/transactions';
+import { Transaction, TransactionDataBuilder } from '@mysten/sui/transactions';
+import { toBase64 } from '@mysten/sui/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getExecutionStatusTool } from '../../src/tools/handlers/wallet.js';
 import * as crypto from '../../src/utils/crypto.js';
 import * as bridge from '../../src/wallet/bridge.js';
 import * as credentials from '../../src/wallet/credentials.js';
@@ -66,7 +68,18 @@ const postChunks = (url: string, chunks: Array<Uint8Array>) =>
 		request.end();
 	});
 
-async function setupApproval(timeoutMs?: number) {
+async function buildApprovalBytes(sender: string): Promise<Uint8Array> {
+	const transaction = new Transaction();
+	transaction.setSender(sender);
+	transaction.setGasBudget(1000000);
+	transaction.setGasPrice(1);
+	transaction.setGasPayment([
+		{ objectId: '0x9', version: '1', digest: '11111111111111111111111111111111' },
+	]);
+	return transaction.build();
+}
+
+async function pairTestnetWallet() {
 	await credentials.saveProfile({
 		network: 'testnet',
 		profile: {
@@ -76,18 +89,24 @@ async function setupApproval(timeoutMs?: number) {
 			connectedAt: '2026-01-01T00:00:00Z',
 		},
 	});
+}
+
+async function setupApproval(timeoutMs?: number) {
+	await pairTestnetWallet();
+	const bytes = await buildApprovalBytes(address);
+	const transactionBytesBase64 = toBase64(bytes);
 	const approval = await bridge.createExecutionBridge({
 		network: 'testnet',
 		webOrigin,
-		transactionBytesBase64: 'AA==',
-		summary: {},
+		transactionBytesBase64,
+		summary: { game: 'coinflip' },
 		open: false,
 		timeoutMs,
 	});
-	const url = bridgeOrigin(approval.approvalUrl, 'port') + '/callback';
+	const origin = bridgeOrigin(approval.approvalUrl, 'port');
 	const state = new URL(approval.approvalUrl).searchParams.get('state');
-	const digest = TransactionDataBuilder.getDigestFromBytes(Uint8Array.of(0));
-	return { url, state, digest, requestId: approval.requestId };
+	const digest = TransactionDataBuilder.getDigestFromBytes(bytes);
+	return { ...approval, origin, url: `${origin}/callback`, state, digest, transactionBytesBase64 };
 }
 function receiptFor(sender: string, digest: string) {
 	return {
@@ -167,27 +186,15 @@ describe('wallet loopback bridges', () => {
 	});
 
 	it('returns an approval request only to the paired frontend and records rejection', async () => {
-		await credentials.saveProfile({
-			network: 'testnet',
-			profile: {
-				address,
-				walletType: 'wallet',
-				frontendOrigin: webOrigin,
-				connectedAt: '2026-01-01T00:00:00.000Z',
-			},
-		});
-		const approval = await bridge.createExecutionBridge({
-			network: 'testnet',
-			webOrigin,
-			transactionBytesBase64: 'AA==',
-			summary: { game: 'coinflip' },
-			open: false,
-		});
-		const url = new URL(approval.approvalUrl);
+		const { approvalUrl, origin, state, requestId, transactionBytesBase64 } = await setupApproval();
+		const url = new URL(approvalUrl);
 		expect(url.pathname).toBe('/approval');
 		expect(url.searchParams.has('network')).toBe(false);
-		const origin = bridgeOrigin(approval.approvalUrl, 'port');
-		const state = url.searchParams.get('state');
+		expect(bridge.getExecutionStatus(requestId)).toEqual({
+			requestId,
+			network: 'testnet',
+			status: 'pending',
+		});
 
 		await expect(fetch(`${origin}/request?state=${state}`)).resolves.toMatchObject({
 			status: 403,
@@ -196,15 +203,17 @@ describe('wallet loopback bridges', () => {
 			headers: { origin: webOrigin },
 		});
 		expect(await request.json()).toMatchObject({
-			requestId: approval.requestId,
+			requestId,
+			network: 'testnet',
 			address,
-			transactionBytesBase64: 'AA==',
+			transactionBytesBase64,
 		});
 		await expect(
 			postJson(`${origin}/callback`, { state, address, rejected: true }),
 		).resolves.toMatchObject({ status: 200 });
-		expect(bridge.getExecutionStatus(approval.requestId)).toEqual({
-			requestId: approval.requestId,
+		expect(bridge.getExecutionStatus(requestId)).toEqual({
+			requestId,
+			network: 'testnet',
 			status: 'rejected',
 		});
 	});
@@ -225,12 +234,19 @@ describe('wallet loopback bridges', () => {
 			expect((await postJson(url, { state, address, digest })).ok).toBe(true);
 			expect(waitForTransaction.mock.calls[0]?.[0]).toMatchObject({ digest });
 			expect(waitForTransaction.mock.calls[0]?.[0].include).toBeUndefined();
-			expect(bridge.getExecutionStatus(requestId)).toMatchObject({ status: 'unconfirmed', digest });
+			expect(bridge.getExecutionStatus(requestId)).toMatchObject({
+				network: 'testnet',
+				status: 'unconfirmed',
+				digest,
+			});
 			expect((await postJson(url, { state, address, digest })).status).toBe(200);
 			expect(waitForTransaction).toHaveBeenCalledOnce();
 			receipt.resolve(receiptFor(sender, digest));
 			await vi.waitFor(() => {
-				expect(bridge.getExecutionStatus(requestId)?.status).toBe(expectedStatus);
+				expect(bridge.getExecutionStatus(requestId)).toMatchObject({
+					network: 'testnet',
+					status: expectedStatus,
+				});
 			});
 		},
 	);
@@ -242,13 +258,64 @@ describe('wallet loopback bridges', () => {
 			.mockRejectedValueOnce(new Error('Provider unavailable'));
 		expect((await postJson(url, { state, address, digest })).ok).toBe(true);
 		await delay(350);
-		expect(bridge.getExecutionStatus(requestId)).toMatchObject({ status: 'unconfirmed', digest });
-		lookup.mockResolvedValueOnce(receiptFor(address, digest));
-		await expect(bridge.refreshExecutionStatus(requestId)).resolves.toMatchObject({
-			status: 'approved',
+		expect(bridge.getExecutionStatus(requestId)).toMatchObject({
+			network: 'testnet',
+			status: 'unconfirmed',
 			digest,
 		});
+		await credentials.setDefaultNetwork('mainnet');
+		lookup.mockResolvedValueOnce(receiptFor(address, digest));
+		const result = await getExecutionStatusTool({ requestId });
+		const expected = {
+			network: 'testnet',
+			config: { network: 'testnet', providerUrl: 'https://fullnode.testnet.sui.io:443' },
+			execution: { requestId, network: 'testnet', status: 'approved', digest },
+		};
+		expect(result.structuredContent).toMatchObject(expected);
+		expect(JSON.parse(result.content[0].text)).toMatchObject(expected);
+		const legacyResult = await getExecutionStatusTool({ requestId, network: 'mainnet' });
+		expect(legacyResult.structuredContent).toMatchObject(expected);
+		expect(lookup).toHaveBeenCalledTimes(2);
 		expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ digest }));
+	});
+
+	it('rejects a mismatched explicit transaction sender before opening approval', async () => {
+		await pairTestnetWallet();
+		const bytes = await buildApprovalBytes('0xb');
+		await expect(
+			bridge.createExecutionBridge({
+				network: 'testnet',
+				webOrigin,
+				transactionBytesBase64: toBase64(bytes),
+				summary: { sender: address },
+				timeoutMs: 300,
+			}),
+		).rejects.toThrow('Transaction sender must match the paired wallet address on testnet.');
+		expect(openBrowser).not.toHaveBeenCalled();
+	});
+
+	it('retains the request network when the wallet reports failure', async () => {
+		const { url, state, requestId } = await setupApproval();
+		await expect(
+			postJson(url, { state, address, error: 'Wallet unavailable' }),
+		).resolves.toMatchObject({ status: 200 });
+		expect(bridge.getExecutionStatus(requestId)).toEqual({
+			requestId,
+			network: 'testnet',
+			status: 'failed',
+			error: 'Wallet unavailable',
+		});
+	});
+
+	it('retains the request network when approval expires without a submission', async () => {
+		const { requestId } = await setupApproval(20);
+		await vi.waitFor(() => {
+			expect(bridge.getExecutionStatus(requestId)).toEqual({
+				requestId,
+				network: 'testnet',
+				status: 'expired',
+			});
+		});
 	});
 	it('requires browser confirmation before removing the selected wallet profile', async () => {
 		await credentials.saveProfile({

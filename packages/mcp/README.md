@@ -150,7 +150,8 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version. The pairing page for mainnet or testnet opens in the default browser.
   - `sugar_login` and `sugar_logout` use the locally configured browser origin and accept `timeoutMs`, `maxBodyBytes`, `open`, and `noOpen` inputs matching the CLI bridge options.
   - `get_wallet_balances` and `list_wallet_coins` read aggregate balances or paginated coin objects. Both also accept an explicit address.
-  - `get_execution_status` reports approval after the selected network confirms the requested transaction digest, sender and successful execution. Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry confirmation before considering another transaction.
+  - Call `get_execution_status` with the request ID. The response and receipt lookup use the network where the request originated, even if the default changes or the poll supplies a different network. Approval requires a matching digest, paired sender, and successful on-chain execution.
+  - Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry receipt lookup without resubmitting the transaction.
 - Local session wallet
   - `setup_session_wallet` opens a local, one-time setup page to create or recover one persistent session wallet shared by mainnet and testnet.
   - Set `SUGAR_MCP_SESSION_SETUP_TIMEOUT_MS` to control how long local setup pages remain available. The built-in default is `600000`.
@@ -190,7 +191,7 @@ All transaction tools accept the shared config inputs and support these `mode` v
 - `read-only`: resolves SDK config and returns the intended Move target, type arguments, required inputs, and notes.
 - `build`: returns unsigned transaction bytes as base64 plus a transaction summary with resolved shared inputs and game-specific `gameInputs` such as coinflip `side`, Keno `configId` and `picks`, limbo `targetMultiplier`, plinko/wheel `configId`, and range points.
 - `dry-run`: simulates the unsigned transaction through Mysten client APIs and returns a JSON-safe raw `dryRun` result plus a stable `dryRunSummary`. Failed dry-runs include an `errors` array extracted from the failed transaction status.
-- `execute`: by default opens a paired-wallet approval request. Set `executionWallet: "session"` for game tools to have MCP sign and execute immediately with the local session wallet instead.
+- `execute`: by default opens a paired-wallet approval request. Set `executionWallet: "session"` for game and SweetHouse tools to have MCP sign and execute immediately with the local session wallet instead.
 
 Transaction summaries include the configured gas budget as raw MIST plus a SUI display value when `gasBudget` is provided or present on the built transaction.
 
@@ -203,7 +204,7 @@ Dry-run summaries include:
 
 ### Shared transaction inputs
 
-For `build`, `dry-run`, and paired-wallet `execute`, provide `owner`, a raw Sui address, SuiNS name such as `name.sui`, or SuiNS subname such as `sub.name.sui`. The server resolves SuiNS owners through the configured network before building or dry-running the unsigned transaction. In session execution (`mode: "execute", executionWallet: "session"`), MCP uses the local session-wallet address and no owner is required. `read-only` can be used to inspect a tool's requirements before providing an owner.
+For `build`, `dry-run`, and paired-wallet `execute`, provide `owner`, a raw Sui address, SuiNS name such as `name.sui`, or SuiNS subname such as `sub.name.sui`. The server resolves SuiNS owners through the configured network before building or dry-running the unsigned transaction. Paired execution checks that the sender in the built transaction matches the paired wallet on that network before opening browser approval. In session execution (`mode: "execute", executionWallet: "session"`), MCP uses the local session-wallet address and no owner is required. `read-only` can be used to inspect a tool's requirements before providing an owner.
 
 The hosted approval site supports games. For SweetHouse, NFT minting and referral claims, use `build` or `dry-run` mode, or configure a compatible approval site. SweetHouse also supports session execution.
 

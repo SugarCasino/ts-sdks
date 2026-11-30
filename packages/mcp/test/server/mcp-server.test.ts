@@ -100,6 +100,16 @@ describe('MCP server registration', () => {
 				expect(tool.execution).toBeUndefined();
 			}
 
+			const transactionTools = result.tools.filter((tool) => tool.name.startsWith('build_'));
+			expect(transactionTools).toHaveLength(16);
+			for (const tool of transactionTools) {
+				expect(tool.description).toContain('Execute opens browser approval for the paired wallet.');
+				const supportsSessionWallet = !/^build_(nft|referral)_/u.test(tool.name);
+				expect(tool.description?.includes('sign and submit immediately')).toBe(
+					supportsSessionWallet,
+				);
+			}
+
 			const readConfigTool = result.tools.find((tool) => tool.name === 'read_config');
 			const readGameMetadataTool = result.tools.find((tool) => tool.name === 'read_game_metadata');
 			expect(readConfigTool).toMatchObject({

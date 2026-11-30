@@ -25,6 +25,10 @@ Sugar agent skills are not versioned with the packages. Always use `main` for sk
 
 To browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skills/sugar-mcp
 
+## Paired execution
+
+Use the paired address on the transaction network as `owner`. The server checks the final transaction sender before opening approval. Poll `get_execution_status` with the returned request ID. The request keeps its original network, and polling an `unconfirmed` submission retries receipt lookup without submitting again.
+
 ## More
 
 - Documentation: https://github.com/SugarCasino/ts-sdks/blob/main/packages/mcp/README.md
