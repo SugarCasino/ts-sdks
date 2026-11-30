@@ -30,6 +30,12 @@ jobs:
       - name: Setup pnpm
         uses: ./.github/actions/setup-pnpm
 
+      - name: Set up mise for release versioning
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          minimum_release_age: 48h
+          install: false
+
       - name: Create Changesets GitHub App token
         id: changesets-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -44,7 +50,7 @@ jobs:
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           github-token: ${{ steps.changesets-token.outputs.token }}
-          version-script: pnpm run changeset:version
+          version-script: pnpm run changeset:version:release
           publish-script: pnpm run release
           commit-message: 'ci: version packages'
           pr-title: 'ci: version packages'
