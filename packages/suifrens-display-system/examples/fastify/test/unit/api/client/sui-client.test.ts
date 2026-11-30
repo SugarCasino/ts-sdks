@@ -36,7 +36,11 @@ test('gRPC accessory lookup follows pagination and dynamic-object names', async 
 		ACCESSORIES.filter((item) => item.name === 'baseball cap'),
 	);
 	expect(client.listDynamicFields).toHaveBeenCalledTimes(2);
-	expect(client.listDynamicFields).toHaveBeenNthCalledWith(2, { parentId: '0x1', cursor: 'next' });
+	expect(client.listDynamicFields).toHaveBeenNthCalledWith(2, {
+		parentId: '0x1',
+		cursor: 'next',
+		limit: 32,
+	});
 	expect(client.getDynamicObjectField).toHaveBeenCalledExactlyOnceWith({
 		parentId: '0x1',
 		name,
@@ -78,5 +82,81 @@ test('waits for each accessory lookup before starting the next one or advancing 
 		'baseball cap',
 		'8 bit glasses',
 	]);
-	expect(client.listDynamicFields).toHaveBeenNthCalledWith(2, { parentId: '0x1', cursor: 'next' });
+	expect(client.listDynamicFields).toHaveBeenNthCalledWith(2, {
+		parentId: '0x1',
+		cursor: 'next',
+		limit: 32,
+	});
+});
+
+function mockEightPages(hasMore: boolean) {
+	for (let page = 1; page <= 8; page++) {
+		client.listDynamicFields.mockResolvedValueOnce({
+			dynamicFields: [],
+			cursor: String(page),
+			hasNextPage: page < 8 || hasMore,
+		});
+	}
+}
+
+test('accepts a terminal eighth page even when it carries a cursor', async () => {
+	mockEightPages(false);
+	await expect(getSuiFrenAccessories('0x1')).resolves.toEqual([]);
+	expect(client.listDynamicFields).toHaveBeenCalledTimes(8);
+});
+
+test('fails an incomplete scan after the eighth page', async () => {
+	mockEightPages(true);
+	await expect(getSuiFrenAccessories('0x1')).rejects.toThrow(
+		'Equipped accessory page limit exceeded',
+	);
+	expect(client.listDynamicFields).toHaveBeenCalledTimes(8);
+});
+
+test.each([[null], [''], ['first']])('rejects unusable continuation cursor %s', async (cursor) => {
+	client.listDynamicFields
+		.mockResolvedValueOnce({ dynamicFields: [], cursor: 'first', hasNextPage: true })
+		.mockResolvedValueOnce({ dynamicFields: [], cursor: 'second', hasNextPage: true })
+		.mockResolvedValueOnce({ dynamicFields: [], cursor, hasNextPage: true });
+
+	await expect(getSuiFrenAccessories('0x1')).rejects.toThrow(
+		'Invalid equipped accessory pagination cursor',
+	);
+	expect(client.listDynamicFields).toHaveBeenCalledTimes(3);
+});
+
+test('bounds matching accessory lookups across pages, including unknown accessories', async () => {
+	const name = { type: ACCESSORIES_KEY_TYPE, bcs: new Uint8Array([1]) };
+	client.listDynamicFields
+		.mockResolvedValueOnce({
+			dynamicFields: Array.from({ length: 32 }, () => ({ name })),
+			cursor: 'next',
+			hasNextPage: true,
+		})
+		.mockResolvedValueOnce({ dynamicFields: [{ name }], cursor: null, hasNextPage: false });
+	client.getDynamicObjectField.mockResolvedValue({
+		object: {
+			type: ACCESSORY_TYPE,
+			content: Accessory.serialize({ id: '0x2', name: 'unknown', type: 'hat' }).toBytes(),
+		},
+	});
+
+	await expect(getSuiFrenAccessories('0x1')).rejects.toThrow(
+		'Equipped accessory lookup limit exceeded',
+	);
+	expect(client.getDynamicObjectField).toHaveBeenCalledTimes(32);
+});
+
+test('rejects oversized upstream pages before looking up accessories', async () => {
+	const name = { type: ACCESSORIES_KEY_TYPE, bcs: new Uint8Array([1]) };
+	client.listDynamicFields.mockResolvedValueOnce({
+		dynamicFields: Array.from({ length: 33 }, () => ({ name })),
+		cursor: null,
+		hasNextPage: false,
+	});
+
+	await expect(getSuiFrenAccessories('0x1')).rejects.toThrow(
+		'Equipped accessory page exceeds the requested size',
+	);
+	expect(client.getDynamicObjectField).not.toHaveBeenCalled();
 });

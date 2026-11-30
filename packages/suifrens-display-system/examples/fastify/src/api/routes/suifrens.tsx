@@ -4,15 +4,28 @@
 
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import { ObjectError } from '@mysten/sui/client';
+import { normalizeSuiObjectId } from '@mysten/sui/utils';
 import type { FastifyPluginCallback } from 'fastify';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Type } from 'typebox';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import { getSuiFrenAttributesAndAccessories } from '../client/sui-client.js';
 import { IMAGE_LOGO_SCHEMA, renderImageLogo } from '../lib/image-logo.js';
+import { type RenderRouteOptions, sendRenderBusy } from '../lib/render-capacity.js';
 import { renderImage } from '../lib/render-image.js';
 
-export const suifrens: FastifyPluginCallback = (fastify, _options, done) => {
+function parseObjectId(value: string) {
+	if (!/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value)) {
+		return null;
+	}
+	return normalizeSuiObjectId(value);
+}
+
+export const suifrens: FastifyPluginCallback<RenderRouteOptions> = (
+	fastify,
+	{ renderCapacity },
+	done,
+) => {
 	for (const format of ['svg', 'png'] as const) {
 		fastify.withTypeProvider<TypeBoxTypeProvider>().get(
 			`/suifrens/:suifrenId/${format}`,
@@ -43,7 +56,14 @@ export const suifrens: FastifyPluginCallback = (fastify, _options, done) => {
 				},
 			},
 			async (request, reply) => {
-				const suifrenId = request.params.suifrenId;
+				const suifrenId = parseObjectId(request.params.suifrenId);
+				if (suifrenId == null) {
+					throw Object.assign(new Error('Expected a valid Sui object ID.'), { statusCode: 400 });
+				}
+				const release = renderCapacity.tryAcquire();
+				if (!release) {
+					return sendRenderBusy(reply);
+				}
 				try {
 					const { attributes, equippedAccessories } =
 						await getSuiFrenAttributesAndAccessories(suifrenId);
@@ -66,10 +86,12 @@ export const suifrens: FastifyPluginCallback = (fastify, _options, done) => {
 					return await reply.send(image.body);
 				} catch (e: unknown) {
 					if (e instanceof ObjectError && (e.reason === 'deleted' || e.reason === 'notFound')) {
-						return reply.status(404).send(null);
+						return await reply.status(404).send(null);
 					}
 					request.log.error({ err: e, suifrenId }, 'Failed to render SuiFren');
-					return reply.status(500).send(null);
+					return await reply.status(500).send(null);
+				} finally {
+					release();
 				}
 			},
 		);

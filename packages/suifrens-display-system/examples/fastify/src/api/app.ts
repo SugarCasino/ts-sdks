@@ -5,6 +5,7 @@
 import compress from '@fastify/compress';
 import cors from '@fastify/cors';
 import Fastify, { type FastifyServerOptions } from 'fastify';
+import { createRenderCapacity } from './lib/render-capacity.js';
 import { accessories } from './routes/accessories.js';
 import { suifrens } from './routes/suifrens.js';
 
@@ -27,8 +28,9 @@ export function buildServer(options: FastifyServerOptions = {}) {
 	fastify.register(cors);
 
 	// Register routes:
-	fastify.register(suifrens);
-	fastify.register(accessories);
+	const renderCapacity = createRenderCapacity();
+	fastify.register(suifrens, { renderCapacity });
+	fastify.register(accessories, { renderCapacity });
 
 	// Health check:
 	fastify.get('/', () => Promise.resolve({ ok: true }));
