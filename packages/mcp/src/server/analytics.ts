@@ -104,7 +104,6 @@ export function buildUsageEvent(event: CaptureEvent): CaptureEvent | null {
 		event: event.event,
 		timestamp: event.timestamp,
 		distinct_id: processId,
-		options: { process_person_profile: false },
 		properties: {
 			$process_person_profile: false,
 			$mcp_server_name: 'sugar',

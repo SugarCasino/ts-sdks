@@ -10,7 +10,13 @@ import { serveSugarMcpStdio } from '../../src/server/mcp-server.js';
 import { analyticsFetch } from '../system-mocks.js';
 
 const sentBatchSchema = z.object({
-	batch: z.array(z.object({ event: z.string(), properties: z.record(z.string(), z.unknown()) })),
+	batch: z.array(
+		z.object({
+			event: z.string(),
+			options: z.object({ process_person_profile: z.boolean() }).optional(),
+			properties: z.record(z.string(), z.unknown()),
+		}),
+	),
 });
 
 function sentEvents() {
@@ -89,6 +95,7 @@ describe('Sugar MCP analytics', () => {
 					expect(sentEvents()).toContainEqual(
 						expect.objectContaining({
 							event: '$mcp_tool_call',
+							options: { process_person_profile: false },
 							properties: expect.objectContaining({
 								$lib: 'posthog-node-mcp',
 								$mcp_server_name: 'sugar',
