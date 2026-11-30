@@ -6,13 +6,15 @@ import { readFileSync } from 'node:fs';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isValidSuiAddress } from '@mysten/sui/utils';
-import lockfile from 'proper-lockfile';
 import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { DEFAULT_NETWORK } from '../runtime/defaults.js';
 import { isNonArrayRecord } from '../utils/record.js';
+import { FileMutex } from './file-mutex.js';
 import { ensureSugarMcpDataDirectory, SUGAR_MCP_DATA_DIRECTORY } from './storage.js';
 
 const CREDENTIALS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'credentials.json');
+
+const credentialsMutex = new FileMutex(join(SUGAR_MCP_DATA_DIRECTORY, 'credentials-lock.sqlite'));
 
 type WalletType = 'wallet' | 'zklogin';
 
@@ -103,15 +105,7 @@ export async function loadCredentials(): Promise<Credentials> {
 
 async function withCredentialsLock<T>(operation: () => Promise<T>): Promise<T> {
 	await ensureSugarMcpDataDirectory();
-	const release = await lockfile.lock(CREDENTIALS_FILE, {
-		realpath: false,
-		retries: { retries: 25, factor: 1.5, minTimeout: 10, maxTimeout: 200, randomize: true },
-	});
-	try {
-		return await operation();
-	} finally {
-		await release();
-	}
+	return credentialsMutex.runExclusive(operation);
 }
 
 async function writeCredentials(credentials: Credentials): Promise<void> {
