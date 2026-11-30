@@ -3,10 +3,12 @@
 	"private": true,
 	"license": "Apache-2.0",
 	"author": "Sugar <contact@sugar.win>",
+	"type": "module",
 	"scripts": {
 		"dev": "next dev",
 		"build": "next build",
 		"start": "next start",
+		"test": "vitest run",
 		"typecheck": "tsc",
 		"doctor": "react-doctor --yes",
 		"oxlint": "oxlint",
@@ -46,8 +48,10 @@
 		"@types/node": "catalog:typescript",
 		"@types/react": "catalog:typescript",
 		"@types/react-dom": "catalog:typescript",
+		"happy-dom": "catalog:tooling",
 		"react-doctor": "catalog:tooling",
 		"tailwindcss": "catalog:tooling",
-		"typescript": "catalog:typescript"
+		"typescript": "catalog:typescript",
+		"vitest": "catalog:tooling"
 	}
 }

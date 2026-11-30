@@ -275,6 +275,7 @@ export type ExecutionStatusResult = {
 	config: McpConfig;
 	execution: {
 		requestId: string;
+		network: SugarNetwork;
 		status: 'pending' | 'unconfirmed' | 'approved' | 'rejected' | 'failed' | 'expired';
 		digest?: string | undefined;
 		error?: string | undefined;

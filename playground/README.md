@@ -18,7 +18,7 @@ Game routes read the selection from the query string. They have:
 - Per-game form components for standard and PvP Coinflip flows
 - Standard game forms that use `client.sugar.getGameParameters({ game, coinType })` for live on-chain stake ranges, game-specific bounds and Keno/Plinko/Soccer/Wheel config selection
 - Open settings at the top right of either controls card to inspect the typed result of `getGameParameters({ game, coinType })`. The dialog shows the lookup request, raw payload, available configs, and expandable details for standard games and PvP Coinflip.
-- The PvP selector lists `pvp-coinflip` first. Join and cancel cards use `client.sugar.getPvPCoinflipGames()` and each lobby's `coin_type` for coin selection and display. Public lobbies are visible before you connect a wallet. A toggle lets you join private lobbies. The cancel list shows only the connected wallet's lobbies. Cards use a compact multi-column layout and show the creator's side, privacy status, and a copyable game ID.
+- The PvP selector lists `pvp-coinflip` first. Join and cancel cards use `client.sugar.getPvPCoinflipGames()` and each lobby's `coin_type` for coin selection and display. Public lobbies are visible before you connect a wallet. A toggle lets you join private lobbies. The cancel list shows only the connected wallet's lobbies. Cards use a compact multi-column layout and show the creator's side and privacy status. Selecting a join lobby fills the copyable game ID and sets the preview and transaction's `maxStake` to the reviewed amount in base units. Select the lobby again after reloading the page.
 
 ## Transactions and events
 
@@ -56,6 +56,7 @@ Local checks:
 pnpm --dir playground run lint
 pnpm --dir playground run lint:fix
 pnpm --dir playground run typecheck
+pnpm --dir playground test
 ```
 
 ## Notes
@@ -66,7 +67,7 @@ Input parsers use `TypeError` for malformed stake, bet-count, and Keno-pick valu
 - The NFT page uses `client.core.listOwnedObjects()` with the SDK-configured NFT type, decodes objects with the SDK's NFT BCS helpers, and does not include NFTs held in a Kiosk.
 - The referral page uses `client.sugar.view.referral` to simulate claimable amounts. A zero or unavailable amount disables its claim action; submitted claims are built through `client.sugar.tx.referral` and refresh afterward. Its copyable code preview includes both claimable-amount reads and unsigned claim builders.
 - Stake inputs use human values such as `1` or `2.5` and are converted to atomic on-chain units before transaction creation where the selected action requires a stake.
-- Standard game stake fields show the current on-chain min and max range for the selected coin, and the form clamps stake back into the allowed range when live parameters load or change.
+- Standard game stake fields show the current on-chain min and max range for the selected coin, and the form clamps valid stake inputs to the exact bounds on blur. The PvP create form applies its live minimum on blur.
 - Standard games expose optional bet count; leave it empty to use the SDK default of `1`.
 - Limbo clamps `targetMultiplier` to the on-chain `min_target_multiplier` and `max_target_multiplier` bounds. `getGameParameters({ game, coinType })` requires the selected coin type and returns those fields as JavaScript numbers.
 - Range clamps inputs to the on-chain zone-size limits for the active scale. The field description shows the current RTP bounds.

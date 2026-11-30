@@ -157,6 +157,21 @@ function defineTool<TInput>(definition: ToolDefinition<TInput>) {
 	};
 }
 
+function transactionDescription(
+	action: string,
+	execution: 'game' | 'sweethouse' | 'paired-only' = 'game',
+): string {
+	const pairedApproval =
+		execution === 'game'
+			? 'Paired execute opens browser approval for the paired wallet.'
+			: 'Paired execute requires a compatible approval site. The hosted site only approves games.';
+	const sessionExecution =
+		execution === 'paired-only'
+			? ''
+			: ' In execute mode, set executionWallet to "session" to sign and submit immediately with the local session wallet.';
+	return `Prepare the ${action} transaction. Build returns unsigned bytes, dry-run simulates, and read-only describes the inputs. ${pairedApproval}${sessionExecution}`;
+}
+
 const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.setupSessionWallet,
@@ -218,7 +233,8 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.getExecutionStatus,
 		title: 'Get Execution Status',
-		description: 'Check the browser approval status for an execute-mode transaction.',
+		description:
+			'Check a paired-wallet request and retry receipt lookup on its originating network.',
 		inputSchema: getExecutionStatusInputSchema,
 		annotations: readOnlyToolAnnotations,
 		handler: getExecutionStatusTool,
@@ -291,7 +307,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildReferralCommissionClaimTransaction,
 		title: 'Build Referral Commission Claim',
-		description: 'Build, dry-run, or inspect an unsigned referral commission claim transaction.',
+		description: transactionDescription('referral commission claim', 'paired-only'),
 		inputSchema: buildReferralCommissionClaimTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildReferralCommissionClaimTransactionTool,
@@ -300,8 +316,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildReferralLevelUpUsdRewardsClaimTransaction,
 		title: 'Build Referral Level-up USD Rewards Claim',
-		description:
-			'Build, dry-run, or inspect an unsigned referral level-up USD rewards claim transaction.',
+		description: transactionDescription('referral level-up USD rewards claim', 'paired-only'),
 		inputSchema: buildReferralLevelUpUsdRewardsClaimTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildReferralLevelUpUsdRewardsClaimTransactionTool,
@@ -310,7 +325,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildNftV1MintTransaction,
 		title: 'Build NFT V1 Mint Transaction',
-		description: 'Build, dry-run, or inspect an unsigned NFT V1 mint transaction.',
+		description: transactionDescription('NFT V1 mint', 'paired-only'),
 		inputSchema: buildNftV1MintTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildNftV1MintTransactionTool,
@@ -319,7 +334,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseDepositTransaction,
 		title: 'Build SweetHouse Deposit',
-		description: 'Build, dry-run, or inspect an unsigned SweetHouse public pool deposit.',
+		description: transactionDescription('SweetHouse public pool deposit', 'sweethouse'),
 		inputSchema: buildSweetHouseDepositTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseDepositTransactionTool,
@@ -328,7 +343,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseRedeemRequestTransaction,
 		title: 'Build SweetHouse Redeem Request',
-		description: 'Build, dry-run, or inspect an unsigned SweetHouse redeem request.',
+		description: transactionDescription('SweetHouse redeem request', 'sweethouse'),
 		inputSchema: buildSweetHouseRedeemRequestTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseRedeemRequestTransactionTool,
@@ -337,8 +352,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseClaimOwnRedeemRequestAfterDelayTransaction,
 		title: 'Build SweetHouse Delayed Redeem Claim',
-		description:
-			'Build, dry-run, or inspect an unsigned SweetHouse delayed self-claim for a redeem request.',
+		description: transactionDescription(
+			'SweetHouse delayed self-claim for a redeem request',
+			'sweethouse',
+		),
 		inputSchema: buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionTool,
@@ -347,7 +364,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildCoinflipTransaction,
 		title: 'Build Coinflip Transaction',
-		description: 'Build, dry-run, or inspect an unsigned Sugar coinflip transaction.',
+		description: transactionDescription('coinflip'),
 		inputSchema: coinflipInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildCoinflipTransactionTool,
@@ -356,7 +373,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildLimboTransaction,
 		title: 'Build Limbo Transaction',
-		description: 'Build, dry-run, or inspect an unsigned Sugar limbo transaction.',
+		description: transactionDescription('limbo'),
 		inputSchema: limboInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildLimboTransactionTool,
@@ -365,7 +382,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildKenoTransaction,
 		title: 'Build Keno Transaction',
-		description: 'Build, dry-run, or inspect an unsigned Sugar Keno transaction.',
+		description: transactionDescription('Keno'),
 		inputSchema: kenoInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildKenoTransactionTool,
@@ -374,7 +391,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPlinkoTransaction,
 		title: 'Build Plinko Transaction',
-		description: 'Build, dry-run, or inspect an unsigned Sugar plinko transaction.',
+		description: transactionDescription('plinko'),
 		inputSchema: configIdInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPlinkoTransactionTool,
@@ -383,7 +400,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildWheelTransaction,
 		title: 'Build Wheel Transaction',
-		description: 'Build, dry-run, or inspect an unsigned Sugar wheel transaction.',
+		description: transactionDescription('wheel'),
 		inputSchema: configIdInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildWheelTransactionTool,
@@ -392,7 +409,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildRangeTransaction,
 		title: 'Build Range Transaction',
-		description: 'Build, dry-run, or inspect an unsigned Sugar range transaction.',
+		description: transactionDescription('range'),
 		inputSchema: rangeInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildRangeTransactionTool,
@@ -401,7 +418,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSoccerTransaction,
 		title: 'Build Soccer Transaction',
-		description: 'Build, dry-run, or inspect an unsigned Sugar Soccer transaction.',
+		description: transactionDescription('Soccer'),
 		inputSchema: soccerInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSoccerTransactionTool,
@@ -410,8 +427,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPvpCoinflipCreateTransaction,
 		title: 'Build PvP Coinflip Create',
-		description:
-			'Build, dry-run, or inspect an unsigned Sugar PvP Coinflip lobby creation transaction.',
+		description: transactionDescription('PvP Coinflip lobby creation'),
 		inputSchema: pvpCoinflipCreateInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPvpCoinflipCreateTransactionTool,
@@ -420,7 +436,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPvpCoinflipJoinTransaction,
 		title: 'Build PvP Coinflip Join',
-		description: 'Build, dry-run, or inspect an unsigned Sugar PvP Coinflip join transaction.',
+		description: transactionDescription('PvP Coinflip join'),
 		inputSchema: pvpCoinflipJoinInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPvpCoinflipJoinTransactionTool,
@@ -429,7 +445,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPvpCoinflipCancelTransaction,
 		title: 'Build PvP Coinflip Cancel',
-		description: 'Build, dry-run, or inspect an unsigned Sugar PvP Coinflip cancel transaction.',
+		description: transactionDescription('PvP Coinflip cancel'),
 		inputSchema: pvpCoinflipCancelInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPvpCoinflipCancelTransactionTool,

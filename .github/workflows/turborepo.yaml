@@ -99,9 +99,9 @@ jobs:
         shell: bash
         run: pnpm turbo run typecheck --filter='./packages/*'
 
-      - name: Run Playground typecheck
+      - name: Run Playground tests and typecheck
         shell: bash
-        run: pnpm turbo run typecheck --filter='./playground'
+        run: pnpm turbo run test typecheck --filter='./playground'
 
       - name: Run Playground build
         shell: bash

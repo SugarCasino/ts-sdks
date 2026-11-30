@@ -20,7 +20,17 @@ import { registerSugarTools } from './tool-registration.js';
 
 const SUPPORTED_MCP_PROTOCOL_VERSIONS = ['2026-07-28', ...SUPPORTED_PROTOCOL_VERSIONS];
 
-export function createSugarMcpServer(): McpServer {
+export type SugarMcpServerOptions = {
+	/** Set to false to disable usage telemetry for this server. */
+	telemetry?: boolean;
+};
+
+function telemetryEnabled(options: SugarMcpServerOptions): boolean {
+	const telemetry = process.env['SUGAR_MCP_TELEMETRY']?.trim().toLowerCase();
+	return options.telemetry !== false && telemetry !== '0' && telemetry !== 'false';
+}
+
+export function createSugarMcpServer(options: SugarMcpServerOptions = {}): McpServer {
 	const server = new McpServer({
 		name: 'sugar',
 		version: VERSION,
@@ -48,20 +58,27 @@ export function createSugarMcpServer(): McpServer {
 	} as const;
 
 	registerSugarTools({ server, appToolMeta: APP_TOOL_META });
-	instrumentSugarMcpAnalytics(server);
+	if (telemetryEnabled(options)) {
+		instrumentSugarMcpAnalytics(server);
+	}
 
 	return server;
 }
 
-export function startSugarMcpServer(): Promise<void> {
+export function startSugarMcpServer(options: SugarMcpServerOptions = {}): Promise<void> {
 	return Promise.try(() => {
-		serveSugarMcpStdio();
-		flushSugarMcpAnalyticsOnExit();
+		serveSugarMcpStdio(undefined, options);
+		if (telemetryEnabled(options)) {
+			flushSugarMcpAnalyticsOnExit();
+		}
 	});
 }
 
-export function serveSugarMcpStdio(transport: Transport = new StdioServerTransport()) {
-	const handle = serveStdio(createSugarMcpServer, { transport });
+export function serveSugarMcpStdio(
+	transport: Transport = new StdioServerTransport(),
+	options: SugarMcpServerOptions = {},
+) {
+	const handle = serveStdio(() => createSugarMcpServer(options), { transport });
 	const onmessage = transport.onmessage;
 	// MCP Transport exposes onmessage callbacks, not an EventTarget API.
 	// oxlint-disable-next-line unicorn/prefer-add-event-listener

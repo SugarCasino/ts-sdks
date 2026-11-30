@@ -9,14 +9,27 @@ const owner = testAddress('a');
 const specId = testAddress('b');
 
 describe('NFT input schemas', () => {
-	it('accepts NFT V1 mint inputs', () => {
+	it.each(['0', '9007199254740993'])('accepts maxPrice %s as an exact string', (maxPrice) => {
 		expect(
 			buildNftV1MintTransactionInputSchema.parse({
 				owner,
 				specId,
 				useGasCoin: true,
+				maxPrice,
 			}),
-		).toMatchObject({ specId, useGasCoin: true });
+		).toMatchObject({ specId, useGasCoin: true, maxPrice });
+	});
+
+	it.each([0, '', '-1', '+1', '1.5', '1e3', '0x10', ' 1', '1\n'])(
+		'rejects invalid maxPrice %j',
+		(maxPrice) => {
+			const result = buildNftV1MintTransactionInputSchema.safeParse({ owner, specId, maxPrice });
+			expect(result.error?.issues[0]?.path).toEqual(['maxPrice']);
+		},
+	);
+
+	it('accepts build inputs without a price cap', () => {
+		expect(buildNftV1MintTransactionInputSchema.parse({ owner, specId }).maxPrice).toBeUndefined();
 	});
 
 	it('requires build inputs unless read-only planning is requested', () => {

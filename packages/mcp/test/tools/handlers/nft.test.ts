@@ -1,8 +1,10 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it } from 'vitest';
+import { Transaction } from '@mysten/sui/transactions';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import * as runtime from '../../../src/runtime/index.js';
 import { buildNftV1MintTransactionTool, listNftsTool } from '../../../src/tools/handlers/index.js';
 import { getReadOnlyPlan } from '../../result-assertions.js';
 
@@ -18,6 +20,33 @@ describe('list_nfts', () => {
 });
 
 describe('build_nft_v1_mint_transaction', () => {
+	it.each([
+		[undefined, undefined],
+		['0', 0n],
+		['9007199254740993', 9007199254740993n],
+	] as const)('forwards maxPrice %s to the SDK mint builder', async (maxPrice, expected) => {
+		const bundle = runtime.createSugarClient({});
+		const mint = vi.spyOn(bundle.client.sugar.tx.nftV1, 'mint');
+		const transaction = new Transaction();
+		mint.mockReturnValue(transaction);
+		const createClient = vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
+		const build = vi.spyOn(transaction, 'build').mockResolvedValue(new Uint8Array([1]));
+
+		try {
+			const owner = `0x${'a'.repeat(64)}`;
+			const specId = `0x${'b'.repeat(64)}`;
+			await buildNftV1MintTransactionTool({ owner, specId, maxPrice });
+
+			expect(mint).toHaveBeenCalledWith(
+				expect.objectContaining({ owner, specId, maxPrice: expected }),
+			);
+		} finally {
+			build.mockRestore();
+			createClient.mockRestore();
+			mint.mockRestore();
+		}
+	});
+
 	it('returns a read-only plan', async () => {
 		const result = await buildNftV1MintTransactionTool({ mode: 'read-only' });
 		const content = getReadOnlyPlan(result.structuredContent);

@@ -40,7 +40,7 @@ function referralClaimTarget({
 	kind: ReferralClaimKind;
 }): string {
 	return `${getSugarPackageId({ config, pkg: 'referral' })}::referral::${
-		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards'
+		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards_v2'
 	}`;
 }
 
@@ -116,9 +116,7 @@ function referralReadOnlyPlan({
 		target: referralClaimTarget({ config, kind }),
 		typeArguments: [coin.coinType],
 		requiredInputs: ['owner'],
-		notes: [
-			'Builds an unsigned referral claim transaction; the returned coin is transferred to the owner by the SDK.',
-		],
+		notes: ['The SDK transfers the coin returned by the referral claim to the owner.'],
 	};
 	return asTextResponse({
 		mode: 'read-only',

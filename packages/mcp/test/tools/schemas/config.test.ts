@@ -40,6 +40,16 @@ describe('config input schema', () => {
 		});
 	});
 
+	it('enforces the Sui u8 range for coin decimals', () => {
+		const coins = { sui: { decimals: 0 }, usdc: { decimals: 255 } };
+		expect(configInputSchema.parse({ config: { coins } }).config?.coins).toEqual(coins);
+
+		for (const decimals of [-1, 1.5, 256]) {
+			const result = configInputSchema.safeParse({ config: { coins: { sui: { decimals } } } });
+			expect(result.error?.issues[0]?.path).toEqual(['config', 'coins', 'sui', 'decimals']);
+		}
+	});
+
 	it('accepts optional MVR package overrides', () => {
 		expect(
 			configInputSchema.parse({

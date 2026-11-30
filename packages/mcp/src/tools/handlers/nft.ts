@@ -35,6 +35,7 @@ export async function buildNftV1MintTransactionTool(
 				requiredInputs: ['owner', 'specId'],
 				notes: [
 					'Resolves the selected specification price from the configured NFT V1 factory when the transaction is built.',
+					'Optional maxPrice caps the mint price in MIST and must be a nonnegative integer string.',
 				],
 			},
 			nft: {
@@ -59,6 +60,7 @@ export async function buildNftV1MintTransactionTool(
 		specId,
 		gasBudget: input.gasBudget,
 		useGasCoin: input.useGasCoin,
+		maxPrice: input.maxPrice == null ? undefined : BigInt(input.maxPrice),
 	});
 	const context = {
 		coinType: coin.coinType,

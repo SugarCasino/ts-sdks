@@ -4,7 +4,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { TransactionDataBuilder } from '@mysten/sui/transactions';
-import { fromBase64 } from '@mysten/sui/utils';
+import { fromBase64, normalizeSuiAddress } from '@mysten/sui/utils';
 import open from 'open';
 import type { SugarNetwork } from '@sugarcasino/sdk';
 import { getProviderUrl } from '../runtime/client.js';
@@ -19,6 +19,7 @@ import { isNonArrayRecord } from '../utils/record.js';
 import {
 	clearCredentials,
 	loadCredentials,
+	normalizeWalletAddress,
 	removeProfile,
 	saveProfile,
 	type WalletProfile,
@@ -56,6 +57,7 @@ export type LogoutBridge = {
 };
 export type ExecutionStatus = {
 	requestId: string;
+	network: SugarNetwork;
 	status: 'pending' | 'unconfirmed' | 'approved' | 'rejected' | 'failed' | 'expired';
 	digest?: string | undefined;
 	error?: string | undefined;
@@ -88,9 +90,10 @@ async function checkReceipt(
 		EXECUTIONS.set(
 			requestId,
 			tx.digest === digest && tx.sender === sender && tx.status.success
-				? { requestId, status: 'approved', digest }
+				? { requestId, network, status: 'approved', digest }
 				: {
 						requestId,
+						network,
 						status: 'failed',
 						digest,
 						error: 'On-chain execution did not confirm the requested wallet transaction.',
@@ -287,9 +290,10 @@ export async function createLoginBridge({
 					respond({ response, status: 403, body: { error: 'Invalid pairing state' } });
 					return;
 				}
+				const address = normalizeWalletAddress(payload['address']);
 				if (
 					!preflight ||
-					typeof payload['address'] !== 'string' ||
+					address == null ||
 					(payload['walletType'] !== 'wallet' && payload['walletType'] !== 'zklogin')
 				) {
 					respond({ response, status: 400, body: { error: 'Invalid wallet callback' } });
@@ -297,7 +301,7 @@ export async function createLoginBridge({
 				}
 				preflight = false;
 				const profile: WalletProfile = {
-					address: payload['address'],
+					address,
 					walletType: payload['walletType'],
 					frontendOrigin: webOrigin,
 					connectedAt: new Date().toISOString(),
@@ -342,19 +346,25 @@ export async function createExecutionBridge({
 			`No wallet is connected for ${network}. Call "${TOOL_NAMES.sugarLogin}" first.`,
 		);
 	}
+	const bytes = fromBase64(transactionBytesBase64);
+	const { sender } = TransactionDataBuilder.fromBytes(bytes);
+	if (sender == null || normalizeSuiAddress(sender) !== normalizeSuiAddress(profile.address)) {
+		throw new Error(
+			`Transaction sender must match the paired wallet address on ${network}. Use the paired address as "owner" or call "${TOOL_NAMES.sugarLogin}" to pair the intended wallet.`,
+		);
+	}
 	const state = randomHex(WALLET_STATE_TOKEN_BYTES);
-	const expectedDigest = TransactionDataBuilder.getDigestFromBytes(
-		fromBase64(transactionBytesBase64),
-	);
+	const expectedDigest = TransactionDataBuilder.getDigestFromBytes(bytes);
 	const requestId = randomHex(EXECUTION_REQUEST_ID_BYTES);
-	EXECUTIONS.set(requestId, { requestId, status: 'pending' });
+	const identity = { requestId, network };
 	const loopback = await createLoopbackServer(webOrigin);
 	const { server, port, close } = loopback;
+	EXECUTIONS.set(requestId, { ...identity, status: 'pending' });
 
 	const deadline = Date.now() + options.timeoutMs;
 	const expire = setTimeout(() => {
 		if (getExecutionStatus(requestId)?.status === 'pending') {
-			EXECUTIONS.set(requestId, { requestId, status: 'expired' });
+			EXECUTIONS.set(requestId, { ...identity, status: 'expired' });
 		}
 		close();
 	}, options.timeoutMs).unref();
@@ -404,7 +414,7 @@ export async function createExecutionBridge({
 				if (
 					typeof payload['state'] !== 'string' ||
 					!(await sameState(payload['state'], state)) ||
-					payload['address'] !== profile.address
+					normalizeWalletAddress(payload['address']) !== profile.address
 				) {
 					respond({ response, status: 403, body: { error: 'Invalid approval callback' } });
 					return;
@@ -427,10 +437,10 @@ export async function createExecutionBridge({
 						respond({ response, status: 400, body: { error: 'Transaction digest mismatch' } });
 						return;
 					}
-					EXECUTIONS.set(requestId, { requestId, status: 'unconfirmed', digest: expectedDigest });
+					EXECUTIONS.set(requestId, { ...identity, status: 'unconfirmed', digest: expectedDigest });
 					unconfirmedReceipts.set(requestId, {
 						network,
-						sender: profile.address,
+						sender: normalizeSuiAddress(sender),
 						digest: expectedDigest,
 						checking: false,
 					});
@@ -444,9 +454,9 @@ export async function createExecutionBridge({
 				}
 				const status: ExecutionStatus =
 					payload['rejected'] === true
-						? { requestId, status: 'rejected' }
+						? { ...identity, status: 'rejected' }
 						: {
-								requestId,
+								...identity,
 								status: 'failed',
 								error:
 									typeof payload['error'] === 'string'

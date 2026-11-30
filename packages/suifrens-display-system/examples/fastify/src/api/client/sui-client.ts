@@ -20,6 +20,10 @@ import {
 } from '../lib/config.js';
 import { Accessory, SuiFren } from '../lib/suifren-bcs.js';
 
+const ACCESSORY_PAGE_SIZE = 32;
+const MAX_ACCESSORY_PAGES = 8;
+const MAX_ACCESSORY_LOOKUPS = 32;
+
 export const suiClient = new SuiGrpcClient({
 	network: NETWORK,
 	baseUrl: `https://fullnode.${NETWORK}.sui.io:443`,
@@ -43,17 +47,27 @@ export async function getSuiFrenAttributesAndAccessories(suiFrenId: string) {
 
 export async function getSuiFrenAccessories(suiFrenId: string) {
 	const equipped: Array<AccessoryMetadata> = [];
+	const seenCursors = new Set<string>();
+	let lookups = 0;
 	let cursor: string | null = null;
-	do {
+	for (let pageIndex = 0; pageIndex < MAX_ACCESSORY_PAGES; pageIndex++) {
 		// oxlint-disable-next-line no-await-in-loop -- Each page needs the cursor returned by the previous page.
 		const page: SuiClientTypes.ListDynamicFieldsResponse = await suiClient.listDynamicFields({
 			parentId: suiFrenId,
 			cursor,
+			limit: ACCESSORY_PAGE_SIZE,
 		});
+		if (page.dynamicFields.length > ACCESSORY_PAGE_SIZE) {
+			throw new Error('Equipped accessory page exceeds the requested size');
+		}
 		for (const field of page.dynamicFields) {
 			if (field.name.type !== ACCESSORIES_KEY_TYPE) {
 				continue;
 			}
+			if (lookups >= MAX_ACCESSORY_LOOKUPS) {
+				throw new Error('Equipped accessory lookup limit exceeded');
+			}
+			lookups++;
 			// oxlint-disable-next-line no-await-in-loop -- Keep only one accessory RPC request in flight at a time.
 			const { object } = await suiClient.getDynamicObjectField({
 				parentId: suiFrenId,
@@ -69,9 +83,17 @@ export async function getSuiFrenAccessories(suiFrenId: string) {
 				equipped.push(accessory);
 			}
 		}
-		cursor = page.hasNextPage ? page.cursor : null;
-	} while (cursor != null && cursor !== '');
-	return equipped;
+		if (!page.hasNextPage) {
+			return equipped;
+		}
+		const nextCursor = page.cursor;
+		if (nextCursor == null || nextCursor === '' || seenCursors.has(nextCursor)) {
+			throw new Error('Invalid equipped accessory pagination cursor');
+		}
+		seenCursors.add(nextCursor);
+		cursor = nextCursor;
+	}
+	throw new Error('Equipped accessory page limit exceeded');
 }
 
 export function getSuiFrenSpeciesFromObjectType(
