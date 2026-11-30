@@ -13,7 +13,7 @@
 		"changeset:prerelease:beta": "changeset pre enter beta",
 		"changeset:prerelease:exit": "changeset pre exit",
 		"changeset:version": "changeset version && pnpm run codegen:version",
-		"changeset:version:release": "pnpm run changeset:version && mise lock --bump github:modelcontextprotocol/registry",
+		"changeset:version:release": "pnpm run changeset:version && mise lock --bump",
 		"codegen:version": "pnpm --filter './packages/*' --if-present run codegen:version",
 		"release": "turbo run build:ci --filter='./packages/*' && changeset publish",
 		"oxlint": "oxlint",
