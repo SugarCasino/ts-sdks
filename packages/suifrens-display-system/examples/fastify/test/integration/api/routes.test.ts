@@ -85,7 +85,7 @@ test.each([
 			await expectLogoVariants(app, `/suifrens/0x1/${format}`);
 			await expectOptionVariants(app, `/suifrens/0x1/${format}`, 'shadow', true);
 			expect(client.getObject).toHaveBeenCalledWith({
-				objectId: '0x1',
+				objectId: `0x${'1'.padStart(64, '0')}`,
 				include: { content: true },
 			});
 			await expectFormatOptions(format, app, image.rawPayload);
@@ -107,6 +107,84 @@ test.each([
 		}
 	},
 );
+
+test.each(['svg', 'png'])('validates and normalizes SuiFren IDs for %s', async (format) => {
+	const app = buildServer({ logger: false });
+	const rendering = vi.spyOn(imageRenderer, 'renderImage');
+	try {
+		const invalidIds = ['0x', '0X', '0xg', '0x1%20', '0x1%0A', `0x${'1'.repeat(65)}`];
+		const rejected = await Promise.all(
+			invalidIds.map((id) => app.inject(`/suifrens/${id}/${format}`)),
+		);
+		for (const response of rejected) {
+			expect(response.statusCode).toBe(400);
+			expect(response.json()).toMatchObject({ message: 'Expected a valid Sui object ID.' });
+		}
+		expect(client.getObject).not.toHaveBeenCalled();
+		expect(rendering).not.toHaveBeenCalled();
+
+		client.getObject.mockRejectedValue(
+			new ObjectError('NOT_FOUND', 'missing', { reason: 'notFound' }),
+		);
+		const accepted = await Promise.all(
+			['0XA', 'a', 'a'.padStart(64, '0')].map((id) => app.inject(`/suifrens/${id}/${format}`)),
+		);
+		expect(accepted.map((response) => response.statusCode)).toEqual([404, 404, 404]);
+		expect(client.getObject).toHaveBeenCalledTimes(3);
+		expect(client.getObject).toHaveBeenLastCalledWith({
+			objectId: `0x${'a'.padStart(64, '0')}`,
+			include: { content: true },
+		});
+	} finally {
+		await app.close();
+	}
+});
+
+test('shares render capacity across routes and recovers after render failures', async () => {
+	const app = buildServer({ logger: false });
+	const pendingObject = Promise.withResolvers<never>();
+	const pendingImage = Promise.withResolvers<never>();
+	const rendering = vi
+		.spyOn(imageRenderer, 'renderImage')
+		.mockReturnValueOnce(pendingImage.promise);
+	client.getObject.mockReturnValue(pendingObject.promise);
+	const active = Promise.all(
+		[
+			'/suifrens/0x1/svg',
+			'/suifrens/0x2/png',
+			'/suifrens/0x3/svg',
+			'/accessories/soccer%20team%20shirt/png',
+		].map((url) => app.inject(url)),
+	);
+	try {
+		await vi.waitFor(() => {
+			expect(client.getObject).toHaveBeenCalledTimes(3);
+			expect(rendering).toHaveBeenCalledTimes(1);
+		});
+		const excess = await Promise.all([
+			app.inject('/suifrens/0x4/png'),
+			app.inject('/accessories/soccer%20team%20shirt/svg'),
+		]);
+		for (const response of excess) {
+			expect(response.statusCode).toBe(503);
+			expect(response.headers['retry-after']).toBe('1');
+			expect(response.json()).toEqual({ message: 'Image renderer is busy.' });
+		}
+		expect(client.getObject).toHaveBeenCalledTimes(3);
+		expect(rendering).toHaveBeenCalledTimes(1);
+		expect((await app.inject('/')).statusCode).toBe(200);
+	} finally {
+		pendingObject.reject(new ObjectError('NOT_FOUND', 'missing', { reason: 'notFound' }));
+		pendingImage.reject(new Error('conversion failed'));
+		try {
+			expect((await active).map((response) => response.statusCode)).toEqual([404, 404, 404, 500]);
+			const recovered = await app.inject('/accessories/soccer%20team%20shirt/svg');
+			expect(recovered.statusCode).toBe(200);
+		} finally {
+			await app.close();
+		}
+	}
+});
 
 async function expectPng(buffer: Buffer, width = 1024) {
 	expect(buffer.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));

@@ -9,9 +9,14 @@ import { Type } from 'typebox';
 import { ACCESSORIES as suiFrensAccessories } from '@sugarcasino/suifrens-display-system/accessories';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import { IMAGE_LOGO_SCHEMA, renderImageLogo } from '../lib/image-logo.js';
+import { type RenderRouteOptions, sendRenderBusy } from '../lib/render-capacity.js';
 import { renderImage } from '../lib/render-image.js';
 
-export const accessories: FastifyPluginCallback = (fastify, _options, done) => {
+export const accessories: FastifyPluginCallback<RenderRouteOptions> = (
+	fastify,
+	{ renderCapacity },
+	done,
+) => {
 	for (const format of ['svg', 'png'] as const) {
 		fastify.withTypeProvider<TypeBoxTypeProvider>().get(
 			`/accessories/:name/${format}`,
@@ -49,6 +54,10 @@ export const accessories: FastifyPluginCallback = (fastify, _options, done) => {
 					return reply.status(404).send(null);
 				}
 
+				const release = renderCapacity.tryAcquire();
+				if (!release) {
+					return sendRenderBusy(reply);
+				}
 				try {
 					const renderedSvg = renderToStaticMarkup(
 						<SuiFrenImage
@@ -76,7 +85,9 @@ export const accessories: FastifyPluginCallback = (fastify, _options, done) => {
 					return await reply.send(image.body);
 				} catch (error: unknown) {
 					request.log.error({ err: error, accessoryName }, 'Failed to render accessory');
-					return reply.status(500).send(null);
+					return await reply.status(500).send(null);
+				} finally {
+					release();
 				}
 			},
 		);
