@@ -11,7 +11,7 @@ import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import { renderImageLogo } from '../lib/image-logo.js';
 import { type RenderRouteOptions, sendRenderBusy } from '../lib/render-capacity.js';
 import { renderImage } from '../lib/render-image.js';
-import { RENDER_QUERY_SCHEMAS } from '../lib/render-query-schema.js';
+import { RENDER_ROUTE_SCHEMAS } from '../lib/render-route-schema.js';
 
 export const accessories: FastifyPluginCallback<RenderRouteOptions> = (
 	fastify,
@@ -26,15 +26,7 @@ export const accessories: FastifyPluginCallback<RenderRouteOptions> = (
 					params: Type.Object({
 						name: Type.String(),
 					}),
-					querystring: RENDER_QUERY_SCHEMAS[format],
-					response: {
-						200:
-							format === 'svg'
-								? Type.String()
-								: Type.Unsafe<Buffer>({ type: 'string', contentMediaType: 'image/png' }),
-						404: Type.Null(),
-						500: Type.Null(),
-					},
+					...RENDER_ROUTE_SCHEMAS[format],
 				},
 			},
 			async (request, reply) => {

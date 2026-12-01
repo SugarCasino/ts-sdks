@@ -13,7 +13,7 @@ import { getSuiFrenAttributesAndAccessories } from '../client/sui-client.js';
 import { renderImageLogo } from '../lib/image-logo.js';
 import { type RenderRouteOptions, sendRenderBusy } from '../lib/render-capacity.js';
 import { renderImage } from '../lib/render-image.js';
-import { RENDER_QUERY_SCHEMAS } from '../lib/render-query-schema.js';
+import { RENDER_ROUTE_SCHEMAS } from '../lib/render-route-schema.js';
 
 function parseObjectId(value: string) {
 	if (!/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value)) {
@@ -35,15 +35,7 @@ export const suifrens: FastifyPluginCallback<RenderRouteOptions> = (
 					params: Type.Object({
 						suifrenId: Type.String(),
 					}),
-					querystring: RENDER_QUERY_SCHEMAS[format],
-					response: {
-						200:
-							format === 'svg'
-								? Type.String()
-								: Type.Unsafe<Buffer>({ type: 'string', contentMediaType: 'image/png' }),
-						404: Type.Null(),
-						500: Type.Null(),
-					},
+					...RENDER_ROUTE_SCHEMAS[format],
 				},
 			},
 			async (request, reply) => {
