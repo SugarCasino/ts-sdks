@@ -9,7 +9,11 @@ const sharedQuery = {
 	shadow: Type.Optional(Type.Boolean({ default: true })),
 };
 
-const errorResponses = { 404: Type.Null(), 500: Type.Null() };
+const errorResponses = {
+	404: Type.Null(),
+	500: Type.Null(),
+	503: Type.Object({ message: Type.String() }),
+};
 
 export const RENDER_ROUTE_SCHEMAS = {
 	svg: {
