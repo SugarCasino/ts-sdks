@@ -10,6 +10,10 @@ import {
 	useRef,
 	useState,
 } from 'react';
+import {
+	ANIMATION_PART_ATTRIBUTE,
+	TRANSFORMED_GROUP_SELECTOR,
+} from '../constants/animation-attributes.js';
 import { matchPartByTransform } from '../helpers/animation/parts.js';
 import { observePlaybackVisibility } from '../helpers/animation/playback-visibility.js';
 import type { AnimationConfig, AnimationShadow } from '../types/animation.type.js';
@@ -120,8 +124,8 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 					registrations.delete(target);
 				}
 			}
-			for (const target of root.querySelectorAll<SVGGraphicsElement>('g[transform]')) {
-				if (registrations.has(target) || target.closest('[data-suifren-animation-part]')) {
+			for (const target of root.querySelectorAll<SVGGraphicsElement>(TRANSFORMED_GROUP_SELECTOR)) {
+				if (registrations.has(target) || target.closest(`[${ANIMATION_PART_ATTRIBUTE}]`)) {
 					continue;
 				}
 				const part = matchPartByTransform(target.getAttribute('transform'));

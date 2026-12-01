@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
 import * as animationContext from '../../../src/animation/AnimationContext.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/animation-attributes.js';
 import { useAnimatedPartTransform } from '../../../src/hooks/use-animated-part-transform.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
 
@@ -207,7 +208,7 @@ describe('AnimatedAccessory', () => {
 			</svg>,
 		);
 		expect(ref.current).toBe(view.container.querySelector('[data-inner]'));
-		expect(ref.current?.parentElement?.dataset['suifrenAnimationPart']).toBe('head');
+		expect(ref.current?.parentElement?.getAttribute(ANIMATION_PART_ATTRIBUTE)).toBe('head');
 		await view.render(null);
 		expect(ref.current).toBeNull();
 	});

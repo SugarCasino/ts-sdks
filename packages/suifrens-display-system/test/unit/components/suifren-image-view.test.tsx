@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCESSORIES, getAccessoriesByType } from '../../../src/accessories/index.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
 import * as waapi from '../../../src/animation/waapi-backend.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/animation-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../src/embed.js';
 import { SuiFrenImage } from '../../../src/index.js';
 import type { SuiFrenAttributes } from '../../../src/types/suifren.type.js';
@@ -53,7 +54,7 @@ describe('SuiFren image view', () => {
 		expect(finTargets.length).toBeGreaterThan(0);
 		for (const { element } of finTargets) {
 			expect(element?.isConnected).toBe(true);
-			expect(element?.dataset['suifrenAnimationPart']).toBe('fin');
+			expect(element?.getAttribute(ANIMATION_PART_ATTRIBUTE)).toBe('fin');
 		}
 		register.mockClear();
 		await view.render(
@@ -107,7 +108,7 @@ describe('SuiFren image view', () => {
 	it('projects horizontal motion onto the ground until the sequence changes', async () => {
 		view = createTestRoot();
 		const projectedShadow = () =>
-			view?.container.querySelector('g[data-suifren-animation-part="body"] > ellipse')
+			view?.container.querySelector(`g[${ANIMATION_PART_ATTRIBUTE}="body"] > ellipse`)
 				?.parentElement;
 		const sequence = { duration: 100, tracks: [] };
 		const register = vi.spyOn(AnimationStore.prototype, 'registerElement');
@@ -137,7 +138,7 @@ describe('SuiFren image view', () => {
 		async (preset) => {
 			view = createTestRoot();
 			const projectedShadow = () =>
-				view?.container.querySelector('g[data-suifren-animation-part="body"] > ellipse');
+				view?.container.querySelector(`g[${ANIMATION_PART_ATTRIBUTE}="body"] > ellipse`);
 			await view.render(<EmbeddedSuiFrenImage attributes={capy} shadow animation={{ preset }} />);
 			await vi.waitFor(() => {
 				expect(projectedShadow()).toBeTruthy();

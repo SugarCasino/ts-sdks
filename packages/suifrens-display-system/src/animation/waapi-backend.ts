@@ -37,6 +37,12 @@ type WaapiStartResult =
 
 const KEYFRAME_SAMPLES_PER_SECOND = 30;
 const SAMPLE_INTERVAL_MS = 1000 / KEYFRAME_SAMPLES_PER_SECOND;
+const inactiveWaapi = {
+	handled: true,
+	cleanup: () => {},
+	pause: () => {},
+	play: () => {},
+} satisfies WaapiStartResult;
 
 declare global {
 	var __SUIFREN_ANIMATION_BACKEND__: BackendPreference | undefined;
@@ -153,12 +159,7 @@ export function startWaapiAnimation(
 
 	if (!config) {
 		store.clear();
-		return {
-			handled: true,
-			cleanup: () => {},
-			pause: () => {},
-			play: () => {},
-		};
+		return inactiveWaapi;
 	}
 
 	if (!('sequence' in config)) {
@@ -166,14 +167,7 @@ export function startWaapiAnimation(
 	}
 
 	if (!root || !supportsSvgWaapi()) {
-		return preference === 'waapi'
-			? {
-					handled: true,
-					cleanup: () => {},
-					pause: () => {},
-					play: () => {},
-				}
-			: { handled: false };
+		return preference === 'waapi' ? inactiveWaapi : { handled: false };
 	}
 
 	const playState = config.playState ?? 'running';
@@ -186,12 +180,7 @@ export function startWaapiAnimation(
 		for (const target of targets) {
 			setBaseTransform(target);
 		}
-		return {
-			handled: true,
-			cleanup: () => {},
-			pause: () => {},
-			play: () => {},
-		};
+		return inactiveWaapi;
 	}
 
 	if (targets.length === 0) {

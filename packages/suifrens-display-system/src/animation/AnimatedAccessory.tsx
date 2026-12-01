@@ -9,6 +9,10 @@ import {
 	useImperativeHandle,
 	useRef,
 } from 'react';
+import {
+	ANIMATION_PART_ATTRIBUTE,
+	TRANSFORMED_GROUP_SELECTOR,
+} from '../constants/animation-attributes.js';
 import { matchPartByTransform } from '../helpers/animation/parts.js';
 import type { AnimationPart } from '../types/animation.type.js';
 import { useAnimationStore } from './AnimationContext.js';
@@ -76,17 +80,17 @@ export function AnimatedAccessory({ children, fallbackPart }: AnimatedAccessoryP
 				return;
 			}
 			// Forwarded components can expose an SVG ref without forwarding data attributes.
-			svgElement.dataset['suifrenAnimationPart'] = fallbackPart ?? '';
+			svgElement.setAttribute(ANIMATION_PART_ATTRIBUTE, fallbackPart ?? '');
 
 			const registrations: Array<() => void> = [];
 			const targets = [
-				...(svgElement.matches('g[transform]') ? [svgElement] : []),
-				...svgElement.querySelectorAll<SVGGraphicsElement>('g[transform]'),
+				...(svgElement.matches(TRANSFORMED_GROUP_SELECTOR) ? [svgElement] : []),
+				...svgElement.querySelectorAll<SVGGraphicsElement>(TRANSFORMED_GROUP_SELECTOR),
 			];
 			let matchedTarget = false;
 
 			targets.forEach((target) => {
-				if (target.closest('[data-suifren-animation-part]') !== svgElement) {
+				if (target.closest(`[${ANIMATION_PART_ATTRIBUTE}]`) !== svgElement) {
 					return;
 				}
 				const part = matchPartByTransform(target.getAttribute('transform'));
@@ -114,20 +118,14 @@ export function AnimatedAccessory({ children, fallbackPart }: AnimatedAccessoryP
 		return children;
 	}
 
+	const partAttribute = { [ANIMATION_PART_ATTRIBUTE]: fallbackPart };
 	if (canAttachRefToType(children.type)) {
 		const Child = children.type;
-		return (
-			<Child
-				{...children.props}
-				key={children.key}
-				ref={attach}
-				data-suifren-animation-part={fallbackPart}
-			/>
-		);
+		return <Child {...children.props} key={children.key} ref={attach} {...partAttribute} />;
 	}
 
 	return (
-		<g ref={attach} data-suifren-animation-part={fallbackPart}>
+		<g ref={attach} {...partAttribute}>
 			{children}
 		</g>
 	);
