@@ -4,7 +4,14 @@
 import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
 import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
-import { callOf, finishEdits, isCommonJsRequire, memberOf, referencesInFile } from '../../ast.ts';
+import {
+	callOf,
+	finishEdits,
+	hasTypeModifier,
+	isCommonJsRequire,
+	memberOf,
+	referencesInFile,
+} from '../../ast.ts';
 import { endpoints } from '../endpoints.ts';
 import { jsonRpcExports } from './json-rpc-exports.ts';
 
@@ -93,7 +100,15 @@ function readsLegacyClientExport(call: Node) {
 	const pattern = assignment.field('name') ?? assignment.field('left');
 	return (
 		pattern?.kind() === 'object_pattern' &&
-		pattern.children().some((prop) => jsonRpcExports.has(propertyName(prop.field('left') ?? prop)))
+		pattern.children().some((prop) => {
+			const entry = prop.field('left') ?? prop;
+			const key = entry.field('key');
+			if (key?.kind() === 'computed_property_name') {
+				const [value] = codeChildren(key);
+				return value?.kind() === 'string' && jsonRpcExports.has(stringValue(value));
+			}
+			return jsonRpcExports.has(propertyName(entry));
+		})
 	);
 }
 
@@ -216,13 +231,8 @@ const codemod: Codemod<TSX> = async (root, options) => {
 					);
 				}
 			}
-			if (
-				statement.is('import_statement') &&
-				!statement.children().some((node) => node.kind() === 'type')
-			) {
-				const values = specs.filter(
-					(spec) => !spec.children().some((part) => part.kind() === 'type'),
-				);
+			if (statement.is('import_statement') && !hasTypeModifier(statement)) {
+				const values = specs.filter((spec) => !hasTypeModifier(spec));
 				const urlName = source === client ? 'getFullnodeUrl' : 'getJsonRpcFullnodeUrl';
 				const clientName = source === client ? 'SuiClient' : 'SuiJsonRpcClient';
 				helpers.push(...values.filter((spec) => spec.field('name')?.text() === urlName));

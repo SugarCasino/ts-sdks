@@ -6,6 +6,10 @@ import type TSX from 'codemod:ast-grep/langs/tsx';
 
 type Node = SgNode<TSX>;
 
+export function hasTypeModifier(node: Node) {
+	return node.children().some((part) => part.kind() === 'type');
+}
+
 export function referencesInFile(binding: Node | null) {
 	if (binding == null) {
 		return [];
@@ -50,7 +54,11 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 			if (kind === 'const') {
 				return false;
 			}
-			if (kind === 'let') {
+			const isVar = parent.parent()?.kind() === 'variable_declaration';
+			if (kind === 'let' || isVar) {
+				if (isVar && callee.range().start.index < parent.range().end.index) {
+					return true;
+				}
 				const uses = referencesInFile(binding);
 				// Direct calls cannot reassign the loader. Keep the diagnostic for uncertain uses.
 				return uses.length === 0 || !uses.every((use) => callOf(use) != null);

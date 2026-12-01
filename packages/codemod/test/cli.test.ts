@@ -180,6 +180,9 @@ describe('codemod CLI', () => {
 					"function expression() { const require = function (name) { return name; }; return require('@mysten/sui/jsonRpc'); }",
 					"function mutable() { let require = (name) => name; return require('@mysten/sui/jsonRpc'); }",
 					"function rebound() { let require = (name) => name; require = createRequire(import.meta.url); return require('@mysten/sui/jsonRpc'); }",
+					"function localVar() { var require = (name) => name; return require('@mysten/sui/jsonRpc'); }",
+					"function reboundVar() { var require = (name) => name; require = createRequire(import.meta.url); return require('@mysten/sui/jsonRpc'); }",
+					"function hoisted() { require('@mysten/sui/jsonRpc'); var require = (name) => name; }",
 				].join('\n'),
 			);
 			for (const id of ['sui-1-to-2', 'sui-2-to-3']) {
@@ -189,7 +192,9 @@ describe('codemod CLI', () => {
 				expect(output).toContain(`load.${ext}:2 `);
 				expect(output).toContain(`load.${ext}:6 `);
 				expect(output).toContain(`load.${ext}:11 `);
-				for (const line of [3, 4, 5, 7, 8, 9, 10]) {
+				expect(output).toContain(`load.${ext}:13 `);
+				expect(output).toContain(`load.${ext}:14 `);
+				for (const line of [3, 4, 5, 7, 8, 9, 10, 12]) {
 					expect(output).not.toContain(`load.${ext}:${line} `);
 				}
 			}
@@ -214,7 +219,7 @@ describe('codemod CLI', () => {
 				[...diagnostics.matchAll(/example\.tsx:(\d+) Review legacy client exports/gu)].map(
 					(match) => match[1],
 				),
-			).toEqual(['4', '5', '11', '12', '15']);
+			).toEqual(['4', '5', '11', '12', '15', '18']);
 			expect(readFileSync(file, 'utf8')).toBe(expected);
 		}
 	});

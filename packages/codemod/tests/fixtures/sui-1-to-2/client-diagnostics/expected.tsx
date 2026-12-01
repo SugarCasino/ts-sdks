@@ -15,3 +15,6 @@ export const unrelated = (await import('./client')).SuiClient;
 export const bracket = (await import('@mysten/sui/client'))['SuiClient'];
 export const valid = (await import('@mysten/sui/client'))['BaseClient'];
 export const computed = (await import('@mysten/sui/client'))[key];
+export const { ['SuiClient']: StaticLegacy } = await import('@mysten/sui/client');
+export const { ['BaseClient']: StaticStable } = await import('@mysten/sui/client');
+export const { [key]: DynamicKey } = await import('@mysten/sui/client');

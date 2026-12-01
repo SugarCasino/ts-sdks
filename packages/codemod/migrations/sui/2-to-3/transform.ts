@@ -4,7 +4,14 @@
 import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
 import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
-import { callOf, finishEdits, isCommonJsRequire, memberOf, referencesInFile } from '../../ast.ts';
+import {
+	callOf,
+	finishEdits,
+	hasTypeModifier,
+	isCommonJsRequire,
+	memberOf,
+	referencesInFile,
+} from '../../ast.ts';
 import { endpoints } from '../endpoints.ts';
 
 type Node = SgNode<TSX>;
@@ -47,12 +54,12 @@ function renameDecodedFields(reference: Node): Array<Edit> {
 	}
 	const call = callOf(method);
 	let field = call == null ? null : memberOf(call);
+	if (field == null) {
+		return [];
+	}
 	const edits: Array<Edit> = [];
 	switch (schema.field('property').text()) {
 		case 'MultiSig': {
-			if (field == null) {
-				return [];
-			}
 			const key = field.field('property');
 			if (key.text() === 'multisig_pk') {
 				edits.push(key.replace('multisigPk'));
@@ -110,11 +117,7 @@ function migrateImport(statement: Node, source: string, edits: Array<Edit>) {
 	const specs = statement.findAll<'import_specifier'>({ rule: { kind: 'import_specifier' } });
 	const namespace = statement.find({ rule: { kind: 'namespace_import' } });
 	const bindings = specs
-		.filter(
-			(spec) =>
-				spec.field('name').text() === symbol &&
-				!spec.children().some((part) => part.kind() === 'type'),
-		)
+		.filter((spec) => spec.field('name').text() === symbol && !hasTypeModifier(spec))
 		.map((spec): Node | null => spec.field('alias') ?? spec.field('name'));
 	if (namespace != null) {
 		bindings.push(namespace.find({ rule: { kind: 'identifier' } }));
@@ -178,9 +181,7 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		if (source !== jsonRpc && source !== bcs && source !== '@mysten/dapp-kit') {
 			continue;
 		}
-		const valueImport =
-			statement.is('import_statement') &&
-			!statement.children().some((part) => part.kind() === 'type');
+		const valueImport = statement.is('import_statement') && !hasTypeModifier(statement);
 		if (valueImport && source !== '@mysten/dapp-kit' && migrateImport(statement, source, edits)) {
 			removals.push(statement);
 		} else {
