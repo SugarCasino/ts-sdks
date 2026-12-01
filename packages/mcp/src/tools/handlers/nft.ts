@@ -9,19 +9,22 @@ import {
 	type ToolTextResult,
 } from '../../runtime/index.js';
 import { requireString } from '../../utils/validation.js';
-import {
-	assertHostedApprovalSupport,
-	createExecutionBridge,
-	resolveWebOrigin,
-} from '../../wallet/index.js';
+import { assertHostedApprovalSupport } from '../../wallet/index.js';
 import type { BuildNftV1MintTransactionInput } from '../schemas/index.js';
-import { asTextResponse, getConfigInput, getMode, getSugarPackageId } from './shared.js';
+import {
+	asTextResponse,
+	getConfigInput,
+	getMode,
+	getSugarPackageId,
+	requestBrowserExecution,
+} from './shared.js';
 
 export async function buildNftV1MintTransactionTool(
 	input: BuildNftV1MintTransactionInput = {},
 ): Promise<ToolTextResult> {
 	const mode = getMode(input.mode);
-	const { config } = createSugarClient(getConfigInput(input));
+	const bundle = createSugarClient(getConfigInput(input));
+	const { config } = bundle;
 	const nftV1PackageId = getSugarPackageId({ config, pkg: 'nftV1' });
 
 	if (mode === 'read-only') {
@@ -45,7 +48,6 @@ export async function buildNftV1MintTransactionTool(
 		} satisfies NftV1MintReadOnlyPlan);
 	}
 
-	const bundle = createSugarClient(getConfigInput(input));
 	if (mode === 'execute') {
 		assertHostedApprovalSupport(bundle.config.network);
 	}
@@ -68,36 +70,16 @@ export async function buildNftV1MintTransactionTool(
 		gameInputs: { nftSpecId: specId },
 	};
 
-	if (mode === 'execute') {
-		const built = await buildTransactionResult({
-			mode: 'build',
-			transaction,
-			config: bundle.config,
-			client: bundle.client,
-			context,
-		});
-		const execution = await createExecutionBridge({
-			network: bundle.config.network,
-			webOrigin: resolveWebOrigin({ network: bundle.config.network }),
-			transactionBytesBase64: built.transactionBytesBase64 ?? '',
-			summary: built.summary,
-		});
-		return asTextResponse({
-			mode: 'execute',
-			network: bundle.config.network,
-			config: bundle.config,
-			summary: built.summary,
-			execution: { ...execution, status: 'pending' },
-		});
+	const built = await buildTransactionResult({
+		mode: mode === 'execute' ? 'build' : mode,
+		transaction,
+		config: bundle.config,
+		client: bundle.client,
+		context,
+	});
+	if (mode !== 'execute') {
+		return asTextResponse(built);
 	}
 
-	return asTextResponse(
-		await buildTransactionResult({
-			mode,
-			transaction,
-			config: bundle.config,
-			client: bundle.client,
-			context,
-		}),
-	);
+	return requestBrowserExecution(built);
 }

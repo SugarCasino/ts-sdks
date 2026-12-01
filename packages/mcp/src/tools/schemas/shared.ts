@@ -18,6 +18,19 @@ export const currencyAmountSchema = z.union([
 	z.string().regex(CURRENCY_AMOUNT_PATTERN),
 ]);
 
+export const executionWalletFields = {
+	executionWallet: z
+		.enum(['connected', 'session'])
+		.default('connected')
+		.describe(
+			'For execute mode, use connected for browser approval or session to sign and submit with the local session wallet.',
+		),
+	sessionWalletId: z
+		.uuid()
+		.optional()
+		.describe('Named local session wallet used when executionWallet is session.'),
+};
+
 export const suiObjectIdSchema = z
 	.string()
 	.min(1)

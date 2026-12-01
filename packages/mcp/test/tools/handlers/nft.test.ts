@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import * as runtime from '../../../src/runtime/index.js';
 import { buildNftV1MintTransactionTool, listNftsTool } from '../../../src/tools/handlers/index.js';
+import { mockOfflineBuild } from '../../offline-build.js';
 import { getReadOnlyPlan } from '../../result-assertions.js';
 
 describe('list_nfts', () => {
@@ -93,13 +94,15 @@ describe('build_nft_v1_mint_transaction', () => {
 		const transaction = new Transaction();
 		mint.mockReturnValue(transaction);
 		const createClient = vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
-		const build = vi.spyOn(transaction, 'build').mockResolvedValue(new Uint8Array([1]));
+		transaction.setSender('0xa');
+		const build = mockOfflineBuild();
 
 		try {
 			const owner = `0x${'a'.repeat(64)}`;
 			const specId = `0x${'b'.repeat(64)}`;
 			await buildNftV1MintTransactionTool({ owner, specId, maxPrice });
 
+			expect(createClient).toHaveBeenCalledTimes(1);
 			expect(mint).toHaveBeenCalledWith(
 				expect.objectContaining({ owner, specId, maxPrice: expected }),
 			);

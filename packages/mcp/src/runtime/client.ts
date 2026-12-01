@@ -4,7 +4,7 @@
 import type { ClientWithExtensions } from '@mysten/sui/client';
 import type { Signer } from '@mysten/sui/cryptography';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
-import type { Transaction } from '@mysten/sui/transactions';
+import { Transaction } from '@mysten/sui/transactions';
 import {
 	isValidSuiAddress,
 	isValidSuiNSName,
@@ -32,6 +32,7 @@ import type {
 	SugarMcpConfigInput,
 	TransactionSummary,
 	TransactionSummaryContext,
+	TransactionSummaryDetails,
 } from './types.js';
 
 const DEFAULT_PROVIDER_URLS: Record<SugarNetwork, string> = {
@@ -156,7 +157,26 @@ async function dryRunTransaction({
 	});
 }
 
-function summarizeTransaction({
+function summaryDetails(context: TransactionSummaryContext): TransactionSummaryDetails {
+	return {
+		...(context.game ? { game: context.game } : {}),
+		...(context.action ? { action: context.action } : {}),
+		...(context.coinType != null && context.coinType !== ''
+			? { coinType: normalizeStructTag(context.coinType) }
+			: {}),
+		...(context.cashStake == null
+			? {}
+			: { cashStake: context.cashStake, cashStakeDisplay: context.cashStakeDisplay }),
+		...(context.stake == null ? {} : { stake: String(context.stake) }),
+		...(context.stakeDisplay != null && context.stakeDisplay !== ''
+			? { stakeDisplay: context.stakeDisplay }
+			: {}),
+		...(context.coinDecimals == null ? {} : { coinDecimals: context.coinDecimals }),
+		...(context.gameInputs ? { gameInputs: context.gameInputs } : {}),
+	};
+}
+
+function summarizeDryRunTransaction({
 	transaction,
 	context = {},
 }: {
@@ -180,23 +200,17 @@ function summarizeTransaction({
 			commands: [],
 			inputs: 0,
 			objectInputs: [],
-			...(context.game ? { game: context.game } : {}),
-			...(context.action ? { action: context.action } : {}),
-			...(context.coinType != null && context.coinType !== ''
-				? { coinType: normalizeStructTag(context.coinType) }
-				: {}),
-			...(context.cashStake == null
-				? {}
-				: { cashStake: context.cashStake, cashStakeDisplay: context.cashStakeDisplay }),
-			...(context.stake == null ? {} : { stake: String(context.stake) }),
-			...(context.stakeDisplay != null && context.stakeDisplay !== ''
-				? { stakeDisplay: context.stakeDisplay }
-				: {}),
-			...(context.coinDecimals == null ? {} : { coinDecimals: context.coinDecimals }),
-			...(context.gameInputs ? { gameInputs: context.gameInputs } : {}),
+			...summaryDetails(context),
 		};
 	}
 
+	return summarizeTransaction(data, context);
+}
+
+function summarizeTransaction(
+	data: ReturnType<Transaction['getData']>,
+	context: TransactionSummaryContext,
+): TransactionSummary {
 	const commands = (data.commands ?? []).map((command) => {
 		const kind = command.$kind ?? Object.keys(command)[0] ?? 'Unknown';
 		const moveCall = command.MoveCall;
@@ -216,8 +230,13 @@ function summarizeTransaction({
 
 	const objectInputs: Array<string> = [];
 	for (const input of data.inputs ?? []) {
-		if (input.$kind === 'UnresolvedObject' && input.UnresolvedObject?.objectId) {
-			objectInputs.push(input.UnresolvedObject.objectId);
+		const objectId =
+			input.UnresolvedObject?.objectId ??
+			input.Object?.ImmOrOwnedObject?.objectId ??
+			input.Object?.Receiving?.objectId ??
+			input.Object?.SharedObject?.objectId;
+		if (objectId != null) {
+			objectInputs.push(objectId);
 		}
 	}
 
@@ -233,20 +252,7 @@ function summarizeTransaction({
 		commands,
 		inputs: data.inputs?.length ?? 0,
 		objectInputs,
-		...(context.game ? { game: context.game } : {}),
-		...(context.action ? { action: context.action } : {}),
-		...(context.coinType != null && context.coinType !== ''
-			? { coinType: normalizeStructTag(context.coinType) }
-			: {}),
-		...(context.cashStake == null
-			? {}
-			: { cashStake: context.cashStake, cashStakeDisplay: context.cashStakeDisplay }),
-		...(context.stake == null ? {} : { stake: String(context.stake) }),
-		...(context.stakeDisplay != null && context.stakeDisplay !== ''
-			? { stakeDisplay: context.stakeDisplay }
-			: {}),
-		...(context.coinDecimals == null ? {} : { coinDecimals: context.coinDecimals }),
-		...(context.gameInputs ? { gameInputs: context.gameInputs } : {}),
+		...summaryDetails(context),
 	};
 }
 
@@ -263,8 +269,8 @@ export async function buildTransactionResult({
 	client: SugarClientBundle['client'];
 	context: TransactionSummaryContext;
 }): Promise<BuildTransactionResult> {
-	const summary = summarizeTransaction({ transaction, context });
 	if (mode === 'dry-run') {
+		const summary = summarizeDryRunTransaction({ transaction, context });
 		const rawDryRun = await dryRunTransaction({ transaction, client });
 		const dryRun = toJsonValue(rawDryRun);
 		if (!isNonArrayRecord(dryRun)) {
@@ -287,14 +293,13 @@ export async function buildTransactionResult({
 		};
 	}
 
+	const transactionBytesBase64 = await client.sugar.serializeTransactionToBase64({ transaction });
 	return {
 		mode,
 		network: config.network,
 		config,
-		summary,
-		transactionBytesBase64: await client.sugar.serializeTransactionToBase64({
-			transaction,
-		}),
+		summary: summarizeTransaction(Transaction.from(transactionBytesBase64).getData(), context),
+		transactionBytesBase64,
 	};
 }
 

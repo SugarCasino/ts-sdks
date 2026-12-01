@@ -5,6 +5,7 @@ import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { Transaction } from '@mysten/sui/transactions';
 import { describe, expect, it, vi } from 'vitest';
 import {
+	buildTransactionResult,
 	createSugarClient,
 	executeSessionTransaction,
 	getProviderUrl,
@@ -102,6 +103,82 @@ describe('owner resolution', () => {
 				bundle: createResolverBundle(() => Promise.resolve({ address: null })),
 			}),
 		).rejects.toThrow(/did not resolve/u);
+	});
+});
+
+describe('transaction summaries', () => {
+	it('rejects invalid serialized bytes instead of returning an empty build summary', async () => {
+		const { client, config } = createSugarClient({ network: 'testnet' });
+		vi.spyOn(client.sugar, 'serializeTransactionToBase64').mockResolvedValue('AQ==');
+		await expect(
+			buildTransactionResult({
+				mode: 'build',
+				client,
+				config,
+				transaction: new Transaction(),
+				context: {},
+			}),
+		).rejects.toThrow(Error);
+	});
+
+	it('lists shared, owned and receiving object IDs from the serialized inputs in order', async () => {
+		const { client, config } = createSugarClient({ network: 'testnet' });
+		const tx = new Transaction();
+		const ref = { objectId: owner, version: '1', digest: '11111111111111111111111111111111' };
+		tx.setSender(owner);
+		tx.setGasBudget(1000);
+		tx.setGasPrice(1);
+		tx.setGasPayment([{ ...ref, objectId: '0x9' }]);
+		tx.moveCall({
+			target: '0x42::example::read',
+			arguments: [
+				tx.sharedObjectRef({ objectId: resolvedOwner, initialSharedVersion: 1, mutable: false }),
+				tx.objectRef(ref),
+				tx.receivingRef({ ...ref, objectId: testAddress('c') }),
+			],
+		});
+		const { summary } = await buildTransactionResult({
+			mode: 'build',
+			client,
+			config,
+			transaction: tx,
+			context: {},
+		});
+		expect(summary.objectInputs).toEqual([resolvedOwner, owner, testAddress('c')]);
+	});
+
+	it('preserves zero amounts and precision alongside the decoded build summary', async () => {
+		const { client, config } = createSugarClient({ network: 'testnet' });
+		const transaction = new Transaction();
+		transaction.setSender(owner);
+		transaction.setGasBudget(1000);
+		transaction.setGasPrice(1);
+		transaction.setGasPayment([
+			{ objectId: '0x9', version: '1', digest: '11111111111111111111111111111111' },
+		]);
+		const { summary } = await buildTransactionResult({
+			mode: 'build',
+			client,
+			config,
+			transaction,
+			context: {
+				gasBudget: 0,
+				stake: 0n,
+				cashStake: '0',
+				coinDecimals: 0,
+				stakeDisplay: '',
+				coinType: customCoinType,
+			},
+		});
+		expect(summary).toMatchObject({
+			sender: owner,
+			gasBudget: '1000',
+			coinType: customCoinType,
+			cashStake: '0',
+			stake: '0',
+			coinDecimals: 0,
+		});
+		expect(summary).not.toHaveProperty('stakeDisplay');
 	});
 });
 
