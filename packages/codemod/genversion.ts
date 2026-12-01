@@ -4,13 +4,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import manifest from './package.json' with { type: 'json' };
 
-// The first workflow is the default when the native Codemod CLI runs the package directly.
-const workflows = Object.entries(manifest.codemods).map(([name, directory], index) =>
-	[
-		`  - name: ${name}`,
-		...(index === 0 ? ['    default: true'] : []),
-		`    path: ${directory}/workflow.yaml`,
-	].join('\n'),
+const workflows = Object.entries(manifest.codemods).map(
+	([name, directory]) => `  - name: ${name}\n    path: ${directory}/workflow.yaml`,
 );
 
 const path = new URL('./codemod.yaml', import.meta.url);
@@ -30,6 +25,9 @@ registry:
   visibility: public
 capabilities: []
 workflows:
+  # Codemod falls back to the first workflow when --workflow-name is omitted.
+  - name: usage
+    path: migrations/usage/workflow.yaml
 ${workflows.join('\n')}
 `;
 if (process.argv.includes('--check')) {

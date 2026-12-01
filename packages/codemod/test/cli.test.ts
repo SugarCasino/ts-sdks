@@ -37,6 +37,41 @@ describe('codemod CLI', () => {
 		expect(run(cli, 'other', '.').status).toBe(1);
 	});
 
+	it('requires an explicit migration even when given a target path', () => {
+		const empty = run(cli);
+		expect(empty.status).toBe(1);
+		expect(empty.stderr).toContain('--list');
+		expect(run(cli, fixtures).status).toBe(1);
+	});
+
+	it('requests a workflow name when the native runner opens the package without one', () => {
+		const directory = mkdtempSync(join(tmpdir(), 'sui-codemod-'));
+		try {
+			const file = join(directory, 'example.tsx');
+			const input = readFileSync(join(fixtures, 'sui-2-to-3', 'mixed', 'input.tsx'), 'utf8');
+			writeFileSync(file, input);
+			const engine = fileURLToPath(import.meta.resolve('codemod/codemod'));
+			const pkg = fileURLToPath(new URL('../', import.meta.url));
+			const result = run(
+				engine,
+				'workflow',
+				'run',
+				'-w',
+				pkg,
+				'-t',
+				directory,
+				'--no-interactive',
+				'--allow-dirty',
+				'--disable-analytics',
+			);
+			expect(result.status).toBe(1);
+			expect(result.stdout + result.stderr).toContain('--workflow-name <migration>');
+			expect(readFileSync(file, 'utf8')).toBe(input);
+		} finally {
+			rmSync(directory, { recursive: true, force: true });
+		}
+	});
+
 	it('shows help without a target and rejects misspelled migration flags', () => {
 		const help = run(cli, '-h');
 		expect(help.status).toBe(0);

@@ -117,7 +117,7 @@ function main() {
 				const directory = typeof name === 'string' ? migrations.get(name) : undefined;
 				if (directory == null || typeof path !== 'string' || path === '' || extra.length > 0) {
 					throw new Error(
-						'Expected a listed migration and a target path. Run sugar-codemod --help for usage.',
+						'Specify a migration and a target path. Run sugar-codemod --list to see the available migrations.',
 					);
 				}
 				process.exitCode = runMigration(directory, path, options);

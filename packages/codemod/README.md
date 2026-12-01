@@ -1,6 +1,6 @@
 # @sugarcasino/codemod
 
-The pnpm workspace, npm CLI and Codemod registry share the package name `@sugarcasino/codemod`. Select a migration by its identifier and the file or directory to update.
+The pnpm workspace, npm CLI and Codemod registry share the package name `@sugarcasino/codemod`. Every migration run requires an explicit migration identifier. Pass the identifier followed by the file or directory to update.
 
 ## Run from the workspace
 

@@ -14,8 +14,10 @@ registry:
   visibility: public
 capabilities: []
 workflows:
+  # Codemod falls back to the first workflow when --workflow-name is omitted.
+  - name: usage
+    path: migrations/usage/workflow.yaml
   - name: sui-2-to-3
-    default: true
     path: migrations/sui/2-to-3/workflow.yaml
   - name: sui-1-to-2
     path: migrations/sui/1-to-2/workflow.yaml
