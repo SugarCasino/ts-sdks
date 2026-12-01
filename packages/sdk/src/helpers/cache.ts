@@ -83,6 +83,9 @@ export function readCache<T>({
 
 function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
 	return (
-		(typeof value === 'object' || typeof value === 'function') && value != null && 'then' in value
+		(typeof value === 'object' || typeof value === 'function') &&
+		value != null &&
+		'then' in value &&
+		typeof value.then === 'function'
 	);
 }

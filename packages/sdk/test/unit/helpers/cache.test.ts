@@ -90,6 +90,18 @@ describe('readCache', () => {
 		expect(load).toHaveBeenCalledTimes(1);
 	});
 
+	it('returns objects with a non-callable then property synchronously', () => {
+		// oxlint-disable-next-line unicorn/no-thenable -- Exercise a non-callable data property named then.
+		const value = { then: 42 };
+		const load = vi.fn<() => typeof value>().mockReturnValue(value);
+		const cache = new ClientCache().scope('test');
+		const read = () => readCache({ cache, key: ['key'], load, options: { ttlMs: 1000 } });
+
+		expect(read()).toBe(value);
+		expect(read()).toBe(value);
+		expect(load).toHaveBeenCalledOnce();
+	});
+
 	it('clears cached entries when ignored', async () => {
 		const cache = new ClientCache().scope('test');
 		const load = vi
