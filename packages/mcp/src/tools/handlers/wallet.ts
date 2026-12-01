@@ -34,6 +34,7 @@ import {
 	resolveCoinDisplayMetadata,
 	resolveWalletOwner,
 } from './shared.js';
+const COIN_METADATA_BATCH_SIZE = 8;
 
 function connectionBridgeArgs(input: ConnectionInput): Array<string> {
 	const args: Array<string> = [];
@@ -48,8 +49,6 @@ function connectionBridgeArgs(input: ConnectionInput): Array<string> {
 	}
 	return args;
 }
-
-const COIN_METADATA_BATCH_SIZE = 8;
 
 async function readWalletBalances(bundle: SugarClientBundle, owner: string) {
 	const balances = [];

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type Game, GAMES } from '@sugarcasino/sdk/games';
+/** Upper bound on provider pages read by one tool call, so a provider cannot paginate forever. */
+export const MAX_PROVIDER_PAGES: number = 100;
 
 export function requireChoice<T extends string>({
 	value,
@@ -29,9 +31,6 @@ export function requireString({ value, fieldName }: { value: unknown; fieldName:
 	}
 	throw new TypeError(`Missing required field: ${fieldName}.`);
 }
-
-/** Upper bound on provider pages read by one tool call, so a provider cannot paginate forever. */
-export const MAX_PROVIDER_PAGES: number = 100;
 
 export function requireNextCursor(
 	cursor: string | null | undefined,

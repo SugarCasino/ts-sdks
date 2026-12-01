@@ -38,6 +38,7 @@ export const DEFAULT_MAX_BODY_BYTES: number = 16 * 1024;
 export const BRIDGE_TIMEOUT_MS_ENV: string = 'SUGAR_MCP_BRIDGE_TIMEOUT_MS';
 export const BRIDGE_MAX_BODY_BYTES_ENV: string = 'SUGAR_MCP_BRIDGE_MAX_BODY_BYTES';
 const BRIDGE_CLOSE_DELAY_MS = 100;
+export const MAX_WALLET_ERROR_LENGTH: number = 200;
 
 export type BridgeOptions = {
 	timeoutMs?: number | undefined;
@@ -63,7 +64,6 @@ export type ExecutionStatus = {
 	error?: string | undefined;
 };
 const EXECUTIONS: Map<string, ExecutionStatus> = new Map();
-export const MAX_WALLET_ERROR_LENGTH: number = 200;
 
 /** Bounds the wallet-reported failure text, which reaches the MCP client through execution status. */
 function walletError(value: unknown): string {

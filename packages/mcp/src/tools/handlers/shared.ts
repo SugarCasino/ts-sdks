@@ -27,6 +27,8 @@ import {
 import { TOOL_NAMES } from '../names.js';
 import type { ReadConfigInput, TransactionToolInput } from '../schemas/index.js';
 
+const MAX_COIN_SYMBOL_LENGTH = 16;
+
 export const GAME_LABELS = {
 	coinflip: 'Coinflip',
 	keno: 'Keno',
@@ -237,8 +239,6 @@ function coinSymbol(coinType: string): string {
 		return coinType;
 	}
 }
-
-const MAX_COIN_SYMBOL_LENGTH = 16;
 
 /** Anyone can publish coin metadata, so keep only a short single-line symbol for tool results. */
 function onChainSymbol(symbol: string): string {
