@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { normalizeStructTag } from '@mysten/sui/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import * as runtime from '../../../src/runtime/index.js';
@@ -9,6 +10,8 @@ import {
 	fundSessionWalletTool,
 	getExecutionStatusTool,
 	getSessionWalletTool,
+	getWalletBalancesTool,
+	listWalletCoinsTool,
 	setupSessionWalletTool,
 	sugarLoginTool,
 	sugarLogoutTool,
@@ -20,6 +23,7 @@ import * as wallet from '../../../src/wallet/index.js';
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const pairedAddress = testAddress('a');
 const sessionAddress = testAddress('b');
+const expectedFundingUrl = `https://mcp.testnet.sugar.win/fund-session-wallet?destination=${sessionAddress}&owner=${pairedAddress}&network=testnet`;
 const sessionWallet = {
 	id: 'wallet-1',
 	name: 'Daily bets',
@@ -181,6 +185,142 @@ describe('wallet tools', () => {
 		});
 	});
 
+	describe.each([
+		{
+			key: 'wallet',
+			owner: pairedAddress,
+			read: () => getWalletBalancesTool({ network: 'testnet', owner: pairedAddress }),
+		},
+		{
+			key: 'sessionWallet',
+			owner: sessionAddress,
+			read: () => getSessionWalletTool({ network: 'testnet' }),
+		},
+	])('$key balance pagination', ({ key, owner, read }) => {
+		it('preserves page order and unknown precision', async () => {
+			const bundle = runtime.createSugarClient({ network: 'testnet' });
+			vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
+			const balance = { balance: '1000000', addressBalance: '1000000', coinBalance: '0' };
+			const list = vi
+				.spyOn(bundle.client.core, 'listBalances')
+				.mockResolvedValueOnce({
+					balances: [{ ...balance, coinType: bundle.config.sdk.coins.usdc.coinType }],
+					cursor: 'next',
+					hasNextPage: true,
+				})
+				.mockResolvedValueOnce({
+					balances: [{ ...balance, coinType: `${owner}::token::UNKNOWN` }],
+					cursor: null,
+					hasNextPage: false,
+				});
+			vi.spyOn(bundle.client.core, 'getCoinMetadata').mockRejectedValue(new Error('Unavailable'));
+			const result = await read();
+			expect(list.mock.calls).toEqual([[{ owner, cursor: null }], [{ owner, cursor: 'next' }]]);
+			expect(result.structuredContent).toMatchObject({
+				[key]: {
+					balances: [
+						{ balanceDisplay: '1' },
+						{ balanceDisplay: '1000000 base units', symbol: 'UNKNOWN' },
+					],
+				},
+			});
+		});
+
+		it.each([null, ''])('rejects a nonterminal page with cursor %j', async (cursor) => {
+			const bundle = runtime.createSugarClient({ network: 'testnet' });
+			vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
+			const list = vi.spyOn(bundle.client.core, 'listBalances').mockResolvedValueOnce({
+				balances: [],
+				hasNextPage: true,
+				cursor,
+			});
+			await expect(read()).rejects.toThrow('missing or repeated wallet balance cursor');
+			expect(list).toHaveBeenCalledExactlyOnceWith({ owner, cursor: null });
+		});
+
+		it('rejects a repeated wallet balance cursor before requesting that page again', async () => {
+			const bundle = runtime.createSugarClient({ network: 'testnet' });
+			vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
+			const page = { balances: [], hasNextPage: true };
+			const list = vi
+				.spyOn(bundle.client.core, 'listBalances')
+				.mockRejectedValue(new Error('Unexpected page request'))
+				.mockResolvedValueOnce({ ...page, cursor: 'a' })
+				.mockResolvedValueOnce({ ...page, cursor: 'b' })
+				.mockResolvedValueOnce({ ...page, cursor: 'a' });
+
+			await expect(read()).rejects.toThrow('missing or repeated wallet balance cursor');
+			expect(list.mock.calls.map(([request]) => request.cursor)).toEqual([null, 'a', 'b']);
+		});
+	});
+
+	it.each([
+		{
+			selection: 'default',
+			filter: {},
+			expected: `${pairedAddress}::token::CUSTOM`,
+			display: '1000000',
+		},
+		{
+			selection: 'short address',
+			filter: { coinType: '0x5::token::USD' },
+			expected: '0x5::token::USD',
+			display: '1',
+		},
+		{
+			selection: 'explicit',
+			filter: { coinType: normalizeStructTag('0x5::token::USD') },
+			expected: normalizeStructTag('0x5::token::USD'),
+			display: '1',
+		},
+	])(
+		'uses the $selection type for the coin query and its display',
+		async ({ filter, expected: coinType, display }) => {
+			const config = {
+				coins: {
+					sui: { coinType: `${pairedAddress}::token::CUSTOM`, decimals: 0 },
+					usdc: { coinType: '0x5::token::USD', decimals: 6 },
+				},
+			};
+			const bundle = runtime.createSugarClient({ network: 'testnet', config });
+			vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
+			const metadata = vi
+				.spyOn(bundle.client.core, 'getCoinMetadata')
+				.mockRejectedValue(new Error('Unavailable'));
+			const list = vi.spyOn(bundle.client.core, 'listCoins').mockResolvedValue({
+				objects: [
+					{
+						objectId: sessionAddress,
+						version: '1',
+						digest: 'digest',
+						owner: { $kind: 'AddressOwner', AddressOwner: pairedAddress },
+						type: `0x2::coin::Coin<${coinType}>`,
+						balance: '1000000',
+					},
+				],
+				cursor: null,
+				hasNextPage: false,
+			});
+			const result = await listWalletCoinsTool({
+				owner: pairedAddress,
+				config,
+				cursor: 'next',
+				limit: 3,
+				...filter,
+			});
+			expect(metadata).not.toHaveBeenCalled();
+			expect(list).toHaveBeenCalledExactlyOnceWith({
+				owner: pairedAddress,
+				coinType,
+				cursor: 'next',
+				limit: 3,
+			});
+			expect(result.structuredContent).toMatchObject({
+				wallet: { coins: [{ balanceDisplay: display }] },
+			});
+		},
+	);
+
 	describe('get_session_wallet', () => {
 		const listBalances = vi.fn<runtime.SugarClientBundle['client']['core']['listBalances']>();
 		beforeEach(() => {
@@ -228,12 +368,12 @@ describe('wallet tools', () => {
 						balances: z.array(z.object({ balanceDisplay: z.string(), symbol: z.string() })),
 						funding: z.object({
 							addressQrCodeDataUrl: z.string(),
-							fundingUrl: z.string().optional().optional(),
+							fundingUrl: z.string(),
+							note: z.string(),
 						}),
 					}),
 				})
 				.parse(result.structuredContent);
-			const fundingUrl = new URL(content.sessionWallet.funding.fundingUrl!);
 
 			expect(content.sessionWallet.status).toBe('ready');
 			expect(content.sessionWallet.selectedSessionWalletId).toBe('wallet-1');
@@ -244,9 +384,10 @@ describe('wallet tools', () => {
 			expect(content.sessionWallet.funding.addressQrCodeDataUrl).toBe(
 				utils.createQrCodeDataUrl({ text: sessionAddress }),
 			);
-			expect(fundingUrl.pathname).toBe('/fund-session-wallet');
-			expect(fundingUrl.searchParams.get('destination')).toBe(sessionAddress);
-			expect(fundingUrl.searchParams.get('owner')).toBe(pairedAddress);
+			expect(content.sessionWallet.funding).toMatchObject({
+				fundingUrl: expectedFundingUrl,
+				note: 'Open the funding URL to select a coin and amount from the paired wallet, then approve the transfer in the browser.',
+			});
 		});
 
 		it('returns a setup view model when no wallet exists', async () => {
@@ -340,13 +481,15 @@ describe('wallet tools', () => {
 			const content = z
 				.object({
 					sessionWallet: z.object({
-						funding: z.object({ fundingUrl: z.string().optional().optional(), note: z.string() }),
+						funding: z.object({ fundingUrl: z.string().optional(), note: z.string() }),
 					}),
 				})
 				.parse(result.structuredContent);
 
 			expect(content.sessionWallet.funding).not.toHaveProperty('fundingUrl');
-			expect(content.sessionWallet.funding.note).toContain('sugar_login');
+			expect(content.sessionWallet.funding.note).toBe(
+				'Pair a wallet on testnet with "sugar_login" before opening the funding flow.',
+			);
 		});
 
 		it('returns JSON-safe structured content when no wallet is paired', async () => {
@@ -373,15 +516,12 @@ describe('wallet tools', () => {
 			vi.mocked(wallet.loadSessionWallet).mockResolvedValue(sessionWallet);
 
 			const result = await fundSessionWalletTool({ network: 'testnet' });
-			const content = z
-				.object({ sessionWallet: z.object({ fundingUrl: z.string() }) })
-				.parse(result.structuredContent);
-			const url = new URL(content.sessionWallet.fundingUrl);
-
-			expect(url.pathname).toBe('/fund-session-wallet');
-			expect(url.searchParams.get('destination')).toBe(sessionAddress);
-			expect(url.searchParams.get('owner')).toBe(pairedAddress);
-			expect(url.searchParams.get('network')).toBe('testnet');
+			expect(result.structuredContent).toMatchObject({
+				sessionWallet: {
+					fundingUrl: expectedFundingUrl,
+					note: 'Open this URL to select a coin and amount from the connected wallet. The transfer is reviewed and signed in the browser.',
+				},
+			});
 		});
 
 		it('requires a paired wallet', async () => {

@@ -1,8 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { createSugarClient, type ToolTextResult } from '../../runtime/index.js';
-import { createQrCodeDataUrl, formatBaseUnitAmount, runSugarCommand } from '../../utils/index.js';
+import type { SugarNetwork } from '@sugarcasino/sdk';
+import {
+	createSugarClient,
+	type SugarClientBundle,
+	type ToolTextResult,
+} from '../../runtime/index.js';
+import { createQrCodeDataUrl, formatCoinBalance, runSugarCommand } from '../../utils/index.js';
 import { optionalOptions } from '../../utils/options.js';
 import {
 	createSessionWalletSetup,
@@ -43,47 +48,54 @@ function connectionBridgeArgs(input: ConnectionInput): Array<string> {
 	return args;
 }
 
+async function readWalletBalances(bundle: SugarClientBundle, owner: string) {
+	const balances = [];
+	const seenCursors = new Set<string>();
+	let cursor: string | null = null;
+	while (true) {
+		// oxlint-disable-next-line no-await-in-loop -- Each page needs the cursor returned by the previous page.
+		const result = await bundle.client.core.listBalances({ owner, cursor });
+		balances.push(...result.balances);
+		if (!result.hasNextPage) {
+			break;
+		}
+		cursor = result.cursor;
+		if (cursor == null || cursor === '' || seenCursors.has(cursor)) {
+			throw new Error(
+				'The provider returned a missing or repeated wallet balance cursor. Retry the balance read.',
+			);
+		}
+		seenCursors.add(cursor);
+	}
+
+	const metadata = new Map<string, ReturnType<typeof resolveCoinDisplayMetadata>>();
+	return Promise.all(
+		balances.map(async (balance) => {
+			let pending = metadata.get(balance.coinType);
+			if (!pending) {
+				pending = resolveCoinDisplayMetadata({ coinType: balance.coinType, bundle });
+				metadata.set(balance.coinType, pending);
+			}
+			const coin = await pending;
+			return {
+				...balance,
+				balanceDisplay: formatCoinBalance(balance.balance, coin.decimals),
+				symbol: coin.symbol,
+			};
+		}),
+	);
+}
+
 export async function getWalletBalancesTool(
 	input: GetWalletBalancesInput,
 ): Promise<ToolTextResult> {
 	const bundle = createSugarClient(getConfigInput(input));
 	const owner = await resolveWalletOwner({ input, bundle });
-	const balances = [];
-	let cursor: string | null = null;
-	let hasNextPage = false;
-	do {
-		// oxlint-disable-next-line no-await-in-loop -- Each page needs the cursor returned by the previous page.
-		const result = await bundle.client.core.listBalances({ owner, cursor });
-		balances.push(...result.balances);
-		cursor = result.cursor;
-		hasNextPage = result.hasNextPage;
-	} while (hasNextPage && cursor != null && cursor !== '');
-
-	const metadata = new Map(
-		await Promise.all(
-			balances.map(
-				async (balance) =>
-					[
-						balance.coinType,
-						await resolveCoinDisplayMetadata({ coinType: balance.coinType, bundle }),
-					] as const,
-			),
-		),
-	);
+	const balances = await readWalletBalances(bundle, owner);
 	return asTextResponse({
 		network: bundle.config.network,
 		config: bundle.config,
-		wallet: {
-			owner,
-			balances: balances.map((balance) => {
-				const coin = metadata.get(balance.coinType)!;
-				return {
-					...balance,
-					balanceDisplay: formatBaseUnitAmount({ value: balance.balance, decimals: coin.decimals }),
-					symbol: coin.symbol,
-				};
-			}),
-		},
+		wallet: { owner, balances },
 	});
 }
 
@@ -91,13 +103,15 @@ export async function listWalletCoinsTool(input: ListWalletCoinsInput): Promise<
 	const bundle = createSugarClient(getConfigInput(input));
 	const owner = await resolveWalletOwner({ input, bundle });
 
+	const coinType = input.coinType ?? bundle.config.sdk.coins.sui.coinType;
 	const result = await bundle.client.core.listCoins({
 		owner,
-		...optionalOptions({ coinType: input.coinType, cursor: input.cursor }),
+		coinType,
+		...optionalOptions({ cursor: input.cursor }),
 		limit: input.limit ?? DEFAULT_WALLET_COIN_PAGE_SIZE,
 	});
 	const metadata = await resolveCoinDisplayMetadata({
-		coinType: input.coinType ?? bundle.config.sdk.coins.sui.coinType,
+		coinType,
 		bundle,
 	});
 	return asTextResponse({
@@ -108,10 +122,7 @@ export async function listWalletCoinsTool(input: ListWalletCoinsInput): Promise<
 			coins: result.objects.map((coin) => {
 				return {
 					...coin,
-					balanceDisplay: formatBaseUnitAmount({
-						value: coin.balance,
-						decimals: metadata.decimals,
-					}),
+					balanceDisplay: formatCoinBalance(coin.balance, metadata.decimals),
 					symbol: metadata.symbol,
 				};
 			}),
@@ -211,6 +222,14 @@ export async function setupSessionWalletTool(input: SessionWalletInput): Promise
 	});
 }
 
+function sessionFundingUrl(network: SugarNetwork, destination: string, owner: string): string {
+	const url = new URL('/fund-session-wallet', resolveWebOrigin({ network }));
+	url.searchParams.set('destination', destination);
+	url.searchParams.set('owner', owner);
+	url.searchParams.set('network', network);
+	return url.toString();
+}
+
 export async function getSessionWalletTool(input: SessionWalletInput): Promise<ToolTextResult> {
 	const bundle = createSugarClient(getConfigInput(input));
 	const [wallets, credentials] = await Promise.all([listSessionWallets(), loadCredentials()]);
@@ -230,44 +249,11 @@ export async function getSessionWalletTool(input: SessionWalletInput): Promise<T
 		});
 	}
 
-	const balances = [];
-	let cursor: string | null = null;
-	let hasNextPage = false;
-	do {
-		// oxlint-disable-next-line no-await-in-loop -- Each page needs the cursor returned by the previous page.
-		const result = await bundle.client.core.listBalances({
-			owner: wallet.address,
-			cursor,
-		});
-		balances.push(...result.balances);
-		cursor = result.cursor;
-		hasNextPage = result.hasNextPage;
-	} while (hasNextPage && cursor != null && cursor !== '');
-
-	const metadata = new Map(
-		await Promise.all(
-			balances.map(
-				async (balance) =>
-					[
-						balance.coinType,
-						await resolveCoinDisplayMetadata({ coinType: balance.coinType, bundle }),
-					] as const,
-			),
-		),
-	);
+	const balances = await readWalletBalances(bundle, wallet.address);
 	const addressQrCodeDataUrl = createQrCodeDataUrl({ text: wallet.address });
 	const pairedWallet = credentials.profiles[bundle.config.network];
 	const fundingUrl = pairedWallet
-		? (() => {
-				const url = new URL(
-					'/fund-session-wallet',
-					resolveWebOrigin({ network: bundle.config.network }),
-				);
-				url.searchParams.set('destination', wallet.address);
-				url.searchParams.set('owner', pairedWallet.address);
-				url.searchParams.set('network', bundle.config.network);
-				return url.toString();
-			})()
+		? sessionFundingUrl(bundle.config.network, wallet.address, pairedWallet.address)
 		: undefined;
 	return asTextResponse({
 		network: bundle.config.network,
@@ -277,22 +263,15 @@ export async function getSessionWalletTool(input: SessionWalletInput): Promise<T
 			selectedSessionWalletId: wallet.id,
 			wallets,
 			...wallet,
-			balances: balances.map((balance) => {
-				const coin = metadata.get(balance.coinType)!;
-				return {
-					...balance,
-					balanceDisplay: formatBaseUnitAmount({ value: balance.balance, decimals: coin.decimals }),
-					symbol: coin.symbol,
-				};
-			}),
+			balances,
 			funding: {
 				address: wallet.address,
 				addressQrCodeDataUrl,
-				...(fundingUrl != null && fundingUrl !== '' ? { fundingUrl } : {}),
+				...optionalOptions({ fundingUrl }),
 				note:
-					fundingUrl != null && fundingUrl !== ''
-						? 'Open the funding URL to select a coin and amount from the paired wallet, then approve the transfer in the browser.'
-						: `Pair a wallet on ${bundle.config.network} with "${TOOL_NAMES.sugarLogin}" before opening the funding flow.`,
+					fundingUrl == null
+						? `Pair a wallet on ${bundle.config.network} with "${TOOL_NAMES.sugarLogin}" before opening the funding flow.`
+						: 'Open the funding URL to select a coin and amount from the paired wallet, then approve the transfer in the browser.',
 			},
 		},
 	});
@@ -314,11 +293,6 @@ export async function fundSessionWalletTool(input: SessionWalletInput): Promise<
 		throw new Error(`No session wallet exists. Call "${TOOL_NAMES.setupSessionWallet}" first.`);
 	}
 
-	const fundingUrl = new URL('/fund-session-wallet', resolveWebOrigin({ network: config.network }));
-	fundingUrl.searchParams.set('destination', sessionWallet.address);
-	fundingUrl.searchParams.set('owner', profile.address);
-	fundingUrl.searchParams.set('network', config.network);
-
 	return asTextResponse({
 		network: config.network,
 		config,
@@ -326,7 +300,7 @@ export async function fundSessionWalletTool(input: SessionWalletInput): Promise<
 			id: sessionWallet.id,
 			name: sessionWallet.name,
 			address: sessionWallet.address,
-			fundingUrl: fundingUrl.toString(),
+			fundingUrl: sessionFundingUrl(config.network, sessionWallet.address, profile.address),
 			note: 'Open this URL to select a coin and amount from the connected wallet. The transfer is reviewed and signed in the browser.',
 		},
 	});

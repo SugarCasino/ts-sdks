@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { parseStructTag } from '@mysten/sui/utils';
+import { isValidStructTag, normalizeStructTag, parseStructTag } from '@mysten/sui/utils';
 import { type Game, GAMES } from '@sugarcasino/sdk/games';
 import {
 	type BuilderMode,
@@ -198,8 +198,9 @@ export async function resolveCoinDisplayMetadata({
 	coinType: string;
 	bundle: SugarClientBundle;
 }): Promise<{ decimals: number | undefined; symbol: string }> {
+	const canonicalType = isValidStructTag(coinType) ? normalizeStructTag(coinType) : coinType;
 	const configuredCoin = Object.values(bundle.config.sdk.coins).find(
-		(coin) => coin.coinType === coinType,
+		(coin) => coin.coinType === canonicalType,
 	);
 	if (configuredCoin) {
 		return {
