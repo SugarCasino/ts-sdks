@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -29,7 +28,7 @@ describe('Cross-process file mutex', () => {
 		]);
 		const exited = once(child, 'exit');
 		try {
-			assert.ok(child.stdout);
+			expect.assert(child.stdout);
 			await Promise.race([
 				once(child.stdout, 'data'),
 				exited.then(() => {

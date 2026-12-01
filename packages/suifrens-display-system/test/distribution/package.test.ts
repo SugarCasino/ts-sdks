@@ -1,11 +1,10 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import manifest from '../../package.json' with { type: 'json' };
 
 const EXTERNAL_SVG_URL_PATTERN: RegExp = /file:.*\.svg/u;
@@ -17,29 +16,32 @@ const root = new URL('../../', import.meta.url);
 
 async function assertPublishedExports(entry: string) {
 	const exported: unknown = await import(`${manifest.name}${entry.slice(1)}`);
-	assert.equal(typeof exported, 'object');
-	assert.ok(exported != null);
-	assert.ok(typeof exported === 'object');
-	assert.ok(
-		!Object.hasOwn(exported, 'SOCCER_TEAM_SIDES'),
+	expect.assert(
+		exported != null && typeof exported === 'object',
+		`${entry}: expected module exports`,
+	);
+	expect(
+		Object.hasOwn(exported, 'SOCCER_TEAM_SIDES'),
 		`${entry}: internal soccer sides leaked`,
-	);
-	assert.ok(
-		!Object.hasOwn(exported, 'SOCCER_TEAM_PATTERNS'),
+	).toBe(false);
+	expect(
+		Object.hasOwn(exported, 'SOCCER_TEAM_PATTERNS'),
 		`${entry}: internal soccer patterns leaked`,
-	);
+	).toBe(false);
 }
 
 describe('Published SuiFrens package', () => {
 	it('published entry . and its declaration file resolve', { timeout: 15_000 }, async () => {
-		assert.ok(existsSync(new URL(manifest.exports['.'].types, root)), '.: missing declarations');
+		expect(existsSync(new URL(manifest.exports['.'].types, root)), '.: missing declarations').toBe(
+			true,
+		);
 		await assertPublishedExports('.');
 	});
 
 	it.each(Object.entries(manifest.exports).filter(([entry]) => entry !== '.'))(
 		'published entry %s and its declaration file resolve',
 		async (entry, paths) => {
-			assert.ok(existsSync(new URL(paths.types, root)), `${entry}: missing declarations`);
+			expect(existsSync(new URL(paths.types, root)), `${entry}: missing declarations`).toBe(true);
 			await assertPublishedExports(entry);
 		},
 	);
@@ -87,25 +89,25 @@ describe('Published SuiFrens package', () => {
 							accessories: gear,
 						}),
 					);
-					assert.ok(svg.includes('shirt-body-CLUB'), 'custom team identity must survive bundling');
-					assert.ok(!svg.includes(kit.id));
-					assert.ok(svg.includes(kit.primary));
-					assert.ok(svg.includes(kit.secondary));
+					expect(svg, 'custom team identity must survive bundling').toContain('shirt-body-CLUB');
+					expect(svg).not.toContain(kit.id);
+					expect(svg).toContain(kit.primary);
+					expect(svg).toContain(kit.secondary);
 					assertAssets(svg);
 				}
 			}
 		}
-		assert.equal(resolveSoccerTeamKit('FR').code, 'FR');
-		assert.equal(resolveSoccerTeamKit({ code: 'BAD', primary: 'invalid' }).code, 'US');
+		expect(resolveSoccerTeamKit('FR').code).toBe('FR');
+		expect(resolveSoccerTeamKit({ code: 'BAD', primary: 'invalid' }).code).toBe('US');
 	});
 
 	it.each(['@sugarcasino/suifrens-display-system', '@sugarcasino/suifrens-display-system/embed'])(
 		'%s exposes only SuiFrenImage at runtime',
 		async (entry) => {
 			const library: unknown = await import(entry);
-			assert.ok(library != null);
-			assert.ok(typeof library === 'object');
-			assert.deepEqual(Object.keys(library), ['SuiFrenImage']);
+			expect.assert(library != null);
+			expect.assert(typeof library === 'object');
+			expect(Object.keys(library)).toStrictEqual(['SuiFrenImage']);
 		},
 	);
 
@@ -127,14 +129,14 @@ describe('Published SuiFrens package', () => {
 				}),
 			);
 			const references = [...svg.matchAll(EXTERNAL_SVG_FRAGMENT_PATTERN)];
-			assert.ok(references.length > 0);
+			expect(references.length).toBeGreaterThan(0);
 			for (const [, url] of references) {
-				assert.ok(typeof url === 'string');
-				assert.notEqual(url, '');
+				expect.assert(typeof url === 'string');
+				expect(url).not.toBe('');
 				const asset = readFileSync(new URL(url), 'utf8');
-				assert.doesNotMatch(asset, CLIP_PATH_PATTERN);
-				assert.equal(Array.from(asset.matchAll(PATH_ELEMENT_PATTERN)).length, 20);
-				assert.equal(asset.split(`data-boot-side="${side}"`).length - 1, 4);
+				expect(asset).not.toMatch(CLIP_PATH_PATTERN);
+				expect(Array.from(asset.matchAll(PATH_ELEMENT_PATTERN))).toHaveLength(20);
+				expect(asset.split(`data-boot-side="${side}"`).length - 1).toBe(4);
 			}
 		}
 	});
@@ -158,12 +160,12 @@ describe('Published SuiFrens package', () => {
 						accessories: buildRunnerAccessories({ color: '#123456', number: 9, mirrorBib: true }),
 					}),
 				);
-				assert.ok(svg.includes('#123456'));
-				assert.ok(svg.includes('>9</text>'));
-				assert.ok(svg.includes('runner-shorts-frontleg'));
-				assert.ok(svg.includes('runner-shoes-backleg'));
-				assert.ok(svg.includes('runner-headband-head'));
-				assert.ok(svg.includes('translate(393 0) scale(-1 1)'));
+				expect(svg).toContain('#123456');
+				expect(svg).toContain('>9</text>');
+				expect(svg).toContain('runner-shorts-frontleg');
+				expect(svg).toContain('runner-shoes-backleg');
+				expect(svg).toContain('runner-headband-head');
+				expect(svg).toContain('translate(393 0) scale(-1 1)');
 			}
 		}
 	});
@@ -172,27 +174,27 @@ describe('Published SuiFrens package', () => {
 		const catalogue = await import('@sugarcasino/suifrens-display-system/accessories');
 		const palette = await import('@sugarcasino/suifrens-display-system/colors');
 		const attributes = await import('@sugarcasino/suifrens-display-system/attributes');
-		assert.ok(catalogue.ACCESSORIES.length > 0);
-		assert.ok(catalogue.VIP_CROWN_ACCESSORIES.length > 0);
-		assert.equal(palette.COLORS.ffffff, 'White');
-		assert.equal(attributes.EAR_GENE_TO_EAR_SHAPE['ear1'], 'default');
-		assert.ok(!('accessories' in catalogue));
-		assert.ok(!('vipCrownAccessories' in catalogue));
-		assert.ok(!('colors' in palette));
-		assert.ok(!('earGeneToEarShape' in attributes));
+		expect(catalogue.ACCESSORIES.length).toBeGreaterThan(0);
+		expect(catalogue.VIP_CROWN_ACCESSORIES.length).toBeGreaterThan(0);
+		expect(palette.COLORS.ffffff).toBe('White');
+		expect(attributes.EAR_GENE_TO_EAR_SHAPE['ear1']).toBe('default');
+		expect(catalogue).not.toHaveProperty('accessories');
+		expect(catalogue).not.toHaveProperty('vipCrownAccessories');
+		expect(palette).not.toHaveProperty('colors');
+		expect(attributes).not.toHaveProperty('earGeneToEarShape');
 	});
 });
 
 function assertEmbeddedAssets(svg: string): void {
-	assert.doesNotMatch(svg, EXTERNAL_SVG_URL_PATTERN);
+	expect(svg).not.toMatch(EXTERNAL_SVG_URL_PATTERN);
 }
 
 function assertExternalAssets(svg: string): void {
 	const references = [...svg.matchAll(EXTERNAL_SVG_FRAGMENT_PATTERN)];
-	assert.ok(references.length > 0, 'asset renderer must reference emitted SVGs');
+	expect(references.length, 'asset renderer must reference emitted SVGs').toBeGreaterThan(0);
 	for (const [, url] of references) {
-		assert.ok(typeof url === 'string');
-		assert.notEqual(url, '');
-		assert.ok(existsSync(new URL(url)), `missing asset ${url}`);
+		expect.assert(typeof url === 'string');
+		expect(url).not.toBe('');
+		expect(existsSync(new URL(url)), `missing asset ${url}`).toBe(true);
 	}
 }
