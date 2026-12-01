@@ -1,9 +1,6 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { withBasePath } from '@/lib/paths';
-
-const homeHref = withBasePath('/');
 
 export default function NotFound() {
 	return (
@@ -22,7 +19,7 @@ export default function NotFound() {
 				</CardHeader>
 				<CardContent className="flex justify-center pt-0">
 					<Button asChild size="lg" className="rounded-full px-6">
-						<Link href={homeHref}>Take me home</Link>
+						<Link href="/">Take me home</Link>
 					</Button>
 				</CardContent>
 			</Card>

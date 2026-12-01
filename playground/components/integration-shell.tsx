@@ -72,6 +72,7 @@ import {
 	summarizePvPGameParameters,
 	summarizeStandardGameParameters,
 } from '@/lib/on-chain-parameters';
+import { getContinuationCursor } from '@/lib/pagination';
 import {
 	clampStakeValue,
 	DEFAULT_PVP_FORMS,
@@ -1200,15 +1201,15 @@ function createLobbyPagination(
 				cursor == null ? undefined : { cursor },
 			);
 			if (request === latestRequest) {
-				if (
-					page.hasNextPage &&
-					(page.cursor == null || page.cursor === '' || seenCursors.has(page.cursor))
-				) {
+				const nextCursor = page.hasNextPage
+					? getContinuationCursor(page.cursor, seenCursors)
+					: null;
+				if (page.hasNextPage && nextCursor == null) {
 					cursor = null;
 					dispatchLobby({ type: 'invalid-continuation' });
 					return;
 				}
-				cursor = page.hasNextPage ? page.cursor : null;
+				cursor = nextCursor;
 				if (cursor != null) {
 					seenCursors.add(cursor);
 				}
