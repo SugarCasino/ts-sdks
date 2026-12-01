@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SugarClient } from '@sugarcasino/sdk';
 import { AppHeader } from '@/components/app-header';
 import { PvPIntegrationPage, StandardIntegrationPage } from '@/components/integration-shell';
+import { NftPage } from '@/components/nft-page';
 
 const wallet = vi.hoisted(() => ({
 	account: { address: '' },
@@ -53,13 +54,42 @@ function lobbyPage(games: Array<typeof lobby>, cursor: string | null = null) {
 
 type BalanceResponse = { balance: { balance: string } };
 
+type NftPageResponse = {
+	objects: Array<{ content: Uint8Array }>;
+	hasNextPage: boolean;
+	cursor: string | null;
+};
+
 function mockClient() {
 	return {
+		core: {
+			getObject: vi
+				.fn<() => Promise<{ object: { content: Uint8Array } }>>()
+				.mockResolvedValue({ object: { content: new Uint8Array() } }),
+			listOwnedObjects: vi.fn<(options: { cursor: string | null }) => Promise<NftPageResponse>>(),
+		},
 		getBalance: vi
 			.fn<(request: { owner: string; coinType: string }) => Promise<BalanceResponse>>()
 			.mockResolvedValue({ balance: { balance: '0' } }),
 		sugar: {
-			getConfig: () => ({ coins }),
+			getConfig: () => ({
+				coins,
+				objectIds: { nftV1Factory: accountB },
+				packageIds: { nftV1: accountC },
+			}),
+			bcs: {
+				NftV1Factory: {
+					parse: () => ({
+						specs: {
+							contents: [{ value: { id: accountB, name: 'Factory spec', url: { url: '' } } }],
+						},
+					}),
+				},
+				NftV1: {
+					typeTag: () => '0x6::nft::NFT',
+					parse: () => ({ spec_id: accountB, name: 'Owned spec', image_url: { url: '' } }),
+				},
+			},
 			getGameParameters: vi
 				.fn<() => Promise<{ min_stake: string; max_stake: string; house_edge_bps?: number }>>()
 				.mockResolvedValue({ min_stake: '1', max_stake: '10', house_edge_bps: 0 }),
@@ -771,5 +801,32 @@ describe('Playground wallet flows', () => {
 		expect(client.sugar.tx.createGameBet).toHaveBeenLastCalledWith(
 			expect.objectContaining({ stake: 9_007_199_254_740_992_003n }),
 		);
+	});
+});
+
+describe('NFT ownership pagination', () => {
+	it('follows an empty page and reads the last page even when it carries a cursor', async () => {
+		const list = client.core.listOwnedObjects;
+		list
+			.mockResolvedValueOnce({ objects: [], cursor: 'next', hasNextPage: true })
+			.mockResolvedValueOnce({
+				objects: [{ content: new Uint8Array() }],
+				cursor: 'unused',
+				hasNextPage: false,
+			});
+		await render(NftPage);
+		expect(list.mock.calls.map(([request]) => request.cursor)).toEqual([null, 'next']);
+		expect(container.textContent).toContain('Owned spec');
+	});
+
+	it.each([null, '', 'first'])('reports invalid continuation %j', async (cursor) => {
+		const list = client.core.listOwnedObjects;
+		list
+			.mockResolvedValueOnce({ objects: [], cursor: 'first', hasNextPage: true })
+			.mockResolvedValueOnce({ objects: [], cursor: 'second', hasNextPage: true })
+			.mockResolvedValueOnce({ objects: [], cursor, hasNextPage: true });
+		await render(NftPage);
+		expect(list).toHaveBeenCalledTimes(3);
+		expect(container.textContent).toContain('missing or repeated continuation cursor');
 	});
 });

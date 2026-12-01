@@ -67,7 +67,7 @@ pnpm --dir playground test
 Input parsers use `TypeError` for malformed stake, bet-count, and Keno-pick values, and `RangeError` for stake precision limits and bet counts below one. Transaction and resource failures remain generic errors.
 
 - After a transaction executes, the app refreshes the active wallet's balance for each SDK-supported coin.
-- The NFT page uses `client.core.listOwnedObjects()` with the SDK-configured NFT type, decodes objects with the SDK's NFT BCS helpers, and does not include NFTs held in a Kiosk.
+- The NFT page uses `client.core.listOwnedObjects()` with the SDK-configured NFT type, decodes objects with the SDK's NFT BCS helpers, and excludes NFTs held in a Kiosk. Ownership lookup follows continuation cursors across empty pages and reports an error if the provider requests another page with a missing or repeated cursor.
 - The referral page uses `client.sugar.view.referral` to simulate claimable amounts. A zero or unavailable amount disables its claim action; submitted claims are built through `client.sugar.tx.referral` and refresh afterward. Its copyable code preview includes both claimable-amount reads and unsigned claim builders.
 - Stake inputs use human values such as `1` or `2.5` and are converted to atomic on-chain units before transaction creation where the selected action requires a stake.
 - Standard game stake fields show the current on-chain min and max range for the selected coin, and the form clamps valid stake inputs to the exact bounds on blur. The PvP create form applies its live minimum on blur.
