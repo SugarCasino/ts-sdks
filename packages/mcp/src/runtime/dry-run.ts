@@ -43,7 +43,7 @@ export function toJsonValue(value: unknown): JsonValue | undefined {
 		return jsonValues;
 	}
 	if (isRecord(value)) {
-		const jsonRecord: Record<string, JsonValue> = {};
+		const jsonRecord: Record<string, JsonValue> = { __proto__: null };
 		for (const key in value) {
 			if (Object.hasOwn(value, key)) {
 				const jsonValue = toJsonValue(value[key]);
@@ -148,7 +148,7 @@ function eventFields({
 	fields: Record<string, unknown>;
 	decimals?: number | undefined;
 }): Record<string, JsonValue> {
-	const formattedFields: Record<string, JsonValue> = {};
+	const formattedFields: Record<string, JsonValue> = { __proto__: null };
 	for (const key in fields) {
 		if (!Object.hasOwn(fields, key)) {
 			continue;
