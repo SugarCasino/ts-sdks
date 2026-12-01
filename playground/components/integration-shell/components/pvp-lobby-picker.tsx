@@ -113,25 +113,25 @@ export function PvPLobbyPicker({
 										aria-pressed={selectedGameId === game.id}
 									/>
 									<div className="pointer-events-none relative z-10 flex flex-col gap-2">
-										<div className="flex items-start justify-between gap-3">
-											<div className="min-w-0 space-y-1">
+										<div className="space-y-1">
+											<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 												<p className="text-muted-foreground text-sm uppercase">Amount</p>
-												<div className="text-foreground flex min-w-0 items-center gap-1 text-sm font-semibold tabular-nums">
-													<span className="min-w-0 break-all">{amount}</span>
-													<span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium">
-														{coinKey ? (
-															<CoinIcon coinKey={coinKey} className="size-3.5 shrink-0" />
-														) : null}
-														{coinLabel}
-													</span>
-												</div>
+												<Badge
+													variant={game.is_private ? 'destructive' : 'success'}
+													className="mr-1 uppercase"
+												>
+													{game.is_private ? 'Private' : 'Public'}
+												</Badge>
 											</div>
-											<Badge
-												variant={game.is_private ? 'destructive' : 'success'}
-												className="mr-1 uppercase"
-											>
-												{game.is_private ? 'Private' : 'Public'}
-											</Badge>
+											<div className="text-foreground flex flex-wrap items-center gap-x-1 text-sm font-semibold tabular-nums">
+												<span className="min-w-0 wrap-anywhere">{amount}</span>
+												<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1 text-xs font-medium wrap-anywhere">
+													{coinKey ? (
+														<CoinIcon coinKey={coinKey} className="size-3.5 shrink-0" />
+													) : null}
+													{coinLabel}
+												</span>
+											</div>
 										</div>
 
 										{unsupportedJoin && (
