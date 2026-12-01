@@ -4,6 +4,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ACCESSORIES } from '../../../../src/constants/accessories.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../../src/constants/animation-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../../src/embed.js';
 import { getPartDefinition } from '../../../../src/helpers/animation/parts.js';
 import { SuiFrenImage } from '../../../../src/index.js';
@@ -25,7 +26,7 @@ describe.each([
 	it('draws point on the foreground arm only when free', () => {
 		const markup = renderToStaticMarkup(<Image attributes={capy} gesture="point" />);
 		expect(markup.indexOf('data-suifren-gesture="point"')).toBeGreaterThan(
-			markup.indexOf('data-suifren-animation-part="head"'),
+			markup.indexOf(`${ANIMATION_PART_ATTRIBUTE}="head"`),
 		);
 		const props = {
 			attributes: capy,
@@ -55,7 +56,7 @@ describe.each([
 		expect(raised).not.toContain(restingArm);
 		expect(raised).toContain('viewBox="0 -200 3000 3000"');
 		expect(raised.indexOf('data-suifren-gesture')).toBeGreaterThan(
-			raised.indexOf('data-suifren-animation-part="head"'),
+			raised.indexOf(`${ANIMATION_PART_ATTRIBUTE}="head"`),
 		);
 	});
 	it('keeps the thumb up and the wrist toward the belly with the small down-left offset', () => {

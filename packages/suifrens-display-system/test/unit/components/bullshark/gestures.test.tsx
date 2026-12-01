@@ -4,6 +4,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ACCESSORIES } from '../../../../src/constants/accessories.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../../src/constants/animation-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../../src/embed.js';
 import { SuiFrenImage } from '../../../../src/index.js';
 import type { AnimationConfig } from '../../../../src/types/animation.type.js';
@@ -24,7 +25,7 @@ describe.each([
 	it('draws point on the foreground arm only when free', () => {
 		const markup = renderToStaticMarkup(<Image attributes={shark} gesture="point" />);
 		expect(markup.indexOf('data-suifren-gesture="point"')).toBeGreaterThan(
-			markup.indexOf('data-suifren-animation-part="head"'),
+			markup.indexOf(`${ANIMATION_PART_ATTRIBUTE}="head"`),
 		);
 		const props = {
 			attributes: shark,
@@ -56,7 +57,7 @@ describe.each([
 		expect(gesture).toContain('fill="#6fbbee"');
 		expect(gesture).not.toContain('#4e4943');
 		expect(raised.indexOf('data-suifren-gesture')).toBeGreaterThan(
-			raised.indexOf('data-suifren-animation-part="head"'),
+			raised.indexOf(`${ANIMATION_PART_ATTRIBUTE}="head"`),
 		);
 	});
 
