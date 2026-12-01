@@ -37,6 +37,15 @@ describe('codemod CLI', () => {
 		expect(run(cli, 'other', '.').status).toBe(1);
 	});
 
+	it('shows help without a target and rejects misspelled migration flags', () => {
+		const help = run(cli, '-h');
+		expect(help.status).toBe(0);
+		expect(help.stdout).toContain('--allow-dirty');
+		const invalid = run(cli, 'sui-1-to-2', '.', '--dray');
+		expect(invalid.status).toBe(1);
+		expect(invalid.stderr).toContain('dray');
+	});
+
 	it.each([
 		{
 			id: 'sui-1-to-2',

@@ -6,37 +6,18 @@ import { spawnSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
+import yargs from 'yargs';
+import { hideBin } from 'yargs/helpers';
 import manifest from '../package.json' with { type: 'json' };
 
 const migrations = new Map(Object.entries(manifest.codemods));
-const help = `Usage: sugar-codemod <transform> <file-or-directory> [--dry] [--print] [--allow-dirty]
-       sugar-codemod --list
+const migrationNames = [...migrations.keys()].toSorted();
 
---dry          Preview the migration without writing files.
---print        Print the full changed source of each affected file.
---allow-dirty  Allow Codemod to run in a dirty Git working tree.`;
-
-function main() {
-	const { values, positionals } = parseArgs({
-		allowPositionals: true,
-		options: {
-			help: { type: 'boolean', default: false, short: 'h' },
-			list: { type: 'boolean', default: false },
-			dry: { type: 'boolean', default: false },
-			print: { type: 'boolean', default: false },
-			'allow-dirty': { type: 'boolean', default: false },
-		},
-	});
-	if (values.help || values.list) {
-		console.log(values.help ? help : [...migrations.keys()].toSorted().join('\n'));
-		return 0;
-	}
-	const [name, path] = positionals;
-	const directory = name == null ? undefined : migrations.get(name);
-	if (directory == null || path == null || path === '' || positionals.length !== 2) {
-		throw new Error(`Expected a listed migration and a target path.\n${help}`);
-	}
+function runMigration(
+	directory: string,
+	path: string,
+	options: { dry: boolean; print: boolean; 'allow-dirty': boolean },
+) {
 	const migration = new URL(`../${directory}/`, import.meta.url);
 	const target = resolve(path);
 	const stat = statSync(target);
@@ -68,13 +49,13 @@ function main() {
 		];
 	}
 	args.push('--target', target, '--no-interactive');
-	if (values.dry) {
+	if (options.dry) {
 		args.push('--dry-run');
 	}
-	if (values.print) {
+	if (options.print) {
 		args.push('--param', 'output=source');
 	}
-	if (values['allow-dirty']) {
+	if (options['allow-dirty']) {
 		args.push('--allow-dirty');
 	}
 	const cli = fileURLToPath(import.meta.resolve('codemod/codemod'));
@@ -85,8 +66,68 @@ function main() {
 	return result.status ?? 1;
 }
 
+function main() {
+	yargs(hideBin(process.argv))
+		.scriptName('sugar-codemod')
+		.usage('$0 <migration> <file-or-directory> [options]')
+		.example('$0 --list', 'List the available migrations')
+		.parserConfiguration({ 'parse-positional-numbers': false, 'boolean-negation': false })
+		.strict()
+		.version(false)
+		.help()
+		.alias('help', 'h')
+		.options({
+			list: { type: 'boolean', default: false, description: 'List the available migrations' },
+			dry: {
+				type: 'boolean',
+				default: false,
+				description: 'Preview the migration without writing files',
+			},
+			print: {
+				type: 'boolean',
+				default: false,
+				description: 'Print the full changed source of each affected file',
+			},
+			'allow-dirty': {
+				type: 'boolean',
+				default: false,
+				description: 'Allow Codemod to run in a dirty Git working tree',
+			},
+		})
+		.command(
+			'$0 [migration] [path]',
+			'Run a source migration',
+			(command) =>
+				command
+					.positional('migration', {
+						type: 'string',
+						choices: migrationNames,
+						description: 'Migration to apply',
+					})
+					.positional('path', { type: 'string', description: 'File or directory to migrate' }),
+			(options) => {
+				if (options.list) {
+					console.log(migrationNames.join('\n'));
+					return;
+				}
+				// yargs leaves positional arguments following `--` in the remainder.
+				const [name, path, ...extra] = [options.migration, options.path, ...options._].filter(
+					(value) => value != null,
+				);
+				const directory = typeof name === 'string' ? migrations.get(name) : undefined;
+				if (directory == null || typeof path !== 'string' || path === '' || extra.length > 0) {
+					throw new Error(
+						'Expected a listed migration and a target path. Run sugar-codemod --help for usage.',
+					);
+				}
+				process.exitCode = runMigration(directory, path, options);
+			},
+		)
+		.parseSync();
+}
+
 try {
-	process.exitCode = main();
+	main();
 } catch (error) {
 	console.error(error instanceof Error ? error.message : String(error));
 	process.exitCode = 1;

@@ -29,11 +29,13 @@
 		"codegen:version": "node genversion.ts"
 	},
 	"dependencies": {
-		"codemod": "1.18.7"
+		"codemod": "1.18.7",
+		"yargs": "catalog:tooling"
 	},
 	"devDependencies": {
 		"@codemod.com/jssg-types": "1.6.3",
 		"@types/node": "catalog:typescript",
+		"@types/yargs": "catalog:typescript",
 		"tsdown": "catalog:tooling",
 		"typescript": "catalog:typescript",
 		"vitest": "catalog:tooling"

@@ -242,6 +242,9 @@ catalogs:
     vitest:
       specifier: ^5.1.2
       version: 5.1.2
+    yargs:
+      specifier: ^18.2.0
+      version: 18.2.0
   typescript:
     '@types/node':
       specifier: ^24.19.4
@@ -252,6 +255,9 @@ catalogs:
     '@types/react-dom':
       specifier: ^19.3.0
       version: 19.3.0
+    '@types/yargs':
+      specifier: ^17.0.35
+      version: 17.0.35
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
@@ -308,6 +314,9 @@ importers:
       codemod:
         specifier: 1.18.7
         version: 1.18.7
+      yargs:
+        specifier: catalog:tooling
+        version: 18.2.0
     devDependencies:
       '@codemod.com/jssg-types':
         specifier: 1.6.3
@@ -315,6 +324,9 @@ importers:
       '@types/node':
         specifier: catalog:typescript
         version: 24.19.4
+      '@types/yargs':
+        specifier: catalog:typescript
+        version: 17.0.35
       tsdown:
         specifier: catalog:tooling
         version: 0.23.7(oxc-resolver@11.24.2)(typescript@7.0.2)
@@ -376,7 +388,7 @@ importers:
         specifier: catalog:frontend
         version: 3.7.1
       yargs:
-        specifier: ^18.2.0
+        specifier: catalog:tooling
         version: 18.2.0
       zod:
         specifier: ^4.6.7
@@ -398,7 +410,7 @@ importers:
         specifier: catalog:typescript
         version: 19.3.0(@types/react@19.3.3)
       '@types/yargs':
-        specifier: ^17.0.35
+        specifier: catalog:typescript
         version: 17.0.35
       '@vitejs/plugin-react':
         specifier: ^6.3.0
