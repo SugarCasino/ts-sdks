@@ -5,7 +5,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TALK_MICROPHONE_PRESET } from '../../../../src/animation/presets/core.js';
 import { ACCESSORIES } from '../../../../src/constants/accessories.js';
-import { ANIMATION_PART_ATTRIBUTE } from '../../../../src/constants/animation-attributes.js';
+import {
+	ANIMATION_PART_ATTRIBUTE,
+	GESTURE_ATTRIBUTE,
+} from '../../../../src/constants/animation-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../../src/embed.js';
 import { SuiFrenImage } from '../../../../src/index.js';
 import type { AnimationConfig } from '../../../../src/types/animation.type.js';
@@ -25,7 +28,7 @@ describe.each([
 ] as const)('%s bullshark gestures', (_name, Image) => {
 	it('draws point on the foreground arm only when free', () => {
 		const markup = renderToStaticMarkup(<Image attributes={shark} gesture="point" />);
-		expect(markup.indexOf('data-suifren-gesture="point"')).toBeGreaterThan(
+		expect(markup.indexOf(`${GESTURE_ATTRIBUTE}="point"`)).toBeGreaterThan(
 			markup.indexOf(`${ANIMATION_PART_ATTRIBUTE}="head"`),
 		);
 		const props = {
@@ -40,7 +43,7 @@ describe.each([
 	it('points the thumb below the palm in the thumbs-down pose', () => {
 		const markup = renderToStaticMarkup(<Image attributes={shark} gesture="thumbs_down" />);
 		const transform = markup.match(
-			/data-suifren-gesture="thumbs-down"[^>]*><g transform="([^"]+)"/u,
+			new RegExp(`${GESTURE_ATTRIBUTE}="thumbs-down"[^>]*><g transform="([^"]+)"`, 'u'),
 		);
 		const matrix = parseMatrix(transform?.[1]);
 		expect(matrix).not.toBeNull();
@@ -50,14 +53,14 @@ describe.each([
 	it('replaces the resting arm with one foreground thumbs-up in the shark color', () => {
 		const resting = renderToStaticMarkup(<Image attributes={shark} />);
 		const raised = renderToStaticMarkup(<Image attributes={shark} gesture="thumbs_up" />);
-		expect(resting).not.toContain('data-suifren-gesture');
+		expect(resting).not.toContain(GESTURE_ATTRIBUTE);
 		expect(resting).toContain('1002.9,1719.3');
 		expect(raised).not.toContain('1002.9,1719.3');
-		expect(raised.match(/data-suifren-gesture="thumbs-up"/gu)).toHaveLength(1);
-		const gesture = raised.slice(raised.indexOf('data-suifren-gesture'));
+		expect(raised.match(new RegExp(`${GESTURE_ATTRIBUTE}="thumbs-up"`, 'gu'))).toHaveLength(1);
+		const gesture = raised.slice(raised.indexOf(GESTURE_ATTRIBUTE));
 		expect(gesture).toContain('fill="#6fbbee"');
 		expect(gesture).not.toContain('#4e4943');
-		expect(raised.indexOf('data-suifren-gesture')).toBeGreaterThan(
+		expect(raised.indexOf(GESTURE_ATTRIBUTE)).toBeGreaterThan(
 			raised.indexOf(`${ANIMATION_PART_ATTRIBUTE}="head"`),
 		);
 	});

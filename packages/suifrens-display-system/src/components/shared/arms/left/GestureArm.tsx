@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
+import { GESTURE_ATTRIBUTE } from '../../../../constants/animation-attributes.js';
 import { getPartDefinition } from '../../../../helpers/animation/parts.js';
 import type { Matrix } from '../../../../types/animation.type.js';
 import type { SuiFrenGesture } from '../../../../types/gesture.type.js';
@@ -54,9 +55,10 @@ const POSES = {
 export function GestureArm({ gesture, armColor, handColor = armColor }: GestureArmProps) {
 	const { transform, palm } = POSES[gesture];
 	const outline = `${ARM_OUTER} ${palm} ${ARM_INNER}`;
+	const gestureAttribute = { [GESTURE_ATTRIBUTE]: gesture.replace('_', '-') };
 	return (
 		<AnimatedAccessory fallbackPart="leftArm">
-			<g data-suifren-gesture={gesture.replace('_', '-')}>
+			<g {...gestureAttribute}>
 				<g transform={matrixToString(transform)}>
 					<path fill={armColor} d={`${outline} Z`} />
 					<path fill={handColor} d={`M1.6 108.7 ${palm} C47 109 24.4 106.5 1.6 108.7Z`} />
