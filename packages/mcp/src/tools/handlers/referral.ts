@@ -35,18 +35,6 @@ function referralCoin(config: McpConfig, kind: ReferralClaimKind, coinType: stri
 		: config.sdk.coins.usdc;
 }
 
-function referralClaimTarget({
-	config,
-	kind,
-}: {
-	config: McpConfig;
-	kind: ReferralClaimKind;
-}): string {
-	return `${getSugarPackageId({ config, pkg: 'referral' })}::referral::${
-		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards_v2'
-	}`;
-}
-
 async function referralClaimReadResult({
 	input,
 	kind,
@@ -107,8 +95,11 @@ function referralReadOnlyPlan({
 }): ToolTextResult {
 	const { config } = createSugarClient(getConfigInput(input));
 	const coin = referralCoin(config, kind, input.coinType);
+	const packageId = getSugarPackageId({ config, pkg: 'referral' });
+	const claimFunction =
+		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards_v2';
 	const plan = {
-		target: referralClaimTarget({ config, kind }),
+		target: `${packageId}::referral::${claimFunction}`,
 		typeArguments: [coin.coinType],
 		requiredInputs: ['owner'],
 		notes: ['The SDK transfers the coin returned by the referral claim to the owner.'],
@@ -121,7 +112,7 @@ function referralReadOnlyPlan({
 		referral: {
 			kind,
 			coinType: coin.coinType,
-			packageId: getSugarPackageId({ config, pkg: 'referral' }),
+			packageId,
 		},
 	} satisfies ReferralClaimReadOnlyPlan);
 }
