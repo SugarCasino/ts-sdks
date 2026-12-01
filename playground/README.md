@@ -44,7 +44,7 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 The app resolves the workspace-local `@sugarcasino/sdk` package through `workspace:^`. Use the root Turbo command to build the SDK dependency graph with `build:ci` before starting the app command.
 
-GitHub Pages deploys the static export from `main`. Pull requests and manual runs on other branches validate the build.
+GitHub Pages deploys the static export from `main`. Pull requests build under `/preview` and check the exported 404 link, manifest, and logos. Manual runs on other branches validate the build.
 
 Build the static export and preview it locally:
 
@@ -53,7 +53,7 @@ pnpm turbo run build --filter='./playground'
 pnpm --dir playground start
 ```
 
-Open the preview on port 3000. To preview a Pages deployment under a subpath, set the same `BASE_PATH` for both commands and open that path in the browser.
+Open the preview on port 3000. To preview a Pages deployment under a subpath, set the same `BASE_PATH` for both commands and open that path in the browser. Run `pnpm --dir playground run test:export` after building, with the same `BASE_PATH`, to check the exported files.
 
 Local checks:
 

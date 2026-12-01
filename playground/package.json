@@ -9,6 +9,7 @@
 		"build": "next build",
 		"start": "vite preview --outDir out --port 3000 --strictPort",
 		"test": "vitest run",
+		"test:export": "node --test tests/check-export.mjs",
 		"typecheck": "tsc",
 		"doctor": "react-doctor --yes",
 		"oxlint": "oxlint",

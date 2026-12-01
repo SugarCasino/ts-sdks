@@ -54,9 +54,13 @@ jobs:
 
       - name: Build playground site
         shell: bash
-        run: pnpm turbo run build --filter='./playground'
+        run: |
+          pnpm turbo run build --filter='./playground'
+          if [[ "$GITHUB_EVENT_NAME" == 'pull_request' ]]; then
+            pnpm --dir playground run test:export
+          fi
         env:
-          BASE_PATH: ${{ steps.github-pages.outputs.base_path }}
+          BASE_PATH: ${{ github.event_name == 'pull_request' && '/preview' || steps.github-pages.outputs.base_path }}
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
