@@ -1,10 +1,10 @@
 # SDK agent instructions
 
-Applies to `packages/sdk/` and its descendants, in addition to the [workspace instructions](../../AGENTS.md). Commands below run from the repository root. Source paths below are repository-relative.
+See also the [workspace instructions](../../AGENTS.md).
 
 ## Package and build
 
-`@sugarcasino/sdk` is an ESM-only TypeScript SDK for Sugar v2 on Sui. Use `sugar()` on a `ClientWithCoreApi`, such as `SuiGrpcClient`, as the main integration point. `tsdown` emits ESM into `packages/sdk/dist/`; `sui-ts-codegen generate` regenerates `packages/sdk/src/contracts/`. Runtime code depends on the generated bindings, so keep them in sync with the current Sugar packages. Do not hand-edit generated contract files.
+`sui-ts-codegen generate` regenerates `packages/sdk/src/contracts/`. Keep these bindings in sync with the current Sugar packages and edit the generator inputs to change them. `tsdown` builds the SDK into `packages/sdk/dist/`.
 
 ```bash
 # Regenerate contract bindings and build
@@ -13,14 +13,8 @@ pnpm --dir packages/sdk run build
 pnpm --dir packages/sdk run build:ci
 # Regenerate bindings only
 pnpm --dir packages/sdk run codegen
-# Validation
-pnpm --dir packages/sdk run test
-pnpm --dir packages/sdk run typecheck
+# Typecheck the test project separately
 pnpm --dir packages/sdk exec tsc -p test/tsconfig.json
-pnpm --dir packages/sdk run lint
-# Focused tests
-pnpm --dir packages/sdk exec vitest run test/unit/transactions/coinflip.test.ts
-pnpm --dir packages/sdk exec vitest run -t "builds a coinflip transaction with a configured package override"
 ```
 
 ## Public API and implementation patterns
@@ -115,10 +109,7 @@ Standard game transactions must fail clearly if the chosen coin type has no requ
 
 ## TypeScript and tests
 
-- The shared configuration disables `isolatedDeclarations` because the current Move code generator does not emit compatible annotations. Keep all other shared strict checks enabled; do not edit `src/contracts` to fix declaration-isolation diagnostics.
+- The shared configuration disables `isolatedDeclarations` because the Move code generator does not emit compatible annotations.
 - SDK-owned optional value options, including `config`, `partner`, `cacheTtl`, and transaction fields, accept explicit `undefined` (`field?: T | undefined`). Forward those values directly internally; use `optionalOptions` only for stricter external Sui or generated-binding APIs. Preserve the generic inference of the extension `name`. Do not widen nested config override values validated as concrete configuration.
-- SDK source and tests must pass `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`.
-- Keep tests in `packages/sdk/test/unit/`, grouped into `transactions/`, `helpers/`, and `utils/`, with client and public-export coverage alongside them. Reuse nearby fixtures and helpers.
+- Keep tests in `packages/sdk/test/unit/`, grouped into `transactions/`, `helpers/`, and `utils/`, with client and public-export coverage alongside them.
 - Run the additional test-project typecheck whenever SDK tests change; the main package typecheck excludes tests.
-
-Follow the workspace release, documentation, and PR rules. SDK source changes require one `@sugarcasino/sdk` changeset per PR covering all SDK changes at the highest applicable release level.
