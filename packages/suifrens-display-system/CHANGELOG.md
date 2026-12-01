@@ -1,5 +1,31 @@
 # @sugarcasino/suifrens-display-system
 
+## 0.1.0-beta.4
+
+### Minor Changes
+
+- [#68](https://github.com/SugarCasino/ts-sdks/pull/68) [`7ea7f9f`](https://github.com/SugarCasino/ts-sdks/commit/7ea7f9f8f588acb18fdadf815e48c7439bbf95f0) - - Keep newly registered parts in phase with playback, retain elapsed fallback time and settle zero-duration sequences.
+  - Restore SVG transforms on detach so reattaching an element in React Strict Mode applies its animation pose only once.
+  - Rename the `AnimationSequence.shadow` mode `falling` to `projected`. Update custom sequences to use the new name. The death presets retain their existing visuals.
+
+### Patch Changes
+
+- [#67](https://github.com/SugarCasino/ts-sdks/pull/67) [`7afa405`](https://github.com/SugarCasino/ts-sdks/commit/7afa4053503ed282b51929a372a0e401e3ab1e76) - Cancel manual duel timers on unmount and stop active duels when disabled or automatic playback is turned off.
+
+- [#66](https://github.com/SugarCasino/ts-sdks/pull/66) [`7c9e750`](https://github.com/SugarCasino/ts-sdks/commit/7c9e750e906e707fa1d1bf952aa5f530795de25e) - Apply species-specific transforms consistently to SVG accessories and kits.
+
+- [#27](https://github.com/SugarCasino/ts-sdks/pull/27) [`b5dc1f6`](https://github.com/SugarCasino/ts-sdks/commit/b5dc1f656f5ed281bf2d841aff98539566d151eb) - Name the rendering settings for soccer labels, runner bibs, gestures, and shadows, and the defaults for battle and animation playback.
+
+- [#45](https://github.com/SugarCasino/ts-sdks/pull/45) [`36e8b65`](https://github.com/SugarCasino/ts-sdks/commit/36e8b654a43136de0ddc6100cc004a7dc08a316a) - - Preserve the built-in GLOBAL soccer kit when a resolved kit object is passed back to the resolver or used for rendering.
+
+- [#83](https://github.com/SugarCasino/ts-sdks/pull/83) [`eb78fc1`](https://github.com/SugarCasino/ts-sdks/commit/eb78fc1ad4662cd93449831a313b7d3406f12d4f) - Centralize the SVG animation-part and gesture attributes and the transformed-group selector.
+
+  Reuse the shared SVG canvas dimensions in expression rendering and accessory symbol generation.
+
+  Use the original gesture names in the SVG `data-suifren-gesture` attribute. Select `thumbs_up` and `thumbs_down` in place of `thumbs-up` and `thumbs-down`.
+
+- [#85](https://github.com/SugarCasino/ts-sdks/pull/85) [`b9dd669`](https://github.com/SugarCasino/ts-sdks/commit/b9dd6690bdb61ef1f01558058277fecedfeba41c) - Make validation of the published root export and its TypeScript declarations more resilient to slow cold imports.
+
 ## 0.1.0-beta.3
 
 ### Patch Changes

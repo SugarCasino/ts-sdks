@@ -2,7 +2,7 @@
 	"mcpServers": {
 		"sugar": {
 			"command": "npx",
-			"args": ["-y", "@sugarcasino/mcp@0.0.1-beta.2"]
+			"args": ["-y", "@sugarcasino/mcp@1.0.0-beta.3"]
 		}
 	}
 }
