@@ -51,9 +51,10 @@ async function getOwnedNftsBySpec(
 	nftType: string,
 ): Promise<Map<string, OwnedNftDisplay>> {
 	const ownedNftsBySpec = new Map<string, OwnedNftDisplay>();
+	const seenCursors = new Set<string>();
 	let cursor: string | null = null;
 
-	do {
+	while (true) {
 		const page: SuiClientTypes.ListOwnedObjectsResponse<{ content: true }> =
 			// oxlint-disable-next-line no-await-in-loop -- Each page needs the cursor returned by the previous page.
 			await client.core.listOwnedObjects({
@@ -78,8 +79,15 @@ async function getOwnedNftsBySpec(
 				imageUrl: toSafeImageUrl(parsedNft.image_url.url),
 			});
 		}
+		if (!page.hasNextPage) {
+			break;
+		}
 		cursor = page.cursor;
-	} while (cursor != null && cursor !== '');
+		if (cursor == null || cursor === '' || seenCursors.has(cursor)) {
+			throw new Error('NFT pagination returned a missing or repeated continuation cursor.');
+		}
+		seenCursors.add(cursor);
+	}
 
 	return ownedNftsBySpec;
 }
