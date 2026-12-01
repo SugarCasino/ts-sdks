@@ -2,4 +2,5 @@
 '@sugarcasino/mcp': patch
 ---
 
-Resolve the referral package ID once when building a read-only claim plan so its transaction target and package metadata use the same value.
+- Resolve each referral or SweetHouse package ID once per read-only plan and reuse it in the transaction target and package metadata.
+- Share continuation cursor validation between NFT and wallet balance reads.

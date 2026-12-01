@@ -30,6 +30,18 @@ export function requireString({ value, fieldName }: { value: unknown; fieldName:
 	throw new TypeError(`Missing required field: ${fieldName}.`);
 }
 
+export function requireNextCursor(
+	cursor: string | null | undefined,
+	seenCursors: Set<string>,
+	errorMessage: string,
+): string {
+	if (cursor == null || cursor === '' || seenCursors.has(cursor)) {
+		throw new Error(errorMessage);
+	}
+	seenCursors.add(cursor);
+	return cursor;
+}
+
 export function requireGame(value: unknown): Game {
 	const game = requireString({ value, fieldName: 'game' });
 	return requireChoice({

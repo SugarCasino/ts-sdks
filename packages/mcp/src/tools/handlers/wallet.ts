@@ -9,6 +9,7 @@ import {
 } from '../../runtime/index.js';
 import { createQrCodeDataUrl, formatCoinBalance, runSugarCommand } from '../../utils/index.js';
 import { optionalOptions } from '../../utils/options.js';
+import { requireNextCursor } from '../../utils/validation.js';
 import {
 	createSessionWalletSetup,
 	listSessionWallets,
@@ -59,13 +60,11 @@ async function readWalletBalances(bundle: SugarClientBundle, owner: string) {
 		if (!result.hasNextPage) {
 			break;
 		}
-		cursor = result.cursor;
-		if (cursor == null || cursor === '' || seenCursors.has(cursor)) {
-			throw new Error(
-				'The provider returned a missing or repeated wallet balance cursor. Retry the balance read.',
-			);
-		}
-		seenCursors.add(cursor);
+		cursor = requireNextCursor(
+			result.cursor,
+			seenCursors,
+			'The provider returned a missing or repeated wallet balance cursor. Retry the balance read.',
+		);
 	}
 
 	const metadata = new Map<string, ReturnType<typeof resolveCoinDisplayMetadata>>();

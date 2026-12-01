@@ -6,7 +6,6 @@ import {
 	buildTransactionResult,
 	createSugarClient,
 	executeSessionTransaction,
-	type McpConfig,
 	resolveDefaultCoinType,
 	type SugarClientBundle,
 	type ToolTextResult,
@@ -44,17 +43,6 @@ const SWEETHOUSE_FUNCTIONS = {
 	'claim-own-redeem-request-after-delay': 'claim_own_redeem_request_after_delay',
 } as const satisfies Record<SweetHouseAction, string>;
 
-function sweetHouseTarget({
-	config,
-	action,
-}: {
-	config: McpConfig;
-	action: SweetHouseAction;
-}): string {
-	const functionName = SWEETHOUSE_FUNCTIONS[action];
-	return `${getSugarPackageId({ config, pkg: 'core' })}::sweethouse::${functionName}`;
-}
-
 function sweetHousePlan({
 	input,
 	action,
@@ -68,12 +56,13 @@ function sweetHousePlan({
 }): ToolTextResult {
 	const { config } = createSugarClient(getConfigInput(input));
 	const coinType = resolveDefaultCoinType({ config, coinType: input.coinType });
+	const packageId = getSugarPackageId({ config, pkg: 'core' });
 	return asTextResponse({
 		mode: 'read-only',
 		network: config.network,
 		config,
 		plan: {
-			target: sweetHouseTarget({ config, action }),
+			target: `${packageId}::sweethouse::${SWEETHOUSE_FUNCTIONS[action]}`,
 			typeArguments: [coinType],
 			requiredInputs,
 			notes,
@@ -81,7 +70,7 @@ function sweetHousePlan({
 		sweethouse: {
 			action,
 			coinType,
-			packageId: getSugarPackageId({ config, pkg: 'core' }),
+			packageId,
 			sweetHouseId: config.sdk.objectIds.sweetHouse,
 		},
 	});
