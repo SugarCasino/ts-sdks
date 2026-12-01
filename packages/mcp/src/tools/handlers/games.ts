@@ -728,15 +728,18 @@ async function buildTransactionTool({
 	};
 	const transaction = await createTransaction(bundle, context);
 	if (mode === 'execute') {
-		if (input.executionWallet === 'session') {
+		const useSession = input.executionWallet === 'session';
+		if (useSession) {
 			assertSessionGameTransaction({ transaction, config: bundle.config, game });
-			const built = await buildTransactionResult({
-				mode: 'build',
-				transaction,
-				config: bundle.config,
-				client: bundle.client,
-				context,
-			});
+		}
+		const built = await buildTransactionResult({
+			mode: 'build',
+			transaction,
+			config: bundle.config,
+			client: bundle.client,
+			context,
+		});
+		if (useSession) {
 			const signer = await loadSessionSigner(input.sessionWalletId);
 			const bytes = await verifiedSessionBytes({
 				encoded: built.transactionBytesBase64,
@@ -761,13 +764,6 @@ async function buildTransactionTool({
 				execution: { wallet: 'session', ...execution },
 			});
 		}
-		const built = await buildTransactionResult({
-			mode: 'build',
-			transaction,
-			config: bundle.config,
-			client: bundle.client,
-			context,
-		});
 		const execution = await createExecutionBridge({
 			network: bundle.config.network,
 			webOrigin: resolveWebOrigin({ network: bundle.config.network }),
