@@ -19,52 +19,24 @@ jobs:
       - name: Setup pnpm
         uses: ./.github/actions/setup-pnpm
 
-      - name: Determine changed public packages
-        id: public-packages
+      - name: Test per-package changesets checker
+        run: node --test scripts/check-pr-changesets.test.mjs
+
+      - name: Check per-package changesets
+        id: policy
         # The release PR consumes the changesets already merged into its base branch.
         if: github.event.pull_request.head.repo.full_name != github.repository || github.head_ref != format('changeset-release/{0}', github.base_ref)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          CHANGED_PACKAGES=$(pnpm list --filter "...[$BASE_SHA]" --depth -1 --json | jq -r '[.[] | select(.private != true) | .name] | unique | join(" ")')
+        shell: bash
+        run: node scripts/check-pr-changesets.mjs | tee "$RUNNER_TEMP/changesets-policy.txt"
 
-          if [ -n "$CHANGED_PACKAGES" ]; then
-            echo "has_changes=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_changes=false" >> "$GITHUB_OUTPUT"
-          fi
-
-          echo "packages=$CHANGED_PACKAGES" >> "$GITHUB_OUTPUT"
-
-      - name: Check for changesets
-        id: changeset-files
-        if: steps.public-packages.outputs.has_changes == 'true'
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
-        with:
-          files: |
-            .changeset/*.md
-          files_ignore: |
-            .changeset/README.md
-
-      - name: Create missing changeset note
-        if: steps.public-packages.outputs.has_changes == 'true' && steps.changeset-files.outputs.any_changed != 'true'
-        env:
-          CHANGED_PACKAGES: ${{ steps.public-packages.outputs.packages }}
-        run: |
-          {
-            echo "This pull request changes public npm package(s) but does not include a changeset file in .changeset/."
-            echo
-            echo "Changed package(s): $CHANGED_PACKAGES"
-            echo
-            echo 'Add a changeset with `pnpm run changeset` so this PR can merge.'
-          } > missing-changeset.txt
-
-      - name: Upload missing changeset artifact
-        if: steps.public-packages.outputs.has_changes == 'true' && steps.changeset-files.outputs.any_changed != 'true'
+      - name: Upload changesets policy artifact
+        if: failure() && steps.policy.outputs.violation == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: missing-changeset
-          path: missing-changeset.txt
+          name: changesets-policy-violation-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/changesets-policy.txt
           if-no-files-found: error
           retention-days: 1
 
@@ -82,9 +54,3 @@ jobs:
           else
             pnpm run changeset:version --snapshot changesets-ci
           fi
-
-      - name: Fail when changeset is missing
-        if: steps.public-packages.outputs.has_changes == 'true' && steps.changeset-files.outputs.any_changed != 'true'
-        run: |
-          echo "This pull request changes public npm package(s) but does not include a changeset file in .changeset/."
-          exit 1
