@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
 	productionBrowserSourceMaps: true,
 	trailingSlash: true,
 	basePath,
+	env: { BASE_PATH: basePath },
 	images: {
 		unoptimized: true,
 	},
