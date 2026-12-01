@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
 		short_name: 'Sugar Games',
 		description:
 			'Interactive Next.js example showing standard and PvP Coinflip Sugar SDK transactions with dApp Kit.',
-		start_url: '/',
+		start_url: withBasePath('/'),
 		display: 'standalone',
 		background_color: '#e4faff',
 		theme_color: '#c8f1fb',
