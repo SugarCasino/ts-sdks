@@ -53,7 +53,7 @@ jobs:
           version-script: pnpm run changeset:version:release
           publish-script: pnpm run release
           commit-message: 'ci: version packages'
-          pr-title: 'ci: version packages'
+          pr-title: 'chore(release): version packages'
 
   publish-mcp-registry:
     needs: release
