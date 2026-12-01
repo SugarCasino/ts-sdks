@@ -93,6 +93,11 @@ export function KitArtwork({
 		);
 	}
 	return (
-		<SvgArtwork viewport={renderOptions.viewport} source={source} fallbackPart={fallbackPart} />
+		<SvgArtwork
+			source={source}
+			viewport={renderOptions.viewport}
+			placement={renderOptions.placement?.[species]}
+			fallbackPart={fallbackPart}
+		/>
 	);
 }

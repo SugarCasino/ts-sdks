@@ -7,13 +7,18 @@ import {
 	BETWEEN_TAGS_WHITESPACE_PATTERN,
 	SVG_ATTRIBUTE_PATTERN,
 } from '../../constants/patterns.js';
-import type { AccessoryViewport } from '../../types/accessory.type.js';
+import { buildPlacementTransform } from '../../helpers/accessories/placement-transform.js';
+import type { AccessoryPlacement, AccessoryViewport } from '../../types/accessory.type.js';
 import type { AnimationPart } from '../../types/animation.type.js';
 
-type ArtworkProps = { source: string; viewport?: AccessoryViewport | undefined };
+type ArtworkProps = {
+	source: string;
+	viewport?: AccessoryViewport | undefined;
+	placement?: AccessoryPlacement | undefined;
+};
 
 // Preserve the authored viewBox and expose limb groups to the animation store.
-function ArtworkElement({ source, viewport }: ArtworkProps) {
+function ArtworkElement({ source, viewport, placement }: ArtworkProps) {
 	const { attributes: svgAttributes, content } = useMemo(() => {
 		const svg = source.trim().replace(BETWEEN_TAGS_WHITESPACE_PATTERN, '><');
 		const end = svg.indexOf('>');
@@ -27,9 +32,13 @@ function ArtworkElement({ source, viewport }: ArtworkProps) {
 		}
 		return { attributes, content: { __html: svg.slice(end + 1, -'</svg>'.length) } };
 	}, [source]);
+	const transform = [buildPlacementTransform(placement), svgAttributes['transform']]
+		.filter(Boolean)
+		.join(' ');
 	return (
 		<svg
 			{...svgAttributes}
+			transform={transform || undefined}
 			x={viewport?.x ?? svgAttributes['x']}
 			y={viewport?.y ?? svgAttributes['y']}
 			width={viewport?.width ?? svgAttributes['width']}
@@ -43,13 +52,14 @@ function ArtworkElement({ source, viewport }: ArtworkProps) {
 export function SvgArtwork({
 	source,
 	viewport,
+	placement,
 	fallbackPart,
 }: ArtworkProps & {
 	fallbackPart?: AnimationPart | undefined;
 }) {
 	return (
 		<AnimatedAccessory key={source} fallbackPart={fallbackPart}>
-			<ArtworkElement source={source} viewport={viewport} />
+			<ArtworkElement source={source} viewport={viewport} placement={placement} />
 		</AnimatedAccessory>
 	);
 }
