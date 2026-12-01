@@ -20,6 +20,7 @@ import {
 	DialogTrigger,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getContinuationCursor } from '@/lib/pagination';
 
 type NftSpec = {
 	id: string;
@@ -82,8 +83,8 @@ async function getOwnedNftsBySpec(
 		if (!page.hasNextPage) {
 			break;
 		}
-		cursor = page.cursor;
-		if (cursor == null || cursor === '' || seenCursors.has(cursor)) {
+		cursor = getContinuationCursor(page.cursor, seenCursors);
+		if (cursor == null) {
 			throw new Error('NFT pagination returned a missing or repeated continuation cursor.');
 		}
 		seenCursors.add(cursor);
