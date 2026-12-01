@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationController } from '../../../src/animation/animation-controller.js';
@@ -39,13 +39,15 @@ function pendingSequence() {
 
 function renderBody(animation: AnimationConfig) {
 	return view.render(
-		<svg>
-			<AnimationProvider animation={animation}>
-				<AnimatedAccessory fallbackPart="body">
-					<g data-body />
-				</AnimatedAccessory>
-			</AnimationProvider>
-		</svg>,
+		<StrictMode>
+			<svg>
+				<AnimationProvider animation={animation}>
+					<AnimatedAccessory fallbackPart="body">
+						<g data-body />
+					</AnimatedAccessory>
+				</AnimationProvider>
+			</svg>
+		</StrictMode>,
 	);
 }
 
@@ -59,7 +61,7 @@ describe('Animation context', () => {
 		[false, 0],
 		[true, 40],
 	] as const)(
-		'settles a zero-duration sequence without requesting frames (hold=%s)',
+		'settles a zero-duration sequence once in Strict Mode without requesting frames (hold=%s)',
 		async (holdOnComplete, expectedX) => {
 			const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0);
 			await renderBody({

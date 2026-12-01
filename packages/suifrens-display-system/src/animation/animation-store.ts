@@ -84,6 +84,12 @@ export class AnimationStore {
 				references: 0,
 				unregister: () => {
 					unregister();
+					// React can reattach the same SVG element after releasing its ref.
+					if (baseTransform == null) {
+						element.removeAttribute('transform');
+					} else {
+						element.setAttribute('transform', baseTransform);
+					}
 					for (const listener of this.targetListeners) {
 						listener(target, 'remove');
 					}
