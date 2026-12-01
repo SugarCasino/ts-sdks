@@ -1,5 +1,7 @@
 # SDK agent instructions
 
+`@sugarcasino/sdk` is an ESM-only TypeScript SDK for Sugar v2 on Sui.
+
 See also the [workspace instructions](../../AGENTS.md).
 
 ## Package and build

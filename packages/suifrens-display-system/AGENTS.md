@@ -1,5 +1,7 @@
 # Suifrens agent instructions
 
+`@sugarcasino/suifrens-display-system` is an ESM-only React library for rendering and animating Suifrens.
+
 See also the [workspace instructions](../../AGENTS.md).
 
 ## Build and checks

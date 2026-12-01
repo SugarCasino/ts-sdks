@@ -1,5 +1,7 @@
 # MCP agent instructions
 
+`@sugarcasino/mcp` is an ESM-only stdio MCP server with a bundled inspector App.
+
 See also the [workspace instructions](../../AGENTS.md).
 
 ## Package structure and commands
