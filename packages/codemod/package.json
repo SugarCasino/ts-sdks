@@ -2,7 +2,19 @@
 	"name": "@sugarcasino/codemod",
 	"version": "0.0.0",
 	"description": "Source migrations for the Sugar TypeScript SDK workspace and Sui.",
+	"keywords": [
+		"codemod",
+		"migration",
+		"sugar",
+		"sui",
+		"typescript"
+	],
+	"homepage": "https://github.com/SugarCasino/ts-sdks/tree/main/packages/codemod#readme",
+	"bugs": {
+		"url": "https://github.com/SugarCasino/ts-sdks/issues/new"
+	},
 	"license": "Apache-2.0",
+	"author": "Sugar <contact@sugar.win>",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/SugarCasino/ts-sdks.git",
@@ -24,9 +36,9 @@
 	"scripts": {
 		"build": "tsdown src/bin.ts --format esm --no-dts",
 		"build:ci": "pnpm run build",
+		"codegen:version": "node genversion.ts",
 		"test": "node genversion.ts --check && codemod workflow validate -w . && vitest run",
-		"typecheck": "tsc",
-		"codegen:version": "node genversion.ts"
+		"typecheck": "tsc"
 	},
 	"dependencies": {
 		"codemod": "1.18.7",
