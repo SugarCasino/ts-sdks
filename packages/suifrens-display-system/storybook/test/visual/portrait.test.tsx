@@ -3,12 +3,12 @@
 
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ExpressionCard } from '../../src/components/suifrens/ExpressionCard.js';
 import '../../src/tailwind.css';
 
-for (const theme of ['light', 'dark']) {
-	it(`renders the Bullshark portrait in the ${theme} theme`, async () => {
+describe('Storybook Bullshark portrait', () => {
+	it.each(['light', 'dark'])('renders the Bullshark portrait in the %s theme', async (theme) => {
 		const host = document.createElement('div');
 		document.body.append(host);
 		host.className = 'story-page';
@@ -39,4 +39,4 @@ for (const theme of ['light', 'dark']) {
 			host.remove();
 		}
 	});
-}
+});

@@ -34,6 +34,7 @@ Use each package's scoped instructions for build, code generation, tests, and ty
 - Use `value == null` and `value != null` for missing values. Use strict comparisons when `null` and `undefined` mean different things.
 - Reuse existing helpers and choice lists. Derive union types from `as const` arrays when those choices are also needed at runtime, and keep internal constants out of public exports.
 - Keep domain types intact and make test fixtures match them. Use `unknown` for untyped data. Preserve deliberate `Object.create(null)` dictionaries.
+- Keep the strict TypeScript checks from `tsconfig.shared.json` enabled in package source and tests.
 - Preserve promise rejection behavior when removing `async`. Avoid dummy awaits and explicit `return undefined` added only to satisfy lint.
 
 ## Lint fixes and verification
@@ -46,11 +47,13 @@ Use each package's scoped instructions for build, code generation, tests, and ty
 
 ## Shared testing conventions
 
-- The packages use Vitest 5 in the Node.js environment. Run tests through the package scripts or from the package root so its Vitest config is loaded. For `-t` filters, match an individual test name or use `.*` between suite and test names.
+- The packages use Vitest 5 in the Node.js environment.
+- Declare every case with `it` inside a `describe` suite, including single cases, distribution checks, and Node.js script tests. Name the suite after the function or behavior under test and each case after the expected result. Use `it.each` for parameterized Vitest cases. Avoid the `test` and `test.each` aliases.
 - Add regression coverage near the affected behavior. Check observable results, argument normalization, configuration overrides, and actionable failures where relevant. Transaction tests should cover the applicable game or action and its generated contract-call arguments; keep standard and PvP flows separate.
-- Reuse nearby test fixtures and helpers. Mock external services and generated contract boundaries where needed, but exercise the package's own behavior. Keep tests independent of live networks and real wallet credentials; wallet bridge tests may use local loopback servers and temporary storage.
-- Keep test helpers in the smallest scope that needs them. Preserve deliberately invalid inputs, including explicit `undefined` arguments.
+- Reuse nearby test fixtures and helpers. Keep test helpers in the smallest scope that needs them. Preserve deliberately invalid inputs, including explicit `undefined` arguments.
+- Mock external services and generated contract boundaries where needed, but exercise the package's own behavior. Keep tests independent of live networks and real wallet credentials; wallet bridge tests may use local loopback servers and temporary storage.
 - Vitest clears mock call history before each test by default. If a test changes mock implementations, module state, environment variables, timers or resources, reset them explicitly. Clearing call history does not reset them. Keep `vi.mock`, `vi.unmock`, and `vi.hoisted` at module scope, and use `vi.doMock` for runtime mocking. Await asynchronous assertions.
+- Run tests through the package scripts or from the package root so its Vitest config is loaded. For `-t` filters, match an individual test name or use `.*` between suite and test names.
 - Run tests and typechecks for every affected package. Package-specific test typechecks and fixtures are documented in the scoped instructions.
 
 ## Releases and contributions

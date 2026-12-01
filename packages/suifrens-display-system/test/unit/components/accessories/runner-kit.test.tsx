@@ -3,7 +3,7 @@
 
 // @vitest-environment happy-dom
 import { act } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnimationStore } from '../../../../src/animation/animation-store.js';
 import * as animationContext from '../../../../src/animation/AnimationContext.js';
 import { AccessoryRendererProvider } from '../../../../src/components/accessories/AccessorySlot.js';
@@ -20,147 +20,149 @@ afterEach(async () => {
 	await view?.unmount();
 	view = undefined;
 });
-test('validates kit inputs and keeps fins and ears visible', () => {
-	expect(resolveRunnerKit({ color: 'url(bad)', number: 0 })).toEqual({
-		color: '#ef8fae',
-		number: 1,
-		mirrorBib: false,
+describe('Runner kit', () => {
+	it('validates kit inputs and keeps fins and ears visible', () => {
+		expect(resolveRunnerKit({ color: 'url(bad)', number: 0 })).toEqual({
+			color: '#ef8fae',
+			number: 1,
+			mirrorBib: false,
+		});
+		expect(resolveRunnerKit({ color: '#12abef', number: 99, mirrorBib: true })).toEqual({
+			color: '#12abef',
+			number: 99,
+			mirrorBib: true,
+		});
+		for (const item of buildRunnerAccessories({ color: '#123456', number: 9 })) {
+			expect(item.renderOptions.kit).toMatchObject({ type: 'runner', number: 9 });
+			expect(item.renderOptions.showEars).toBe(true);
+			expect(item.renderOptions.showFin).toBe(true);
+		}
 	});
-	expect(resolveRunnerKit({ color: '#12abef', number: 99, mirrorBib: true })).toEqual({
-		color: '#12abef',
-		number: 99,
-		mirrorBib: true,
+	it.each(['runner shorts', 'runner shoes'])(
+		'%s registers both legs independently in the native animation store',
+		async (name) => {
+			view = createTestRoot();
+			const store = new AnimationStore();
+			vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
+			const accessory = buildRunnerAccessories().find((item) => item.name === name)!;
+			await view.render(
+				<svg>
+					<KitArtwork accessory={accessory} species="bullshark" />
+				</svg>,
+			);
+			const front = view.container.querySelector('[id$="frontleg"]')!;
+			const back = view.container.querySelector('[id$="backleg"]')!;
+			const frontBefore = front.getAttribute('transform');
+			const backBefore = back.getAttribute('transform');
+			await act(async () => {
+				store.setPose('leftLeg', { rotate: 24 });
+
+				await Promise.resolve();
+			});
+			expect(front.getAttribute('transform')).not.toBe(frontBefore);
+			expect(back.getAttribute('transform')).toBe(backBefore);
+			await act(async () => {
+				store.setPose('rightLeg', { rotate: -24 });
+
+				await Promise.resolve();
+			});
+			expect(back.getAttribute('transform')).not.toBe(backBefore);
+		},
+	);
+
+	// Each extracted limb must retain its own clipping definition: animated wrappers
+	// and generated external SVG symbols can move or render a leg independently.
+	it('shoe details keep local, distinct clip targets for every racer and limb', async () => {
+		view = createTestRoot();
+		const accessory = buildRunnerAccessories().find((item) => item.name === 'runner shoes')!;
+		await view.render(
+			<svg>
+				{(['capy', 'bullshark'] as const).map((species) => (
+					<KitArtwork key={species} accessory={accessory} species={species} />
+				))}
+			</svg>,
+		);
+		const legs = view.container.querySelectorAll('[id^="runner-shoes-"]');
+		expect(legs).toHaveLength(4);
+		const ids = new Set<string>();
+		for (const leg of legs) {
+			const definition = leg.querySelector('clipPath')!;
+			const id = definition.getAttribute('id')!;
+			expect(ids.has(id)).toBe(false);
+			ids.add(id);
+			expect(leg.querySelector('[clip-path]')?.getAttribute('clip-path')).toBe(`url(#${id})`);
+		}
 	});
-	for (const item of buildRunnerAccessories({ color: '#123456', number: 9 })) {
-		expect(item.renderOptions.kit).toMatchObject({ type: 'runner', number: 9 });
-		expect(item.renderOptions.showEars).toBe(true);
-		expect(item.renderOptions.showFin).toBe(true);
-	}
-});
-test.each(['runner shorts', 'runner shoes'])(
-	'%s registers both legs independently in the native animation store',
-	async (name) => {
+
+	it.each(['full', 'head'] as const)(
+		'capy %s ribbon crosses both ear roots in the foreground without reaching the muzzle',
+		async (detail) => {
+			view = createTestRoot();
+			const headband = buildRunnerAccessories().find((item) => item.name === 'runner headband')!;
+			await view.render(
+				<svg>
+					<AccessoryRendererProvider renderer={KitArtwork}>
+						<CapyImage
+							detail={detail}
+							attributes={{
+								mainColor: 'a87c4c',
+								secondaryColor: 'd5cbb1',
+								skin: 'basic',
+								expression: 'happy',
+								earShape: 'default',
+							}}
+							accessoriesByType={{ head: headband }}
+						/>
+					</AccessoryRendererProvider>
+				</svg>,
+			);
+			const bands = view.container.querySelectorAll('#runner-headband-head');
+			expect(bands).toHaveLength(1);
+			const band = bands.item(0);
+			const coordinates = Array.from(
+				band
+					.querySelector('path')!
+					.getAttribute('d')!
+					.matchAll(/-?\d+(?:\.\d+)?/gu),
+				([value]) => Number(value),
+			);
+			// The short wrap rises just beyond the far ear; the muzzle starts much farther right.
+			expect(Math.max(...coordinates)).toBeLessThan(250);
+			const ear = view.container.querySelector(
+				'g[transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 746.1,619.15)"]',
+			)!;
+			expect(ear).not.toBeNull();
+			expect(ear.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			const farEar = view.container.querySelector(
+				'g[transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1097.75,348.85)"]',
+			)!;
+			expect(farEar).not.toBeNull();
+			expect(farEar.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		},
+	);
+
+	it('changing shoe color registers the replacement SVG legs for animation', async () => {
 		view = createTestRoot();
 		const store = new AnimationStore();
 		vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
-		const accessory = buildRunnerAccessories().find((item) => item.name === name)!;
-		await view.render(
-			<svg>
-				<KitArtwork accessory={accessory} species="bullshark" />
-			</svg>,
-		);
-		const front = view.container.querySelector('[id$="frontleg"]')!;
-		const back = view.container.querySelector('[id$="backleg"]')!;
-		const frontBefore = front.getAttribute('transform');
-		const backBefore = back.getAttribute('transform');
-		await act(async () => {
-			store.setPose('leftLeg', { rotate: 24 });
 
-			await Promise.resolve();
-		});
-		expect(front.getAttribute('transform')).not.toBe(frontBefore);
-		expect(back.getAttribute('transform')).toBe(backBefore);
-		await act(async () => {
-			store.setPose('rightLeg', { rotate: -24 });
-
-			await Promise.resolve();
-		});
-		expect(back.getAttribute('transform')).not.toBe(backBefore);
-	},
-);
-
-// Each extracted limb must retain its own clipping definition: animated wrappers
-// and generated external SVG symbols can move or render a leg independently.
-test('shoe details keep local, distinct clip targets for every racer and limb', async () => {
-	view = createTestRoot();
-	const accessory = buildRunnerAccessories().find((item) => item.name === 'runner shoes')!;
-	await view.render(
-		<svg>
-			{(['capy', 'bullshark'] as const).map((species) => (
-				<KitArtwork key={species} accessory={accessory} species={species} />
-			))}
-		</svg>,
-	);
-	const legs = view.container.querySelectorAll('[id^="runner-shoes-"]');
-	expect(legs).toHaveLength(4);
-	const ids = new Set<string>();
-	for (const leg of legs) {
-		const definition = leg.querySelector('clipPath')!;
-		const id = definition.getAttribute('id')!;
-		expect(ids.has(id)).toBe(false);
-		ids.add(id);
-		expect(leg.querySelector('[clip-path]')?.getAttribute('clip-path')).toBe(`url(#${id})`);
-	}
-});
-
-test.each(['full', 'head'] as const)(
-	'capy %s ribbon crosses both ear roots in the foreground without reaching the muzzle',
-	async (detail) => {
-		view = createTestRoot();
-		const headband = buildRunnerAccessories().find((item) => item.name === 'runner headband')!;
-		await view.render(
-			<svg>
-				<AccessoryRendererProvider renderer={KitArtwork}>
-					<CapyImage
-						detail={detail}
-						attributes={{
-							mainColor: 'a87c4c',
-							secondaryColor: 'd5cbb1',
-							skin: 'basic',
-							expression: 'happy',
-							earShape: 'default',
-						}}
-						accessoriesByType={{ head: headband }}
-					/>
-				</AccessoryRendererProvider>
-			</svg>,
-		);
-		const bands = view.container.querySelectorAll('#runner-headband-head');
-		expect(bands).toHaveLength(1);
-		const band = bands.item(0);
-		const coordinates = Array.from(
-			band
-				.querySelector('path')!
-				.getAttribute('d')!
-				.matchAll(/-?\d+(?:\.\d+)?/gu),
-			([value]) => Number(value),
-		);
-		// The short wrap rises just beyond the far ear; the muzzle starts much farther right.
-		expect(Math.max(...coordinates)).toBeLessThan(250);
-		const ear = view.container.querySelector(
-			'g[transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 746.1,619.15)"]',
-		)!;
-		expect(ear).not.toBeNull();
-		expect(ear.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		const farEar = view.container.querySelector(
-			'g[transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1097.75,348.85)"]',
-		)!;
-		expect(farEar).not.toBeNull();
-		expect(farEar.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-	},
-);
-
-test('changing shoe color registers the replacement SVG legs for animation', async () => {
-	view = createTestRoot();
-	const store = new AnimationStore();
-	vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
-
-	for (const color of ['#123456', '#654321']) {
-		const shoes = buildRunnerAccessories({ color }).find((item) => item.name === 'runner shoes');
-		expect.assert(shoes);
-		// oxlint-disable-next-line no-await-in-loop -- Render both colors on the same root in order to test SVG replacement.
-		await view.render(
-			<svg>
-				<KitArtwork accessory={shoes} species="capy" fallbackPart="rightLeg" />
-			</svg>,
-		);
-		const front = view.container.querySelector('#runner-shoes-frontleg')!;
-		expect(front.querySelector(`[stroke="${color}"]`)).not.toBeNull();
-		expect(
-			store
-				.getAnimationTargets()
-				.filter((target) => target.part === 'leftLeg')
-				.map((target) => target.element),
-		).toEqual([front]);
-	}
+		for (const color of ['#123456', '#654321']) {
+			const shoes = buildRunnerAccessories({ color }).find((item) => item.name === 'runner shoes');
+			expect.assert(shoes);
+			// oxlint-disable-next-line no-await-in-loop -- Render both colors on the same root in order to test SVG replacement.
+			await view.render(
+				<svg>
+					<KitArtwork accessory={shoes} species="capy" fallbackPart="rightLeg" />
+				</svg>,
+			);
+			const front = view.container.querySelector('#runner-shoes-frontleg')!;
+			expect(front.querySelector(`[stroke="${color}"]`)).not.toBeNull();
+			expect(
+				store
+					.getAnimationTargets()
+					.filter((target) => target.part === 'leftLeg')
+					.map((target) => target.element),
+			).toEqual([front]);
+		}
+	});
 });

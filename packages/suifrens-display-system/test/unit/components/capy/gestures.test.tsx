@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ACCESSORIES } from '../../../../src/constants/accessories.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../../src/embed.js';
 import { getPartDefinition } from '../../../../src/helpers/animation/parts.js';
@@ -22,7 +22,7 @@ describe.each([
 	['embedded', EmbeddedSuiFrenImage],
 	['asset', SuiFrenImage],
 ] as const)('%s capy gestures', (_name, Image) => {
-	test('draws point on the foreground arm only when free', () => {
+	it('draws point on the foreground arm only when free', () => {
 		const markup = renderToStaticMarkup(<Image attributes={capy} gesture="point" />);
 		expect(markup.indexOf('data-suifren-gesture="point"')).toBeGreaterThan(
 			markup.indexOf('data-suifren-animation-part="head"'),
@@ -36,7 +36,7 @@ describe.each([
 		);
 	});
 
-	test('points the thumb below the palm in the thumbs-down pose', () => {
+	it('points the thumb below the palm in the thumbs-down pose', () => {
 		const markup = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_down" />);
 		const transform = markup.match(
 			/data-suifren-gesture="thumbs-down"[^>]*><g transform="([^"]+)"/u,
@@ -46,7 +46,7 @@ describe.each([
 		const [, b, , d] = matrix!;
 		expect(b * (97 - 35) + d * (124 - 140)).toBeGreaterThan(0);
 	});
-	test('uses one foreground posed hand and leaves the resting pose unchanged by default', () => {
+	it('uses one foreground posed hand and leaves the resting pose unchanged by default', () => {
 		const resting = renderToStaticMarkup(<Image attributes={capy} />);
 		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
 		expect(resting).not.toContain('data-suifren-gesture');
@@ -58,7 +58,7 @@ describe.each([
 			raised.indexOf('data-suifren-animation-part="head"'),
 		);
 	});
-	test('keeps the thumb up and the wrist toward the belly with the small down-left offset', () => {
+	it('keeps the thumb up and the wrist toward the belly with the small down-left offset', () => {
 		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
 		const transform = raised.match(
 			/data-suifren-gesture="thumbs-up"[\s\S]*?<g transform="([^"]+)"/u,
@@ -80,14 +80,14 @@ describe.each([
 		expect(shoulder.x).toBeCloseTo(nativeShoulder.x - 35, 2);
 		expect(shoulder.y).toBeCloseTo(nativeShoulder.y + 35, 2);
 	});
-	test('uses one continuous outline without an added thumb ellipse or a clipped wrist splice', () => {
+	it('uses one continuous outline without an added thumb ellipse or a clipped wrist splice', () => {
 		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
 		const gesture = raised.slice(raised.indexOf('data-suifren-gesture="thumbs-up"'));
 		expect(gesture).not.toContain('<ellipse');
 		expect(gesture).not.toContain('<clipPath');
 		expect(gesture.match(/stroke="#000"/gu)).toHaveLength(1);
 	});
-	test.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
+	it.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
 		'does not change a head portrait with %s',
 		(gesture) => {
 			expect(
@@ -95,7 +95,7 @@ describe.each([
 			).toBe(renderToStaticMarkup(<Image attributes={capy} detail="head" />));
 		},
 	);
-	test.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
+	it.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
 		'preserves the grip when holding an object with %s',
 		(gesture) => {
 			const object = ACCESSORIES.find((accessory) => accessory.name === 'microphone')!;
@@ -107,18 +107,20 @@ describe.each([
 	);
 });
 
-test('point preserves the native shoulder-to-wrist distance', () => {
-	const markup = renderToStaticMarkup(<EmbeddedSuiFrenImage attributes={capy} gesture="point" />);
-	const transform = markup.match(/data-suifren-gesture="[^"]+"[^>]*><g transform="([^"]+)"/u);
-	const matrix = parseMatrix(transform?.[1])!;
-	const point = (x: number, y: number) => ({
-		x: matrix[0] * x + matrix[2] * y + matrix[4],
-		y: matrix[1] * x + matrix[3] * y + matrix[5],
+describe('Capy point geometry', () => {
+	it('point preserves the native shoulder-to-wrist distance', () => {
+		const markup = renderToStaticMarkup(<EmbeddedSuiFrenImage attributes={capy} gesture="point" />);
+		const transform = markup.match(/data-suifren-gesture="[^"]+"[^>]*><g transform="([^"]+)"/u);
+		const matrix = parseMatrix(transform?.[1])!;
+		const point = (x: number, y: number) => ({
+			x: matrix[0] * x + matrix[2] * y + matrix[4],
+			y: matrix[1] * x + matrix[3] * y + matrix[5],
+		});
+		const shoulder = getPartDefinition('leftArm').pivot;
+		const wrist = point(36.2, 109.35);
+		expect(Math.hypot(wrist.x - shoulder.x, wrist.y - shoulder.y)).toBeCloseTo(
+			2.9166107177734375 * Math.hypot(36.2 - 76.45, 109.35 - 13.65),
+			2,
+		);
 	});
-	const shoulder = getPartDefinition('leftArm').pivot;
-	const wrist = point(36.2, 109.35);
-	expect(Math.hypot(wrist.x - shoulder.x, wrist.y - shoulder.y)).toBeCloseTo(
-		2.9166107177734375 * Math.hypot(36.2 - 76.45, 109.35 - 13.65),
-		2,
-	);
 });

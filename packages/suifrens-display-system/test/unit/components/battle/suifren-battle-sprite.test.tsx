@@ -3,7 +3,7 @@
 
 // @vitest-environment happy-dom
 import { act, useEffect } from 'react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SuiFrenBattleSprite } from '../../../../src/components/battle/SuiFrenBattleSprite.js';
 import { createTestRoot } from '../../../helpers/react-dom.js';
 
@@ -61,39 +61,41 @@ async function advance(ms: number) {
 	});
 }
 
-test('a hit flashes for exactly 160ms and preserves the base image filter', async () => {
-	await renderHit();
-	expect(filter()).toBe('blur(2px)');
-	await renderHit(1);
-	expect(filter()).toBe('blur(2px) url(#hit-flash-red)');
-	await advance(159);
-	expect(filter()).toContain('hit-flash-red');
-	await advance(1);
-	expect(filter()).toBe('blur(2px)');
-	await renderHit(1);
-	expect(filter()).toBe('blur(2px)');
-	expect(image.mounted).toHaveBeenCalledTimes(1);
-	expect(image.unmounted).not.toHaveBeenCalled();
-});
+describe('SuiFrenBattleSprite', () => {
+	it('a hit flashes for exactly 160ms and preserves the base image filter', async () => {
+		await renderHit();
+		expect(filter()).toBe('blur(2px)');
+		await renderHit(1);
+		expect(filter()).toBe('blur(2px) url(#hit-flash-red)');
+		await advance(159);
+		expect(filter()).toContain('hit-flash-red');
+		await advance(1);
+		expect(filter()).toBe('blur(2px)');
+		await renderHit(1);
+		expect(filter()).toBe('blur(2px)');
+		expect(image.mounted).toHaveBeenCalledTimes(1);
+		expect(image.unmounted).not.toHaveBeenCalled();
+	});
 
-test('rapid hits restart the timer without remounting; clearing the trigger lets the current flash finish', async () => {
-	await renderHit('first');
-	await advance(80);
-	await renderHit('next');
-	await advance(80);
-	expect(filter()).toContain('hit-flash-red');
-	await renderHit(null);
-	await advance(79);
-	expect(filter()).toContain('hit-flash-red');
-	await advance(1);
-	expect(filter()).toBe('blur(2px)');
-	expect(image.mounted).toHaveBeenCalledTimes(1);
-});
+	it('rapid hits restart the timer without remounting; clearing the trigger lets the current flash finish', async () => {
+		await renderHit('first');
+		await advance(80);
+		await renderHit('next');
+		await advance(80);
+		expect(filter()).toContain('hit-flash-red');
+		await renderHit(null);
+		await advance(79);
+		expect(filter()).toContain('hit-flash-red');
+		await advance(1);
+		expect(filter()).toBe('blur(2px)');
+		expect(image.mounted).toHaveBeenCalledTimes(1);
+	});
 
-test('unmount cancels the pending flash timer', async () => {
-	await renderHit(1);
-	expect(vi.getTimerCount()).toBe(1);
-	await view.render(null);
-	expect(vi.getTimerCount()).toBe(0);
-	expect(image.unmounted).toHaveBeenCalledTimes(1);
+	it('unmount cancels the pending flash timer', async () => {
+		await renderHit(1);
+		expect(vi.getTimerCount()).toBe(1);
+		await view.render(null);
+		expect(vi.getTimerCount()).toBe(0);
+		expect(image.unmounted).toHaveBeenCalledTimes(1);
+	});
 });

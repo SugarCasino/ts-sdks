@@ -1,10 +1,12 @@
 # Suifrens agent instructions
 
-Read the [workspace instructions](../../AGENTS.md) too. These rules apply to `packages/suifrens-display-system/`. Run commands from the repository root.
+`@sugarcasino/suifrens-display-system` is an ESM-only React library for rendering and animating Suifrens.
+
+See also the [workspace instructions](../../AGENTS.md).
 
 ## Build and checks
 
-`@sugarcasino/suifrens-display-system` is an ESM-only React library. `tsdown` builds public entry points, declarations and SVG assets into `dist/`.
+`tsdown` builds public entry points, declarations and SVG assets into `dist/`.
 
 ```bash
 # Regenerate assets and presets, then build
@@ -15,15 +17,9 @@ pnpm --dir packages/suifrens-display-system run build:ci
 pnpm --dir packages/suifrens-display-system run codegen
 # Run after building: distribution tests import dist/
 pnpm --dir packages/suifrens-display-system run test
-pnpm --dir packages/suifrens-display-system run typecheck
-pnpm --dir packages/suifrens-display-system run lint
 # Check Storybook and examples with their package dependency
 pnpm turbo run build test typecheck --filter='./packages/suifrens-display-system/examples/*' --filter='./packages/suifrens-display-system/storybook'
-# Focused test
-pnpm --dir packages/suifrens-display-system exec vitest run test/unit/components/capy/gestures.test.tsx
 ```
-
-Documentation-only edits need formatting and diff checks.
 
 ## Source and compatibility
 
@@ -33,7 +29,6 @@ Documentation-only edits need formatting and diff checks.
 - Keep Storybook and the Fastify example using built public exports.
 - Use PascalCase for React component filenames and kebab-case for other modules.
 - Use `UPPER_SNAKE_CASE` for exported data constants and catalogues, `camelCase` for functions and hooks, and `PascalCase` for components and types.
-- Always use braces for `if`, `else if` and `else` bodies, including one-line branches.
 - Write hexadecimal color literals in lowercase, including palette keys without `#`, in source, SVGs, tests and examples.
 - Put shared types in `src/types/*.type.ts` and re-export public types from the entry for their feature. Keep types used by one component below its imports.
 - Group domain helpers under `src/helpers/animation/`, `accessories/`, `appearance/` and `kits/`. Keep generic utilities in `src/utils/` and animation state/playback in `src/animation/`.
@@ -46,7 +41,9 @@ Documentation-only edits need formatting and diff checks.
 
 ## Tests and visual review
 
-Keep behavior tests in `test/unit/` and compiled export, declaration and asset checks in `test/distribution/`. Treat `dist/` as a dependency in Vitest so compiled modules are loaded natively by Node. Check each published entry point in its own test to isolate import failures and timeout budgets. Keep the benchmarked `threads` pool with per-file isolation enabled. The package typecheck covers source, scripts and tests. Run the checks above for implementation changes, including Storybook and examples.
+- Keep behavior tests in `test/unit/` and compiled export, declaration and asset checks in `test/distribution/`.
+- Treat `dist/` as a dependency in Vitest so Node loads the compiled modules directly. Check each published entry point in a separate case to isolate import failures and timeout budgets.
+- Keep Vitest's `threads` pool with per-file isolation enabled. The package typecheck covers source, scripts and tests.
 
 Show visual changes enlarged and at the size consumers will display them.
 
@@ -54,8 +51,6 @@ Storybook controls must affect the preview. Use `satisfies Meta<typeof Component
 
 For browser tests, install Chromium with `pnpm --filter @sugarcasino/suifrens-storybook exec playwright install --only-shell chromium`. Run interactions and accessibility checks from the testing widget, or `pnpm --filter @sugarcasino/suifrens-storybook test:coverage` for the full suite, including portrait screenshots. Coverage is in `storybook/coverage/index.html`.
 
-## Release
-
-Follow the workspace changeset and PR rules. Consumer-visible changes need one `@sugarcasino/suifrens-display-system` changeset per PR covering all changes to the package. Version through the workspace Changesets workflow.
+## Release approval
 
 Before committing, pushing or opening a PR, present the package contents, check results and relevant renders for explicit owner approval of the current revision and scope.

@@ -1,7 +1,7 @@
 import { normalizeStructTag } from '@mysten/sui/utils';
 import { act, type ComponentType, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SugarClient } from '@sugarcasino/sdk';
 import { AppHeader } from '@/components/app-header';
 import { PvPIntegrationPage, StandardIntegrationPage } from '@/components/integration-shell';
@@ -139,100 +139,108 @@ function button(label: string) {
 	);
 }
 
-it('reviews the exact visible lobby stake and passes the same cap to the mocked wallet', async () => {
-	window.history.replaceState(null, '', '/pvp?game=pvp-coinflip&action=join');
-	await render(PvPIntegrationPage);
+describe('Playground wallet flows', () => {
+	it('reviews the exact visible lobby stake and passes the same cap to the mocked wallet', async () => {
+		window.history.replaceState(null, '', '/pvp?game=pvp-coinflip&action=join');
+		await render(PvPIntegrationPage);
 
-	expect(button('Sign and execute transaction')?.disabled).toBe(true);
-	expect(container.textContent).toContain('9007199254.740993');
+		expect(button('Sign and execute transaction')?.disabled).toBe(true);
+		expect(container.textContent).toContain('9007199254.740993');
 
-	await flush(() =>
-		container.querySelector<HTMLButtonElement>('button[aria-label^="Select PvP lobby"]')?.click(),
+		await flush(() =>
+			container.querySelector<HTMLButtonElement>('button[aria-label^="Select PvP lobby"]')?.click(),
+		);
+
+		expect(container.querySelector<HTMLInputElement>('#pvpGameId')?.value).toBe(lobby.id);
+		expect(container.querySelector('[aria-label="Select active coin"]')?.textContent).toContain(
+			'usdc',
+		);
+		expect(container.textContent).toContain('maxStake: 9007199254740993n');
+		expect(button('Sign and execute transaction')?.disabled).toBe(false);
+
+		await flush(() => button('Sign and execute transaction')?.click());
+
+		expect(client.sugar.tx.pvpCoinflip.joinGame).toHaveBeenLastCalledWith({
+			owner: accountA,
+			gameId: lobby.id,
+			coinType: coins.usdc.coinType,
+			maxStake: 9_007_199_254_740_993n,
+		});
+		expect(wallet.sign).toHaveBeenCalledWith({ transaction: { kind: 'unsigned join' } });
+
+		client.sugar.getPvPCoinflipGames.mockResolvedValue([
+			{ ...lobby, stake_per_player: '9007199254740994' },
+		]);
+		await flush(() => {
+			button('Refresh')?.click();
+		});
+		expect(container.textContent).toContain('9007199254.740994');
+		expect(button('Sign and execute transaction')?.disabled).toBe(true);
+		expect(container.textContent).not.toContain('maxStake: 9007199254740994n');
+	});
+
+	it.each([
+		['standalone header', AppHeader],
+		['integration shell', StandardIntegrationPage],
+	])(
+		'keeps balance responses scoped to the current account in the %s',
+		async (_label, component) => {
+			window.history.replaceState(null, '', '/standard?game=coinflip');
+			const pending = Promise.withResolvers<BalanceResponse>();
+			const balances = new Map([
+				[accountA, Promise.resolve({ balance: { balance: '123000000000' } })],
+				[accountB, pending.promise],
+				[accountC, Promise.resolve({ balance: { balance: '789000000000' } })],
+			]);
+			client.getBalance.mockImplementation(({ owner }) => getBalanceResponse(balances, owner));
+
+			await render(component);
+			expect(display()).toContain('123,00');
+
+			wallet.account = { address: accountB };
+			await render(component);
+			expect(display()).toContain('--,--');
+
+			wallet.account = { address: accountC };
+			await render(component);
+			expect(display()).toContain('789,00');
+
+			await flush(() => {
+				pending.resolve({ balance: { balance: '456000000000' } });
+			});
+			expect(display()).toContain('789,00');
+		},
 	);
 
-	expect(container.querySelector<HTMLInputElement>('#pvpGameId')?.value).toBe(lobby.id);
-	expect(container.querySelector('[aria-label="Select active coin"]')?.textContent).toContain(
-		'usdc',
-	);
-	expect(container.textContent).toContain('maxStake: 9007199254740993n');
-	expect(button('Sign and execute transaction')?.disabled).toBe(false);
+	it('clamps the visible stake field to the exact on-chain bound on blur', async () => {
+		window.history.replaceState(null, '', '/standard?game=coinflip');
+		client.sugar.getGameParameters.mockResolvedValue({
+			min_stake: '9007199254740992001',
+			max_stake: '9007199254740992003',
+		});
+		await render(StandardIntegrationPage);
 
-	await flush(() => button('Sign and execute transaction')?.click());
+		const input = getStakeInput();
+		const entered = '9007199254,740992004';
+		await flush(() => {
+			input.focus();
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+				input,
+				entered,
+			);
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+		});
+		expect(input.value).toBe(entered);
+		expect(client.sugar.tx.createGameBet).toHaveBeenLastCalledWith(
+			expect.objectContaining({ stake: 9_007_199_254_740_992_004n }),
+		);
 
-	expect(client.sugar.tx.pvpCoinflip.joinGame).toHaveBeenLastCalledWith({
-		owner: accountA,
-		gameId: lobby.id,
-		coinType: coins.usdc.coinType,
-		maxStake: 9_007_199_254_740_993n,
+		await flush(() => {
+			input.blur();
+		});
+		expect(input.value).toBe('9007199254.740992003');
+		expect(client.sugar.tx.createGameBet).toHaveBeenLastCalledWith(
+			expect.objectContaining({ stake: 9_007_199_254_740_992_003n }),
+		);
 	});
-	expect(wallet.sign).toHaveBeenCalledWith({ transaction: { kind: 'unsigned join' } });
-
-	client.sugar.getPvPCoinflipGames.mockResolvedValue([
-		{ ...lobby, stake_per_player: '9007199254740994' },
-	]);
-	await flush(() => {
-		button('Refresh')?.click();
-	});
-	expect(container.textContent).toContain('9007199254.740994');
-	expect(button('Sign and execute transaction')?.disabled).toBe(true);
-	expect(container.textContent).not.toContain('maxStake: 9007199254740994n');
-});
-
-it.each([
-	['standalone header', AppHeader],
-	['integration shell', StandardIntegrationPage],
-])('keeps balance responses scoped to the current account in the %s', async (_label, component) => {
-	window.history.replaceState(null, '', '/standard?game=coinflip');
-	const pending = Promise.withResolvers<BalanceResponse>();
-	const balances = new Map([
-		[accountA, Promise.resolve({ balance: { balance: '123000000000' } })],
-		[accountB, pending.promise],
-		[accountC, Promise.resolve({ balance: { balance: '789000000000' } })],
-	]);
-	client.getBalance.mockImplementation(({ owner }) => getBalanceResponse(balances, owner));
-
-	await render(component);
-	expect(display()).toContain('123,00');
-
-	wallet.account = { address: accountB };
-	await render(component);
-	expect(display()).toContain('--,--');
-
-	wallet.account = { address: accountC };
-	await render(component);
-	expect(display()).toContain('789,00');
-
-	await flush(() => {
-		pending.resolve({ balance: { balance: '456000000000' } });
-	});
-	expect(display()).toContain('789,00');
-});
-
-it('clamps the visible stake field to the exact on-chain bound on blur', async () => {
-	window.history.replaceState(null, '', '/standard?game=coinflip');
-	client.sugar.getGameParameters.mockResolvedValue({
-		min_stake: '9007199254740992001',
-		max_stake: '9007199254740992003',
-	});
-	await render(StandardIntegrationPage);
-
-	const input = getStakeInput();
-	const entered = '9007199254,740992004';
-	await flush(() => {
-		input.focus();
-		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, entered);
-		input.dispatchEvent(new Event('input', { bubbles: true }));
-	});
-	expect(input.value).toBe(entered);
-	expect(client.sugar.tx.createGameBet).toHaveBeenLastCalledWith(
-		expect.objectContaining({ stake: 9_007_199_254_740_992_004n }),
-	);
-
-	await flush(() => {
-		input.blur();
-	});
-	expect(input.value).toBe('9007199254.740992003');
-	expect(client.sugar.tx.createGameBet).toHaveBeenLastCalledWith(
-		expect.objectContaining({ stake: 9_007_199_254_740_992_003n }),
-	);
 });

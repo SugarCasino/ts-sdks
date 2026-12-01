@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCESSORIES, getAccessoriesByType } from '../../../src/accessories/index.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
 import * as waapi from '../../../src/animation/waapi-backend.js';
@@ -29,140 +29,142 @@ afterEach(async () => {
 	view = undefined;
 });
 
-test.each([
-	['embedded', EmbeddedSuiFrenImage],
-	['assets', SuiFrenImage],
-] as const)('species changes rebuild animation registrations for %s', async (_name, Renderer) => {
-	view = createTestRoot();
-	const register = vi.spyOn(AnimationStore.prototype, 'registerElement');
-	await view.render(
-		<Renderer attributes={capy} animation={{ preset: 'idle', playState: 'idle' }} />,
-	);
-	const capyStore = register.mock.contexts[0];
-	expect.assert(capyStore instanceof AnimationStore);
-	register.mockClear();
-	await view.render(
-		<Renderer attributes={bullshark} animation={{ preset: 'idle', playState: 'idle' }} />,
-	);
-	expect(register.mock.calls.length).toBeGreaterThan(0);
-	expect(register.mock.contexts[0]).not.toBe(capyStore);
-	const bullsharkStore = register.mock.contexts[0];
-	expect.assert(bullsharkStore instanceof AnimationStore);
-	const finTargets = bullsharkStore.getAnimationTargets().filter(({ part }) => part === 'fin');
-	expect(finTargets.length).toBeGreaterThan(0);
-	for (const { element } of finTargets) {
-		expect(element?.isConnected).toBe(true);
-		expect(element?.dataset['suifrenAnimationPart']).toBe('fin');
-	}
-	register.mockClear();
-	await view.render(
-		<Renderer attributes={capy} animation={{ preset: 'idle', playState: 'idle' }} />,
-	);
-	expect(register.mock.calls.length).toBeGreaterThan(0);
-	const restoredStore = register.mock.contexts[0];
-	expect.assert(restoredStore instanceof AnimationStore);
-	expect(restoredStore.getAnimationTargets().some(({ part }) => part === 'fin')).toBe(false);
-});
-
-test.each([
-	['embedded', EmbeddedSuiFrenImage],
-	['assets', SuiFrenImage],
-] as const)('%s uses an explicit SVG instead of the catalogue cap', async (_name, Renderer) => {
-	const cap = ACCESSORIES.find((item) => item.name === 'baseball cap');
-	expect.assert(cap);
-	const assetSrc = '/custom-cap.svg';
-	view = createTestRoot();
-	await view.render(
-		<Renderer
-			attributes={capy}
-			accessories={[{ ...cap, renderOptions: { ...cap.renderOptions, assetSrc } }]}
-		/>,
-	);
-	expect(view.container.querySelector('image')?.getAttribute('href')).toBe(assetSrc);
-});
-
-test.each([SuiFrenImage, EmbeddedSuiFrenImage])(
-	'renders a custom accessory with only visual fields',
-	async (Renderer) => {
-		const hat = {
-			name: 'custom hat',
-			type: 'head',
-			category: 'hats',
-			renderOptions: { assetSrc: '/custom.svg' },
-		};
+describe('SuiFren image view', () => {
+	it.each([
+		['embedded', EmbeddedSuiFrenImage],
+		['assets', SuiFrenImage],
+	] as const)('species changes rebuild animation registrations for %s', async (_name, Renderer) => {
 		view = createTestRoot();
-		await view.render(<Renderer attributes={capy} accessories={[hat]} />);
-		expect(view.container.querySelector('image')?.getAttribute('href')).toBe('/custom.svg');
-	},
-);
+		const register = vi.spyOn(AnimationStore.prototype, 'registerElement');
+		await view.render(
+			<Renderer attributes={capy} animation={{ preset: 'idle', playState: 'idle' }} />,
+		);
+		const capyStore = register.mock.contexts[0];
+		expect.assert(capyStore instanceof AnimationStore);
+		register.mockClear();
+		await view.render(
+			<Renderer attributes={bullshark} animation={{ preset: 'idle', playState: 'idle' }} />,
+		);
+		expect(register.mock.calls.length).toBeGreaterThan(0);
+		expect(register.mock.contexts[0]).not.toBe(capyStore);
+		const bullsharkStore = register.mock.contexts[0];
+		expect.assert(bullsharkStore instanceof AnimationStore);
+		const finTargets = bullsharkStore.getAnimationTargets().filter(({ part }) => part === 'fin');
+		expect(finTargets.length).toBeGreaterThan(0);
+		for (const { element } of finTargets) {
+			expect(element?.isConnected).toBe(true);
+			expect(element?.dataset['suifrenAnimationPart']).toBe('fin');
+		}
+		register.mockClear();
+		await view.render(
+			<Renderer attributes={capy} animation={{ preset: 'idle', playState: 'idle' }} />,
+		);
+		expect(register.mock.calls.length).toBeGreaterThan(0);
+		const restoredStore = register.mock.contexts[0];
+		expect.assert(restoredStore instanceof AnimationStore);
+		expect(restoredStore.getAnimationTargets().some(({ part }) => part === 'fin')).toBe(false);
+	});
 
-test('slot lookup preserves catalogue metadata and returns undefined for empty slots', () => {
-	const slots = getAccessoriesByType(ACCESSORIES.filter((item) => item.name === 'baseball cap'));
-	expect(slots['head']?.price).toBe(2000000000);
-	expect(slots['feet']).toBeUndefined();
-	expect(slots['constructor']).toBeUndefined();
-});
+	it.each([
+		['embedded', EmbeddedSuiFrenImage],
+		['assets', SuiFrenImage],
+	] as const)('%s uses an explicit SVG instead of the catalogue cap', async (_name, Renderer) => {
+		const cap = ACCESSORIES.find((item) => item.name === 'baseball cap');
+		expect.assert(cap);
+		const assetSrc = '/custom-cap.svg';
+		view = createTestRoot();
+		await view.render(
+			<Renderer
+				attributes={capy}
+				accessories={[{ ...cap, renderOptions: { ...cap.renderOptions, assetSrc } }]}
+			/>,
+		);
+		expect(view.container.querySelector('image')?.getAttribute('href')).toBe(assetSrc);
+	});
 
-test('selects the ground shadow from the resolved sequence when animations change', async () => {
-	view = createTestRoot();
-	const fallingShadow = () =>
-		view?.container.querySelector('g[data-suifren-animation-part="body"] > ellipse');
-	const sequence = { duration: 100, tracks: [] };
-	await view.render(
-		<EmbeddedSuiFrenImage
-			attributes={capy}
-			shadow
-			animation={{ sequence: { ...sequence, shadow: 'falling' } }}
-		/>,
+	it.each([SuiFrenImage, EmbeddedSuiFrenImage])(
+		'renders a custom accessory with only visual fields',
+		async (Renderer) => {
+			const hat = {
+				name: 'custom hat',
+				type: 'head',
+				category: 'hats',
+				renderOptions: { assetSrc: '/custom.svg' },
+			};
+			view = createTestRoot();
+			await view.render(<Renderer attributes={capy} accessories={[hat]} />);
+			expect(view.container.querySelector('image')?.getAttribute('href')).toBe('/custom.svg');
+		},
 	);
-	expect(fallingShadow()).toBeTruthy();
-	await view.render(
-		<EmbeddedSuiFrenImage
-			attributes={capy}
-			shadow
-			animation={{ sequence: { ...sequence, name: 'death' } }}
-		/>,
-	);
-	expect(fallingShadow()).toBeNull();
-});
 
-test.each(['death', 'death2', 'death3'])(
-	'%s uses a falling shadow after resolving the preset',
-	async (preset) => {
+	it('slot lookup preserves catalogue metadata and returns undefined for empty slots', () => {
+		const slots = getAccessoriesByType(ACCESSORIES.filter((item) => item.name === 'baseball cap'));
+		expect(slots['head']?.price).toBe(2000000000);
+		expect(slots['feet']).toBeUndefined();
+		expect(slots['constructor']).toBeUndefined();
+	});
+
+	it('selects the ground shadow from the resolved sequence when animations change', async () => {
 		view = createTestRoot();
 		const fallingShadow = () =>
 			view?.container.querySelector('g[data-suifren-animation-part="body"] > ellipse');
-		await view.render(<EmbeddedSuiFrenImage attributes={capy} shadow animation={{ preset }} />);
-		await vi.waitFor(() => {
-			expect(fallingShadow()).toBeTruthy();
-		});
+		const sequence = { duration: 100, tracks: [] };
 		await view.render(
-			<EmbeddedSuiFrenImage attributes={capy} shadow animation={{ preset: 'knockdown' }} />,
+			<EmbeddedSuiFrenImage
+				attributes={capy}
+				shadow
+				animation={{ sequence: { ...sequence, shadow: 'falling' } }}
+			/>,
+		);
+		expect(fallingShadow()).toBeTruthy();
+		await view.render(
+			<EmbeddedSuiFrenImage
+				attributes={capy}
+				shadow
+				animation={{ sequence: { ...sequence, name: 'death' } }}
+			/>,
 		);
 		expect(fallingShadow()).toBeNull();
-	},
-);
+	});
 
-test('an airborne shadow stays grounded and follows body height through takeoff and landing', async () => {
-	view = createTestRoot();
-	const register = vi.spyOn(AnimationStore.prototype, 'registerAirborneShadow');
-	const animation = { preset: 'jump', playState: 'paused' } as const;
-	await view.render(<EmbeddedSuiFrenImage attributes={bullshark} animation={animation} />);
-	const target = register.mock.calls[0]?.[0];
-	const store = register.mock.contexts[0];
-	expect.assert(target);
-	expect.assert(store instanceof AnimationStore);
-	expect(target.querySelector('ellipse')).toBeNull();
+	it.each(['death', 'death2', 'death3'])(
+		'%s uses a falling shadow after resolving the preset',
+		async (preset) => {
+			view = createTestRoot();
+			const fallingShadow = () =>
+				view?.container.querySelector('g[data-suifren-animation-part="body"] > ellipse');
+			await view.render(<EmbeddedSuiFrenImage attributes={capy} shadow animation={{ preset }} />);
+			await vi.waitFor(() => {
+				expect(fallingShadow()).toBeTruthy();
+			});
+			await view.render(
+				<EmbeddedSuiFrenImage attributes={capy} shadow animation={{ preset: 'knockdown' }} />,
+			);
+			expect(fallingShadow()).toBeNull();
+		},
+	);
 
-	await view.render(<EmbeddedSuiFrenImage attributes={bullshark} animation={animation} shadow />);
-	expect(target.querySelector('ellipse')).toBeTruthy();
-	const groundPosition = target.parentElement?.getAttribute('transform');
-	store.setPoses(new Map([['body', { translate: { x: 0, y: -26 } }]]));
-	expect(target.getAttribute('transform')).toBe('scale(0.74)');
-	expect(Number(target.getAttribute('opacity'))).toBeLessThan(1);
-	expect(target.parentElement?.getAttribute('transform')).toBe(groundPosition);
+	it('an airborne shadow stays grounded and follows body height through takeoff and landing', async () => {
+		view = createTestRoot();
+		const register = vi.spyOn(AnimationStore.prototype, 'registerAirborneShadow');
+		const animation = { preset: 'jump', playState: 'paused' } as const;
+		await view.render(<EmbeddedSuiFrenImage attributes={bullshark} animation={animation} />);
+		const target = register.mock.calls[0]?.[0];
+		const store = register.mock.contexts[0];
+		expect.assert(target);
+		expect.assert(store instanceof AnimationStore);
+		expect(target.querySelector('ellipse')).toBeNull();
 
-	store.clear();
-	expect(target.getAttribute('transform')).toBe('scale(1)');
-	expect(target.getAttribute('opacity')).toBe('1');
+		await view.render(<EmbeddedSuiFrenImage attributes={bullshark} animation={animation} shadow />);
+		expect(target.querySelector('ellipse')).toBeTruthy();
+		const groundPosition = target.parentElement?.getAttribute('transform');
+		store.setPoses(new Map([['body', { translate: { x: 0, y: -26 } }]]));
+		expect(target.getAttribute('transform')).toBe('scale(0.74)');
+		expect(Number(target.getAttribute('opacity'))).toBeLessThan(1);
+		expect(target.parentElement?.getAttribute('transform')).toBe(groundPosition);
+
+		store.clear();
+		expect(target.getAttribute('transform')).toBe('scale(1)');
+		expect(target.getAttribute('opacity')).toBe('1');
+	});
 });
