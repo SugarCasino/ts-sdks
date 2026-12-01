@@ -1,0 +1,44 @@
+{
+	"name": "@sugarcasino/codemod",
+	"version": "0.0.0",
+	"description": "Run source migrations for the Sui TypeScript SDK.",
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/SugarCasino/ts-sdks.git",
+		"directory": "packages/codemod"
+	},
+	"bin": {
+		"sugar-codemod": "./dist/bin.mjs"
+	},
+	"files": [
+		"dist",
+		"scripts/codemod.ts",
+		"codemod.yaml",
+		"workflow.yaml",
+		"README.md"
+	],
+	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsdown src/bin.ts --format esm --no-dts",
+		"build:ci": "pnpm run build",
+		"test": "codemod workflow validate -w workflow.yaml && vitest run",
+		"typecheck": "tsc"
+	},
+	"dependencies": {
+		"codemod": "1.18.7"
+	},
+	"devDependencies": {
+		"@codemod.com/jssg-types": "1.6.3",
+		"@types/node": "catalog:typescript",
+		"tsdown": "catalog:tooling",
+		"typescript": "catalog:typescript",
+		"vitest": "catalog:tooling"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

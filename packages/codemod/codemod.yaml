@@ -1,0 +1,24 @@
+schema_version: '1.0'
+
+name: '@sugarcasino/sui-2-to-3'
+version: '0.1.0'
+description: 'Migrate Sui TypeScript SDK 2.x source to 3.x and locate remaining JSON-RPC usage.'
+author: 'Sugar <contact@sugar.win>'
+license: 'Apache-2.0'
+repository: 'https://github.com/SugarCasino/ts-sdks'
+
+targets:
+  languages: ['typescript', 'tsx', 'javascript']
+
+keywords: ['sui', 'typescript', 'migration']
+
+registry:
+  access: 'public'
+  visibility: 'public'
+
+capabilities: []
+
+workflows:
+  - name: sui-2-to-3
+    default: true
+    path: workflow.yaml

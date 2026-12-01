@@ -1,0 +1,10 @@
+{
+  "sui-2-to-3": [
+    {
+      "cardinality": {
+        "change": "fullnode-url"
+      },
+      "count": 1
+    }
+  ]
+}
