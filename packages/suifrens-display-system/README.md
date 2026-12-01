@@ -89,6 +89,8 @@ Omit `animation` or pass `null` for a static image. Animations play once at thei
 | `@sugarcasino/suifrens-display-system/attributes` | Ear gene mappings and skin values |
 | `@sugarcasino/suifrens-display-system/expressions` | Shared expression lists |
 
+Disabling a duel or turning off automatic playback during an automatic run stops playback and clears the running flag. Unmounting the hook cancels pending duel timers, including timers started by a manual restart.
+
 ## Documentation and agent skills
 
 - [Changelog](CHANGELOG.md)
