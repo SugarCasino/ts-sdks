@@ -119,14 +119,15 @@ function migrateImport(statement: Node, source: string, edits: Array<Edit>) {
 	if (namespace != null) {
 		bindings.push(namespace.find({ rule: { kind: 'identifier' } }));
 	}
-	const conversions = bindings.map(
-		(binding) =>
-			binding != null && migrateBinding(binding, namespace != null, source, symbol, edits),
-	);
+	let converted = false;
+	for (const binding of bindings) {
+		converted =
+			binding != null && migrateBinding(binding, namespace != null, source, symbol, edits);
+	}
 	// Remove only a dedicated helper import. A mixed declaration may still bind a live client or type.
 	return (
-		conversions.length === 1 &&
-		conversions[0] === true &&
+		bindings.length === 1 &&
+		converted &&
 		(specs.length === 1 || namespace != null) &&
 		statement
 			.find({ rule: { kind: 'import_clause' } })

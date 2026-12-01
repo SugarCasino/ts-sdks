@@ -43,13 +43,18 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 	if (parent?.kind() === 'function_declaration' && parent.field('name')?.id() === binding.id()) {
 		return false;
 	}
-	if (
-		parent?.kind() === 'variable_declarator' &&
-		parent.parent()?.field('kind')?.text() === 'const'
-	) {
+	if (parent?.kind() === 'variable_declarator') {
 		const initializer = parent.field('value')?.kind();
 		if (initializer === 'arrow_function' || initializer === 'function_expression') {
-			return false;
+			const kind = parent.parent()?.field('kind')?.text();
+			if (kind === 'const') {
+				return false;
+			}
+			if (kind === 'let') {
+				const uses = referencesInFile(binding);
+				// Direct calls cannot reassign the loader. Keep the diagnostic for uncertain uses.
+				return uses.length === 0 || !uses.every((use) => callOf(use) != null);
+			}
 		}
 	}
 	// JS exposes the binding inside the pattern. TypeScript can resolve the whole parameter.

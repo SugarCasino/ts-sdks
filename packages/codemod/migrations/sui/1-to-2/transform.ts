@@ -43,6 +43,10 @@ function span(node: Node) {
 	return `${start.index}:${end.index}`;
 }
 
+function codeChildren(node: Node | null | undefined) {
+	return node?.children().filter((child) => child.isNamed() && !child.is('comment')) ?? [];
+}
+
 function networkLiterals(helpers: Array<Node>) {
 	const literals = new Map<string, string>();
 	for (const spec of helpers) {
@@ -51,10 +55,7 @@ function networkLiterals(helpers: Array<Node>) {
 			if (call == null) {
 				continue;
 			}
-			const args = call
-				.field('arguments')
-				.children()
-				.filter((node) => node.isNamed() && !node.is('comment'));
+			const args = codeChildren(call.field('arguments'));
 			const [value] = args;
 			if (args.length === 1 && value?.kind() === 'string' && endpoints.has(stringValue(value))) {
 				literals.set(span(call), value.text());
@@ -75,6 +76,10 @@ function readsLegacyClientExport(call: Node) {
 		.filter((node) => !node.is('parenthesized_expression'));
 	if (awaited?.kind() !== 'await_expression') {
 		return false;
+	}
+	if (assignment?.kind() === 'subscript_expression') {
+		const index = assignment.field('index');
+		return index?.kind() === 'string' && jsonRpcExports.has(stringValue(index));
 	}
 	if (assignment?.kind() === 'member_expression') {
 		return jsonRpcExports.has(assignment.field('property')?.text() ?? '');
@@ -98,13 +103,8 @@ function addNetwork(
 	edits: Array<Edit>,
 	report: (node: Node, message: string) => void,
 ) {
-	const [options] =
-		call
-			.field('arguments')
-			?.children()
-			.filter((node) => node.isNamed() && !node.is('comment')) ?? [];
-	const properties =
-		options?.children().filter((node) => node.isNamed() && !node.is('comment')) ?? [];
+	const [options] = codeChildren(call.field('arguments'));
+	const properties = codeChildren(options);
 	if (options?.kind() === 'object' && properties.some((prop) => propertyName(prop) === 'network')) {
 		return;
 	}

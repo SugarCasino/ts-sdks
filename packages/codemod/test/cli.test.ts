@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +38,25 @@ describe('codemod CLI', () => {
 			{ encoding: 'utf8' },
 		);
 		expect(report).toContain('test result: ok');
+	});
+
+	it('previews a migration with the packed npm binary', ({ directory }) => {
+		const archive = join(directory, 'codemod.tgz');
+		execFileSync('pnpm', ['pack', '--out', archive]);
+		execFileSync('tar', ['-xzf', archive, '-C', directory]);
+		const modules = join(directory, 'node_modules');
+		mkdirSync(modules);
+		for (const name of Object.keys(manifest.dependencies)) {
+			symlinkSync(new URL(`../node_modules/${name}`, import.meta.url), join(modules, name), 'dir');
+		}
+		const file = join(directory, 'example.ts');
+		const input = "import { Commands } from '@mysten/sui/transactions';";
+		writeFileSync(file, input);
+		const binary = join(directory, 'package', manifest.bin['sugar-codemod']);
+		const result = run(binary, 'sui-1-to-2', file, '--dry', '--print', '--allow-dirty');
+		expect(result.status).toBe(0);
+		expect(result.stdout).toContain('TransactionCommands as Commands');
+		expect(readFileSync(file, 'utf8')).toBe(input);
 	});
 
 	it('lists both Sui migrations and rejects an unknown transform', () => {
@@ -159,6 +178,8 @@ describe('codemod CLI', () => {
 					"function local() { const require = (name) => name; return require('@mysten/sui/jsonRpc'); }",
 					"function named() { function require(name) { return name; } return require('@mysten/sui/jsonRpc'); }",
 					"function expression() { const require = function (name) { return name; }; return require('@mysten/sui/jsonRpc'); }",
+					"function mutable() { let require = (name) => name; return require('@mysten/sui/jsonRpc'); }",
+					"function rebound() { let require = (name) => name; require = createRequire(import.meta.url); return require('@mysten/sui/jsonRpc'); }",
 				].join('\n'),
 			);
 			for (const id of ['sui-1-to-2', 'sui-2-to-3']) {
@@ -167,7 +188,8 @@ describe('codemod CLI', () => {
 				expect(result.status).toBe(0);
 				expect(output).toContain(`load.${ext}:2 `);
 				expect(output).toContain(`load.${ext}:6 `);
-				for (const line of [3, 4, 5, 7, 8, 9]) {
+				expect(output).toContain(`load.${ext}:11 `);
+				for (const line of [3, 4, 5, 7, 8, 9, 10]) {
 					expect(output).not.toContain(`load.${ext}:${line} `);
 				}
 			}
@@ -192,7 +214,7 @@ describe('codemod CLI', () => {
 				[...diagnostics.matchAll(/example\.tsx:(\d+) Review legacy client exports/gu)].map(
 					(match) => match[1],
 				),
-			).toEqual(['4', '5', '11', '12']);
+			).toEqual(['4', '5', '11', '12', '15']);
 			expect(readFileSync(file, 'utf8')).toBe(expected);
 		}
 	});
