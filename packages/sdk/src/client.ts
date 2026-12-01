@@ -176,9 +176,10 @@ export class SugarClient {
 	 *
 	 * The SDK first reads the selected game's settings object from SweetHouse, then reads that game's
 	 * coin-specific `Parameters<T>` object. Results are cached according to the extension `cacheTtl`
-	 * option. Pass `ignoreCache: true` to refresh the on-chain read and replace the cached value.
-	 * Generated Move float fields are decoded into JavaScript numbers, including floats nested in
-	 * game configs.
+	 * option. Pass `ignoreCache: true` to refresh the on-chain read and replace the cached value. A
+	 * caller can abort its wait while other callers continue to share the pending read. Generated
+	 * Move float fields are decoded into JavaScript numbers, including floats nested in game
+	 * configs.
 	 *
 	 * @param options Game id, required coin type, plus optional cache override and abort signal.
 	 * @returns Parsed game parameters typed for the requested game.
@@ -200,9 +201,11 @@ export class SugarClient {
 			gameSettingsKeyType,
 			coinType,
 		];
+		const { signal } = options;
+		signal?.throwIfAborted();
+		// Only uncached reads belong to a single caller.
+		const requestOptions = optionalOptions({ signal: this.#cacheTtl <= 0 ? signal : undefined });
 		const load = async () => {
-			const { signal } = options;
-
 			const {
 				object: { objectId },
 			} = await this.#client.core.getDynamicObjectField({
@@ -211,7 +214,7 @@ export class SugarClient {
 					type: gameSettingsKeyType,
 					bcs: gameDefinition.settingsKey.serialize({ dummy_field: false }).toBytes(),
 				},
-				...optionalOptions({ signal }),
+				...requestOptions,
 			});
 
 			const { object } = await this.#client.core.getDynamicObjectField({
@@ -223,7 +226,7 @@ export class SugarClient {
 					}).toBytes(),
 				},
 				include: { content: true },
-				...optionalOptions({ signal }),
+				...requestOptions,
 			});
 
 			if (object?.content == null) {
@@ -233,7 +236,7 @@ export class SugarClient {
 			return normalizeGameParameterValues(parseGameParameters(game, object.content));
 		};
 
-		return readCache({
+		const result = readCache({
 			cache: this.#cache,
 			key: cacheKey,
 			load,
@@ -242,6 +245,7 @@ export class SugarClient {
 				ttlMs: this.#cacheTtl,
 			},
 		});
+		return waitForRead(result, signal);
 	}
 
 	async #getPvPCoinflipRegistryId(signal?: AbortSignal): Promise<string> {
@@ -250,21 +254,24 @@ export class SugarClient {
 			optionalOptions({ package: this.#config.packageIds.pvpCoinflip }),
 		);
 
-		return this.#cache.read(
-			['getPvPCoinflipRegistryId', sweetHouseObjectId, pvpCoinflipRegistryKeyType],
-			async () => {
+		signal?.throwIfAborted();
+		const result = readCache({
+			cache: this.#cache,
+			key: ['pvpCoinflipRegistryId', sweetHouseObjectId, pvpCoinflipRegistryKeyType],
+			options: { ttlMs: Number.POSITIVE_INFINITY },
+			load: async () => {
 				const { object } = await this.#client.core.getDynamicObjectField({
 					parentId: sweetHouseObjectId,
 					name: {
 						type: pvpCoinflipRegistryKeyType,
 						bcs: PvpCoinflipRegistryKey.serialize({ dummy_field: false }).toBytes(),
 					},
-					...optionalOptions({ signal }),
 				});
 
 				return object.objectId;
 			},
-		);
+		});
+		return waitForRead(result, signal);
 	}
 
 	/**
@@ -278,10 +285,11 @@ export class SugarClient {
 	 * open PvP Coinflip matches for browsing or lobby views.
 	 *
 	 * @param options Optional dynamic field pagination forwarded to `listDynamicFields()`. Supported
-	 *   options such as `limit`, `cursor`, and `signal` are forwarded to the underlying lookup calls.
-	 *   Pass `throwOnError: true` to fail the whole lookup when any referenced game object cannot be
-	 *   fetched or parsed. By default, failed per-object lookups are skipped and only successfully
-	 *   parsed unresolved games are returned.
+	 *   options include `limit`, `cursor`, and `signal`. The signal cancels this caller’s wait for
+	 *   the shared registry ID and follows its page and object requests. Pass `throwOnError: true` to
+	 *   fail the whole lookup when any referenced game object cannot be fetched or parsed. By
+	 *   default, failed per-object lookups are skipped and only successfully parsed unresolved games
+	 *   are returned.
 	 * @returns Parsed unresolved PvP Coinflip game objects for the requested registry page. When
 	 *   `throwOnError` is `false`, entries that fail object fetch or parse are omitted from the
 	 *   returned array.
@@ -589,4 +597,24 @@ export class SugarClient {
 		/** Event emitted when a SweetHouse redemption request is created. */
 		RedeemRequestCreatedEvent,
 	};
+}
+
+async function waitForRead<T>(result: T | Promise<T>, signal?: AbortSignal): Promise<T> {
+	if (signal == null || !(result instanceof Promise)) {
+		return result;
+	}
+
+	const aborted = Promise.withResolvers<never>();
+	const onAbort = () => {
+		aborted.reject(signal.reason);
+	};
+	signal.addEventListener('abort', onAbort, { once: true });
+	try {
+		if (signal.aborted) {
+			onAbort();
+		}
+		return await Promise.race([result, aborted.promise]);
+	} finally {
+		signal.removeEventListener('abort', onAbort);
+	}
 }
