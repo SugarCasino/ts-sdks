@@ -801,7 +801,6 @@ export const Duel: Story = {
 		const phaseLabel = mode === 'roam' ? 'Roaming' : state.phase;
 
 		const handleRestart = () => {
-			stop();
 			reset();
 			resetRoam();
 			setMode('roam');
@@ -1272,7 +1271,7 @@ export const Ring: Story = {
 							if (!velocity) {
 								return fighter;
 							}
-							return updateVelocity({ ...fighter, velocity }, velocity, now);
+							return updateVelocity(fighter, velocity, now);
 						});
 					}
 				}

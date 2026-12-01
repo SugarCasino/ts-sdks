@@ -13,11 +13,7 @@ import {
 } from '../../runtime/index.js';
 import { formatBaseUnitAmount } from '../../utils/index.js';
 import { requireString } from '../../utils/validation.js';
-import {
-	assertHostedApprovalSupport,
-	createExecutionBridge,
-	resolveWebOrigin,
-} from '../../wallet/index.js';
+import { assertHostedApprovalSupport } from '../../wallet/index.js';
 import type {
 	BuildReferralCommissionClaimTransactionInput,
 	BuildReferralLevelUpUsdRewardsClaimTransactionInput,
@@ -30,25 +26,20 @@ import {
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
+	requestBrowserExecution,
 } from './shared.js';
 
-function referralClaimTarget({
-	config,
-	kind,
-}: {
-	config: McpConfig;
-	kind: ReferralClaimKind;
-}): string {
-	return `${getSugarPackageId({ config, pkg: 'referral' })}::referral::${
-		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards_v2'
-	}`;
+function referralCoin(config: McpConfig, kind: ReferralClaimKind, coinType: string | undefined) {
+	return kind === 'commission'
+		? coinMetadataForAmount({ config, coinType })
+		: config.sdk.coins.usdc;
 }
 
 async function referralClaimReadResult({
 	input,
 	kind,
 }: {
-	input: Partial<GetReferralCommissionInput> | Partial<GetReferralLevelUpUsdRewardsInput>;
+	input: Partial<GetReferralCommissionInput>;
 	kind: ReferralClaimKind;
 }): Promise<ToolTextResult> {
 	const bundle = createSugarClient(getConfigInput(input));
@@ -56,10 +47,7 @@ async function referralClaimReadResult({
 		owner: requireString({ value: input.owner, fieldName: 'owner' }),
 		bundle,
 	});
-	const coin =
-		kind === 'commission' && 'coinType' in input
-			? coinMetadataForAmount({ config: bundle.config, coinType: input.coinType })
-			: bundle.config.sdk.coins.usdc;
+	const coin = referralCoin(bundle.config, kind, input.coinType);
 	const amount =
 		kind === 'commission'
 			? await bundle.client.sugar.view.referral.getCommission({
@@ -102,18 +90,16 @@ function referralReadOnlyPlan({
 	input,
 	kind,
 }: {
-	input:
-		| BuildReferralCommissionClaimTransactionInput
-		| BuildReferralLevelUpUsdRewardsClaimTransactionInput;
+	input: BuildReferralCommissionClaimTransactionInput;
 	kind: ReferralClaimKind;
 }): ToolTextResult {
 	const { config } = createSugarClient(getConfigInput(input));
-	const coin =
-		kind === 'commission' && 'coinType' in input
-			? coinMetadataForAmount({ config, coinType: input.coinType })
-			: config.sdk.coins.usdc;
+	const coin = referralCoin(config, kind, input.coinType);
+	const packageId = getSugarPackageId({ config, pkg: 'referral' });
+	const claimFunction =
+		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards_v2';
 	const plan = {
-		target: referralClaimTarget({ config, kind }),
+		target: `${packageId}::referral::${claimFunction}`,
 		typeArguments: [coin.coinType],
 		requiredInputs: ['owner'],
 		notes: ['The SDK transfers the coin returned by the referral claim to the owner.'],
@@ -126,7 +112,7 @@ function referralReadOnlyPlan({
 		referral: {
 			kind,
 			coinType: coin.coinType,
-			packageId: getSugarPackageId({ config, pkg: 'referral' }),
+			packageId,
 		},
 	} satisfies ReferralClaimReadOnlyPlan);
 }
@@ -135,9 +121,7 @@ async function buildReferralClaimTransactionTool({
 	input,
 	kind,
 }: {
-	input:
-		| BuildReferralCommissionClaimTransactionInput
-		| BuildReferralLevelUpUsdRewardsClaimTransactionInput;
+	input: BuildReferralCommissionClaimTransactionInput;
 	kind: ReferralClaimKind;
 }): Promise<ToolTextResult> {
 	const mode = getMode(input.mode);
@@ -153,10 +137,7 @@ async function buildReferralClaimTransactionTool({
 		owner: requireString({ value: input.owner, fieldName: 'owner' }),
 		bundle,
 	});
-	const coin =
-		kind === 'commission' && 'coinType' in input
-			? coinMetadataForAmount({ config: bundle.config, coinType: input.coinType })
-			: bundle.config.sdk.coins.usdc;
+	const coin = referralCoin(bundle.config, kind, input.coinType);
 	const transaction =
 		kind === 'commission'
 			? bundle.client.sugar.tx.referral.claimCommission({
@@ -168,46 +149,21 @@ async function buildReferralClaimTransactionTool({
 					owner,
 					gasBudget: input.gasBudget,
 				});
-	if (mode === 'execute') {
-		const built = await buildTransactionResult({
-			mode: 'build',
-			transaction,
-			config: bundle.config,
-			client: bundle.client,
-			context: {
-				coinType: coin.coinType,
-				gasBudget: input.gasBudget,
-				gameInputs: { referralClaim: kind },
-			},
-		});
-		const execution = await createExecutionBridge({
-			network: bundle.config.network,
-			webOrigin: resolveWebOrigin({ network: bundle.config.network }),
-			transactionBytesBase64: built.transactionBytesBase64 ?? '',
-			summary: built.summary,
-		});
-		return asTextResponse({
-			mode: 'execute',
-			network: bundle.config.network,
-			config: bundle.config,
-			summary: built.summary,
-			execution: { ...execution, status: 'pending' },
-		});
+	const built = await buildTransactionResult({
+		mode: mode === 'execute' ? 'build' : mode,
+		transaction,
+		config: bundle.config,
+		client: bundle.client,
+		context: {
+			coinType: coin.coinType,
+			gasBudget: input.gasBudget,
+			gameInputs: { referralClaim: kind },
+		},
+	});
+	if (mode !== 'execute') {
+		return asTextResponse(built);
 	}
-
-	return asTextResponse(
-		await buildTransactionResult({
-			mode,
-			transaction,
-			config: bundle.config,
-			client: bundle.client,
-			context: {
-				coinType: coin.coinType,
-				gasBudget: input.gasBudget,
-				gameInputs: { referralClaim: kind },
-			},
-		}),
-	);
+	return requestBrowserExecution(built);
 }
 
 export async function buildReferralCommissionClaimTransactionTool(

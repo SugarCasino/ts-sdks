@@ -63,6 +63,14 @@ export function resolveSugarConfig({
 		// oxlint-disable-next-line typescript/no-unsafe-argument -- Object.create(null) is the intentional reduce seed.
 		Object.create(null),
 	);
+	const { sui, usdc } = resolvedCoins;
+	if (
+		sui.coinType === usdc.coinType &&
+		(sui.decimals !== usdc.decimals ||
+			normalizeSuiAddress(sui.priceInfoObjectId) !== normalizeSuiAddress(usdc.priceInfoObjectId))
+	) {
+		throw new TypeError('Conflicting metadata for the same coin type in coins.sui and coins.usdc');
+	}
 	const resolvedPackageIds = { ...packageIds, ...config.packageIds };
 	const resolvedObjectIds = { ...objectIds, ...config.objectIds };
 

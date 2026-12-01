@@ -2,7 +2,7 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SuiClientTypes } from '@mysten/sui/client';
+import { ObjectError, type SuiClientTypes } from '@mysten/sui/client';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import {
 	ACCESSORIES,
@@ -28,6 +28,12 @@ export const suiClient = new SuiGrpcClient({
 	network: NETWORK,
 	baseUrl: `https://fullnode.${NETWORK}.sui.io:443`,
 });
+
+export function isMissingObject(error: unknown): boolean {
+	return (
+		error instanceof ObjectError && (error.reason === 'deleted' || error.reason === 'notFound')
+	);
+}
 
 export async function getSuiFrenAttributesAndAccessories(suiFrenId: string) {
 	const { object } = await suiClient.getObject({
@@ -69,15 +75,22 @@ export async function getSuiFrenAccessories(suiFrenId: string) {
 			}
 			lookups++;
 			// oxlint-disable-next-line no-await-in-loop -- Keep only one accessory RPC request in flight at a time.
-			const { object } = await suiClient.getDynamicObjectField({
-				parentId: suiFrenId,
-				name: field.name,
-				include: { content: true },
-			});
-			if (object.type !== ACCESSORY_TYPE) {
+			const result = await suiClient
+				.getDynamicObjectField({
+					parentId: suiFrenId,
+					name: field.name,
+					include: { content: true },
+				})
+				.catch((error: unknown) => {
+					if (isMissingObject(error)) {
+						return null;
+					}
+					throw error;
+				});
+			if (result == null || result.object.type !== ACCESSORY_TYPE) {
 				continue;
 			}
-			const { name } = Accessory.parse(object.content);
+			const { name } = Accessory.parse(result.object.content);
 			const accessory = ACCESSORIES.find((item) => item.name === name);
 			if (accessory) {
 				equipped.push(accessory);

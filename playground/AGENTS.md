@@ -17,6 +17,7 @@ pnpm --dir playground run build
 
 - Use `sugar()` on the existing client and the public `@sugarcasino/sdk`, `@sugarcasino/sdk/games`, and `@sugarcasino/sdk/utils` entrypoints. Do not import SDK internals or copy transaction builders into the app.
 - Standard bets go through `client.sugar.tx.createGameBet`; PvP flows use dedicated properties such as `client.sugar.tx.pvpCoinflip`.
+- Read join and cancel lobbies with `getPvPCoinflipGamesPage()`. Keep the continuation available when local filters hide a whole page. Refresh replaces the accumulated results.
 - Prefer SDK constants and numeric helpers over copied defaults. Use `bigint` for on-chain amounts, converting human-readable stake inputs to atomic units at the UI boundary.
 - Configure partner wallet attribution through `sugar({ partner })`, and pass plain application values as transaction metadata.
 - Use `client.sugar.getConfig()` for supported coins and object ids, and the SDK's BCS helpers for object and event decoding.

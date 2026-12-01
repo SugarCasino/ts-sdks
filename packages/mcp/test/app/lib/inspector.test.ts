@@ -3,7 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { createInspectorViewModel } from '../../../src/app/src/lib/inspector.js';
+import { GameMetadataView } from '../../../src/app/src/views/game-metadata.js';
 import { resolveAppView } from '../../../src/app/src/views/index.js';
+import { TransactionView } from '../../../src/app/src/views/transaction.js';
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const address = testAddress('a');
@@ -157,6 +159,21 @@ describe('execution views', () => {
 				},
 			}),
 		).toMatchObject({ title: 'Transaction Status' });
+	});
+
+	it('routes read-only game plans to the transaction view and live parameters to game metadata', () => {
+		const plan = {
+			mode: 'read-only',
+			game: 'coinflip',
+			plan: { target: `${packageId}::coinflip::play`, requiredInputs: ['owner', 'stake'] },
+		};
+		const metadata = {
+			supportedGames: [{ id: 'coinflip', label: 'Coinflip' }],
+			game: { id: 'coinflip', label: 'Coinflip', parameters: { enabled: true } },
+		};
+
+		expect(resolveAppView(plan).View).toBe(TransactionView);
+		expect(resolveAppView(metadata).View).toBe(GameMetadataView);
 	});
 
 	it('uses the transaction inspector for SweetHouse and NFT plans', () => {

@@ -289,6 +289,8 @@ class TestClient extends CoreClient {
 
 	mockDynamicFields: Array<SuiClientTypes.DynamicFieldEntry> = [];
 
+	mockPage: { hasNextPage: boolean; cursor: string | null } = { hasNextPage: false, cursor: null };
+
 	mockDynamicFieldsWithValues: Array<SuiClientTypes.DynamicFieldEntry<{ value: true }>> = [];
 
 	mockDynamicFieldLookups: Array<{
@@ -517,8 +519,7 @@ class TestClient extends CoreClient {
 					options.include?.value === true
 						? this.mockDynamicFieldsWithValues
 						: this.mockDynamicFields,
-				hasNextPage: false,
-				cursor: null,
+				...this.mockPage,
 			};
 		});
 	}
@@ -647,6 +648,23 @@ function createSugarTestClient({
 	];
 
 	return client.$extend(sugar(options));
+}
+
+async function refreshRegistryWhilePending() {
+	const client = createSugarTestClient();
+	const pending = Promise.withResolvers<void>();
+	const getField = client.core.getDynamicObjectField.bind(client.core);
+	const rpc = vi
+		.spyOn(client.core, 'getDynamicObjectField')
+		.mockImplementationOnce(async (options) => {
+			await pending.promise;
+			const { object } = await getField(options);
+			return { object: { ...object, objectId: testAddress('a') } };
+		});
+	const initial = client.sugar.getPvPCoinflipGames();
+	client.sugar.reset();
+	await client.sugar.getPvPCoinflipGames();
+	return { client, initial, pending, rpc };
 }
 
 describe('SugarClient', () => {
@@ -1090,6 +1108,53 @@ describe('SugarClient', () => {
 		expect(client.getObjectsCalls).toHaveLength(0);
 	});
 
+	it.each([
+		['first', 'second'],
+		['second', 'first'],
+	] as const)(
+		'keeps the shared parameter read when the %s caller aborts',
+		async (abortingCaller, remainingCaller) => {
+			const client = createSugarTestClient({
+				objects: [createCoinflipParametersObject({ objectId: '0x111', minStake: 25n })],
+				dynamicFieldLookups: [
+					{
+						parentId: OBJECT_IDS.testnet.sweetHouse,
+						nameType: `${TEST_CONFIG.packageIds.coinflip}::coinflip::CoinFlipSettingsKey`,
+						childId: '0x222',
+					},
+					{ parentId: '0x222', nameType: TypeName.name, childId: '0x111' },
+				],
+			});
+			const pending = Promise.withResolvers<void>();
+			const getField = client.core.getDynamicObjectField.bind(client.core);
+			const rpc = vi
+				.spyOn(client.core, 'getDynamicObjectField')
+				.mockImplementationOnce(async (options) => {
+					await pending.promise;
+					options.signal?.throwIfAborted();
+					return getField(options);
+				});
+			const options = { game: 'coinflip', coinType: COINS.testnet.sui.coinType } as const;
+			const controllers = { first: new AbortController(), second: new AbortController() };
+			const reads = {
+				first: client.sugar.getGameParameters({ ...options, signal: controllers.first.signal }),
+				second: client.sugar.getGameParameters({ ...options, signal: controllers.second.signal }),
+			};
+			const reason = new Error('Cancelled parameter read');
+			controllers[abortingCaller].abort(reason);
+			try {
+				expect(rpc).toHaveBeenCalledTimes(1);
+				await expect(reads[abortingCaller]).rejects.toBe(reason);
+			} finally {
+				pending.resolve();
+			}
+			const parameters = await reads[remainingCaller];
+			expect(parameters.min_stake).toBe('25');
+			await expect(client.sugar.getGameParameters(options)).resolves.toBe(parameters);
+			expect(rpc).toHaveBeenCalledTimes(2);
+		},
+	);
+
 	it('resets the extension cache', async () => {
 		const client = createSugarTestClient({
 			objects: [createCoinflipParametersObject({ objectId: '0x111', minStake: 25n })],
@@ -1313,6 +1378,15 @@ describe('SugarClient', () => {
 		expect(baseClient.getObjectsCalls).toHaveLength(0);
 	});
 
+	it.each([undefined, {}, { signal: new AbortController().signal }])(
+		'uses the default PvP page size for options %o',
+		async (options) => {
+			const client = createSugarTestClient();
+			await client.sugar.getPvPCoinflipGamesPage(options);
+			expect(client.listDynamicFieldsCalls[0]).toMatchObject({ limit: 50 });
+		},
+	);
+
 	it('decodes PvP Coinflip games from one registry page without fetching their objects', async () => {
 		const client = createSugarTestClient();
 		const signal = new AbortController().signal;
@@ -1324,6 +1398,10 @@ describe('SugarClient', () => {
 			joiner: normalizeSuiAddress('0x0'),
 			winner: normalizeSuiAddress('0x0'),
 		};
+		client.mockPage = { hasNextPage: true, cursor: 'next' };
+		const page = await client.sugar.getPvPCoinflipGamesPage();
+		expect(page).toEqual({ games: [], cursor: 'next', hasNextPage: true });
+		client.mockPage = { hasNextPage: false, cursor: 'last' };
 		client.mockDynamicFieldsWithValues = [
 			{
 				...createDynamicField(TEST_OBJECT_ID),
@@ -1334,18 +1412,20 @@ describe('SugarClient', () => {
 			},
 		];
 
-		await expect(
-			client.sugar.getPvPCoinflipGames({ limit: 1, cursor: 'next', signal }),
-		).resolves.toEqual([{ ...game, coin_type: normalizeStructTag(coinType) }]);
-		expect(client.listDynamicFieldsCalls).toEqual([
-			{
-				parentId: TEST_CONFIG.registryIds.pvpCoinflip,
-				limit: 1,
-				cursor: 'next',
-				signal,
-				include: { value: true },
-			},
-		]);
+		const options = { limit: 1, cursor: page.cursor, signal };
+		const games = [{ ...game, coin_type: normalizeStructTag(coinType) }];
+		await expect(client.sugar.getPvPCoinflipGamesPage(options)).resolves.toEqual({
+			games,
+			hasNextPage: false,
+			cursor: 'last',
+		});
+		await expect(client.sugar.getPvPCoinflipGames(options)).resolves.toEqual(games);
+		expect(client.listDynamicFieldsCalls).toHaveLength(3);
+		expect(client.listDynamicFieldsCalls.at(-1)).toEqual({
+			parentId: TEST_CONFIG.registryIds.pvpCoinflip,
+			...options,
+			include: { value: true },
+		});
 		expect(client.getObjectsCalls).toHaveLength(0);
 	});
 
@@ -1398,6 +1478,80 @@ describe('SugarClient', () => {
 		expect(client.listDynamicFieldsCalls).toHaveLength(2);
 		expect(client.listDynamicFieldsCalls[0]?.parentId).toBe(TEST_CONFIG.registryIds.pvpCoinflip);
 		expect(client.listDynamicFieldsCalls[1]?.parentId).toBe(TEST_CONFIG.registryIds.pvpCoinflip);
+	});
+
+	it.each([
+		['first', 'second'],
+		['second', 'first'],
+	] as const)(
+		'keeps the shared registry lookup when the %s caller aborts',
+		async (abortingCaller, remainingCaller) => {
+			const client = createSugarTestClient();
+			const pending = Promise.withResolvers<void>();
+			const getField = client.core.getDynamicObjectField.bind(client.core);
+			const rpc = vi
+				.spyOn(client.core, 'getDynamicObjectField')
+				.mockImplementationOnce(async (options) => {
+					await pending.promise;
+					options.signal?.throwIfAborted();
+					return getField(options);
+				});
+			const controllers = { first: new AbortController(), second: new AbortController() };
+			const reads = {
+				first: client.sugar.getPvPCoinflipGames({ signal: controllers.first.signal }),
+				second: client.sugar.getPvPCoinflipGames({ signal: controllers.second.signal }),
+			};
+			const reason = new Error('Cancelled lobby read');
+			controllers[abortingCaller].abort(reason);
+			try {
+				await expect(reads[abortingCaller]).rejects.toBe(reason);
+				expect(client.listDynamicFieldsCalls).toHaveLength(0);
+			} finally {
+				pending.resolve();
+			}
+			await expect(reads[remainingCaller]).resolves.toEqual([]);
+			expect(client.listDynamicFieldsCalls).toHaveLength(1);
+			expect(client.listDynamicFieldsCalls[0]?.signal).toBe(controllers[remainingCaller].signal);
+			await client.sugar.getPvPCoinflipGames();
+			expect(rpc).toHaveBeenCalledTimes(1);
+			expect(rpc.mock.calls[0]?.[0].signal).toBeUndefined();
+		},
+	);
+
+	describe('registry reads across reset', () => {
+		it('keeps the refreshed registry when the previous lookup resolves', async () => {
+			const { client, initial, pending, rpc } = await refreshRegistryWhilePending();
+			pending.resolve();
+			await initial;
+			expect(client.listDynamicFieldsCalls.at(-1)?.parentId).toBe(testAddress('a'));
+			await client.sugar.getPvPCoinflipGames();
+			expect(rpc).toHaveBeenCalledTimes(2);
+			expect(client.listDynamicFieldsCalls.at(-1)?.parentId).toBe(
+				TEST_CONFIG.registryIds.pvpCoinflip,
+			);
+		});
+
+		it('keeps the refreshed registry when the previous lookup rejects', async () => {
+			const { client, initial, pending, rpc } = await refreshRegistryWhilePending();
+			const error = new Error('Superseded registry read failed');
+			pending.reject(error);
+			await expect(initial).rejects.toBe(error);
+			await client.sugar.getPvPCoinflipGames();
+			expect(rpc).toHaveBeenCalledTimes(2);
+			expect(client.listDynamicFieldsCalls.at(-1)?.parentId).toBe(
+				TEST_CONFIG.registryIds.pvpCoinflip,
+			);
+		});
+	});
+
+	it('rejects an already aborted lobby read before requesting the registry', async () => {
+		const client = createSugarTestClient();
+		const reason = new Error('Cancelled lobby read');
+		await expect(
+			client.sugar.getPvPCoinflipGames({ signal: AbortSignal.abort(reason) }),
+		).rejects.toBe(reason);
+		expect(client.getDynamicObjectFieldCalls).toHaveLength(0);
+		expect(client.listDynamicFieldsCalls).toHaveLength(0);
 	});
 
 	it('keeps pvp coinflip registry cache entries separate across package overrides', async () => {
@@ -1479,8 +1633,9 @@ describe('SugarClient', () => {
 			.mockReturnValueOnce(createDecodedPvPCoinflipGame('0xopen'))
 			.mockReturnValueOnce(createDecodedPvPCoinflipGame('0xpending'));
 
-		const games = await client.sugar.getPvPCoinflipGames();
-
+		client.mockPage = { hasNextPage: true, cursor: 'after-fallback' };
+		const { games, cursor, hasNextPage } = await client.sugar.getPvPCoinflipGamesPage();
+		expect({ cursor, hasNextPage }).toEqual(client.mockPage);
 		expect(games).toHaveLength(2);
 		expect(games.map((game) => game.id)).toEqual(['0xopen', '0xpending']);
 		expect(client.listDynamicFieldsCalls.map(({ include }) => include?.value)).toEqual([

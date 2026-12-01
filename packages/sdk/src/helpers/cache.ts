@@ -13,7 +13,6 @@ type CacheKey = Parameters<ClientCache['read']>[0];
 type ReadCacheOptions = {
 	ignoreCache?: boolean | undefined;
 	ttlMs: number;
-	sync?: boolean | undefined;
 };
 
 type ReadCacheParams<T> = {
@@ -23,21 +22,7 @@ type ReadCacheParams<T> = {
 	options: ReadCacheOptions;
 };
 
-type ReadCacheSyncParams<T> = {
-	cache: ClientCache;
-	key: CacheKey;
-	load: () => T;
-	options: ReadCacheOptions & { sync: true };
-};
-
-export function readCache<T>(params: ReadCacheSyncParams<T>): T;
-export function readCache<T>(params: ReadCacheParams<T>): T | Promise<T>;
-export function readCache<T>({
-	cache,
-	key,
-	load,
-	options,
-}: ReadCacheParams<T> | ReadCacheSyncParams<T>): T | Promise<T> {
+export function readCache<T>({ cache, key, load, options }: ReadCacheParams<T>): T | Promise<T> {
 	if (options.ignoreCache === true) {
 		cache.clear(key);
 	}
@@ -57,6 +42,7 @@ export function readCache<T>({
 		};
 
 		if (isPromiseLike(value)) {
+			entry.expiresAt = Number.POSITIVE_INFINITY;
 			entry.value = Promise.resolve(value)
 				.then((resolved) => {
 					entry.value = resolved;
@@ -83,6 +69,9 @@ export function readCache<T>({
 
 function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
 	return (
-		(typeof value === 'object' || typeof value === 'function') && value != null && 'then' in value
+		(typeof value === 'object' || typeof value === 'function') &&
+		value != null &&
+		'then' in value &&
+		typeof value.then === 'function'
 	);
 }

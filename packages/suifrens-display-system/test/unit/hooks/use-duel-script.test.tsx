@@ -11,8 +11,14 @@ import { createTestRoot } from '../../helpers/react-dom.js';
 const script: DuelScript = { name: 'Duel', steps: [{ type: 'wait', ms: 100, label: 'Waiting' }] };
 const baseExpression = { left: 'happy', right: 'happy' };
 
-function Duel() {
-	const { state, restart } = useDuelScript({ script, baseExpression, autoStart: false });
+function Duel({
+	autoStart = false,
+	disabled = false,
+}: {
+	autoStart?: boolean;
+	disabled?: boolean;
+}) {
+	const { state, restart } = useDuelScript({ script, baseExpression, autoStart, disabled });
 	return (
 		<button onClick={restart}>
 			{state.running ? 'Running' : 'Stopped'}: {state.phase}
@@ -21,6 +27,41 @@ function Duel() {
 }
 
 describe('useDuelScript', () => {
+	it.each([
+		{ autoStart: true, disabled: true },
+		{ autoStart: false, disabled: false },
+	])('stops an automatic duel when autoStart=$autoStart and disabled=$disabled', async (props) => {
+		vi.useFakeTimers();
+		const view = createTestRoot();
+		try {
+			await view.render(<Duel autoStart />);
+			expect(view.container.textContent).toBe('Running: Waiting');
+			await view.render(<Duel {...props} />);
+			expect(vi.getTimerCount()).toBe(0);
+			expect(view.container.textContent).toBe('Stopped: Waiting');
+		} finally {
+			await view.unmount();
+			vi.useRealTimers();
+		}
+	});
+
+	it('clears a manually started wait on unmount', async () => {
+		vi.useFakeTimers();
+		const view = createTestRoot();
+		try {
+			await view.render(<Duel />);
+			act(() => {
+				view.container.querySelector('button')!.click();
+			});
+			expect(vi.getTimerCount()).toBeGreaterThan(0);
+			await view.render(null);
+			expect(vi.getTimerCount()).toBe(0);
+		} finally {
+			await view.unmount();
+			vi.useRealTimers();
+		}
+	});
+
 	it('an interrupted duel cannot mark its replacement as finished', async () => {
 		vi.useFakeTimers();
 		const view = createTestRoot();

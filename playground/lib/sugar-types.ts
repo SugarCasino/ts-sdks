@@ -33,16 +33,8 @@ export type RangeBoundsSummary = {
 	maxRtp: number;
 };
 
-export type KenoBoundsSummary = {
-	boardSize: number;
-	drawCount: number;
-	minPicks: number;
-	maxPicks: number;
-	minRtp: number;
-	maxRtp: number;
-};
-
 export type GameConfigOption = {
+	betCountLimit?: BetCountLimitSummary | undefined;
 	id: string;
 	label: string;
 	description?: string | undefined;
@@ -94,7 +86,6 @@ export type StandardGameParametersSummary = {
 	topLevelDetails?: Array<GameSettingsDetail> | undefined;
 	targetMultiplierRange?: NumberRangeSummary | undefined;
 	rangeBounds?: RangeBoundsSummary | undefined;
-	kenoBounds?: KenoBoundsSummary | undefined;
 };
 
 export type PvPGameParametersSummary = {

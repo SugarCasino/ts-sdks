@@ -391,15 +391,18 @@ export function useDuelScript<TExpression extends string = string>({
 		commit((prev) => ({ ...prev, running: false }));
 	}, [abortRun, commit]);
 
+	useEffect(() => abortRun, [abortRun]);
+
 	useEffect(() => {
+		if (stateRef.current.running && (disabled || (!autoStart && controllerRef.current == null))) {
+			stop();
+		}
 		if (disabled || !autoStart) {
 			return;
 		}
 		void start();
-		return () => {
-			abortRun();
-		};
-	}, [abortRun, autoStart, disabled, start]);
+		return abortRun;
+	}, [abortRun, autoStart, disabled, start, stop]);
 
 	return {
 		state,

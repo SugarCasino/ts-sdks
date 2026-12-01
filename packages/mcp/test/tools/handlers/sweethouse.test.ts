@@ -1,24 +1,24 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { Transaction } from '@mysten/sui/transactions';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
 	buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionTool,
 	buildSweetHouseDepositTransactionTool,
 	buildSweetHouseRedeemRequestTransactionTool,
 } from '../../../src/tools/handlers/index.js';
+import { mockOfflineBuild, resolvedPackage } from '../../offline-build.js';
 import { getBuildResult } from '../../result-assertions.js';
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const owner = testAddress('a');
 const requestId = testAddress('b');
 
-const buildTransactionBytes = vi.fn<Transaction['build']>();
+let buildTransactionBytes: ReturnType<typeof mockOfflineBuild>;
 beforeEach(() => {
-	buildTransactionBytes.mockReset().mockResolvedValue(new Uint8Array([1]));
-	vi.spyOn(Transaction.prototype, 'build').mockImplementation(buildTransactionBytes);
+	buildTransactionBytes = mockOfflineBuild();
 });
 
 describe('SweetHouse transaction tools', () => {
@@ -73,22 +73,57 @@ describe('SweetHouse transaction tools', () => {
 		expect(content.sweethouse.sweetHouseId).toMatch(/^0x/u);
 	});
 
+	it.each([
+		['deposit', buildSweetHouseDepositTransactionTool],
+		['redeem request', buildSweetHouseRedeemRequestTransactionTool],
+	] as const)(
+		'validates the %s coin before owner and owner before amount',
+		async (_name, build) => {
+			const coinType = '0x5::token::UNKNOWN';
+			await expect(build({ coinType })).rejects.toThrow(
+				`Unable to resolve decimals for coin type ${normalizeStructTag(coinType)}.`,
+			);
+			await expect(build({})).rejects.toThrow('Missing required field: owner.');
+			await expect(build({ owner })).rejects.toThrow('Missing or invalid amount.');
+		},
+	);
+
+	it.each([
+		[1e-9, '0.000000001'],
+		['.000000001', '.000000001'],
+	] as const)('summarizes a deposit of %s SUI as one MIST', async (amount, stakeDisplay) => {
+		const result = await buildSweetHouseDepositTransactionTool({ owner, amount });
+		expect(getBuildResult(result.structuredContent).summary).toMatchObject({
+			stake: '1',
+			stakeDisplay,
+		});
+	});
+
 	it('builds SDK-backed SweetHouse transactions', async () => {
+		const coinType = '0x5::token::USD';
+		const canonicalType = normalizeStructTag(coinType);
+		const config = { coins: { usdc: { coinType, decimals: 4 } } };
 		const [deposit, redeem, claim] = await Promise.all([
 			buildSweetHouseDepositTransactionTool({
 				mode: 'build',
 				owner,
-				amount: '1',
+				amount: '1.25',
+				config,
+				coinType,
 			}),
 			buildSweetHouseRedeemRequestTransactionTool({
 				mode: 'build',
 				owner,
-				amount: '1',
+				amount: '1.25',
+				config: { ...config, packageIds: { core: resolvedPackage } },
+				coinType: canonicalType,
 			}),
 			buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionTool({
 				mode: 'build',
 				owner,
 				requestId,
+				config,
+				coinType,
 			}),
 		]);
 
@@ -96,16 +131,48 @@ describe('SweetHouse transaction tools', () => {
 		const redeemSummary = getBuildResult(redeem.structuredContent).summary;
 		const claimSummary = getBuildResult(claim.structuredContent).summary;
 
+		const coin = { coinType: canonicalType, coinDecimals: 4 };
+		const amount = { ...coin, stake: '12500', stakeDisplay: '1.25' };
+		expect(depositSummary).toMatchObject(amount);
+		expect(redeemSummary).toMatchObject(amount);
+		expect(claimSummary).toMatchObject(coin);
+		expect(claimSummary).not.toHaveProperty('stake');
 		expect(depositSummary.gameInputs).toEqual({ sweetHouseAction: 'deposit' });
 		expect(redeemSummary.gameInputs).toEqual({ sweetHouseAction: 'redeem-request' });
 		expect(claimSummary.gameInputs).toEqual({
 			sweetHouseAction: 'claim-own-redeem-request-after-delay',
 			requestId,
 		});
-		expect(depositSummary.commands).toEqual([]);
-		expect(redeemSummary.commands).toEqual([]);
-		expect(claimSummary.commands).toEqual([]);
+		for (const [summary, fn] of [
+			[depositSummary, 'deposit_public_pool_and_mint_staked_coins'],
+			[redeemSummary, 'redeem_request'],
+			[claimSummary, 'claim_own_redeem_request_after_delay'],
+		] as const) {
+			expect(summary.sender).toBe(owner);
+			expect(summary.commands).toContainEqual(
+				expect.objectContaining({ target: resolvedPackage + '::sweethouse::' + fn }),
+			);
+			expect(summary.commandCount).toBe(summary.commands.length);
+		}
+		expect(claimSummary.objectInputs).toContain(normalizeSuiAddress('0x6'));
 		expect(buildTransactionBytes).toHaveBeenCalledTimes(3);
+	});
+
+	it.each([
+		[
+			'deposit',
+			(coinType: string) => buildSweetHouseDepositTransactionTool({ owner, coinType, amount: '1' }),
+		],
+		[
+			'redeem request',
+			(coinType: string) =>
+				buildSweetHouseRedeemRequestTransactionTool({ owner, coinType, amount: '1' }),
+		],
+	] as const)('reports missing decimals for an unconfigured %s coin', async (_action, build) => {
+		const coinType = '0x5::token::UNKNOWN';
+		await expect(build(coinType)).rejects.toThrow(
+			`Unable to resolve decimals for coin type ${normalizeStructTag(coinType)}.`,
+		);
 	});
 
 	it('reports hosted approval support before accessing the network or wallet', async () => {

@@ -3,13 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
-import { ObjectError } from '@mysten/sui/client';
 import { normalizeSuiObjectId } from '@mysten/sui/utils';
 import type { FastifyPluginCallback } from 'fastify';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Type } from 'typebox';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
-import { getSuiFrenAttributesAndAccessories } from '../client/sui-client.js';
+import { getSuiFrenAttributesAndAccessories, isMissingObject } from '../client/sui-client.js';
 import { renderImageLogo } from '../lib/image-logo.js';
 import { type RenderRouteOptions, sendRenderBusy } from '../lib/render-capacity.js';
 import { renderImage } from '../lib/render-image.js';
@@ -68,7 +67,7 @@ export const suifrens: FastifyPluginCallback<RenderRouteOptions> = (
 					reply.header('Content-Type', image.contentType);
 					return await reply.send(image.body);
 				} catch (e: unknown) {
-					if (e instanceof ObjectError && (e.reason === 'deleted' || e.reason === 'notFound')) {
+					if (isMissingObject(e)) {
 						return await reply.status(404).send(null);
 					}
 					request.log.error({ err: e, suifrenId }, 'Failed to render SuiFren');

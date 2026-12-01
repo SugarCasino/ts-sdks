@@ -73,7 +73,7 @@ All image routes show a shadow by default. Turn it off with `?shadow=false` or o
 
 For `:suifrenId`, copy the object ID from an individual NFT's explorer page. The route accepts 1 to 64 hexadecimal digits with an optional `0x` prefix and normalizes the ID before querying Sui. Invalid IDs that match the route return `400`. Missing or deleted objects return `404`.
 
-The server reads up to eight dynamic-field pages of 32 fields and performs up to 32 equipped accessory lookups per Suifren render. If pagination cannot complete within these limits or the server cannot read or render the object, it returns `500`.
+The server reads up to eight dynamic-field pages of 32 fields and performs up to 32 equipped accessory lookups per Suifren render. If an accessory disappears after it is listed, the server renders the remaining accessories. If pagination cannot complete within these limits or the server cannot read or render the object, it returns `500`.
 
 Each server instance handles up to four image renders at once across both routes and formats, including any Sui reads. When all slots are occupied, additional image requests return `503 Service Unavailable` with `Retry-After: 1`.
 

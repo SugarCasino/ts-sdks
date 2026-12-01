@@ -64,8 +64,13 @@ export function parseGameEvent(
 ): SugarGameEvent | null {
 	const { name: event, typeParams } = parseStructTag(suiEvent.eventType);
 	const module = suiEvent.module.replaceAll('_', '-');
+	const [typeParam] = typeParams;
+	const genericGame =
+		event === 'BetResultEvent' && typeof typeParam === 'object' && typeParam.name === 'Game'
+			? typeParam.module.replaceAll('_', '-')
+			: typeParam;
 	const game =
-		GAMES.find((known) => known === module) ?? GAMES.find((known) => known === typeParams[0]);
+		GAMES.find((known) => known === module) ?? GAMES.find((known) => known === genericGame);
 	if (!game) {
 		return null;
 	}

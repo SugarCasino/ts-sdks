@@ -58,7 +58,7 @@ Keep the two transaction families separate:
 - Standard games use `client.sugar.tx.createGameBet({ game, ...options })` for `coinflip`, `keno`, `limbo`, `plinko`, `range`, `soccer`, and `wheel`.
 - PvP games use dedicated per-game transaction properties, such as `client.sugar.tx.pvpCoinflip`, and should keep PvP game rules separate from standard game flows.
 - For unresolved PvP Coinflip lobbies, use `client.sugar.getPvPCoinflipGames(options?)`:
-  - Calling it without options uses `DEFAULT_QUERY_LIMIT` (`50`); supply `limit: DEFAULT_QUERY_LIMIT` when also passing `cursor` or another query option.
+  - Omitting `limit` uses `DEFAULT_QUERY_LIMIT` (`50`), including when passing a cursor or abort signal.
   - Read lobby objects inline with `client.core.listDynamicFields()`. If that request fails and the signal is still active, retry the page without values and bulk-load the referenced objects with `client.core.getObjects()`.
   - Skip per-object fetch or parse failures by default.
   - Reject on per-object fetch or parse failures only when `throwOnError: true` is passed.

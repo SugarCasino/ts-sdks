@@ -43,6 +43,25 @@ describe('resolveSugarConfig', () => {
 		expect(config.packageIds).toEqual({ nftV1: PACKAGE_IDS.testnet.nftV1 });
 	});
 
+	it.each([{ decimals: 0 }, { priceInfoObjectId: COINS.testnet.usdc.priceInfoObjectId }])(
+		'rejects conflicting metadata for an alias: %j',
+		(override) => {
+			const sui = COINS.testnet.sui;
+			expect(() =>
+				resolveSugarConfig({
+					network: 'testnet',
+					config: { coins: { usdc: { ...sui, ...override } } },
+				}),
+			).toThrow('Conflicting metadata');
+		},
+	);
+	it('accepts aliases with identical metadata', () => {
+		const { coins } = resolveSugarConfig({
+			network: 'testnet',
+			config: { coins: { usdc: COINS.testnet.sui } },
+		});
+		expect(coins.usdc).toEqual(coins.sui);
+	});
 	it('uses the selected network package map', () => {
 		const config = resolveSugarConfig({ network: 'mainnet' });
 

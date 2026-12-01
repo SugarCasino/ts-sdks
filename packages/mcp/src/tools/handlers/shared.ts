@@ -1,10 +1,11 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { parseStructTag } from '@mysten/sui/utils';
+import { isValidStructTag, normalizeStructTag, parseStructTag } from '@mysten/sui/utils';
 import { type Game, GAMES } from '@sugarcasino/sdk/games';
 import {
 	type BuilderMode,
+	type BuildTransactionResult,
 	type McpConfig,
 	type ReadConfigResult,
 	resolveDefaultCoinType,
@@ -15,9 +16,16 @@ import {
 } from '../../runtime/index.js';
 import { formatBaseUnitAmount, isAmountFieldName, isRecord } from '../../utils/index.js';
 import { optionalOptions } from '../../utils/options.js';
-import { loadCredentials, loadSessionWallet } from '../../wallet/index.js';
+import { requireString } from '../../utils/validation.js';
+import {
+	createExecutionBridge,
+	loadCredentials,
+	loadSessionSigner,
+	loadSessionWallet,
+	resolveWebOrigin,
+} from '../../wallet/index.js';
 import { TOOL_NAMES } from '../names.js';
-import type { ReadConfigInput } from '../schemas/index.js';
+import type { ReadConfigInput, TransactionToolInput } from '../schemas/index.js';
 
 export const GAME_LABELS = {
 	coinflip: 'Coinflip',
@@ -92,28 +100,52 @@ export function asTextResponse(
 	};
 }
 
-export function coinMetadataForAmount({
+export async function requestBrowserExecution(
+	built: BuildTransactionResult,
+): Promise<ToolTextResult> {
+	const { config } = built;
+	const execution = await createExecutionBridge({
+		network: config.network,
+		webOrigin: resolveWebOrigin({ network: config.network }),
+		transactionBytesBase64: built.transactionBytesBase64 ?? '',
+		summary: built.summary,
+	});
+	return asTextResponse({
+		mode: 'execute',
+		network: config.network,
+		config,
+		summary: built.summary,
+		execution: { ...execution, status: 'pending' },
+	});
+}
+
+export function resolveCoinMetadata({
 	config,
 	coinType,
 }: {
 	config: McpConfig;
 	coinType?: string | undefined;
-}): { coinType: string; decimals: number } {
+}) {
 	const resolvedCoinType = resolveDefaultCoinType({ config, coinType });
 	const coin = Object.values(config.sdk.coins).find(
-		(metadata) =>
-			resolveDefaultCoinType({ config, coinType: metadata.coinType }) === resolvedCoinType,
+		(metadata) => metadata.coinType === resolvedCoinType,
 	);
 
-	if (!coin) {
+	return { coinType: resolvedCoinType, decimals: coin?.decimals };
+}
+
+export function coinMetadataForAmount(input: { config: McpConfig; coinType?: string | undefined }) {
+	const { coinType, decimals } = resolveCoinMetadata(input);
+
+	if (decimals == null) {
 		throw new RangeError(
-			`Unable to resolve decimals for coin type ${resolvedCoinType}. Use a coin type configured in the Sugar extension config under "coins.sui" or "coins.usdc" before using currency-denominated amounts.`,
+			`Unable to resolve decimals for coin type ${coinType}. Use a coin type configured in the Sugar extension config under "coins.sui" or "coins.usdc" before using currency-denominated amounts.`,
 		);
 	}
 
 	return {
-		coinType: resolvedCoinType,
-		decimals: coin.decimals,
+		coinType,
+		decimals,
 	};
 }
 
@@ -198,8 +230,9 @@ export async function resolveCoinDisplayMetadata({
 	coinType: string;
 	bundle: SugarClientBundle;
 }): Promise<{ decimals: number | undefined; symbol: string }> {
+	const canonicalType = isValidStructTag(coinType) ? normalizeStructTag(coinType) : coinType;
 	const configuredCoin = Object.values(bundle.config.sdk.coins).find(
-		(coin) => coin.coinType === coinType,
+		(coin) => coin.coinType === canonicalType,
 	);
 	if (configuredCoin) {
 		return {
@@ -223,6 +256,45 @@ export async function resolveCoinDisplayMetadata({
 	}
 
 	return { decimals: undefined, symbol: coinSymbol(coinType) };
+}
+
+export async function resolveTransactionOwner({
+	input,
+	operation,
+	bundle,
+}: {
+	operation: 'games' | 'SweetHouse transactions';
+	input: Pick<TransactionToolInput, 'mode' | 'executionWallet' | 'owner' | 'sessionWalletId'>;
+	bundle: SugarClientBundle;
+}): Promise<string> {
+	if (getMode(input.mode) !== 'execute' || input.executionWallet !== 'session') {
+		return resolveOwnerAddress({
+			owner: requireString({ value: input.owner, fieldName: 'owner' }),
+			bundle,
+		});
+	}
+
+	const sessionWallet = await loadSessionWallet(input.sessionWalletId);
+	if (!sessionWallet) {
+		throw new Error(
+			`No session wallet exists. Call "${TOOL_NAMES.setupSessionWallet}" first, then fund its address before executing ${operation}.`,
+		);
+	}
+	const sessionAddress = (await loadSessionSigner(input.sessionWalletId)).toSuiAddress();
+	if (sessionWallet.address !== sessionAddress) {
+		throw new Error(
+			`The saved session wallet address does not match its keychain signer. Recover the intended wallet with "${TOOL_NAMES.setupSessionWallet}" before executing ${operation}.`,
+		);
+	}
+	if (input.owner != null && input.owner !== '') {
+		const requestedOwner = await resolveOwnerAddress({ owner: input.owner, bundle });
+		if (requestedOwner !== sessionAddress) {
+			throw new RangeError(
+				'owner must match the local session wallet address when executionWallet is "session".',
+			);
+		}
+	}
+	return sessionAddress;
 }
 
 export async function resolveWalletOwner({

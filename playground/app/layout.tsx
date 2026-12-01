@@ -66,7 +66,6 @@ export const metadata: Metadata = {
 			},
 		],
 	},
-	manifest: withBasePath('/manifest.json'),
 	appleWebApp: true,
 	authors: {
 		name: 'Sugar Team',

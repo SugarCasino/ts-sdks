@@ -7,6 +7,7 @@ import {
 	formatAmount,
 	formatBaseUnitAmount,
 	isAmountFieldName,
+	toBaseUnits,
 } from '../../src/utils/index.js';
 
 describe('amount formatting', () => {
@@ -65,5 +66,28 @@ describe('amount formatting', () => {
 		expect(isAmountFieldName('stake_per_player')).toBe(true);
 		expect(isAmountFieldName('house_edge')).toBe(false);
 		expect(isAmountFieldName('usd_amount')).toBe(false);
+	});
+});
+
+describe('toBaseUnits', () => {
+	it.each([
+		[1e-9, 9, 1n],
+		[1.23e-7, 9, 123n],
+		[1.25e21, 0, 1250000000000000000000n],
+		[Number.MIN_VALUE, 324, 5n],
+	] as const)('converts %s with %i decimals exactly', (value, decimals, expected) => {
+		expect(toBaseUnits({ value, decimals, fieldName: 'amount' })).toBe(expected);
+	});
+
+	it('rejects sub-unit precision without rounding', () => {
+		expect(() => toBaseUnits({ value: 1.01e-9, decimals: 9, fieldName: 'amount' })).toThrow(
+			'Invalid amount: Too many decimal places',
+		);
+	});
+
+	it.each(['1e-9', '1E+21'])('rejects the exponential string %s', (value) => {
+		expect(() => toBaseUnits({ value, decimals: 9, fieldName: 'amount' })).toThrow(
+			'Missing or invalid amount.',
+		);
 	});
 });

@@ -59,7 +59,7 @@ export function resolveAppView(payload: unknown): ResolvedAppView {
 	if (hasNft && !hasSummary) {
 		return { coinBadge, title: 'NFT Transaction', View: TransactionView };
 	}
-	if (hasGame && !hasSummary) {
+	if (hasGame && !hasSummary && result['plan'] == null) {
 		return { coinBadge, title: 'Game Metadata', View: GameMetadataView };
 	}
 	if (hasSupportedGames && !hasSummary) {

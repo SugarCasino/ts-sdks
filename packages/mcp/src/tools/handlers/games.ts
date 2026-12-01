@@ -12,10 +12,8 @@ import {
 	buildTransactionResult,
 	createSugarClient,
 	executeSessionTransaction,
-	type McpConfig,
 	type ReadOnlyPlan,
 	resolveDefaultCoinType,
-	resolveOwnerAddress,
 	type SugarClientBundle,
 	type ToolTextResult,
 	type TransactionSummaryContext,
@@ -28,14 +26,8 @@ import {
 	toCurrencyAmountText,
 } from '../../utils/index.js';
 import { requireChoice, requireString } from '../../utils/validation.js';
-import {
-	createExecutionBridge,
-	loadSessionSigner,
-	loadSessionWallet,
-	resolveWebOrigin,
-} from '../../wallet/index.js';
+import { loadSessionSigner } from '../../wallet/index.js';
 import { verifiedSessionBytes } from '../../wallet/session-transaction.js';
-import { TOOL_NAMES } from '../names.js';
 import type {
 	CoinflipInput,
 	ConfigIdInput,
@@ -56,6 +48,9 @@ import {
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
+	requestBrowserExecution,
+	resolveCoinMetadata,
+	resolveTransactionOwner,
 } from './shared.js';
 
 type BetTransactionToolInput =
@@ -388,6 +383,7 @@ export async function buildPvpCoinflipCancelTransactionTool(
 }
 
 const BET_COUNT_LIMITS: Partial<Record<Game, { parameter: string; label: string }>> = {
+	keno: { parameter: 'max_number_of_games', label: 'games' },
 	limbo: { parameter: 'max_number_of_games', label: 'games' },
 	plinko: { parameter: 'max_number_of_balls', label: 'balls' },
 	range: { parameter: 'max_number_of_games', label: 'games' },
@@ -437,21 +433,17 @@ function requireNumberArray({
 	throw new TypeError(`Missing or invalid numeric array field: ${fieldName}.`);
 }
 
-function getTarget({
-	config,
-	game,
-	action,
-}: {
-	config: McpConfig;
-	game: Game;
-	action?: PvPCoinflipAction | undefined;
-}): string {
-	const packageId = getSugarPackageId({ config, pkg: game });
-	if (game === 'pvp-coinflip') {
-		const functionName = `${action?.toLowerCase() ?? 'create'}_game`;
-		return `${packageId}::${game}::${functionName}`;
+function gameMoveAction(game: Game, action: PvPCoinflipAction | undefined) {
+	if (game !== 'pvp-coinflip') {
+		return { module: game, functionName: 'play_v2' };
 	}
-	return `${packageId}::${game}::play`;
+	if (!action) {
+		throw new Error('Missing PvP session action.');
+	}
+	const functionName = { create: 'create_game', join: 'join_game_v2', cancel: 'cancel_game' }[
+		action
+	];
+	return { module: 'pvp_coinflip', functionName };
 }
 
 function readOnlyPlan({
@@ -469,6 +461,7 @@ function readOnlyPlan({
 }): ReadOnlyPlan {
 	const { config } = createSugarClient(getConfigInput(input));
 	const coinType = resolveDefaultCoinType({ config, coinType: input.coinType });
+	const { module, functionName } = gameMoveAction(game, action ?? 'create');
 	return {
 		mode: 'read-only',
 		network: config.network,
@@ -476,7 +469,7 @@ function readOnlyPlan({
 		action,
 		config,
 		plan: {
-			target: getTarget({ config, game, action }),
+			target: `${getSugarPackageId({ config, pkg: game })}::${module}::${functionName}`,
 			typeArguments: [coinType],
 			requiredInputs,
 			notes,
@@ -497,50 +490,12 @@ async function gameTransactionOptions({
 	>
 > {
 	return {
-		owner: await resolveTransactionOwner({ input, bundle }),
+		owner: await resolveTransactionOwner({ input, bundle, operation: 'games' }),
 		coinType: resolveDefaultCoinType({ config: bundle.config, coinType: input.coinType }),
 		metadata: input.metadata,
 		gasBudget: input.gasBudget,
 		useGasCoin: input.useGasCoin,
 	};
-}
-
-async function resolveTransactionOwner({
-	input,
-	bundle,
-}: {
-	input: Pick<TransactionToolInput, 'mode' | 'executionWallet' | 'owner' | 'sessionWalletId'>;
-	bundle: SugarClientBundle;
-}): Promise<string> {
-	const sessionExecution = getMode(input.mode) === 'execute' && input.executionWallet === 'session';
-	if (sessionExecution) {
-		const sessionWallet = await loadSessionWallet(input.sessionWalletId);
-		if (!sessionWallet) {
-			throw new Error(
-				`No session wallet exists. Call "${TOOL_NAMES.setupSessionWallet}" first, then fund its address before executing games.`,
-			);
-		}
-		const sessionAddress = (await loadSessionSigner(input.sessionWalletId)).toSuiAddress();
-		if (sessionWallet.address !== sessionAddress) {
-			throw new Error(
-				`The saved session wallet address does not match its keychain signer. Recover the intended wallet with "${TOOL_NAMES.setupSessionWallet}" before executing games.`,
-			);
-		}
-		if (input.owner != null && input.owner !== '') {
-			const requestedOwner = await resolveOwnerAddress({ owner: input.owner, bundle });
-			if (requestedOwner !== sessionAddress) {
-				throw new RangeError(
-					'owner must match the local session wallet address when executionWallet is "session".',
-				);
-			}
-		}
-		return sessionAddress;
-	}
-
-	return resolveOwnerAddress({
-		owner: requireString({ value: input.owner, fieldName: 'owner' }),
-		bundle,
-	});
 }
 
 async function cancelTransactionOptions({
@@ -551,7 +506,7 @@ async function cancelTransactionOptions({
 	bundle: SugarClientBundle;
 }): Promise<{ owner: string; coinType: string } & Pick<TransactionToolInput, 'gasBudget'>> {
 	return {
-		owner: await resolveTransactionOwner({ input, bundle }),
+		owner: await resolveTransactionOwner({ input, bundle, operation: 'games' }),
 		coinType: resolveDefaultCoinType({ config: bundle.config, coinType: input.coinType }),
 		gasBudget: input.gasBudget,
 	};
@@ -576,11 +531,20 @@ async function enforceBetCountLimit({
 	}
 
 	const requested = BigInt(toPositiveInteger({ value: input.betCount, fieldName: 'betCount' }));
-	const parameters = await bundle.client.sugar.getGameParameters({
-		game,
-		coinType: resolveDefaultCoinType({ config: bundle.config, coinType: input.coinType }),
-	});
-	const max = (parameters as Record<string, unknown>)[limit.parameter];
+	const coinType = resolveDefaultCoinType({ config: bundle.config, coinType: input.coinType });
+	let max: unknown;
+	if (game === 'keno') {
+		const configId = 'configId' in input ? input.configId : undefined;
+		const { configs } = await bundle.client.sugar.getGameParameters({ game, coinType });
+		const config = configs.contents.find(({ key }) => key === configId);
+		if (!config) {
+			throw new RangeError(`Unknown Keno configId ${configId} for coin type ${coinType}.`);
+		}
+		max = config.value.max_number_of_games;
+	} else {
+		const parameters = await bundle.client.sugar.getGameParameters({ game, coinType });
+		max = (parameters as Record<string, unknown>)[limit.parameter];
+	}
 	if (
 		(typeof max !== 'bigint' && typeof max !== 'number' && typeof max !== 'string') ||
 		!BASE_UNIT_AMOUNT_PATTERN.test(String(max))
@@ -629,47 +593,11 @@ async function stakeOptions({
 	};
 }
 
-function pvpFunction(action: PvPCoinflipAction | undefined): string {
-	if (!action) {
-		throw new Error('Missing PvP session action.');
-	}
-	return { create: 'create_game', join: 'join_game_v2', cancel: 'cancel_game' }[action];
-}
-
-export function assertSessionGameTransaction({
-	transaction,
-	config,
-	game,
-}: {
-	transaction: Transaction;
-	config: McpConfig;
-	game: Game;
-}): void {
-	const moveCalls = transaction
-		.getData()
-		.commands.flatMap((command) => (command.$kind === 'MoveCall' ? [command.MoveCall] : []));
-
-	const [sugarCall] = moveCalls;
-	if (moveCalls.length !== 1 || !sugarCall) {
-		throw new Error('Session execution only supports one verified Sugar game action.');
-	}
-
-	if (
-		sugarCall.package.toLowerCase() !== getSugarPackageId({ config, pkg: game }).toLowerCase() ||
-		sugarCall.module !== game.replaceAll('-', '_').toLowerCase()
-	) {
-		throw new Error(
-			'Session execution rejected a transaction outside the trusted Sugar game package.',
-		);
-	}
-}
-
 async function buildTransactionTool({
 	input,
 	game,
 	action,
 	createTransaction,
-	stake,
 	stakeDisplay,
 	gameInputs,
 }: {
@@ -680,7 +608,7 @@ async function buildTransactionTool({
 	) => Promise<Transaction>;
 } & { game: Game } & Pick<
 		TransactionSummaryContext,
-		'action' | 'stake' | 'stakeDisplay' | 'gameInputs'
+		'action' | 'stakeDisplay' | 'gameInputs'
 	>): Promise<ToolTextResult> {
 	const mode = getMode(input.mode);
 	if (mode === 'read-only') {
@@ -698,93 +626,71 @@ async function buildTransactionTool({
 	}
 	const bundle = createSugarClient(getConfigInput(input));
 	await enforceBetCountLimit({ game, input, bundle });
-	const coin = coinMetadataForAmount({ config: bundle.config, coinType: input.coinType });
-	const baseStake =
-		stake ??
-		(stakeDisplay == null
-			? undefined
-			: toBaseUnits({ value: stakeDisplay, fieldName: 'stake', decimals: coin.decimals }));
-	const cashStake =
-		game === 'pvp-coinflip'
-			? undefined
-			: 'cashStake' in input && input.cashStake != null
-				? toBaseUnits({ value: input.cashStake, fieldName: 'cashStake', decimals: coin.decimals })
-				: baseStake;
+	const coinInput = { config: bundle.config, coinType: input.coinType };
+	const coin =
+		action === 'cancel' ? resolveCoinMetadata(coinInput) : coinMetadataForAmount(coinInput);
 	const context: TransactionSummaryContext = {
-		...(cashStake == null
-			? {}
-			: {
-					cashStake: String(cashStake),
-					cashStakeDisplay: formatBaseUnitAmount({ value: cashStake, decimals: coin.decimals }),
-				}),
 		game,
 		action,
 		coinType: coin.coinType,
-		stake: baseStake,
-		stakeDisplay,
 		coinDecimals: coin.decimals,
 		gasBudget: input.gasBudget,
 		gameInputs,
+		stakeDisplay,
 	};
-	const transaction = await createTransaction(bundle, context);
-	if (mode === 'execute') {
-		const useSession = input.executionWallet === 'session';
-		if (useSession) {
-			assertSessionGameTransaction({ transaction, config: bundle.config, game });
-		}
-		const built = await buildTransactionResult({
-			mode: 'build',
-			transaction,
-			config: bundle.config,
-			client: bundle.client,
-			context,
+	if (stakeDisplay != null && coin.decimals != null) {
+		context.stake = toBaseUnits({
+			value: stakeDisplay,
+			fieldName: 'stake',
+			decimals: coin.decimals,
 		});
-		if (useSession) {
-			const signer = await loadSessionSigner(input.sessionWalletId);
-			const bytes = await verifiedSessionBytes({
-				encoded: built.transactionBytesBase64,
-				bundle,
-				sender: signer.toSuiAddress(),
-				packageName: getSugarPackageId({ config: bundle.config, pkg: game }),
-				module: game.replaceAll('-', '_'),
-				functionName: game === 'pvp-coinflip' ? pvpFunction(action) : 'play_v2',
-				houseArgument: game === 'pvp-coinflip' && action !== 'create' ? 1 : 0,
-				transferResult: game !== 'pvp-coinflip',
-			});
-			const execution = await executeSessionTransaction({
-				transaction: bytes,
-				client: bundle.client,
-				signer,
-			});
-			return asTextResponse({
-				mode: 'execute',
-				network: bundle.config.network,
-				config: bundle.config,
-				summary: built.summary,
-				execution: { wallet: 'session', ...execution },
+		if (game !== 'pvp-coinflip') {
+			const cashStake =
+				'cashStake' in input && input.cashStake != null
+					? toBaseUnits({ value: input.cashStake, fieldName: 'cashStake', decimals: coin.decimals })
+					: context.stake;
+			context.cashStake = String(cashStake);
+			context.cashStakeDisplay = formatBaseUnitAmount({
+				value: cashStake,
+				decimals: coin.decimals,
 			});
 		}
-		const execution = await createExecutionBridge({
-			network: bundle.config.network,
-			webOrigin: resolveWebOrigin({ network: bundle.config.network }),
-			transactionBytesBase64: built.transactionBytesBase64 ?? '',
-			summary: built.summary,
+	}
+	const transaction = await createTransaction(bundle, context);
+	const useSession = mode === 'execute' && input.executionWallet === 'session';
+	const built = await buildTransactionResult({
+		mode: mode === 'execute' ? 'build' : mode,
+		transaction,
+		config: bundle.config,
+		client: bundle.client,
+		context,
+	});
+	if (mode !== 'execute') {
+		return asTextResponse(built);
+	}
+	if (useSession) {
+		const signer = await loadSessionSigner(input.sessionWalletId);
+		const bytes = await verifiedSessionBytes({
+			encoded: built.transactionBytesBase64,
+			bundle,
+			sender: signer.toSuiAddress(),
+			packageName: getSugarPackageId({ config: bundle.config, pkg: game }),
+			...gameMoveAction(game, action),
+			houseArgument: game === 'pvp-coinflip' && action !== 'create' ? 1 : 0,
+			transferResult: game !== 'pvp-coinflip',
+		});
+		const execution = await executeSessionTransaction({
+			transaction: bytes,
+			client: bundle.client,
+			signer,
 		});
 		return asTextResponse({
 			mode: 'execute',
 			network: bundle.config.network,
 			config: bundle.config,
 			summary: built.summary,
-			execution: { ...execution, status: 'pending' },
+			execution: { wallet: 'session', ...execution },
 		});
 	}
-	return asTextResponse(
-		await buildTransactionResult({
-			mode,
-			transaction,
-			config: bundle.config,
-			client: bundle.client,
-			context,
-		}),
-	);
+	return requestBrowserExecution(built);
 }

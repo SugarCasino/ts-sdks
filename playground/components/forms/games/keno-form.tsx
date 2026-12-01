@@ -4,7 +4,7 @@ import { Eraser } from 'lucide-react';
 import type * as React from 'react';
 import { StandardGameFields } from '@/components/forms/shared-game-fields';
 import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldCode, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
 	Select,
@@ -34,7 +34,6 @@ export function KenoForm({
 	isConfigLoading,
 	configError,
 	stakeDescription,
-	picksDescription,
 }: {
 	value: KenoFormValues;
 	onChange: (patch: Partial<KenoFormValues>) => void;
@@ -43,7 +42,6 @@ export function KenoForm({
 	isConfigLoading?: boolean | undefined;
 	configError?: string | null | undefined;
 	stakeDescription?: React.ReactNode | undefined;
-	picksDescription?: React.ReactNode | undefined;
 }) {
 	const selectedConfig = configOptions?.find((option) => option.id === value.configId) ?? null;
 	const playableConfigOptions = configOptions?.filter((option) => option.isPlayable) ?? [];
@@ -166,7 +164,15 @@ export function KenoForm({
 						);
 					})}
 				</fieldset>
-				{picksDescription ?? (
+				{selectedConfig?.keno ? (
+					<FieldDescription size="sm">
+						Select{' '}
+						<FieldCode>
+							{minPicks}-{maxPicks}
+						</FieldCode>{' '}
+						positions from a <FieldCode>{boardSize}</FieldCode> slot board
+					</FieldDescription>
+				) : (
 					<FieldDescription size="sm">
 						Select {minPicks} to {maxPicks} board positions.
 					</FieldDescription>

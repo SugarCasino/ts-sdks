@@ -9,6 +9,7 @@ import {
 	COIN_TYPE_DESCRIPTION,
 	CURRENCY_AMOUNT_DESCRIPTION,
 	currencyAmountSchema,
+	executionWalletFields,
 	requireTransactionFields,
 	suiObjectIdSchema,
 } from './shared.js';
@@ -22,16 +23,7 @@ const sweethouseBuildInputSchema = configInputSchema
 		owner: z.string().min(1).optional().describe(ADDRESS_DESCRIPTION),
 		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
 		gasBudget: z.number().int().positive().optional().describe('Optional gas budget in MIST.'),
-		executionWallet: z
-			.enum(['connected', 'session'])
-			.default('connected')
-			.describe(
-				'For execute mode, use connected for browser approval or session to sign and submit with the local session wallet.',
-			),
-		sessionWalletId: z
-			.uuid()
-			.optional()
-			.describe('Named local session wallet used when executionWallet is session.'),
+		...executionWalletFields,
 	})
 	.strict();
 

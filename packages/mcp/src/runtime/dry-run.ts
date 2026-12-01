@@ -4,7 +4,7 @@
 import { normalizeStructTag, SUI_DECIMALS, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { GAMES } from '@sugarcasino/sdk/games';
 import { parseGameEvent, parseSugarEvent } from '@sugarcasino/sdk/utils';
-import { formatAmount, formatBaseUnitAmount, isAmountFieldName, isRecord } from '../utils/index.js';
+import { formatAmount, formatCoinBalance, isAmountFieldName, isRecord } from '../utils/index.js';
 import type {
 	DryRunEventSummary,
 	DryRunSummary,
@@ -43,7 +43,7 @@ export function toJsonValue(value: unknown): JsonValue | undefined {
 		return jsonValues;
 	}
 	if (isRecord(value)) {
-		const jsonRecord: Record<string, JsonValue> = {};
+		const jsonRecord: Record<string, JsonValue> = { __proto__: null };
 		for (const key in value) {
 			if (Object.hasOwn(value, key)) {
 				const jsonValue = toJsonValue(value[key]);
@@ -148,7 +148,7 @@ function eventFields({
 	fields: Record<string, unknown>;
 	decimals?: number | undefined;
 }): Record<string, JsonValue> {
-	const formattedFields: Record<string, JsonValue> = {};
+	const formattedFields: Record<string, JsonValue> = { __proto__: null };
 	for (const key in fields) {
 		if (!Object.hasOwn(fields, key)) {
 			continue;
@@ -285,10 +285,7 @@ export function summarizeDryRun({
 			coinType: change.coinType,
 			amount: {
 				raw: change.amount,
-				display:
-					decimals == null
-						? `${change.amount} base units`
-						: formatBaseUnitAmount({ value: change.amount, decimals }),
+				display: formatCoinBalance(change.amount, decimals),
 			},
 		};
 	});

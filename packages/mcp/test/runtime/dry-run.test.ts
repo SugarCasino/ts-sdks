@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
+import { createSugarClient } from '../../src/runtime/client.js';
 import { extractDryRunErrors, summarizeDryRun, toJsonValue } from '../../src/runtime/dry-run.js';
 import type { RawDryRunResult } from '../../src/runtime/types.js';
 
@@ -117,6 +118,46 @@ describe('dry-run errors', () => {
 });
 
 describe('dry-run summaries', () => {
+	it('preserves an own __proto__ game detail in both nested and flattened JSON', () => {
+		const { client } = createSugarClient({ network: 'testnet' });
+		const price = { is_negative: false, exp: { bits: 0 }, mant: 1 };
+		const bcs = client.sugar.bcs.BetResultEvent.serialize({
+			player: owner,
+			coin_type: { name: '0x2::sui::SUI' },
+			stake_amount: 1,
+			outcome_amount: 2,
+			unsafe_oracle_usd_coin_price: price,
+			adjusted_oracle_usd_coin_price: price,
+			game_details: {
+				contents: [{ key: '__proto__', value: [...new TextEncoder().encode('custom value')] }],
+			},
+			metadata: { contents: [] },
+		}).toBytes();
+		const summary = summarizeDryRun({
+			dryRun: {
+				$kind: 'Transaction',
+				commandResults: undefined,
+				gasPaymentMocked: false,
+				Transaction: {
+					...transactionDefaults,
+					events: [
+						{
+							...eventDefaults,
+							eventType: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+							bcs,
+							json: null,
+						},
+					],
+				},
+			},
+		});
+		const fields = summary.events[0]?.fields;
+		expect(JSON.stringify(fields?.['game_details'])).toBe('{"__proto__":"custom value"}');
+		assert(fields);
+		expect(Object.hasOwn(fields, '__proto__')).toBe(true);
+		expect(fields?.['__proto__']).toBe('custom value');
+	});
+
 	it('summarizes successful dry-run gas, balance changes, and event amounts', () => {
 		const dryRun = {
 			$kind: 'Transaction',
@@ -252,6 +293,7 @@ describe('dry-run summaries', () => {
 					},
 					{
 						...eventDefaults,
+						module: 'core',
 						eventType: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
 						json: {
 							player_bet: 'tails',
@@ -326,5 +368,53 @@ describe('dry-run summaries', () => {
 			balanceChanges: [],
 			events: [],
 		});
+	});
+
+	it.each([
+		[undefined, '1000000 base units'],
+		[6, '1'],
+		[9, '0.001'],
+	] as const)('displays a cancellation stake with %s decimals as %s', (coinDecimals, display) => {
+		const { client } = createSugarClient({ network: 'testnet' });
+		const coinType = '0x5::token::TOKEN';
+		const bcs = client.sugar.bcs.PvPCoinflipGameCancelledEvent.serialize({
+			game_id: gamePackageId,
+			creator: owner,
+			creator_is_tails: false,
+			is_private: false,
+			stake_per_player: '1000000',
+			coin_type: { name: coinType },
+		}).toBytes();
+		const summary = summarizeDryRun({
+			context: { coinDecimals },
+			dryRun: {
+				$kind: 'Transaction',
+				commandResults: undefined,
+				gasPaymentMocked: false,
+				Transaction: {
+					...transactionDefaults,
+					effects: {
+						...transactionDefaults.effects,
+						gasUsed: { ...transactionDefaults.effects.gasUsed, computationCost: '1000000' },
+					},
+					events: [
+						{
+							...eventDefaults,
+							module: 'pvp_coinflip',
+							eventType: `${packageId}::pvp_coinflip::GameCancelledEvent<${coinType}>`,
+							bcs,
+							json: null,
+						},
+					],
+				},
+			},
+		});
+		expect(summary.events).toMatchObject([
+			{
+				event: 'GameCancelledEvent',
+				fields: { stake_per_player: '1000000', stake_per_player_display: display },
+			},
+		]);
+		assert.deepEqual(summary.gasUsed.computation, { raw: '1000000', display: '0.001' });
 	});
 });

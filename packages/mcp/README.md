@@ -9,7 +9,7 @@ MCP server for agents working with Sugar's provably fair casino games on Sui, Sw
 - An MCP App inspector for compatible hosts
 - Text and structured results for other MCP clients
 
-Transactions are unsigned by default. With `mode: "execute"`, the paired Sugar browser wallet asks the user to approve the transaction. Selecting `executionWallet: "session"` signs and submits with the local session-wallet key stored in the operating-system keychain. Session execution returns the final transaction digest without an approval URL. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata.
+Transactions are unsigned by default. With `mode: "execute"`, the paired Sugar browser wallet asks the user to approve the transaction. Selecting `executionWallet: "session"` signs and submits with the local session-wallet key stored in the operating-system keychain. Session execution returns the final transaction digest without an approval URL. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata. Ordinary and session wallet balance reads return an error if the provider returns a missing, empty or repeated cursor on a nonterminal page.
 
 Malformed wallet entries are skipped when listing wallets. If a wallet metadata file cannot be read or its format is unrecognized, restore the file before retrying. Malformed recovery phrases raise `TypeError`. Unsupported private-key schemes and oversized bridge requests raise `RangeError`. Wallet bridges and session setup validate 32-byte hexadecimal state tokens, then compare the decoded bytes with timing-safe equality. Setup pages display the error message. Operational failures, such as expired sessions or unavailable keychain storage, remain generic errors.
 
@@ -141,7 +141,7 @@ This builds the local workspace dependencies, MCP server, and bundled MCP App. R
 
 All tools return text in `content` alongside `structuredContent`. Known tools return `isError: true` for invalid inputs and handler failures. Handler errors include text and structured details. An unknown tool name raises a JSON-RPC invalid-params error (`-32602`).
 
-Hosts that support MCP Apps can display config, live game parameters, the NFT catalog and wallet holdings, referral rewards, SweetHouse plans, and transaction details in the bundled App.
+Hosts that support MCP Apps can display config, live game parameters, the NFT catalog and wallet holdings, referral rewards, SweetHouse plans, and transaction details in the bundled App. Read-only game plans open in the transaction inspector, which shows the Move target and required inputs.
 
 ### Wallet tools
 
@@ -149,7 +149,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - `sugar_login`, `sugar_logout`, and `get_connection_status` manage the paired browser wallet.
   - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version. The pairing page for mainnet or testnet opens in the default browser.
   - `sugar_login` and `sugar_logout` use the locally configured browser origin and accept `timeoutMs`, `maxBodyBytes`, `open`, and `noOpen` inputs matching the CLI bridge options.
-  - `get_wallet_balances` and `list_wallet_coins` read aggregate balances or paginated coin objects. Both also accept an explicit address.
+  - `get_wallet_balances` and `list_wallet_coins` read aggregate balances or paginated coin objects. Both also accept an explicit address. Short and padded addresses use the same configured coin metadata. Wallet tools display raw base units when token decimals are unavailable. With no coin type, `list_wallet_coins` requests the configured SUI type.
   - Call `get_execution_status` with the request ID. The response and receipt lookup use the network where the request originated, even if the default changes or the poll supplies a different network. Approval requires a matching digest, paired sender, and successful on-chain execution.
   - Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry receipt lookup without resubmitting the transaction.
 - Local session wallet
@@ -175,11 +175,16 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Bridge URLs open automatically by default. Pass `--no-open` for CLI login or logout when you only want the URL or URLs printed.
   - The MCP client discovers tools through the protocol.
 
+### Migrating referral commission calls
+
+Earlier releases selected USDC when `coinType` was omitted. Commission reads and claims now default to the configured SUI type. To keep using USDC, read `config.sdk.coins.usdc.coinType` from `read_config` on the selected network and pass that value as `coinType` to both `get_referral_commission` and `build_referral_commission_claim_transaction`. If your configuration maps `coins.sui` and `coins.usdc` to the same Move type, give both entries the same decimals and price info object ID.
+
 ### Read tools
 
 - `read_config`, `read_game_metadata`, `list_nfts`, wallet balance/coin reads, execution status, and the referral amount reads are read-only.
 - SDK-backed reads accept shared network, provider, SDK config, and partner inputs.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.
+- `list_nfts` returns owned NFTs in provider order and reports a pagination error if a nonterminal page has a missing or repeated cursor.
 - Referral reads simulate the SDK's real claim transaction and return `0` when it cannot be claimed or simulated.
 - `get_referral_commission` accepts an optional `coinType` (defaulting to configured SUI); level-up USD rewards use configured USDC.
 
@@ -190,9 +195,11 @@ In hosts that support Apps, the NFT view has separate tables for the catalog and
 All transaction tools accept the shared config inputs and support these `mode` values:
 
 - `read-only`: resolves SDK config and returns the intended Move target, type arguments, required inputs, and notes.
-- `build`: returns unsigned transaction bytes as base64 plus a transaction summary with resolved shared inputs and game-specific `gameInputs` such as coinflip `side`, Keno `configId` and `picks`, limbo `targetMultiplier`, plinko/wheel `configId`, and range points.
+- `build`: returns unsigned transaction bytes as base64 and a summary. The server decodes the sender, gas, resolved Move targets and object inputs from the bytes. The tool handler supplies `gameInputs`, such as coinflip `side`, Keno `configId` and `picks`, limbo `targetMultiplier`, plinko/wheel `configId`, and range points.
 - `dry-run`: simulates the unsigned transaction through Mysten client APIs and returns a JSON-safe raw `dryRun` result plus a stable `dryRunSummary`. Failed dry-runs include an `errors` array extracted from the failed transaction status.
 - `execute`: by default opens a paired-wallet approval request. Set `executionWallet: "session"` for game and SweetHouse tools to have MCP sign and execute immediately with the local session wallet instead.
+
+Delayed SweetHouse claims and PvP cancellations accept the pool or lobby’s Move coin type even when it has no configured decimals. Their summaries include `coinDecimals` when configured. Wagers, deposits and redeem requests still require configured precision.
 
 Transaction summaries include the configured gas budget as raw MIST plus a SUI display value when `gasBudget` is provided or present on the built transaction.
 
@@ -200,7 +207,8 @@ Dry-run summaries include:
 
 - `success` and `error`
 - Gas computation, storage, rebate, non-refundable storage fee, and net gas delta as raw base units plus decimal-formatted display values
-- Balance changes as raw base units plus decimal-formatted display values
+- Balance changes as raw base units with a display value for each asset
+- Event amounts retain their raw values. Their display fields use the transaction coin’s precision when known and show labeled base units otherwise.
 - Decoded event fields when available, including standard `BetResultEvent` game details such as `player_bet`, `coin_outcome`, `stake_amount`, and `outcome_amount`; the MCP App renders all parsed result fields it receives, so non-coinflip games expose their own parsed result keys as well
 
 ### Shared transaction inputs
@@ -213,11 +221,11 @@ NFT V1 mint transactions accept an optional `maxPrice` as a nonnegative integer 
 
 PvP joins report the lobby stake and accept a currency-denominated `maxStake`. Session execution requires this cap. Standard wager summaries include both the logical stake and the wallet contribution. Dry-run balance changes use each asset’s configured decimals or display raw base units for unknown assets.
 
-`coinType` defaults to configured SUI. Transaction `stake`, `cashStake`, and SweetHouse `amount` inputs are currency amounts in the chosen coin, not base-unit integers. For example, `stake: 1` or `amount: 1` means `1` SUI or `1` USDC depending on the resolved coin type. The server converts these amounts to base units using the configured coin `decimals` before calling the SDK transaction builders.
+`coinType` defaults to configured SUI. Transaction `stake`, `cashStake`, and SweetHouse `amount` inputs are currency amounts in the chosen coin, not base-unit integers. For example, `stake: 1` or `amount: 1` means `1` SUI or `1` USDC depending on the resolved coin type. The server converts these amounts to base units using the configured coin `decimals` before calling the SDK transaction builders. A numeric SUI amount of `1e-9` converts to one MIST. For string inputs, write `"0.000000001"`. Amounts with more fractional digits than the coin supports are rejected.
 
 Set the optional `gasBudget` in MIST. Bet builders also accept `metadata`. Use JSON-compatible strings, numbers, or booleans for metadata values and send large integers as strings. Tools that source native SUI coins, including native SUI bets and NFT V1 mint, accept `useGasCoin`. PvP Coinflip cancel neither creates a bet coin nor writes metadata, so it accepts neither `metadata` nor `useGasCoin`.
 
-When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, the MCP server reads the active on-chain parameters and rejects a value above that game's declared maximum. Coinflip does not declare a maximum bet count.
+When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, the MCP server reads the active on-chain parameters and rejects a value above that game's declared maximum. For Keno the maximum belongs to the selected coin and board configuration (`configId`). Read-only plans do not fetch game parameters. Coinflip does not declare a maximum bet count.
 
 ### Workflow-specific inputs
 

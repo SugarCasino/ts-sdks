@@ -51,6 +51,7 @@ describe('readCache', () => {
 		const key: [string] = ['key'];
 		const options = { cache, key, load, options: { ttlMs: 1000 } };
 		const first = readCache(options);
+		vi.advanceTimersByTime(2000);
 		expect(readCache(options)).toBe(first);
 		expect(load).toHaveBeenCalledOnce();
 		pending.resolve('value');
@@ -80,14 +81,22 @@ describe('readCache', () => {
 		const cache = new ClientCache().scope('test');
 		const load = vi.fn<() => string>().mockReturnValue('value');
 
-		expect(readCache({ cache, key: ['key'], load, options: { sync: true, ttlMs: 1000 } })).toBe(
-			'value',
-		);
-		expect(readCache({ cache, key: ['key'], load, options: { sync: true, ttlMs: 1000 } })).toBe(
-			'value',
-		);
+		expect(readCache({ cache, key: ['key'], load, options: { ttlMs: 1000 } })).toBe('value');
+		expect(readCache({ cache, key: ['key'], load, options: { ttlMs: 1000 } })).toBe('value');
 
 		expect(load).toHaveBeenCalledTimes(1);
+	});
+
+	it('returns objects with a non-callable then property synchronously', () => {
+		// oxlint-disable-next-line unicorn/no-thenable -- Exercise a non-callable data property named then.
+		const value = { then: 42 };
+		const load = vi.fn<() => typeof value>().mockReturnValue(value);
+		const cache = new ClientCache().scope('test');
+		const read = () => readCache({ cache, key: ['key'], load, options: { ttlMs: 1000 } });
+
+		expect(read()).toBe(value);
+		expect(read()).toBe(value);
+		expect(load).toHaveBeenCalledOnce();
 	});
 
 	it('clears cached entries when ignored', async () => {

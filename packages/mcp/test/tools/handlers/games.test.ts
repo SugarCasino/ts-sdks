@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Transaction } from '@mysten/sui/transactions';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SugarClient } from '@sugarcasino/sdk';
 import { createSugarClient } from '../../../src/runtime/client.js';
-import { assertSessionGameTransaction } from '../../../src/tools/handlers/games.js';
 import {
 	buildCoinflipTransactionTool,
 	buildKenoTransactionTool,
@@ -17,7 +17,8 @@ import {
 	buildSoccerTransactionTool,
 	buildWheelTransactionTool,
 } from '../../../src/tools/handlers/index.js';
-import { getSugarPackageId } from '../../../src/tools/handlers/shared.js';
+import { kenoInputSchema } from '../../../src/tools/schemas/games.js';
+import { mockOfflineBuild, resolvedPackage } from '../../offline-build.js';
 import { getBuildResult, getReadOnlyPlan } from '../../result-assertions.js';
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
@@ -28,19 +29,19 @@ const { config: testConfig } = createSugarClient({
 	config: { packageIds: { coinflip: testAddress('d'), pvpCoinflip: testAddress('e') } },
 });
 
-function createMoveCallTransaction(packageId: string, module: string): Transaction {
-	const transaction = new Transaction();
-	transaction.moveCall({ target: `${packageId}::${module}::test_action` });
-	return transaction;
-}
-
-const buildTransactionBytes = vi.fn<Transaction['build']>();
+let buildTransactionBytes: ReturnType<typeof mockOfflineBuild>;
 beforeEach(() => {
-	buildTransactionBytes.mockReset().mockResolvedValue(new Uint8Array([1]));
-	vi.spyOn(Transaction.prototype, 'build').mockImplementation(buildTransactionBytes);
+	buildTransactionBytes = mockOfflineBuild();
 });
 
 describe('game transaction tools', () => {
+	it('uses the Keno package override from parsed tool input in the plan', async () => {
+		const keno = `0x${'a'.repeat(64)}`;
+		const input = kenoInputSchema.parse({ mode: 'read-only', config: { packageIds: { keno } } });
+		const result = await buildKenoTransactionTool(input);
+		expect(getReadOnlyPlan(result.structuredContent).plan.target).toBe(`${keno}::keno::play_v2`);
+	});
+
 	it.each([{ config: {} }, { providerUrl: 'https://example.test' }])(
 		'rejects session overrides before wallet access or network activity',
 		async (override) => {
@@ -55,79 +56,29 @@ describe('game transaction tools', () => {
 			).rejects.toThrow(/configuration/u);
 		},
 	);
-	it('accepts one MoveCall to the selected game package and module', () => {
-		const packageId = getSugarPackageId({ config: testConfig, pkg: 'coinflip' });
-
-		expect(() => {
-			assertSessionGameTransaction({
-				transaction: createMoveCallTransaction(packageId, 'coinflip'),
-				config: testConfig,
-				game: 'coinflip',
-			});
-		}).not.toThrow();
-	});
-
-	it('rejects transactions without exactly one MoveCall', () => {
-		const noCalls = new Transaction();
-		const packageId = getSugarPackageId({ config: testConfig, pkg: 'coinflip' });
-		const multipleCalls = createMoveCallTransaction(packageId, 'coinflip');
-		multipleCalls.moveCall({
-			target: `${packageId}::coinflip::another_action`,
-		});
-
-		expect(() => {
-			assertSessionGameTransaction({ transaction: noCalls, config: testConfig, game: 'coinflip' });
-		}).toThrow(/one verified Sugar game action/u);
-		expect(() => {
-			assertSessionGameTransaction({
-				transaction: multipleCalls,
-				config: testConfig,
-				game: 'coinflip',
-			});
-		}).toThrow(/one verified Sugar game action/u);
-	});
-
-	it('rejects a MoveCall to another package or module', () => {
-		expect(() => {
-			assertSessionGameTransaction({
-				transaction: createMoveCallTransaction(testAddress('c'), 'coinflip'),
-				config: testConfig,
-				game: 'coinflip',
-			});
-		}).toThrow(/outside the trusted Sugar game package/u);
-		expect(() => {
-			assertSessionGameTransaction({
-				transaction: createMoveCallTransaction(
-					getSugarPackageId({ config: testConfig, pkg: 'coinflip' }),
-					'keno',
-				),
-				config: testConfig,
-				game: 'coinflip',
-			});
-		}).toThrow(/outside the trusted Sugar game package/u);
-	});
-
-	it('derives the PvP Coinflip module name from the game id', () => {
-		expect(() => {
-			assertSessionGameTransaction({
-				transaction: createMoveCallTransaction(
-					getSugarPackageId({ config: testConfig, pkg: 'pvp-coinflip' }),
-					'pvp_coinflip',
-				),
-				config: testConfig,
-				game: 'pvp-coinflip',
-			});
-		}).not.toThrow();
-	});
-
 	it.each([
-		['coinflip', () => buildCoinflipTransactionTool({ mode: 'read-only', side: 'heads' })],
-		['keno', () => buildKenoTransactionTool({ mode: 'read-only', configId: 0, picks: [1, 2] })],
-		['limbo', () => buildLimboTransactionTool({ mode: 'read-only', targetMultiplier: 2 })],
-		['plinko', () => buildPlinkoTransactionTool({ mode: 'read-only', configId: 0 })],
-		['wheel', () => buildWheelTransactionTool({ mode: 'read-only', configId: 0 })],
 		[
-			'range',
+			'@suigar/coinflip::coinflip::play_v2',
+			() => buildCoinflipTransactionTool({ mode: 'read-only', side: 'heads' }),
+		],
+		[
+			'@suigar/keno::keno::play_v2',
+			() => buildKenoTransactionTool({ mode: 'read-only', configId: 0, picks: [1, 2] }),
+		],
+		[
+			'@suigar/limbo::limbo::play_v2',
+			() => buildLimboTransactionTool({ mode: 'read-only', targetMultiplier: 2 }),
+		],
+		[
+			'@suigar/plinko::plinko::play_v2',
+			() => buildPlinkoTransactionTool({ mode: 'read-only', configId: 0 }),
+		],
+		[
+			'@suigar/wheel::wheel::play_v2',
+			() => buildWheelTransactionTool({ mode: 'read-only', configId: 0 }),
+		],
+		[
+			'@suigar/range::range::play_v2',
 			() =>
 				buildRangeTransactionTool({
 					mode: 'read-only',
@@ -136,7 +87,7 @@ describe('game transaction tools', () => {
 				}),
 		],
 		[
-			'soccer',
+			'@suigar/soccer::soccer::play_v2',
 			() =>
 				buildSoccerTransactionTool({
 					mode: 'read-only',
@@ -146,7 +97,7 @@ describe('game transaction tools', () => {
 				}),
 		],
 		[
-			'pvp create',
+			'@suigar/pvp-coinflip::pvp_coinflip::create_game',
 			() =>
 				buildPvpCoinflipCreateTransactionTool({
 					mode: 'read-only',
@@ -154,7 +105,7 @@ describe('game transaction tools', () => {
 				}),
 		],
 		[
-			'pvp join',
+			'@suigar/pvp-coinflip::pvp_coinflip::join_game_v2',
 			() =>
 				buildPvpCoinflipJoinTransactionTool({
 					mode: 'read-only',
@@ -162,26 +113,86 @@ describe('game transaction tools', () => {
 				}),
 		],
 		[
-			'pvp cancel',
+			'@suigar/pvp-coinflip::pvp_coinflip::cancel_game',
 			() =>
 				buildPvpCoinflipCancelTransactionTool({
 					mode: 'read-only',
 					gameId,
 				}),
 		],
-	])('returns a read-only plan for %s', async (_name, run) => {
+	])('returns a read-only plan for %s', async (target, run) => {
 		const result = await run();
 		const content = getReadOnlyPlan(result.structuredContent);
 
 		expect(content.mode).toBe('read-only');
 		expect(content.network).toBe('testnet');
-		expect(content.plan.target).toMatch(/^(?:0x|@suigar\/).*::/u);
+		expect(content.plan.target).toBe(target);
 		expect(result.content[0].text).toContain('"read-only"');
 	});
 
-	it('returns serialized base64 bytes and summary for an SDK-backed build', async () => {
-		buildTransactionBytes.mockResolvedValue(new Uint8Array([1, 2, 3, 4]));
+	describe('Keno bet count', () => {
+		const coinType = testConfig.sdk.coins.usdc.coinType;
+		const input = { owner, coinType, stake: '1', configId: 7, picks: [1] };
+		const board = {
+			board_size: 20,
+			draw_count: 5,
+			min_picks: 1,
+			max_picks: 5,
+			paytable: [],
+			min_stake: '1',
+			max_stake: '10000000',
+			max_payout: '100000000',
+			min_rtp: 0.9,
+			max_rtp: 1,
+			is_playable: true,
+		};
+		function mockBoards() {
+			return vi.spyOn(SugarClient.prototype, 'getGameParameters').mockResolvedValue({
+				id: gameId,
+				min_stake: '1',
+				max_stake: '10000000',
+				configs: {
+					contents: [
+						{ key: 0, value: { ...board, max_number_of_games: '9' } },
+						{ key: 7, value: { ...board, max_number_of_games: '3' } },
+					],
+				},
+			});
+		}
+		it('allows the exact maximum for the selected coin and board', async () => {
+			const lookup = mockBoards();
+			const result = await buildKenoTransactionTool({ ...input, betCount: '3' });
+			expect(lookup).toHaveBeenCalledExactlyOnceWith({ game: 'keno', coinType });
+			expect(getBuildResult(result.structuredContent).mode).toBe('build');
+		});
 
+		it.each(['build', 'dry-run', 'execute'] as const)(
+			'rejects one above the selected board maximum before %s',
+			async (mode) => {
+				mockBoards();
+				await expect(buildKenoTransactionTool({ ...input, mode, betCount: 4 })).rejects.toThrow(
+					/cannot exceed 3 games/u,
+				);
+				expect(buildTransactionBytes).not.toHaveBeenCalled();
+			},
+		);
+
+		it('rejects an unknown board for an explicit count', async () => {
+			mockBoards();
+			await expect(
+				buildKenoTransactionTool({ ...input, configId: 8, betCount: 1 }),
+			).rejects.toThrow(/Unknown Keno configId 8/u);
+		});
+
+		it('skips the lookup for an omitted count and for a read-only plan', async () => {
+			const lookup = mockBoards();
+			await buildKenoTransactionTool(input);
+			await buildKenoTransactionTool({ ...input, mode: 'read-only', betCount: 4 });
+			expect(lookup).not.toHaveBeenCalled();
+		});
+	});
+
+	it('returns serialized base64 bytes and summary for an SDK-backed build', async () => {
 		const result = await buildCoinflipTransactionTool({
 			mode: 'build',
 			owner,
@@ -193,7 +204,14 @@ describe('game transaction tools', () => {
 
 		expect(content.mode).toBe('build');
 		expect(content.network).toBe('testnet');
-		expect(content.transactionBytesBase64).toBe('AQIDBA==');
+		assert(content.transactionBytesBase64 != null);
+		const data = Transaction.from(content.transactionBytesBase64).getData();
+		expect(data.sender).toBe(owner);
+		expect(content.summary.sender).toBe(data.sender);
+		expect(content.summary.commandCount).toBe(data.commands.length);
+		expect(content.summary.commands).toContainEqual(
+			expect.objectContaining({ target: resolvedPackage + '::coinflip::play_v2' }),
+		);
 		expect(content.summary.game).toBe('coinflip');
 		expect(content.summary.stake).toBe('1000000000000');
 		expect(content.summary.stakeDisplay).toBe('1000');

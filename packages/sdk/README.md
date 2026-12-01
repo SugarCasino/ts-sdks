@@ -205,7 +205,7 @@ Invalid configuration or missing price-info object IDs throw `TypeError`.
 
 Use `config` to change the NFT V1 package id, override an MVR-backed package id, change singleton object ids or adjust supported `sui`/`usdc` coin metadata before the next SDK release. Game, referral, and core bindings use the deployed `@suigar/*` MVR names by default; optional `packageIds` entries override those defaults when needed. `packageIds.nftV1` remains configured by network because it is not resolved from MVR. Each coin entry includes its price-info object id.
 
-Both supported coin keys accept the same partial metadata shape. The `decimals` field must be an integer from 0 through 255, matching Sui coin metadata.
+Both supported coin keys accept the same partial metadata shape. The `decimals` field must be an integer from 0 through 255, matching Sui coin metadata. When upgrading, check any override that points `sui` and `usdc` at the same normalized coin type. Client setup now throws `TypeError` if their resolved metadata conflicts, including values inherited from network defaults. For intentional aliases, use the same complete metadata for both keys, for example `coins: { sui: coinMetadata, usdc: coinMetadata }`, where `coinMetadata` contains the coin’s type, decimals and price-info object ID.
 
 ```ts
 coins?: {
@@ -232,7 +232,7 @@ const client = new SuiGrpcClient({ network, baseUrl }).$extend(
 
 When `partner` is configured, the SDK writes that wallet address into supported on-chain bet metadata vec-maps. Builders also accept `metadata`. If you supply reserved keys such as `partner` or `referrer` manually, the SDK ignores them and logs a warning.
 
-`cacheTtl` controls the SDK cache for on-chain reads such as parsed game parameters. It is expressed in milliseconds and defaults to 30 minutes.
+`cacheTtl` controls the SDK cache for on-chain reads such as parsed game parameters. It is expressed in milliseconds and defaults to 30 minutes. Concurrent reads share an in-flight load. Its TTL begins when the load succeeds.
 
 ## Client API
 
@@ -242,6 +242,7 @@ The extension exposes:
 - `getGameParameters({ game, coinType, ...options })`
 - `serializeTransactionToBase64({ transaction, ...options })`
 - `getPvPCoinflipGames(options?)`
+- `getPvPCoinflipGamesPage(options?)`
 - `bcs`
 - `tx`
 - `view`
@@ -281,6 +282,8 @@ const parameters = await client.sugar.getGameParameters({
 console.log(parameters.min_stake);
 ```
 
+Concurrent cached reads for the same game and coin share the pending request. Pass a `signal` to cancel your wait. Other callers can still receive the result, and the shared request can populate the cache.
+
 Pass `ignoreCache: true` to refresh the on-chain read and replace the cached value. Earlier reads that are still pending can finish without overwriting or invalidating the refreshed entry.
 
 ### `serializeTransactionToBase64({ transaction, ...options })`
@@ -300,6 +303,8 @@ const base64 = await client.sugar.serializeTransactionToBase64({
 Lists unresolved PvP Coinflip games from the configured PvP registry for use in a lobby.
 
 The SDK first requests game objects inline with `client.core.listDynamicFields()`. If that request fails, it retries the page without values and uses `client.core.getObjects()` to fetch the referenced games in bulk. An aborted request rejects before the fallback. When a match is joined and resolved, the Move contract removes the registry entry and deletes the live `Game` object.
+
+Concurrent lobby reads share the registry ID lookup. Aborting a caller rejects its wait while the lookup continues for other callers. Each caller’s signal also applies to its own page and bulk object requests. After `client.sugar.reset()`, a new lobby read fetches the registry ID again, even if an earlier lookup is still pending.
 
 By default, the lookup skips objects it cannot fetch or parse, including deleted games. Pass `throwOnError: true` to reject the lookup if any object fails.
 
@@ -325,6 +330,20 @@ const games = await client.sugar.getPvPCoinflipGames({
 	limit: 20,
 	throwOnError: true,
 });
+```
+
+### `getPvPCoinflipGamesPage(options?)`
+
+PvP Coinflip pages default to 50 entries when no limit is supplied, including requests with a cursor or abort signal.
+
+Returns one registry page as `{ games, cursor, hasNextPage }` with the same options and parsing rules as `getPvPCoinflipGames`. Use the cursor to continue even if every game on the current page was skipped.
+
+```ts
+const first = await client.sugar.getPvPCoinflipGamesPage({ limit: 20 });
+if (first.hasNextPage && first.cursor != null) {
+	const next = await client.sugar.getPvPCoinflipGamesPage({ limit: 20, cursor: first.cursor });
+	console.log(next.games);
+}
 ```
 
 ## `tx`
@@ -708,7 +727,7 @@ if (sugarEvent?.event.type === 'BetResultEvent') {
 
 `GameDetails<Game>` is a union of the supported games' detail shapes. Check a detail key with `in` before accessing a field that is not shared by every game. Calling `parseGameDetails` with a literal game such as `'coinflip'` returns that game's precise shape: `{ player_bet: string; coin_outcome: string }`.
 
-`parseGameEvent` needs only `eventType` and `module`. `parseSugarEvent` accepts the same minimal envelope, with optional `bcs` bytes; it returns `null` when those bytes are missing.
+`parseGameEvent` needs only `eventType` and `module`. For a bet result reported by the core module, it resolves the game from the qualified Move type argument, such as `coinflip::Game`. `parseSugarEvent` accepts the same minimal envelope, with optional `bcs` bytes; it returns `null` when those bytes are missing.
 
 `parseGameEvent(event)` remains available when only the normalized game and raw Move event name are needed. It returns:
 
