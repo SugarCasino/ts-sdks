@@ -99,32 +99,54 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 	const controller = useMemo(() => new AnimationController(store), [store]);
 	const rootRef = useRef<SVGGElement | null>(null);
 
+	useEffect(
+		() => () => {
+			controller.stop();
+		},
+		[controller],
+	);
+
 	useEffect(() => {
 		const root = rootRef.current;
 		if (!root) {
 			return;
 		}
 
-		const unregister: Array<() => void> = [];
-		root.querySelectorAll<SVGGraphicsElement>('g[transform]').forEach((target) => {
-			const part = matchPartByTransform(target.getAttribute('transform'));
-			if (part) {
-				unregister.push(store.registerElement(part, target));
+		const registrations = new Map<SVGGraphicsElement, () => void>();
+		const syncTargets = (): void => {
+			for (const [target, release] of registrations) {
+				if (!root.contains(target)) {
+					release();
+					registrations.delete(target);
+				}
 			}
-		});
+			for (const target of root.querySelectorAll<SVGGraphicsElement>('g[transform]')) {
+				if (registrations.has(target) || target.closest('[data-suifren-animation-part]')) {
+					continue;
+				}
+				const part = matchPartByTransform(target.getAttribute('transform'));
+				if (part) {
+					registrations.set(target, store.registerElement(part, target));
+				}
+			}
+		};
+		syncTargets();
+		const observer = new MutationObserver(syncTargets);
+		observer.observe(root, { childList: true, subtree: true });
 
 		return () => {
-			unregister.forEach((cleanup) => {
-				cleanup();
-			});
+			observer.disconnect();
+			for (const release of registrations.values()) {
+				release();
+			}
 		};
 	}, [store]);
 
 	useEffect(() => {
-		controller.stop();
-		const waapi = startWaapiAnimation(store, resolvedAnimation);
 		const root = rootRef.current;
+		const waapi = startWaapiAnimation(store, resolvedAnimation, root);
 		if (waapi.handled) {
+			controller.stop();
 			const disconnect = observePlaybackVisibility(root, waapi.play, waapi.pause);
 			return () => {
 				disconnect();

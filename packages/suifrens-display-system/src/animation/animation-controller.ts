@@ -14,11 +14,6 @@ import type {
 import type { AnimationStore } from './animation-store.js';
 import { SequencePlayer } from './sequence-player.js';
 
-type SequenceSource = {
-	sequence: AnimationSequence;
-	playback: PlaybackOptions | undefined;
-} | null;
-
 const DEFAULT_TRANSITION_MS = 140;
 
 function playbackSignature(playback?: PlaybackOptions): string {
@@ -31,7 +26,7 @@ const nowMs = (): number => (typeof performance === 'undefined' ? Date.now() : p
 export class AnimationController {
 	private readonly store: AnimationStore;
 	private readonly player = new SequencePlayer();
-	private sequenceSource: SequenceSource = null;
+	private sequence: AnimationSequence | null = null;
 	private playbackSignature: string | null = null;
 	private currentDirection: 1 | -1 = 1;
 	private currentPlayState: PlayState = 'idle';
@@ -48,41 +43,16 @@ export class AnimationController {
 	}
 
 	applyConfig(config: AnimationConfig | null): void {
-		if (!config) {
-			this.sequenceSource = null;
-			this.playbackSignature = null;
-			this.currentDirection = 1;
-			this.currentPlayState = 'idle';
-			this.lastTrigger = undefined;
-			this.holdOnComplete = false;
-			this.transitionFrom = null;
-			this.lastPoses.clear();
-			this.player.stop();
-			this.store.clear();
-			this.completionSettled = true;
+		if (!config?.sequence) {
+			this.stop();
 			return;
 		}
 
-		const sequence = this.resolveSequence(config);
-		if (!sequence) {
-			this.sequenceSource = null;
-			this.playbackSignature = null;
-			this.currentDirection = 1;
-			this.currentPlayState = 'idle';
-			this.lastTrigger = undefined;
-			this.holdOnComplete = false;
-			this.transitionFrom = null;
-			this.lastPoses.clear();
-			this.player.stop();
-			this.store.clear();
-			this.completionSettled = true;
-			return;
-		}
-
+		const { sequence } = config;
 		const direction: 1 | -1 = config.direction === 'reverse' ? -1 : 1;
 		const startAt = config.startAt ?? (direction === -1 ? 'end' : 'start');
 		const incomingSignature = playbackSignature(config.playback);
-		const sequenceChanged = this.sequenceSource?.sequence !== sequence;
+		const sequenceChanged = this.sequence !== sequence;
 		const playbackChanged = this.playbackSignature !== incomingSignature;
 		const triggerChanged = config.trigger != null && config.trigger !== this.lastTrigger;
 		const directionChanged = direction !== this.currentDirection;
@@ -124,7 +94,7 @@ export class AnimationController {
 			this.syncCurrentPoses();
 		}
 
-		this.sequenceSource = { sequence, playback: config.playback };
+		this.sequence = sequence;
 		this.playbackSignature = incomingSignature;
 		this.currentDirection = direction;
 		this.holdOnComplete = Boolean(config.holdOnComplete);
@@ -136,6 +106,10 @@ export class AnimationController {
 			case 'running':
 				this.player.play();
 				this.completionSettled = false;
+				if (!this.player.isPlaying()) {
+					this.transitionFrom = null;
+					this.settleCompletedPlayback();
+				}
 				break;
 			case 'paused':
 				this.player.pause();
@@ -151,18 +125,19 @@ export class AnimationController {
 				this.completionSettled = true;
 				break;
 		}
-
-		if (playState === 'running' && config.trigger != null) {
-			this.player.play();
-		}
 	}
 
 	stop(): void {
-		this.player.stop();
+		this.sequence = null;
+		this.playbackSignature = null;
+		this.currentDirection = 1;
 		this.currentPlayState = 'idle';
-		this.store.clear();
+		this.lastTrigger = undefined;
+		this.holdOnComplete = false;
 		this.transitionFrom = null;
 		this.lastPoses.clear();
+		this.player.stop();
+		this.store.clear();
 		this.completionSettled = true;
 	}
 
@@ -180,13 +155,6 @@ export class AnimationController {
 		}
 
 		return this.needsAnimationFrame();
-	}
-
-	private resolveSequence(config: AnimationConfig): AnimationSequence | null {
-		if ('sequence' in config) {
-			return config.sequence;
-		}
-		return null;
 	}
 
 	private settleCompletedPlayback(): void {

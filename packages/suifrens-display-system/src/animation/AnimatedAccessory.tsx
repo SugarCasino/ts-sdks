@@ -5,7 +5,7 @@ import {
 	isValidElement,
 	type ReactElement,
 	type Ref,
-	useEffect,
+	useCallback,
 	useImperativeHandle,
 	useRef,
 } from 'react';
@@ -66,41 +66,49 @@ export function AnimatedAccessory({ children, fallbackPart }: AnimatedAccessoryP
 	// Update external refs after every commit, including child key/type changes.
 	useImperativeHandle(childRef, () => localRef.current!);
 
-	useEffect(() => {
-		if (!store) {
-			return;
-		}
-		const svgElement = localRef.current;
-		if (!svgElement) {
-			return;
-		}
-
-		const registrations: Array<() => void> = [];
-		const targets = [
-			...(svgElement.matches('g[transform]') ? [svgElement] : []),
-			...svgElement.querySelectorAll<SVGGraphicsElement>('g[transform]'),
-		];
-		let matchedTarget = false;
-
-		targets.forEach((target) => {
-			const part = matchPartByTransform(target.getAttribute('transform'));
-			if (!part) {
+	const release = useRef<(() => void) | null>(null);
+	const attach = useCallback(
+		(svgElement: SVGGraphicsElement | null) => {
+			release.current?.();
+			release.current = null;
+			localRef.current = svgElement;
+			if (!store || !svgElement) {
 				return;
 			}
-			matchedTarget = true;
-			registrations.push(store.registerElement(part, target));
-		});
+			// Forwarded components can expose an SVG ref without forwarding data attributes.
+			svgElement.dataset['suifrenAnimationPart'] = fallbackPart ?? '';
 
-		if (!matchedTarget && fallbackPart) {
-			registrations.push(store.registerElement(fallbackPart, svgElement));
-		}
+			const registrations: Array<() => void> = [];
+			const targets = [
+				...(svgElement.matches('g[transform]') ? [svgElement] : []),
+				...svgElement.querySelectorAll<SVGGraphicsElement>('g[transform]'),
+			];
+			let matchedTarget = false;
 
-		return () => {
-			registrations.forEach((cleanup) => {
-				cleanup();
+			targets.forEach((target) => {
+				if (target.closest('[data-suifren-animation-part]') !== svgElement) {
+					return;
+				}
+				const part = matchPartByTransform(target.getAttribute('transform'));
+				if (!part) {
+					return;
+				}
+				matchedTarget = true;
+				registrations.push(store.registerElement(part, target));
 			});
-		};
-	}, [store, fallbackPart]);
+
+			if (!matchedTarget && fallbackPart) {
+				registrations.push(store.registerElement(fallbackPart, svgElement));
+			}
+
+			release.current = () => {
+				registrations.forEach((cleanup) => {
+					cleanup();
+				});
+			};
+		},
+		[store, fallbackPart],
+	);
 
 	if (!isValidElement<Record<string, unknown>>(children)) {
 		return children;
@@ -112,14 +120,14 @@ export function AnimatedAccessory({ children, fallbackPart }: AnimatedAccessoryP
 			<Child
 				{...children.props}
 				key={children.key}
-				ref={localRef}
+				ref={attach}
 				data-suifren-animation-part={fallbackPart}
 			/>
 		);
 	}
 
 	return (
-		<g ref={localRef} data-suifren-animation-part={fallbackPart}>
+		<g ref={attach} data-suifren-animation-part={fallbackPart}>
 			{children}
 		</g>
 	);

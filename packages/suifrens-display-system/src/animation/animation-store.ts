@@ -16,11 +16,14 @@ type ElementRegistration = {
 	unregister: () => void;
 };
 
+type TargetListener = (target: AnimationTarget, change: 'add' | 'remove') => void;
+
 const ZERO_POSE: PartPose = {};
 
 export class AnimationStore {
 	public readonly usesDirectDomTransforms = true;
 	private registrations = new Map<AnimationPart, Set<AnimationRegistration>>();
+	private targetListeners = new Set<TargetListener>();
 	private poses = new Map<AnimationPart, PartPose>();
 	private elementRegistrations = new WeakMap<
 		SVGGraphicsElement,
@@ -62,29 +65,39 @@ export class AnimationStore {
 			partRegistrations = new Map();
 			this.elementRegistrations.set(element, partRegistrations);
 		}
-		const existing = partRegistrations.get(part);
-		if (existing) {
-			existing.references += 1;
-			return () => {
-				existing.references -= 1;
-				if (!existing.references) {
-					existing.unregister();
-					partRegistrations.delete(part);
-				}
+		let registration = partRegistrations.get(part);
+		if (!registration) {
+			const baseTransform = element.getAttribute('transform') ?? undefined;
+			const unregister = this.register(part, {
+				getBaseTransform: () => baseTransform,
+				setTransform: (value) => {
+					element.setAttribute('transform', value);
+				},
+				pivotOverride,
+				element,
+			});
+			const target = { part, element, baseTransform, pivotOverride };
+			for (const listener of this.targetListeners) {
+				listener(target, 'add');
+			}
+			registration = {
+				references: 0,
+				unregister: () => {
+					unregister();
+					// React can reattach the same SVG element after releasing its ref.
+					if (baseTransform == null) {
+						element.removeAttribute('transform');
+					} else {
+						element.setAttribute('transform', baseTransform);
+					}
+					for (const listener of this.targetListeners) {
+						listener(target, 'remove');
+					}
+				},
 			};
+			partRegistrations.set(part, registration);
 		}
-
-		const baseTransform = element.getAttribute('transform') ?? undefined;
-		const unregister = this.register(part, {
-			getBaseTransform: () => baseTransform,
-			setTransform: (value) => {
-				element.setAttribute('transform', value);
-			},
-			pivotOverride,
-			element,
-		});
-		const registration = { references: 1, unregister };
-		partRegistrations.set(part, registration);
+		registration.references++;
 		return () => {
 			registration.references -= 1;
 			if (!registration.references) {
@@ -161,17 +174,11 @@ export class AnimationStore {
 		);
 	}
 
-	getAnimationTargetsForParts(parts: ReadonlySet<AnimationPart>): Array<AnimationTarget> {
-		return this.getAnimationTargets().filter(({ part }) => {
-			let current: AnimationPart | undefined = part;
-			while (current) {
-				if (parts.has(current)) {
-					return true;
-				}
-				current = getPartDefinition(current).parent;
-			}
-			return false;
-		});
+	subscribeTargets(listener: TargetListener): () => void {
+		this.targetListeners.add(listener);
+		return () => {
+			this.targetListeners.delete(listener);
+		};
 	}
 
 	refresh(part: AnimationPart): void {

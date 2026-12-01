@@ -233,25 +233,37 @@ describe('AnimatedAccessory', () => {
 		expect(store.getAnimationTargets()).toHaveLength(0);
 	});
 
-	it('fallback accessory registrations share the original base transform and clean up independently', async () => {
-		const store = new AnimationStore();
-		vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
-		await view.render(
-			<svg>
-				<AnimatedAccessory fallbackPart="head">
-					<g data-fallback transform="matrix(1, 0, 0, 1, 10, 20)" />
-				</AnimatedAccessory>
-			</svg>,
-		);
-		const element = view.container.querySelector<SVGGraphicsElement>('[data-fallback]')!;
-		store.setPose('head', { translate: { x: 5, y: 0 } });
-		const cleanup = store.registerElement('head', element);
-		expect(store.getAnimationTargets()).toHaveLength(1);
-		store.clear();
-		expect(element.getAttribute('transform')).toBe('matrix(1, 0, 0, 1, 10, 20)');
-		cleanup();
-		expect(store.getAnimationTargets()).toHaveLength(1);
-		await view.render(null);
-		expect(store.getAnimationTargets()).toHaveLength(0);
-	});
+	it.each([
+		['manual registration', 'accessory'],
+		['accessory', 'manual registration'],
+	] as const)(
+		'shares the original base transform when releasing %s before %s',
+		async (first, last) => {
+			const store = new AnimationStore();
+			vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
+			await view.render(
+				<svg>
+					<AnimatedAccessory fallbackPart="head">
+						<g data-fallback transform="matrix(1, 0, 0, 1, 10, 20)" />
+					</AnimatedAccessory>
+				</svg>,
+			);
+			const element = view.container.querySelector<SVGGraphicsElement>('[data-fallback]')!;
+			store.setPose('head', { translate: { x: 5, y: 0 } });
+			const cleanup = store.registerElement('head', element);
+			expect(store.getAnimationTargets()).toHaveLength(1);
+			store.clear();
+			expect(element.getAttribute('transform')).toBe('matrix(1, 0, 0, 1, 10, 20)');
+			store.setPose('head', { translate: { x: 5, y: 0 } });
+			const animatedTransform = element.getAttribute('transform');
+			expect(animatedTransform).not.toBe('matrix(1, 0, 0, 1, 10, 20)');
+			const release = { 'manual registration': cleanup, accessory: () => view.render(null) };
+			await release[first]();
+			expect(store.getAnimationTargets()).toHaveLength(1);
+			expect(element.getAttribute('transform')).toBe(animatedTransform);
+			await release[last]();
+			expect(store.getAnimationTargets()).toHaveLength(0);
+			expect(element.getAttribute('transform')).toBe('matrix(1, 0, 0, 1, 10, 20)');
+		},
+	);
 });

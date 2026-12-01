@@ -70,10 +70,12 @@ Enable `shadow` on the image to display its ground shadow. On an `AnimationSeque
 | Sequence `shadow` | Behavior |
 | --- | --- |
 | `'static'` (default) | The shadow stays fixed. |
-| `'falling'` | The shadow follows the rotating body, as in the three death presets. |
+| `'projected'` | The shadow projects the body's transformations onto the ground, following horizontal motion and rotation. Used by the three death presets. |
 | `'airborne'` | The shadow stays on the ground and shrinks and fades as the body moves above its resting height (negative body translation on the y-axis). Used by `jump` and `walkJumpSit`. |
 
-Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
+Equipping or replacing an accessory during playback synchronizes its limbs with the current pose. Switching between head and full detail or replacing the microphone arm also preserves playback time. When the last animation registration for a part is removed, its SVG element returns to its original transform. If React Strict Mode reattaches the same element, playback applies the current pose from that original transform.
+
+Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Frame-based playback resumes from its paused position. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
 
 ## Public exports
 

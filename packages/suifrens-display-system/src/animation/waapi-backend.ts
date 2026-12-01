@@ -4,12 +4,14 @@
 import { airborneShadowStyle } from '../helpers/animation/airborne-shadow.js';
 import { composePartTransform } from '../helpers/animation/compose-part-transform.js';
 import { normalizePlayback } from '../helpers/animation/normalize-playback.js';
+import { getPartDefinition } from '../helpers/animation/parts.js';
 import {
 	interpolatePose,
 	interpolateSequencePoses,
 } from '../helpers/animation/pose-interpolation.js';
 import type {
 	AnimationConfig,
+	AnimationPart,
 	AnimationSequence,
 	AnimationTarget,
 } from '../types/animation.type.js';
@@ -52,11 +54,15 @@ function supportsSvgWaapi(): boolean {
 	);
 }
 
-function getTargets(store: AnimationStore, sequence: AnimationSequence): Array<WaapiTarget> {
-	const animatedParts = new Set(sequence.tracks.map((track) => track.part));
-	return store
-		.getAnimationTargetsForParts(animatedParts)
-		.filter((target): target is WaapiTarget => Boolean(target.element));
+function matchesTrack(
+	target: AnimationTarget,
+	parts: ReadonlySet<AnimationPart>,
+): target is WaapiTarget {
+	let part: AnimationPart | undefined = target.part;
+	while (part && !parts.has(part)) {
+		part = getPartDefinition(part).parent;
+	}
+	return part != null && target.element != null;
 }
 
 function playbackDirection(
@@ -127,19 +133,18 @@ function getTargetKeyframes(
 	return keyframes;
 }
 
-function setBaseTransforms(targets: Array<WaapiTarget>): void {
-	for (const { element, baseTransform } of targets) {
-		if (baseTransform != null && baseTransform !== '') {
-			element.setAttribute('transform', baseTransform);
-		} else {
-			element.removeAttribute('transform');
-		}
+function setBaseTransform({ element, baseTransform }: WaapiTarget): void {
+	if (baseTransform != null && baseTransform !== '') {
+		element.setAttribute('transform', baseTransform);
+	} else {
+		element.removeAttribute('transform');
 	}
 }
 
 export function startWaapiAnimation(
 	store: AnimationStore,
 	config: AnimationConfig | null,
+	root: SVGGElement | null,
 ): WaapiStartResult {
 	const preference = resolveBackendPreference();
 	if (preference === 'fallback') {
@@ -160,7 +165,7 @@ export function startWaapiAnimation(
 		return { handled: false };
 	}
 
-	if (!supportsSvgWaapi()) {
+	if (!root || !supportsSvgWaapi()) {
 		return preference === 'waapi'
 			? {
 					handled: true,
@@ -172,11 +177,15 @@ export function startWaapiAnimation(
 	}
 
 	const playState = config.playState ?? 'running';
-	const targets = getTargets(store, config.sequence);
+	const sequence = config.sequence;
+	const parts = new Set(sequence.tracks.map(({ part }) => part));
+	const targets = store.getAnimationTargets().filter((target) => matchesTrack(target, parts));
 
 	if (playState === 'idle' || playState === 'stopped') {
 		store.clear();
-		setBaseTransforms(targets);
+		for (const target of targets) {
+			setBaseTransform(target);
+		}
 		return {
 			handled: true,
 			cleanup: () => {},
@@ -189,22 +198,63 @@ export function startWaapiAnimation(
 		return { handled: false };
 	}
 
-	const sequence = config.sequence;
 	if (sequence.duration <= 0) {
 		return { handled: false };
 	}
 
 	store.clear();
-	setBaseTransforms(targets);
 
 	const offsets = buildOffsets(sequence);
 	const { speed, iterations, alternate } = normalizePlayback(config.playback);
 	const duration = sequence.duration / speed;
 	const direction = playbackDirection(config.direction, alternate);
-	const effects = targets.map((target) => ({
-		element: target.element,
-		frames: getTargetKeyframes(target, sequence, offsets),
-	}));
+	const timing = {
+		duration,
+		iterations,
+		direction,
+		easing: 'linear',
+		fill: config.holdOnComplete === true ? 'forwards' : 'none',
+	} satisfies KeyframeAnimationOptions;
+	// Keep time on the provider even when the last animated accessory is removed.
+	const clock = root.animate([], timing);
+	let paused = playState === 'paused';
+	if (config.startAt === 'end') {
+		clock.currentTime = duration;
+	}
+	if (paused) {
+		clock.pause();
+	}
+
+	const animations = new Map<SVGGraphicsElement, Animation>();
+	function attach(element: SVGGraphicsElement, frames: Array<Keyframe>): void {
+		const animation = element.animate(frames, timing);
+		animations.set(element, animation);
+		if (!paused && clock.startTime != null) {
+			animation.startTime = clock.startTime;
+		} else {
+			animation.currentTime = clock.currentTime;
+			if (paused) {
+				animation.pause();
+			}
+		}
+
+		if (timing.fill === 'none') {
+			animation.finished
+				.then(() => {
+					animation.cancel();
+				})
+				.catch(() => {});
+		}
+	}
+
+	function addTarget(target: WaapiTarget): void {
+		setBaseTransform(target);
+		attach(target.element, getTargetKeyframes(target, sequence, offsets));
+	}
+
+	for (const target of targets) {
+		addTarget(target);
+	}
 	const shadows = store.getAirborneShadows();
 	const bodyTrack = sequence.tracks.findLast((track) => track.part === 'body');
 	if (shadows.size > 0 && bodyTrack) {
@@ -213,59 +263,50 @@ export function startWaapiAnimation(
 			...airborneShadowStyle(interpolatePose(bodyTrack, time)),
 		}));
 		for (const element of shadows) {
-			effects.push({ element, frames });
+			attach(element, frames);
 		}
 	}
 
-	const animations = effects.map(({ element, frames }) => {
-		const animation = element.animate(frames, {
-			duration,
-			iterations,
-			direction,
-			easing: 'linear',
-			fill: config.holdOnComplete === true ? 'forwards' : 'none',
-		});
-
-		if (config.startAt === 'end') {
-			animation.currentTime = duration;
+	const unsubscribe = store.subscribeTargets((target, change) => {
+		if (!matchesTrack(target, parts)) {
+			return;
 		}
-		if (playState === 'paused') {
-			animation.pause();
+		if (change === 'add') {
+			addTarget(target);
+		} else {
+			animations.get(target.element)?.cancel();
+			animations.delete(target.element);
 		}
-
-		if (config.holdOnComplete !== true) {
-			animation.finished
-				.then(() => {
-					animation.cancel();
-				})
-				.catch(() => {});
-		}
-
-		return animation;
 	});
-
 	return {
 		handled: true,
 		pause: () => {
-			for (const animation of animations) {
+			if (paused || clock.playState === 'finished') {
+				return;
+			}
+			paused = true;
+			clock.pause();
+			for (const animation of animations.values()) {
 				animation.pause();
 			}
 		},
 		play: () => {
-			if (playState !== 'running') {
+			if (!paused || playState !== 'running') {
 				return;
 			}
-			for (const animation of animations) {
-				if (animation.currentTime != null) {
-					animation.play();
-				}
+			paused = false;
+			clock.play();
+			for (const animation of animations.values()) {
+				animation.play();
 			}
 		},
 		cleanup: () => {
-			for (const animation of animations) {
+			unsubscribe();
+			clock.cancel();
+			for (const animation of animations.values()) {
 				animation.cancel();
 			}
-			setBaseTransforms(targets);
+			animations.clear();
 		},
 	};
 }

@@ -41,10 +41,7 @@ export class SequencePlayer {
 	}
 
 	play(): void {
-		if (!this.sequence) {
-			return;
-		}
-		this.playing = true;
+		this.playing = this.getDuration() > 0;
 	}
 
 	pause(): void {
@@ -63,10 +60,6 @@ export class SequencePlayer {
 
 	isPlaying(): boolean {
 		return this.playing;
-	}
-
-	hasSequence(): boolean {
-		return Boolean(this.sequence);
 	}
 
 	setPlayback(playback?: PlaybackOptions): void {

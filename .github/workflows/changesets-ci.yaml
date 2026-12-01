@@ -26,10 +26,11 @@ jobs:
         id: policy
         # The release PR consumes the changesets already merged into its base branch.
         if: github.event.pull_request.head.repo.full_name != github.repository || github.head_ref != format('changeset-release/{0}', github.base_ref)
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         shell: bash
-        run: node scripts/check-pr-changesets.mjs | tee "$RUNNER_TEMP/changesets-policy.txt"
+        run: |
+          # Checkout uses the PR merge commit, whose first parent is the base actually tested.
+          BASE_SHA="$(git rev-parse --verify HEAD^1)"
+          BASE_SHA="$BASE_SHA" node scripts/check-pr-changesets.mjs | tee "$RUNNER_TEMP/changesets-policy.txt"
 
       - name: Upload changesets policy artifact
         if: failure() && steps.policy.outputs.violation == 'true'

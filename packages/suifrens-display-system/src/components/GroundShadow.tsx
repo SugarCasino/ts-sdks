@@ -49,11 +49,11 @@ export function AnimatedGroundShadow({ visible }: { visible: boolean }) {
 	if (shadow === 'airborne') {
 		return <AirborneGroundShadow visible={visible} />;
 	}
-	if (shadow === 'static') {
+	if (shadow !== 'projected') {
 		return visible ? <StandingGroundShadow /> : null;
 	}
 
-	// Project the rotating silhouette's footprint onto the ground plane.
+	// Project the transformed body's footprint onto the ground plane.
 	// At rest this has the same center and radii as the standing shadow.
 	return (
 		<g

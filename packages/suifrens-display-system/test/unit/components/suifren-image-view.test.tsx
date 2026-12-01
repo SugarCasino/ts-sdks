@@ -104,19 +104,24 @@ describe('SuiFren image view', () => {
 		expect(slots['constructor']).toBeUndefined();
 	});
 
-	it('selects the ground shadow from the resolved sequence when animations change', async () => {
+	it('projects horizontal motion onto the ground until the sequence changes', async () => {
 		view = createTestRoot();
-		const fallingShadow = () =>
-			view?.container.querySelector('g[data-suifren-animation-part="body"] > ellipse');
+		const projectedShadow = () =>
+			view?.container.querySelector('g[data-suifren-animation-part="body"] > ellipse')
+				?.parentElement;
 		const sequence = { duration: 100, tracks: [] };
+		const register = vi.spyOn(AnimationStore.prototype, 'registerElement');
 		await view.render(
 			<EmbeddedSuiFrenImage
 				attributes={capy}
 				shadow
-				animation={{ sequence: { ...sequence, shadow: 'falling' } }}
+				animation={{ sequence: { ...sequence, shadow: 'projected' }, playState: 'paused' }}
 			/>,
 		);
-		expect(fallingShadow()).toBeTruthy();
+		const store = register.mock.contexts[0];
+		expect.assert(store instanceof AnimationStore);
+		store.setPoses(new Map([['body', { translate: { x: 25, y: 0 } }]]));
+		expect(projectedShadow()?.getAttribute('transform')).toBe('matrix(1, 0, 0, 1, 100, 0)');
 		await view.render(
 			<EmbeddedSuiFrenImage
 				attributes={capy}
@@ -124,23 +129,23 @@ describe('SuiFren image view', () => {
 				animation={{ sequence: { ...sequence, name: 'death' } }}
 			/>,
 		);
-		expect(fallingShadow()).toBeNull();
+		expect(projectedShadow()).toBeUndefined();
 	});
 
 	it.each(['death', 'death2', 'death3'])(
-		'%s uses a falling shadow after resolving the preset',
+		'%s uses a projected shadow after resolving the preset',
 		async (preset) => {
 			view = createTestRoot();
-			const fallingShadow = () =>
+			const projectedShadow = () =>
 				view?.container.querySelector('g[data-suifren-animation-part="body"] > ellipse');
 			await view.render(<EmbeddedSuiFrenImage attributes={capy} shadow animation={{ preset }} />);
 			await vi.waitFor(() => {
-				expect(fallingShadow()).toBeTruthy();
+				expect(projectedShadow()).toBeTruthy();
 			});
 			await view.render(
 				<EmbeddedSuiFrenImage attributes={capy} shadow animation={{ preset: 'knockdown' }} />,
 			);
-			expect(fallingShadow()).toBeNull();
+			expect(projectedShadow()).toBeNull();
 		},
 	);
 
