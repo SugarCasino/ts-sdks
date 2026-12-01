@@ -175,6 +175,10 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Bridge URLs open automatically by default. Pass `--no-open` for CLI login or logout when you only want the URL or URLs printed.
   - The MCP client discovers tools through the protocol.
 
+### Migrating referral commission calls
+
+Earlier releases selected USDC when `coinType` was omitted. Commission reads and claims now default to the configured SUI type. To keep using USDC, read `config.sdk.coins.usdc.coinType` from `read_config` on the selected network and pass that value as `coinType` to both `get_referral_commission` and `build_referral_commission_claim_transaction`. If your configuration maps `coins.sui` and `coins.usdc` to the same Move type, give both entries the same decimals and price info object ID.
+
 ### Read tools
 
 - `read_config`, `read_game_metadata`, `list_nfts`, wallet balance/coin reads, execution status, and the referral amount reads are read-only.

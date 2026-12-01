@@ -7,6 +7,7 @@ import * as runtime from '../../../src/runtime/index.js';
 import {
 	buildReferralCommissionClaimTransactionTool,
 	buildReferralLevelUpUsdRewardsClaimTransactionTool,
+	getReferralCommissionTool,
 } from '../../../src/tools/handlers/index.js';
 import * as wallet from '../../../src/wallet/index.js';
 import { mockOfflineBuild, resolvedPackage } from '../../offline-build.js';
@@ -87,6 +88,39 @@ describe('referral transaction tools', () => {
 		expect(content.plan.target).toMatch(/^(?:0x|@suigar\/).*::/u);
 		expect(result.content[0].text).toContain('"read-only"');
 	});
+
+	it.each([
+		{ asset: 'sui', selection: {} },
+		{ asset: 'usdc', selection: { coinType: `${owner}::token::USD` } },
+	] as const)(
+		'uses configured $asset consistently for a commission',
+		async ({ asset, selection }) => {
+			const config = {
+				coins: {
+					sui: { coinType: `${owner}::token::CUSTOM`, decimals: 0 },
+					usdc: { coinType: `${owner}::token::USD` },
+				},
+			};
+			const bundle = runtime.createSugarClient({ network: 'testnet', config });
+			vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
+			const getCommission = vi
+				.spyOn(bundle.client.sugar.view.referral, 'getCommission')
+				.mockResolvedValue(1n);
+			const claimCommission = vi.spyOn(bundle.client.sugar.tx.referral, 'claimCommission');
+			const coinType = bundle.config.sdk.coins[asset].coinType;
+			const input = { owner, config, ...selection };
+			const read = await getReferralCommissionTool(input);
+			const plan = await buildReferralCommissionClaimTransactionTool({
+				...input,
+				mode: 'read-only',
+			});
+			await buildReferralCommissionClaimTransactionTool({ ...input, mode: 'build' });
+			expect(getCommission).toHaveBeenCalledExactlyOnceWith({ owner, coinType });
+			expect(claimCommission).toHaveBeenCalledWith(expect.objectContaining({ owner, coinType }));
+			expect(read.structuredContent).toMatchObject({ referral: { coinType } });
+			expect(getReadOnlyPlan(plan.structuredContent).plan.typeArguments).toEqual([coinType]);
+		},
+	);
 
 	it('uses the generated commission claim target in its referral plan', async () => {
 		const result = await buildReferralCommissionClaimTransactionTool({
