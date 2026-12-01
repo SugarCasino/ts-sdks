@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { ObjectError } from '@mysten/sui/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCESSORIES } from '@sugarcasino/suifrens-display-system/accessories';
 import { getSuiFrenAccessories } from '../../../../src/api/client/sui-client.js';
@@ -102,6 +103,28 @@ describe('gRPC accessory lookup', () => {
 			cursor: 'next',
 			limit: 32,
 		});
+	});
+
+	it('skips an accessory removed after listing and reads the remaining accessories', async () => {
+		const fields = [1, 2].map((id) => ({
+			name: { type: ACCESSORIES_KEY_TYPE, bcs: new Uint8Array([id]) },
+		}));
+		client.listDynamicFields.mockResolvedValue({
+			dynamicFields: fields,
+			cursor: null,
+			hasNextPage: false,
+		});
+		client.getDynamicObjectField
+			.mockRejectedValueOnce(new ObjectError('NOT_FOUND', 'missing', { reason: 'notFound' }))
+			.mockResolvedValueOnce({
+				object: {
+					type: ACCESSORY_TYPE,
+					content: Accessory.serialize({ id: '0x2', name: 'baseball cap', type: 'hat' }).toBytes(),
+				},
+			});
+		expect((await getSuiFrenAccessories('0x1')).map((accessory) => accessory.name)).toEqual([
+			'baseball cap',
+		]);
 	});
 
 	it('accepts a terminal eighth page even when it carries a cursor', async () => {
