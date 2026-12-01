@@ -1,13 +1,14 @@
 'use client';
 
+import { parseStructTag } from '@mysten/sui/utils';
 import { RefreshCw } from 'lucide-react';
 import { CoinIcon } from '@/components/coins';
-import { parseCoinKey, parseCoinTypeLabel } from '@/components/integration-shell/helpers/coin';
+import { resolveCoinKeyForType } from '@/components/integration-shell/helpers/coin';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
-import { compactAddress } from '@/lib/sugar-app';
+import { compactAddress, formatAtomicAmount } from '@/lib/sugar-app';
 import type { PvPCoinflipLobbyGame, SupportedCoinKey } from '@/lib/sugar-types';
 import { cn } from '@/lib/utils';
 
@@ -20,9 +21,10 @@ type Props = {
 	error: string | null;
 	emptyMessage: string;
 	coinTypes: Record<SupportedCoinKey, string>;
-	formatAmount: (amount: bigint, decimals: number) => string;
-	getCoinDecimals: (coinType: string) => number;
+	action: 'join' | 'cancel';
+	coinDecimals: Record<SupportedCoinKey, number>;
 	onRefresh: () => void;
+	onLoadMore: (() => void) | undefined;
 	onSelectGame: (game: PvPCoinflipLobbyGame) => void;
 };
 
@@ -35,9 +37,10 @@ export function PvPLobbyPicker({
 	error,
 	emptyMessage,
 	coinTypes,
-	formatAmount,
-	getCoinDecimals,
+	action,
+	coinDecimals,
 	onRefresh,
+	onLoadMore,
 	onSelectGame,
 }: Props) {
 	return (
@@ -54,7 +57,6 @@ export function PvPLobbyPicker({
 						size="sm"
 						className="h-10 rounded-full px-4"
 						onClick={onRefresh}
-						disabled={isLoading}
 					>
 						{isLoading ? (
 							<Spinner data-icon="size-4 inline-start" />
@@ -82,12 +84,12 @@ export function PvPLobbyPicker({
 					<div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
 						{games.map((game) => {
 							const creatorSide = game.creator_is_tails ? 'tails' : 'heads';
-							const amount = formatAmount(
-								BigInt(game.stake_per_player),
-								getCoinDecimals(game.coin_type),
-							);
-							const coinKey = parseCoinKey(game.coin_type, coinTypes);
-							const coinLabel = parseCoinTypeLabel(game.coin_type, coinTypes);
+							const coinKey = resolveCoinKeyForType(game.coin_type, coinTypes);
+							const coinLabel = coinKey?.toUpperCase() ?? parseStructTag(game.coin_type).name;
+							const unsupportedJoin = action === 'join' && coinKey == null;
+							const amount = coinKey
+								? formatAtomicAmount(BigInt(game.stake_per_player), coinDecimals[coinKey])
+								: `${game.stake_per_player} base units`;
 
 							return (
 								<div
@@ -107,6 +109,7 @@ export function PvPLobbyPicker({
 										}}
 										className="focus-visible:ring-ring/50 absolute inset-0 z-0 h-auto w-auto rounded-2xl border-0 bg-transparent p-0 hover:bg-transparent focus-visible:ring-[3px] focus-visible:outline-none active:translate-y-0"
 										aria-label={`Select PvP lobby ${compactAddress(game.id)}`}
+										disabled={unsupportedJoin}
 										aria-pressed={selectedGameId === game.id}
 									/>
 									<div className="pointer-events-none relative z-10 flex flex-col gap-2">
@@ -131,6 +134,11 @@ export function PvPLobbyPicker({
 											</Badge>
 										</div>
 
+										{unsupportedJoin && (
+											<p className="text-muted-foreground text-xs">
+												Joining with this currency is unsupported.
+											</p>
+										)}
 										<div className="flex items-center justify-between gap-3">
 											<div className="space-y-1">
 												<p className="text-muted-foreground text-xs uppercase">Creator side</p>
@@ -145,6 +153,11 @@ export function PvPLobbyPicker({
 						})}
 					</div>
 				) : null}
+				{onLoadMore && (
+					<Button type="button" variant="outline" onClick={onLoadMore} disabled={isLoading}>
+						Load more lobbies
+					</Button>
+				)}
 			</CardContent>
 		</Card>
 	);

@@ -34,7 +34,7 @@ import {
 	PvPStakeDescription,
 	StakeDescription,
 } from '@/components/integration-shell/components/stake-descriptions';
-import { formatBalance, resolveCoinKeyForType } from '@/components/integration-shell/helpers/coin';
+import { resolveCoinKeyForType } from '@/components/integration-shell/helpers/coin';
 import { parseError } from '@/components/integration-shell/helpers/errors';
 import { stringifyGameParameters } from '@/components/integration-shell/helpers/game-settings';
 import {
@@ -69,7 +69,6 @@ import { useWalletBalances } from '@/hooks/use-wallet-balances';
 import { parseSugarEvents } from '@/lib/event-parsing';
 import {
 	findGameConfigOption,
-	resolveStakeRangeForGame,
 	summarizePvPGameParameters,
 	summarizeStandardGameParameters,
 } from '@/lib/on-chain-parameters';
@@ -77,7 +76,6 @@ import {
 	clampStakeValue,
 	DEFAULT_PVP_FORMS,
 	DEFAULT_STANDARD_FORMS,
-	formatAtomicAmount,
 	getRangePointMax,
 	parseOptionalNumber,
 	resolveGameScale,
@@ -93,7 +91,6 @@ import type {
 	StandardForms,
 	StandardGameId,
 	StandardGameParametersSummary,
-	StandardSharedFields,
 	SupportedCoinKey,
 } from '@/lib/sugar-types';
 import {
@@ -116,16 +113,12 @@ type UiState = {
 	showPrivateJoinLobbies: boolean;
 	isGameSettingsDialogOpen: boolean;
 };
-function clampBetCount<T extends StandardSharedFields>(form: T, max: bigint): T {
-	const betCount = form.betCount.trim();
-	const nextBetCount =
-		max === BigInt(1)
-			? '1'
-			: NON_NEGATIVE_INTEGER_PATTERN.test(betCount) && BigInt(betCount) > max
-				? max.toString()
-				: form.betCount;
-
-	return nextBetCount === form.betCount ? form : { ...form, betCount: nextBetCount };
+function clampBetCount(value: string, max: bigint): string {
+	if (max === 1n) {
+		return '1';
+	}
+	const count = value.trim();
+	return NON_NEGATIVE_INTEGER_PATTERN.test(count) && BigInt(count) > max ? max.toString() : value;
 }
 
 function normalizeKenoPickValues(value: unknown): Array<string> {
@@ -163,19 +156,26 @@ function clampKenoPicks(picks: Array<string>, configOption: GameConfigOption | n
 }
 
 type LobbyState = {
+	cancelSelection: Pick<PvPCoinflipLobbyGame, 'id' | 'coin_type'> | null;
+	hasMore: boolean;
+	client: ReturnType<typeof useCurrentClient> | null;
 	games: Array<PvPCoinflipLobbyGame>;
 	error: string | null;
 	isLoading: boolean;
 };
 type StandardParametersState = {
-	source: { game: StandardGameId; coinType: string } | null;
+	source: {
+		client: ReturnType<typeof useCurrentClient>;
+		game: StandardGameId;
+		coinType: string;
+	} | null;
 	summary: StandardGameParametersSummary | null;
 	payload: unknown;
 	error: string | null;
 	isLoading: boolean;
 };
 type PvPParametersState = {
-	source: { game: PvPGameId; coinType: string } | null;
+	source: { client: ReturnType<typeof useCurrentClient>; game: PvPGameId; coinType: string } | null;
 	summary: PvPGameParametersSummary | null;
 	payload: unknown;
 	error: string | null;
@@ -191,6 +191,9 @@ const initialUiState: UiState = {
 	isGameSettingsDialogOpen: false,
 };
 const initialLobbyState: LobbyState = {
+	cancelSelection: null,
+	hasMore: false,
+	client: null,
 	games: [],
 	error: null,
 	isLoading: false,
@@ -219,9 +222,11 @@ type UiAction =
 	| { type: 'set-is-game-settings-dialog-open'; value: boolean }
 	| { type: 'clear-feedback' };
 type LobbyAction =
-	| { type: 'loading' }
-	| { type: 'loaded'; games: Array<PvPCoinflipLobbyGame> }
-	| { type: 'error'; error: string };
+	| { type: 'select-cancel'; game: PvPCoinflipLobbyGame }
+	| { type: 'loading'; client: ReturnType<typeof useCurrentClient> }
+	| { type: 'loaded'; games: Array<PvPCoinflipLobbyGame>; append: boolean; hasMore: boolean }
+	| { type: 'error'; error: string; append: boolean }
+	| { type: 'invalid-continuation' };
 type StandardParametersAction =
 	| { type: 'loading'; preservePrevious?: boolean | undefined }
 	| {
@@ -267,12 +272,36 @@ function uiReducer(state: UiState, action: UiAction): UiState {
 
 function lobbyReducer(state: LobbyState, action: LobbyAction): LobbyState {
 	switch (action.type) {
+		case 'select-cancel':
+			return { ...state, cancelSelection: action.game };
 		case 'loading':
-			return { ...state, isLoading: true, error: null };
-		case 'loaded':
-			return { games: action.games, error: null, isLoading: false };
+			return {
+				...(state.client === action.client ? state : initialLobbyState),
+				client: action.client,
+				isLoading: true,
+				error: null,
+			};
+		case 'loaded': {
+			const games = action.append
+				? [...new Map([...state.games, ...action.games].map((game) => [game.id, game])).values()]
+				: action.games;
+			return { ...state, games, hasMore: action.hasMore, error: null, isLoading: false };
+		}
+		case 'invalid-continuation':
+			return {
+				...state,
+				hasMore: false,
+				isLoading: false,
+				error:
+					'The lobby provider returned a missing or repeated continuation cursor. Refresh to reload the lobbies.',
+			};
 		case 'error':
-			return { games: [], error: action.error, isLoading: false };
+			return {
+				...(action.append ? state : initialLobbyState),
+				client: state.client,
+				error: action.error,
+				isLoading: false,
+			};
 		default:
 			throw new Error('Unable to update the game lobbies. Refresh the page and try again.', {
 				cause: action satisfies never,
@@ -505,14 +534,14 @@ function IntegrationHero({
 
 function IntegrationSidebar({
 	currentCode,
-	needsLobbyReview,
+	executionBlockedReason,
 	handleExecute,
 	isExecuting,
 	status,
 	error,
 }: {
 	currentCode: string;
-	needsLobbyReview: boolean;
+	executionBlockedReason: string | null;
 	handleExecute: () => Promise<void>;
 	isExecuting: boolean;
 	status: string | null;
@@ -525,7 +554,7 @@ function IntegrationSidebar({
 				onExecute={() => {
 					void handleExecute();
 				}}
-				needsLobbyReview={needsLobbyReview}
+				executionBlockedReason={executionBlockedReason}
 				isExecuting={isExecuting}
 				status={status}
 				error={error}
@@ -540,8 +569,9 @@ type PvPLobbyControlsProps = {
 	isLoading: boolean;
 	error: string | null;
 	coinTypes: Record<SupportedCoinKey, string>;
-	getCoinDecimals: (value: string) => number;
+	coinDecimals: Record<SupportedCoinKey, number>;
 	onRefresh: () => void;
+	onLoadMore: (() => void) | undefined;
 	onSelectGame: (game: PvPCoinflipLobbyGame) => void;
 };
 
@@ -578,7 +608,7 @@ function PvPJoinControls({
 				title="Open lobbies to join"
 				description="Unresolved PvP lobbies are shown here. Select a lobby to review its stake and currency. The selected coin switches to the lobby currency."
 				emptyMessage="No matching unresolved PvP lobbies were found."
-				formatAmount={formatAtomicAmount}
+				action="join"
 				{...lobbyProps}
 			/>
 			<PvPCoinflipJoinForm value={formValue} />
@@ -604,7 +634,7 @@ function PvPCancelControls({
 						? 'No matching unresolved PvP lobbies were found.'
 						: 'Connect a wallet to load the unresolved PvP lobbies you can cancel.'
 				}
-				formatAmount={formatBalance}
+				action="cancel"
 				{...lobbyProps}
 			/>
 			<PvPCoinflipCancelForm value={formValue} />
@@ -613,6 +643,7 @@ function PvPCancelControls({
 }
 
 function IntegrationControls({
+	betCountLimit,
 	mode,
 	standardGame,
 	pvpAction,
@@ -624,7 +655,6 @@ function IntegrationControls({
 	standardGameParametersError,
 	stakeDescription,
 	limboTargetMultiplierDescription,
-	kenoPicksDescription,
 	rangeBoundsDescription,
 	pvpStakeDescription,
 	showPrivateJoinLobbies,
@@ -637,6 +667,7 @@ function IntegrationControls({
 	needsLobbyReview,
 	coinTypes,
 	coinDecimals,
+	onLoadMoreLobbies,
 	onRefreshPvPLobbies,
 	onSelectPvPLobby,
 	onStandardStakeBlur,
@@ -645,6 +676,7 @@ function IntegrationControls({
 	updatePvPForm,
 	openSettings,
 }: {
+	betCountLimit: StandardGameParametersSummary['betCountLimit'];
 	mode: Mode;
 	standardGame: StandardGameId;
 	pvpAction: PvPAction;
@@ -656,7 +688,6 @@ function IntegrationControls({
 	standardGameParametersError: string | null;
 	stakeDescription: React.ReactNode;
 	limboTargetMultiplierDescription: React.ReactNode;
-	kenoPicksDescription: React.ReactNode;
 	rangeBoundsDescription: React.ReactNode;
 	pvpStakeDescription: React.ReactNode;
 	showPrivateJoinLobbies: boolean;
@@ -669,6 +700,7 @@ function IntegrationControls({
 	needsLobbyReview: boolean;
 	coinTypes: Record<SupportedCoinKey, string>;
 	coinDecimals: Record<SupportedCoinKey, number>;
+	onLoadMoreLobbies: (() => void) | undefined;
 	onRefreshPvPLobbies: () => void;
 	onSelectPvPLobby: (action: 'join' | 'cancel', game: PvPCoinflipLobbyGame) => void;
 	onStandardStakeBlur: (game: StandardGameId) => void;
@@ -722,7 +754,6 @@ function IntegrationControls({
 				isConfigLoading={isStandardGameParametersLoading}
 				configError={standardGameParametersError}
 				stakeDescription={stakeDescription}
-				picksDescription={kenoPicksDescription}
 			/>
 		),
 		plinko: (
@@ -785,10 +816,6 @@ function IntegrationControls({
 			/>
 		),
 	};
-	const getCoinDecimals = (value: string) => {
-		const matchingCoinKey = resolveCoinKeyForType(value, coinTypes);
-		return matchingCoinKey ? coinDecimals[matchingCoinKey] : 9;
-	};
 	const pvpActionControls: Record<PvPAction, React.ReactNode> = {
 		create: (
 			<PvPCoinflipCreateForm
@@ -809,8 +836,9 @@ function IntegrationControls({
 				isLoading={isPvPLobbyLoading}
 				error={pvpLobbyError}
 				coinTypes={coinTypes}
-				getCoinDecimals={getCoinDecimals}
+				coinDecimals={coinDecimals}
 				onRefresh={onRefreshPvPLobbies}
+				onLoadMore={onLoadMoreLobbies}
 				onSelectGame={(game) => {
 					onSelectPvPLobby('join', game);
 				}}
@@ -821,12 +849,13 @@ function IntegrationControls({
 			<PvPCancelControls
 				currentAccount={currentAccount}
 				games={cancelLobbyGames}
-				selectedGameId={pvpForms.cancel.gameId}
+				selectedGameId={effectivePvpForms.cancel.gameId}
 				isLoading={isPvPLobbyLoading}
 				error={pvpLobbyError}
 				coinTypes={coinTypes}
-				getCoinDecimals={getCoinDecimals}
+				coinDecimals={coinDecimals}
 				onRefresh={onRefreshPvPLobbies}
+				onLoadMore={onLoadMoreLobbies}
 				onSelectGame={(game) => {
 					onSelectPvPLobby('cancel', game);
 				}}
@@ -874,7 +903,7 @@ function IntegrationControls({
 							onChange={(betCount) => {
 								updateStandardForm(standardGame, { betCount });
 							}}
-							betCountLimit={standardGameParameters?.betCountLimit}
+							betCountLimit={betCountLimit}
 							isLoading={isStandardGameParametersLoading}
 						>
 							{standardGameForms[standardGame]}
@@ -905,6 +934,7 @@ const projectCoinMetadata = (
 });
 
 async function executeIntegrationTransaction({
+	executionBlockedReason,
 	addRows,
 	coinDecimal,
 	coinType,
@@ -923,6 +953,7 @@ async function executeIntegrationTransaction({
 	setPvpForms,
 	standardGame,
 }: {
+	executionBlockedReason: string | null;
 	addRows: ReturnType<typeof useEventLog>['addRows'];
 	coinDecimal: number;
 	coinType: string;
@@ -957,6 +988,10 @@ async function executeIntegrationTransaction({
 	try {
 		if (mode === 'pvp' && isMissingPvPGameSelection) {
 			throw new Error(`Select a PvP lobby card before trying to ${pvpAction} a game.`);
+		}
+
+		if (executionBlockedReason != null) {
+			throw new Error(executionBlockedReason);
 		}
 
 		const owner = currentAccount.address;
@@ -1169,6 +1204,293 @@ function useLobbyReview(
 	return { joinLobbyGames, cancelLobbyGames, activeReviewedLobby, setReviewedLobby };
 }
 
+function createLobbyPagination(
+	currentClient: ReturnType<typeof useCurrentClient> & { sugar: SugarClient },
+	dispatchLobby: React.Dispatch<LobbyAction>,
+) {
+	let latestRequest: symbol | null = null;
+	let cursor: string | null = null;
+	const seenCursors = new Set<string>();
+	async function refresh(append = false) {
+		if (append && (latestRequest != null || cursor == null)) {
+			return;
+		}
+		if (!append) {
+			cursor = null;
+			seenCursors.clear();
+		}
+		const request = Symbol('PvP lobbies');
+		latestRequest = request;
+		dispatchLobby({ type: 'loading', client: currentClient });
+		try {
+			const page = await currentClient.sugar.getPvPCoinflipGamesPage(
+				cursor == null ? undefined : { cursor },
+			);
+			if (request === latestRequest) {
+				if (
+					page.hasNextPage &&
+					(page.cursor == null || page.cursor === '' || seenCursors.has(page.cursor))
+				) {
+					cursor = null;
+					dispatchLobby({ type: 'invalid-continuation' });
+					return;
+				}
+				cursor = page.hasNextPage ? page.cursor : null;
+				if (cursor != null) {
+					seenCursors.add(cursor);
+				}
+				dispatchLobby({ type: 'loaded', games: page.games, hasMore: cursor != null, append });
+			}
+		} catch (lobbyError) {
+			if (request === latestRequest) {
+				dispatchLobby({ type: 'error', error: parseError(lobbyError), append });
+			}
+		} finally {
+			if (request === latestRequest) {
+				latestRequest = null;
+			}
+		}
+	}
+	return {
+		refresh,
+		dispose: () => {
+			latestRequest = null;
+		},
+	};
+}
+
+function useGameParameters({
+	currentClient,
+	standardGame,
+	pvpGame,
+	mode,
+	isRouteReady,
+	coinType,
+	coinDecimal,
+}: {
+	currentClient: ReturnType<typeof useCurrentClient> & { sugar: SugarClient };
+	standardGame: StandardGameId;
+	pvpGame: PvPGameId;
+	mode: Mode;
+	isRouteReady: boolean;
+	coinType: string;
+	coinDecimal: number;
+}) {
+	const [standardParametersState, dispatchStandardParameters] = React.useReducer(
+		standardParametersReducer,
+		initialStandardParametersState,
+	);
+	const [pvpParametersState, dispatchPvPParameters] = React.useReducer(
+		pvpParametersReducer,
+		initialPvPParametersState,
+	);
+	const {
+		summary: loadedStandardParameters,
+		payload: loadedStandardPayload,
+		error: standardGameParametersError,
+		isLoading: isStandardGameParametersLoading,
+	} = standardParametersState;
+	const source = standardParametersState.source;
+	const currentSettings =
+		source?.client === currentClient &&
+		source.game === standardGame &&
+		source.coinType === coinType;
+	const standardGameParameters = currentSettings ? loadedStandardParameters : null;
+	const standardGameParametersPayload = currentSettings ? loadedStandardPayload : null;
+	const standardRequest = React.useRef<symbol | null>(null);
+	const {
+		source: pvpSource,
+		summary: loadedPvPParameters,
+		payload: loadedPvPPayload,
+		error: pvpGameParametersError,
+		isLoading: isPvPGameParametersLoading,
+	} = pvpParametersState;
+	const currentPvPSettings =
+		pvpSource?.client === currentClient &&
+		pvpSource.game === pvpGame &&
+		pvpSource.coinType === coinType;
+	const pvpGameParameters = currentPvPSettings ? loadedPvPParameters : null;
+	const pvpGameParametersPayload = currentPvPSettings ? loadedPvPPayload : null;
+	const pvpRequest = React.useRef<symbol | null>(null);
+	const refreshStandardGameParameters = React.useCallback(
+		async (ignoreCache = false) => {
+			if (!isRouteReady) {
+				return;
+			}
+
+			const request = Symbol('standard game parameters');
+			standardRequest.current = request;
+			dispatchStandardParameters({
+				type: 'loading',
+				preservePrevious: ignoreCache,
+			});
+
+			try {
+				const parameters = await currentClient.sugar.getGameParameters({
+					game: standardGame,
+					coinType,
+					ignoreCache,
+				});
+
+				if (request !== standardRequest.current) {
+					return;
+				}
+				dispatchStandardParameters({
+					type: 'loaded',
+					payload: parameters,
+					source: { client: currentClient, game: standardGame, coinType },
+					summary: summarizeStandardGameParameters(standardGame, parameters, coinDecimal),
+				});
+			} catch (parametersError) {
+				if (request !== standardRequest.current) {
+					return;
+				}
+				dispatchStandardParameters({
+					type: 'error',
+					error: parseError(parametersError),
+				});
+			}
+		},
+		[coinType, coinDecimal, currentClient, isRouteReady, standardGame],
+	);
+
+	React.useEffect(() => {
+		void refreshStandardGameParameters();
+		return () => {
+			standardRequest.current = null;
+		};
+	}, [refreshStandardGameParameters]);
+
+	const refreshPvPGameParameters = React.useCallback(
+		async (ignoreCache = false) => {
+			if (!isRouteReady) {
+				return;
+			}
+
+			if (mode !== 'pvp') {
+				dispatchPvPParameters({ type: 'reset' });
+				return;
+			}
+
+			const request = Symbol('PvP game parameters');
+			pvpRequest.current = request;
+			dispatchPvPParameters({
+				type: 'loading',
+				preservePrevious: ignoreCache,
+			});
+
+			try {
+				const parameters = await currentClient.sugar.getGameParameters({
+					game: pvpGame,
+					coinType,
+					ignoreCache,
+				});
+
+				if (request !== pvpRequest.current) {
+					return;
+				}
+				dispatchPvPParameters({
+					type: 'loaded',
+					payload: parameters,
+					source: { client: currentClient, game: pvpGame, coinType },
+					summary: summarizePvPGameParameters(pvpGame, parameters, coinDecimal),
+				});
+			} catch (parametersError) {
+				if (request !== pvpRequest.current) {
+					return;
+				}
+				dispatchPvPParameters({
+					type: 'error',
+					error: parseError(parametersError),
+				});
+			}
+		},
+		[coinType, coinDecimal, currentClient, isRouteReady, mode, pvpGame],
+	);
+
+	React.useEffect(() => {
+		void refreshPvPGameParameters();
+		return () => {
+			pvpRequest.current = null;
+		};
+	}, [refreshPvPGameParameters]);
+
+	return {
+		standardSource: source,
+		standardGameParameters,
+		standardGameParametersPayload,
+		standardGameParametersError,
+		isStandardGameParametersLoading,
+		refreshStandardGameParameters,
+		pvpGameParameters,
+		pvpGameParametersPayload,
+		pvpGameParametersError,
+		isPvPGameParametersLoading,
+		refreshPvPGameParameters,
+	};
+}
+
+function getExecutionBlockedReason({
+	mode,
+	activeConfigOption,
+	standardGameParameters,
+	standardGame,
+	needsLobbyReview,
+	isMissingPvPGameSelection,
+	pvpAction,
+}: {
+	mode: Mode;
+	activeConfigOption: GameConfigOption | null;
+	standardGameParameters: StandardGameParametersSummary | null;
+	standardGame: StandardGameId;
+	needsLobbyReview: boolean;
+	isMissingPvPGameSelection: boolean;
+	pvpAction: PvPAction;
+}) {
+	const noPlayableConfig =
+		mode === 'standard' &&
+		(activeConfigOption?.isPlayable === false ||
+			standardGameParameters?.configOptions?.length === 0);
+	return noPlayableConfig
+		? standardGame === 'keno'
+			? 'No playable Keno board is available for this coin.'
+			: 'No playable configuration is available for this coin.'
+		: needsLobbyReview
+			? 'Select a lobby card to review the stake for its currency before joining.'
+			: isMissingPvPGameSelection && pvpAction === 'cancel'
+				? 'Select one of your unresolved lobbies before cancelling.'
+				: null;
+}
+
+function useStandardConfig(
+	standardGame: StandardGameId,
+	standardForms: StandardForms,
+	standardGameParameters: StandardGameParametersSummary | null,
+) {
+	const selectedStandardForm = {
+		...DEFAULT_STANDARD_FORMS[standardGame],
+		...standardForms[standardGame],
+	};
+	const activeConfigId =
+		'configId' in selectedStandardForm
+			? resolvePlayableConfigId(
+					selectedStandardForm.configId,
+					standardGameParameters?.configOptions,
+				)
+			: undefined;
+	const activeConfigOption = React.useMemo(
+		() =>
+			activeConfigId != null && activeConfigId !== ''
+				? findGameConfigOption(standardGameParameters, activeConfigId)
+				: null,
+		[activeConfigId, standardGameParameters],
+	);
+	const betCountLimit = activeConfigOption?.betCountLimit ?? standardGameParameters?.betCountLimit;
+	const activeStakeRange =
+		activeConfigOption?.stakeRange ?? standardGameParameters?.stakeRange ?? null;
+	return { activeConfigId, activeConfigOption, betCountLimit, activeStakeRange };
+}
+
 function useIntegrationState({
 	mode,
 	routeParams,
@@ -1194,19 +1516,10 @@ function useIntegrationState({
 	const [pvpForms, setPvpForms] = usePvPForms();
 	const [uiState, dispatchUi] = React.useReducer(uiReducer, initialUiState);
 	const [lobbyState, dispatchLobby] = React.useReducer(lobbyReducer, initialLobbyState);
-	const [standardParametersState, dispatchStandardParameters] = React.useReducer(
-		standardParametersReducer,
-		initialStandardParametersState,
-	);
-	const [pvpParametersState, dispatchPvPParameters] = React.useReducer(
-		pvpParametersReducer,
-		initialPvPParametersState,
-	);
 
-	const coinMetadata = currentClient.sugar.getConfig().coins;
 	const { coinTypes, coinDecimals } = React.useMemo(
-		() => projectCoinMetadata(coinMetadata),
-		[coinMetadata],
+		() => projectCoinMetadata(currentClient.sugar.getConfig().coins),
+		[currentClient],
 	);
 	const {
 		selectedCoin,
@@ -1222,142 +1535,60 @@ function useIntegrationState({
 	const previewOwner = currentAccount?.address ?? PREVIEW_PLAYER_ADDRESS;
 	const visibleStatus = currentAccount ? status : null;
 	const { coinBalances, balanceOwner, refreshBalances } = useWalletBalances(isRouteReady);
-	const { games: pvpLobbyGames, error: pvpLobbyError, isLoading: isPvPLobbyLoading } = lobbyState;
 	const {
-		summary: standardGameParameters,
-		payload: standardGameParametersPayload,
-		error: standardGameParametersError,
-		isLoading: isStandardGameParametersLoading,
-	} = standardParametersState;
+		games: pvpLobbyGames,
+		cancelSelection,
+		hasMore: hasMoreLobbies,
+		error: pvpLobbyError,
+		isLoading: isPvPLobbyLoading,
+	} = lobbyState.client === currentClient ? lobbyState : initialLobbyState;
 	const {
-		summary: pvpGameParameters,
-		payload: pvpGameParametersPayload,
-		error: pvpGameParametersError,
-		isLoading: isPvPGameParametersLoading,
-	} = pvpParametersState;
-	const refreshStandardGameParameters = React.useCallback(
-		async (ignoreCache = false) => {
-			if (!isRouteReady) {
-				return;
-			}
+		standardSource,
+		standardGameParameters,
+		standardGameParametersPayload,
+		standardGameParametersError,
+		isStandardGameParametersLoading,
+		refreshStandardGameParameters,
+		pvpGameParameters,
+		pvpGameParametersPayload,
+		pvpGameParametersError,
+		isPvPGameParametersLoading,
+		refreshPvPGameParameters,
+	} = useGameParameters({
+		currentClient,
+		standardGame,
+		pvpGame,
+		mode,
+		isRouteReady,
+		coinType,
+		coinDecimal,
+	});
 
-			dispatchStandardParameters({
-				type: 'loading',
-				preservePrevious: ignoreCache,
-			});
-
-			try {
-				const parameters = await currentClient.sugar.getGameParameters({
-					game: standardGame,
-					coinType,
-					ignoreCache,
-				});
-
-				dispatchStandardParameters({
-					type: 'loaded',
-					payload: parameters,
-					source: { game: standardGame, coinType },
-					summary: summarizeStandardGameParameters(standardGame, parameters, coinDecimal),
-				});
-			} catch (parametersError) {
-				dispatchStandardParameters({
-					type: 'error',
-					error: parseError(parametersError),
-				});
-			}
-		},
-		[coinType, coinDecimal, currentClient, isRouteReady, standardGame],
-	);
-
-	React.useEffect(() => {
-		void refreshStandardGameParameters();
-	}, [refreshStandardGameParameters]);
-
-	const refreshPvPGameParameters = React.useCallback(
-		async (ignoreCache = false) => {
-			if (!isRouteReady) {
-				return;
-			}
-
-			if (mode !== 'pvp') {
-				dispatchPvPParameters({ type: 'reset' });
-				return;
-			}
-
-			dispatchPvPParameters({
-				type: 'loading',
-				preservePrevious: ignoreCache,
-			});
-
-			try {
-				const parameters = await currentClient.sugar.getGameParameters({
-					game: pvpGame,
-					coinType,
-					ignoreCache,
-				});
-
-				dispatchPvPParameters({
-					type: 'loaded',
-					payload: parameters,
-					source: { game: pvpGame, coinType },
-					summary: summarizePvPGameParameters(pvpGame, parameters, coinDecimal),
-				});
-			} catch (parametersError) {
-				dispatchPvPParameters({
-					type: 'error',
-					error: parseError(parametersError),
-				});
-			}
-		},
-		[coinType, coinDecimal, currentClient, isRouteReady, mode, pvpGame],
-	);
-
-	React.useEffect(() => {
-		void refreshPvPGameParameters();
-	}, [refreshPvPGameParameters]);
-
+	const lobbyRefresh = React.useRef<((append?: boolean) => Promise<void>) | null>(null);
 	const refreshPvPLobbies = React.useCallback(async () => {
-		if (!isRouteReady) {
+		await lobbyRefresh.current?.();
+	}, []);
+
+	React.useEffect(() => {
+		if (!isRouteReady || mode !== 'pvp') {
 			return;
 		}
 
-		if (mode !== 'pvp') {
-			return;
-		}
+		const pagination = createLobbyPagination(currentClient, dispatchLobby);
 
-		dispatchLobby({ type: 'loading' });
-
-		try {
-			const games = await currentClient.sugar.getPvPCoinflipGames();
-			dispatchLobby({ type: 'loaded', games });
-		} catch (lobbyError) {
-			dispatchLobby({ type: 'error', error: parseError(lobbyError) });
-		}
+		lobbyRefresh.current = pagination.refresh;
+		void pagination.refresh();
+		return () => {
+			pagination.dispose();
+			lobbyRefresh.current = null;
+		};
 	}, [currentClient, isRouteReady, mode]);
 
-	React.useEffect(() => {
-		void refreshPvPLobbies();
-	}, [refreshPvPLobbies]);
-
 	const normalizedCurrentAccount = currentAccount?.address.toLowerCase() ?? null;
-	const selectedStandardForm = standardForms[standardGame] ?? DEFAULT_STANDARD_FORMS[standardGame];
-	const activeConfigId =
-		'configId' in selectedStandardForm
-			? resolvePlayableConfigId(
-					selectedStandardForm.configId,
-					standardGameParameters?.configOptions,
-				)
-			: undefined;
-	const activeConfigOption = React.useMemo(
-		() =>
-			activeConfigId != null && activeConfigId !== ''
-				? findGameConfigOption(standardGameParameters, activeConfigId)
-				: null,
-		[activeConfigId, standardGameParameters],
-	);
-	const activeStakeRange = React.useMemo(
-		() => resolveStakeRangeForGame(standardGame, standardGameParameters, activeConfigId),
-		[activeConfigId, standardGame, standardGameParameters],
+	const { activeConfigId, activeConfigOption, betCountLimit, activeStakeRange } = useStandardConfig(
+		standardGame,
+		standardForms,
+		standardGameParameters,
 	);
 	const stakeDescription = React.useMemo(
 		() => (
@@ -1469,30 +1700,8 @@ function useIntegrationState({
 			</FieldDescription>
 		);
 	}, [standardGame, standardGameParameters, standardForms.range.scale]);
-	const kenoPicksDescription = React.useMemo(() => {
-		if (standardGame !== 'keno' || !activeConfigOption) {
-			return null;
-		}
-
-		const picks = activeConfigOption.details?.find((detail) => detail.label === 'Picks')?.value;
-		const boardSize = activeConfigOption.details?.find(
-			(detail) => detail.label === 'Board size',
-		)?.value;
-
-		if (picks == null || picks === '' || boardSize == null || boardSize === '') {
-			return null;
-		}
-
-		return (
-			<FieldDescription size="sm">
-				Select <FieldCode>{picks}</FieldCode> positions from a <FieldCode>{boardSize}</FieldCode>{' '}
-				slot board
-			</FieldDescription>
-		);
-	}, [activeConfigOption, standardGame]);
-
 	const effectiveStandardForms = React.useMemo<StandardForms>(() => {
-		let nextForms: StandardForms = {
+		const nextForms: StandardForms = {
 			coinflip: {
 				...DEFAULT_STANDARD_FORMS.coinflip,
 				...standardForms.coinflip,
@@ -1505,84 +1714,18 @@ function useIntegrationState({
 			wheel: { ...DEFAULT_STANDARD_FORMS.wheel, ...standardForms.wheel },
 		};
 
+		const form = nextForms[standardGame];
+		if ('configId' in form && activeConfigId != null) {
+			form.configId = activeConfigId;
+		}
 		if (standardGame === 'keno') {
-			nextForms.keno.configId = resolvePlayableConfigId(
-				nextForms.keno.configId,
-				standardGameParameters?.configOptions,
-			);
 			nextForms.keno.picks = clampKenoPicks(
 				normalizeKenoPickValues(nextForms.keno.picks),
-				findGameConfigOption(standardGameParameters, nextForms.keno.configId),
+				activeConfigOption,
 			);
 		}
-
-		if (standardGame === 'plinko') {
-			nextForms.plinko.configId = resolvePlayableConfigId(
-				nextForms.plinko.configId,
-				standardGameParameters?.configOptions,
-			);
-		}
-
-		if (standardGame === 'wheel') {
-			nextForms.wheel.configId = resolvePlayableConfigId(
-				nextForms.wheel.configId,
-				standardGameParameters?.configOptions,
-			);
-		}
-
-		if (standardGame === 'soccer') {
-			nextForms.soccer.configId = resolvePlayableConfigId(
-				nextForms.soccer.configId,
-				standardGameParameters?.configOptions,
-			);
-		}
-
-		const betCountLimit = standardGameParameters?.betCountLimit;
 		if (betCountLimit) {
-			switch (standardGame) {
-				case 'coinflip':
-					nextForms = {
-						...nextForms,
-						coinflip: clampBetCount(nextForms.coinflip, betCountLimit.max),
-					};
-					break;
-				case 'limbo':
-					nextForms = {
-						...nextForms,
-						limbo: clampBetCount(nextForms.limbo, betCountLimit.max),
-					};
-					break;
-				case 'keno':
-					nextForms = {
-						...nextForms,
-						keno: clampBetCount(nextForms.keno, betCountLimit.max),
-					};
-					break;
-				case 'plinko':
-					nextForms = {
-						...nextForms,
-						plinko: clampBetCount(nextForms.plinko, betCountLimit.max),
-					};
-					break;
-				case 'range':
-					nextForms = {
-						...nextForms,
-						range: clampBetCount(nextForms.range, betCountLimit.max),
-					};
-					break;
-				case 'soccer':
-					nextForms = {
-						...nextForms,
-						soccer: clampBetCount(nextForms.soccer, betCountLimit.max),
-					};
-					break;
-				case 'wheel':
-					nextForms = {
-						...nextForms,
-						wheel: clampBetCount(nextForms.wheel, betCountLimit.max),
-					};
-					break;
-			}
+			form.betCount = clampBetCount(form.betCount, betCountLimit.max);
 		}
 
 		if (standardGameParameters?.targetMultiplierRange) {
@@ -1635,19 +1778,40 @@ function useIntegrationState({
 		}
 
 		return nextForms;
-	}, [standardForms, standardGame, standardGameParameters]);
+	}, [
+		activeConfigId,
+		activeConfigOption,
+		betCountLimit,
+		standardForms,
+		standardGame,
+		standardGameParameters,
+	]);
 
+	const { joinLobbyGames, cancelLobbyGames, activeReviewedLobby, setReviewedLobby } =
+		useLobbyReview(pvpLobbyGames, normalizedCurrentAccount, showPrivateJoinLobbies);
+	const selectedCancelLobby =
+		cancelSelection != null && cancelSelection.id === pvpForms.cancel.gameId
+			? cancelLobbyGames.find(
+					(game) => game.id === cancelSelection.id && game.coin_type === cancelSelection.coin_type,
+				)
+			: undefined;
+	const transactionCoinType =
+		mode === 'pvp' && pvpAction === 'cancel' && selectedCancelLobby
+			? selectedCancelLobby.coin_type
+			: coinType;
 	const effectivePvpForms = React.useMemo(
 		() => ({
 			create: { ...DEFAULT_PVP_FORMS.create, ...pvpForms.create },
 			join: { ...DEFAULT_PVP_FORMS.join, ...pvpForms.join },
-			cancel: { ...DEFAULT_PVP_FORMS.cancel, ...pvpForms.cancel },
+			cancel: {
+				...DEFAULT_PVP_FORMS.cancel,
+				...pvpForms.cancel,
+				gameId: selectedCancelLobby?.id ?? '',
+			},
 		}),
-		[pvpForms],
+		[pvpForms, selectedCancelLobby],
 	);
 
-	const { joinLobbyGames, cancelLobbyGames, activeReviewedLobby, setReviewedLobby } =
-		useLobbyReview(pvpLobbyGames, normalizedCurrentAccount, showPrivateJoinLobbies);
 	const { currentCode, isMissingPvPGameSelection, needsLobbyReview } = getTransactionPreview({
 		mode,
 		pvpAction,
@@ -1655,7 +1819,7 @@ function useIntegrationState({
 		effectiveStandardForms,
 		effectivePvpForms,
 		activeReviewedLobby,
-		coinType,
+		coinType: transactionCoinType,
 		coinDecimal,
 		previewOwner,
 		currentClient,
@@ -1695,8 +1859,8 @@ function useIntegrationState({
 	function handleStandardStakeBlur(game: StandardGameId) {
 		if (
 			!activeStakeRange ||
-			standardParametersState.source?.game !== game ||
-			standardParametersState.source.coinType !== coinType
+			standardSource?.game !== game ||
+			standardSource.coinType !== coinType
 		) {
 			return;
 		}
@@ -1720,11 +1884,7 @@ function useIntegrationState({
 	}
 
 	function handlePvPCreateStakeBlur() {
-		if (
-			!pvpGameParameters?.stakeRange ||
-			pvpParametersState.source?.game !== pvpGame ||
-			pvpParametersState.source.coinType !== coinType
-		) {
+		if (!pvpGameParameters?.stakeRange) {
 			return;
 		}
 
@@ -1750,26 +1910,42 @@ function useIntegrationState({
 	}
 
 	function handleSelectPvPLobby(action: 'join' | 'cancel', game: PvPCoinflipLobbyGame) {
-		updatePvPForm(action, { gameId: game.id });
 		const matchingCoinKey = resolveCoinKeyForType(game.coin_type, coinTypes);
 		if (action === 'join') {
-			setReviewedLobby(
-				matchingCoinKey
-					? { id: game.id, coin_type: game.coin_type, stake_per_player: game.stake_per_player }
-					: null,
-			);
+			if (!matchingCoinKey) {
+				return;
+			}
+			setReviewedLobby({
+				id: game.id,
+				coin_type: game.coin_type,
+				stake_per_player: game.stake_per_player,
+			});
+		} else {
+			dispatchLobby({ type: 'select-cancel', game });
 		}
+		updatePvPForm(action, { gameId: game.id });
 		if (matchingCoinKey) {
 			dispatchUi({ type: 'set-selected-coin', value: matchingCoinKey });
 		}
 		dispatchUi({ type: 'clear-feedback' });
 	}
 
+	const executionBlockedReason = getExecutionBlockedReason({
+		mode,
+		activeConfigOption,
+		standardGameParameters,
+		standardGame,
+		needsLobbyReview,
+		isMissingPvPGameSelection,
+		pvpAction,
+	});
+
 	const handleExecute = () =>
 		executeIntegrationTransaction({
+			executionBlockedReason,
 			addRows,
 			coinDecimal,
-			coinType,
+			coinType: transactionCoinType,
 			currentAccount,
 			currentClient,
 			dAppKit,
@@ -1796,10 +1972,12 @@ function useIntegrationState({
 				balanceOwner={balanceOwner}
 			/>
 		),
-		[balanceOwner, coinBalances, effectiveSelectedCoin],
+		[balanceOwner, coinBalances, dispatchUi, effectiveSelectedCoin],
 	);
 
 	return {
+		executionBlockedReason,
+		betCountLimit,
 		navNode,
 		standardGame,
 		pvpGame,
@@ -1812,7 +1990,6 @@ function useIntegrationState({
 		standardGameParametersError,
 		stakeDescription,
 		limboTargetMultiplierDescription,
-		kenoPicksDescription,
 		rangeBoundsDescription,
 		pvpStakeDescription,
 		showPrivateJoinLobbies,
@@ -1844,6 +2021,7 @@ function useIntegrationState({
 		settingsSummary,
 		updateStandardForm,
 		updatePvPForm,
+		loadMoreLobbies: hasMoreLobbies ? () => void lobbyRefresh.current?.(true) : undefined,
 		handleSelectPvPLobby,
 		handleRefreshGameSettings,
 		refreshPvPLobbies,
@@ -1991,6 +2169,7 @@ function IntegrationContent({ mode }: { mode: Mode }) {
 			}
 			controls={
 				<IntegrationControls
+					betCountLimit={integration.betCountLimit}
 					mode={mode}
 					standardGame={integration.standardGame}
 					pvpAction={integration.pvpAction}
@@ -2002,7 +2181,6 @@ function IntegrationContent({ mode }: { mode: Mode }) {
 					standardGameParametersError={integration.standardGameParametersError}
 					stakeDescription={integration.stakeDescription}
 					limboTargetMultiplierDescription={integration.limboTargetMultiplierDescription}
-					kenoPicksDescription={integration.kenoPicksDescription}
 					rangeBoundsDescription={integration.rangeBoundsDescription}
 					pvpStakeDescription={integration.pvpStakeDescription}
 					showPrivateJoinLobbies={integration.showPrivateJoinLobbies}
@@ -2015,6 +2193,7 @@ function IntegrationContent({ mode }: { mode: Mode }) {
 					needsLobbyReview={integration.needsLobbyReview}
 					coinTypes={integration.coinTypes}
 					coinDecimals={integration.coinDecimals}
+					onLoadMoreLobbies={integration.loadMoreLobbies}
 					onRefreshPvPLobbies={() => void integration.refreshPvPLobbies()}
 					onSelectPvPLobby={integration.handleSelectPvPLobby}
 					onStandardStakeBlur={integration.handleStandardStakeBlur}
@@ -2027,7 +2206,7 @@ function IntegrationContent({ mode }: { mode: Mode }) {
 			sidebar={
 				<IntegrationSidebar
 					currentCode={integration.currentCode}
-					needsLobbyReview={integration.needsLobbyReview}
+					executionBlockedReason={integration.executionBlockedReason}
 					handleExecute={integration.handleExecute}
 					isExecuting={integration.isExecuting}
 					status={integration.visibleStatus}

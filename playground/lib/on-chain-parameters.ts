@@ -23,7 +23,12 @@ type ConfigEntry = {
 	};
 };
 
-function toStakeRange(minStake: bigint, maxStake: bigint, decimals: number): StakeRangeSummary {
+function toStakeRange(
+	limits: Pick<ConfigEntry['value'], 'min_stake' | 'max_stake'>,
+	decimals: number,
+): StakeRangeSummary {
+	const minStake = toBigInt(limits.min_stake);
+	const maxStake = toBigInt(limits.max_stake);
 	return {
 		min: formatAtomicAmount(minStake, decimals),
 		max: formatAtomicAmount(maxStake, decimals),
@@ -44,14 +49,12 @@ function toStakeMinimum(minStake: bigint, decimals: number): StakeRangeSummary {
 function toConfigOptions<TEntry extends ConfigEntry>(
 	entries: Array<TEntry>,
 	decimals: number,
-	buildConfig: (entry: TEntry) => Pick<GameConfigOption, 'label' | 'details' | 'multiplierValues'>,
+	buildConfig: (
+		entry: TEntry,
+	) => Pick<GameConfigOption, 'label' | 'details' | 'multiplierValues' | 'keno' | 'betCountLimit'>,
 ): Array<GameConfigOption> {
 	return entries.map((entry) => {
-		const stakeRange = toStakeRange(
-			toBigInt(entry.value.min_stake),
-			toBigInt(entry.value.max_stake),
-			decimals,
-		);
+		const stakeRange = toStakeRange(entry.value, decimals);
 		const config = buildConfig(entry);
 
 		return {
@@ -113,11 +116,7 @@ export function summarizeStandardGameParameters(
 			if (!('max_stake' in parameters)) {
 				throw new TypeError('Game settings do not match the selected game.');
 			}
-			const stakeRange = toStakeRange(
-				toBigInt(parameters.min_stake),
-				toBigInt(parameters.max_stake),
-				decimals,
-			);
+			const stakeRange = toStakeRange(parameters, decimals);
 
 			return { stakeRange };
 		}
@@ -125,11 +124,7 @@ export function summarizeStandardGameParameters(
 			if (!('min_target_multiplier' in parameters)) {
 				throw new TypeError('Game settings do not match the selected game.');
 			}
-			const stakeRange = toStakeRange(
-				toBigInt(parameters.min_stake),
-				toBigInt(parameters.max_stake),
-				decimals,
-			);
+			const stakeRange = toStakeRange(parameters, decimals);
 
 			return {
 				stakeRange,
@@ -156,11 +151,7 @@ export function summarizeStandardGameParameters(
 			) {
 				throw new TypeError('Game settings do not match the selected game.');
 			}
-			const stakeRange = toStakeRange(
-				toBigInt(parameters.min_stake),
-				toBigInt(parameters.max_stake),
-				decimals,
-			);
+			const stakeRange = toStakeRange(parameters, decimals);
 			const configs = toConfigOptions(entries, decimals, (entry) => ({
 				label: `Config ${entry.key}`,
 				details: [
@@ -177,6 +168,7 @@ export function summarizeStandardGameParameters(
 					minPicks: entry.value.min_picks,
 					maxPicks: entry.value.max_picks,
 				}),
+				betCountLimit: { max: toBigInt(entry.value.max_number_of_games), label: 'games' },
 				keno: {
 					boardSize: entry.value.board_size,
 					drawCount: entry.value.draw_count,
@@ -184,41 +176,13 @@ export function summarizeStandardGameParameters(
 					maxPicks: entry.value.max_picks,
 				},
 			}));
-			const firstPlayableConfig = configs.find((config) => config.isPlayable) ?? configs[0];
-			const firstConfig = firstPlayableConfig
-				? entries.find((entry) => String(entry.key) === firstPlayableConfig.id)
-				: undefined;
-
-			return {
-				stakeRange,
-				betCountLimit: firstConfig
-					? {
-							max: toBigInt(firstConfig.value.max_number_of_games),
-							label: 'games',
-						}
-					: undefined,
-				configOptions: configs,
-				kenoBounds: firstConfig
-					? {
-							boardSize: firstConfig.value.board_size,
-							drawCount: firstConfig.value.draw_count,
-							minPicks: firstConfig.value.min_picks,
-							maxPicks: firstConfig.value.max_picks,
-							minRtp: firstConfig.value.min_rtp,
-							maxRtp: firstConfig.value.max_rtp,
-						}
-					: undefined,
-			};
+			return { stakeRange, configOptions: configs };
 		}
 		case 'range': {
 			if (!('min_zone_size' in parameters)) {
 				throw new TypeError('Game settings do not match the selected game.');
 			}
-			const stakeRange = toStakeRange(
-				toBigInt(parameters.min_stake),
-				toBigInt(parameters.max_stake),
-				decimals,
-			);
+			const stakeRange = toStakeRange(parameters, decimals);
 
 			return {
 				stakeRange,
@@ -238,11 +202,7 @@ export function summarizeStandardGameParameters(
 			if (!('max_number_of_balls' in parameters)) {
 				throw new TypeError('Game settings do not match the selected game.');
 			}
-			const stakeRange = toStakeRange(
-				toBigInt(parameters.min_stake),
-				toBigInt(parameters.max_stake),
-				decimals,
-			);
+			const stakeRange = toStakeRange(parameters, decimals);
 			const configs = toConfigOptions(parameters.configs.contents, decimals, (entry) => ({
 				label: `Config ${entry.key}`,
 				details: [
@@ -268,11 +228,7 @@ export function summarizeStandardGameParameters(
 			if (!('max_number_of_spins' in parameters)) {
 				throw new TypeError('Game settings do not match the selected game.');
 			}
-			const stakeRange = toStakeRange(
-				toBigInt(parameters.min_stake),
-				toBigInt(parameters.max_stake),
-				decimals,
-			);
+			const stakeRange = toStakeRange(parameters, decimals);
 			const configs = toConfigOptions(parameters.configs.contents, decimals, (entry) => ({
 				label: `Config ${entry.key}`,
 				details: [
@@ -301,11 +257,7 @@ export function summarizeStandardGameParameters(
 			if (!('max_number_of_shots' in parameters)) {
 				throw new TypeError('Game settings do not match the selected game.');
 			}
-			const stakeRange = toStakeRange(
-				toBigInt(parameters.min_stake),
-				toBigInt(parameters.max_stake),
-				decimals,
-			);
+			const stakeRange = toStakeRange(parameters, decimals);
 			const configs = toConfigOptions(parameters.configs.contents, decimals, (entry) => ({
 				label: `Config ${entry.key}`,
 				details: [
@@ -392,24 +344,4 @@ export function findGameConfigOption(
 	configId: string,
 ) {
 	return parameters?.configOptions?.find((option) => option.id === configId) ?? null;
-}
-
-export function resolveStakeRangeForGame(
-	game: StandardGameId,
-	parameters: StandardGameParametersSummary | null,
-	configId?: string,
-) {
-	if (!parameters) {
-		return null;
-	}
-
-	if (
-		(game === 'keno' || game === 'plinko' || game === 'wheel') &&
-		configId != null &&
-		configId !== ''
-	) {
-		return findGameConfigOption(parameters, configId)?.stakeRange ?? parameters.stakeRange;
-	}
-
-	return parameters.stakeRange;
 }

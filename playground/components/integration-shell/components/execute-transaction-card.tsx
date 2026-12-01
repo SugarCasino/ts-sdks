@@ -10,7 +10,7 @@ import { Spinner } from '@/components/ui/spinner';
 
 type Props = {
 	onExecute: () => void;
-	needsLobbyReview: boolean;
+	executionBlockedReason: string | null;
 	isExecuting: boolean;
 	status: string | null;
 	error: string | null;
@@ -18,7 +18,7 @@ type Props = {
 
 export function ExecuteTransactionCard({
 	onExecute,
-	needsLobbyReview,
+	executionBlockedReason,
 	isExecuting,
 	status,
 	error,
@@ -30,7 +30,8 @@ export function ExecuteTransactionCard({
 		() => false,
 	);
 
-	const isExecuteDisabled = !isHydrated || isExecuting || !currentAccount || needsLobbyReview;
+	const isExecuteDisabled =
+		!isHydrated || isExecuting || !currentAccount || executionBlockedReason != null;
 
 	return (
 		<Card>
@@ -40,9 +41,8 @@ export function ExecuteTransactionCard({
 					Execute transaction
 				</CardTitle>
 				<CardDescription>
-					{needsLobbyReview
-						? 'Select a lobby card to review the stake for its currency before joining.'
-						: 'The connected wallet signs and submits the same transaction shown in the code block.'}
+					{executionBlockedReason ??
+						'The connected wallet signs and submits the same transaction shown in the code block.'}
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-4">
