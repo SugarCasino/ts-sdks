@@ -29,13 +29,18 @@ export function EmbeddedAccessory(props: AccessoryRendererProps) {
 	if (isKitAccessory(name)) {
 		return <KitArtwork {...props} fallbackPart={fallbackPart} />;
 	}
-	if ((assetSrc == null || assetSrc === '') && source != null && source !== '') {
-		return (
-			<SvgArtwork viewport={renderOptions.viewport} source={source} fallbackPart={fallbackPart} />
-		);
-	}
 	if (assetSrc == null || assetSrc === '') {
-		return null;
+		if (source == null || source === '') {
+			return null;
+		}
+		return (
+			<SvgArtwork
+				source={source}
+				viewport={renderOptions.viewport}
+				placement={renderOptions.placement?.[species]}
+				fallbackPart={fallbackPart}
+			/>
+		);
 	}
 	return (
 		<AnimatedAccessory fallbackPart={fallbackPart}>

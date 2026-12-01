@@ -47,6 +47,8 @@ import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 
 You can reuse the object returned by `resolveSoccerTeamKit('GLOBAL')` as a soccer kit. Custom team codes use one to four uppercase letters or digits. Kit objects must also have valid colors and a supported pattern. Both renderers accept the same props. Set `detail="head"` for a portrait and pass catalogue entries or custom `SuiFrenAccessory` objects through `accessories`. The `gesture` prop accepts `thumbs_up`, `thumbs_down` or `point`. Held objects take precedence over gestures, and gestures don't affect portraits.
 
+Use `renderOptions.placement` to position an accessory for each species in either renderer. For example, `{ bullshark: { x: 40, y: -20 } }` shifts the artwork only on bullsharks. Placement also supports rotation in degrees and uniform scale around `originX` and `originY`, which default to the center of the character canvas.
+
 For ordinary accessories, set `renderOptions.assetSrc` to replace the catalogue artwork. The embedded renderer uses that source directly, so use an SVG data URL when the export needs to stand alone.
 
 To adjust the framing in either renderer, set `renderOptions.viewport` in the character's SVG coordinates, for example `{ x: -100, y: 0, width: 3200, height: 3000 }`. Leave it unset to use the accessory's default framing. For a crown in the `crowns` category with a VIP catalogue name, that includes the padding around the artwork, even if you supply your own `assetSrc`.
