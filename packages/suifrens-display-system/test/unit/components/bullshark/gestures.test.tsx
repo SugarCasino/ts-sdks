@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ACCESSORIES } from '../../../../src/constants/accessories.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../../src/embed.js';
 import { SuiFrenImage } from '../../../../src/index.js';
@@ -21,7 +21,7 @@ describe.each([
 	['embedded', EmbeddedSuiFrenImage],
 	['asset', SuiFrenImage],
 ] as const)('%s bullshark gestures', (_name, Image) => {
-	test('draws point on the foreground arm only when free', () => {
+	it('draws point on the foreground arm only when free', () => {
 		const markup = renderToStaticMarkup(<Image attributes={shark} gesture="point" />);
 		expect(markup.indexOf('data-suifren-gesture="point"')).toBeGreaterThan(
 			markup.indexOf('data-suifren-animation-part="head"'),
@@ -35,7 +35,7 @@ describe.each([
 		);
 	});
 
-	test('points the thumb below the palm in the thumbs-down pose', () => {
+	it('points the thumb below the palm in the thumbs-down pose', () => {
 		const markup = renderToStaticMarkup(<Image attributes={shark} gesture="thumbs_down" />);
 		const transform = markup.match(
 			/data-suifren-gesture="thumbs-down"[^>]*><g transform="([^"]+)"/u,
@@ -45,7 +45,7 @@ describe.each([
 		const [, b, , d] = matrix!;
 		expect(b * (97 - 35) + d * (124 - 140)).toBeGreaterThan(0);
 	});
-	test('replaces the resting arm with one foreground thumbs-up in the shark color', () => {
+	it('replaces the resting arm with one foreground thumbs-up in the shark color', () => {
 		const resting = renderToStaticMarkup(<Image attributes={shark} />);
 		const raised = renderToStaticMarkup(<Image attributes={shark} gesture="thumbs_up" />);
 		expect(resting).not.toContain('data-suifren-gesture');
@@ -60,7 +60,7 @@ describe.each([
 		);
 	});
 
-	test.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
+	it.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
 		'leaves head portraits unchanged with %s',
 		(gesture) => {
 			expect(
@@ -69,7 +69,7 @@ describe.each([
 		},
 	);
 
-	test.each(ACCESSORIES.filter((accessory) => accessory.type === 'object'))(
+	it.each(ACCESSORIES.filter((accessory) => accessory.type === 'object'))(
 		'preserves the native grip for $name',
 		(object) => {
 			const props = { attributes: shark, accessories: [object] };
@@ -79,7 +79,7 @@ describe.each([
 		},
 	);
 
-	test.each([null, { preset: 'talkMicrophone' }] satisfies Array<AnimationConfig | null>)(
+	it.each([null, { preset: 'talkMicrophone' }] satisfies Array<AnimationConfig | null>)(
 		'preserves foreground held objects with animation %j',
 		(animation) => {
 			const microphone = ACCESSORIES.find((accessory) => accessory.name === 'microphone')!;
