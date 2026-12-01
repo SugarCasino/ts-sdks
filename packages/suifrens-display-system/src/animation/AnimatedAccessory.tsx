@@ -9,7 +9,10 @@ import {
 	useImperativeHandle,
 	useRef,
 } from 'react';
-import { ANIMATION_PART_ATTRIBUTE } from '../constants/animation-attributes.js';
+import {
+	ANIMATION_PART_ATTRIBUTE,
+	TRANSFORMED_GROUP_SELECTOR,
+} from '../constants/animation-attributes.js';
 import { matchPartByTransform } from '../helpers/animation/parts.js';
 import type { AnimationPart } from '../types/animation.type.js';
 import { useAnimationStore } from './AnimationContext.js';
@@ -81,8 +84,8 @@ export function AnimatedAccessory({ children, fallbackPart }: AnimatedAccessoryP
 
 			const registrations: Array<() => void> = [];
 			const targets = [
-				...(svgElement.matches('g[transform]') ? [svgElement] : []),
-				...svgElement.querySelectorAll<SVGGraphicsElement>('g[transform]'),
+				...(svgElement.matches(TRANSFORMED_GROUP_SELECTOR) ? [svgElement] : []),
+				...svgElement.querySelectorAll<SVGGraphicsElement>(TRANSFORMED_GROUP_SELECTOR),
 			];
 			let matchedTarget = false;
 
