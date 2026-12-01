@@ -4,6 +4,7 @@
 import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
 import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
+import { referencesInFile } from '../../references.ts';
 
 type Node = SgNode<TSX>;
 const metric = createMetric('sui-1-to-2');
@@ -53,12 +54,7 @@ function renamedSpecifier(spec: Node, name: Node, renamed: string) {
 
 function references(spec: Node) {
 	const binding = spec.field('alias') ?? spec.field('name');
-	return (
-		binding
-			?.references()
-			.filter((file) => file.root.filename() === spec.getRoot().filename())
-			.flatMap((file) => file.nodes) ?? []
-	);
+	return binding == null ? [] : referencesInFile(binding);
 }
 
 function span(node: Node) {

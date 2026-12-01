@@ -12,7 +12,7 @@ pnpm codemod sui-1-to-2 ./my-app/src --dry --print
 pnpm codemod sui-2-to-3 ./my-app/src --dry --print
 ```
 
-The root command runs directly from source after `pnpm install`. Run `pnpm codemod --help` to see the migration arguments and options. Omit `--dry` to apply the selected migration. `--print` displays the updated source for each changed file. `--allow-dirty` permits running in a Git working tree with outstanding changes.
+The root command runs directly from source after `pnpm install`. Run `pnpm codemod --help` to list the commands, or `pnpm codemod sui-1-to-2 --help` for help with a migration. Omit `--dry` to apply the selected migration. `--print` displays the updated source for each changed file. `--allow-dirty` permits running in a Git working tree with outstanding changes. For a path starting with a dash, put the options before `--`, as in `pnpm codemod sui-1-to-2 --dry -- -example.ts`.
 
 After the npm beta release, the same arguments work from another project through `npx`.
 

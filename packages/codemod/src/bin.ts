@@ -7,11 +7,10 @@ import { statSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yargs from 'yargs';
-import { hideBin } from 'yargs/helpers';
+import { hideBin, Parser } from 'yargs/helpers';
 import manifest from '../package.json' with { type: 'json' };
 
-const migrations = new Map(Object.entries(manifest.codemods));
-const migrationNames = [...migrations.keys()].toSorted();
+const migrations = Object.entries(manifest.codemods).toSorted(([a], [b]) => a.localeCompare(b));
 
 function runMigration(
 	directory: string,
@@ -66,12 +65,27 @@ function runMigration(
 	return result.status ?? 1;
 }
 
+function commandArgs(args: Array<string>) {
+	const separator = args.indexOf('--');
+	if (separator === -1) {
+		return args;
+	}
+	// yargs binds required positionals before processing the remainder after `--`.
+	// Resolve literal paths so yargs cannot consume them as flags or boolean option values.
+	const operands = args
+		.slice(separator + 1)
+		.map((arg) => (arg && !Object.hasOwn(manifest.codemods, arg) ? resolve(arg) : arg));
+	return [...args.slice(0, separator), ...operands];
+}
+
 function main() {
-	yargs(hideBin(process.argv))
+	const args = commandArgs(hideBin(process.argv));
+	const configuration = { 'parse-positional-numbers': false, 'boolean-negation': false };
+	const cli = yargs(args)
 		.scriptName('sugar-codemod')
 		.usage('$0 <migration> <file-or-directory> [options]')
 		.example('$0 --list', 'List the available migrations')
-		.parserConfiguration({ 'parse-positional-numbers': false, 'boolean-negation': false })
+		.parserConfiguration(configuration)
 		.strict()
 		.version(false)
 		.help()
@@ -93,35 +107,43 @@ function main() {
 				default: false,
 				description: 'Allow Codemod to run in a dirty Git working tree',
 			},
-		})
-		.command(
-			'$0 [migration] [path]',
-			'Run a source migration',
+		});
+	// Listing also works alongside a migration name, without requiring its target.
+	if (Parser(args, { boolean: ['list'], configuration })['list'] === true) {
+		const names = migrations.map(([name]) => name);
+		cli
+			.command(
+				'$0 [migration] [path]',
+				false,
+				(command) => command.positional('migration', { type: 'string', choices: names }),
+				() => {
+					console.log(names.join('\n'));
+				},
+			)
+			.parseSync();
+		return;
+	}
+	for (const [name, directory] of migrations) {
+		cli.command(
+			`${name} <path>`,
+			`Run the ${name} migration`,
 			(command) =>
 				command
-					.positional('migration', {
+					.positional('path', {
 						type: 'string',
-						choices: migrationNames,
-						description: 'Migration to apply',
+						demandOption: true,
+						description: 'File or directory to migrate',
 					})
-					.positional('path', { type: 'string', description: 'File or directory to migrate' }),
+					.check(({ path }) => path !== '' || 'Specify a non-empty target path.'),
 			(options) => {
-				if (options.list) {
-					console.log(migrationNames.join('\n'));
-					return;
-				}
-				// yargs leaves positional arguments following `--` in the remainder.
-				const [name, path, ...extra] = [options.migration, options.path, ...options._].filter(
-					(value) => value != null,
-				);
-				const directory = typeof name === 'string' ? migrations.get(name) : undefined;
-				if (directory == null || typeof path !== 'string' || path === '' || extra.length > 0) {
-					throw new Error(
-						'Specify a migration and a target path. Run sugar-codemod --list to see the available migrations.',
-					);
-				}
-				process.exitCode = runMigration(directory, path, options);
+				process.exitCode = runMigration(directory, options.path, options);
 			},
+		);
+	}
+	cli
+		.demandCommand(
+			1,
+			'Specify a migration. Run sugar-codemod --list to see the available migrations.',
 		)
 		.parseSync();
 }

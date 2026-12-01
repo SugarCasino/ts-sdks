@@ -50,7 +50,8 @@
 		"@types/yargs": "catalog:typescript",
 		"tsdown": "catalog:tooling",
 		"typescript": "catalog:typescript",
-		"vitest": "catalog:tooling"
+		"vitest": "catalog:tooling",
+		"yaml": "^2.9.1"
 	},
 	"engines": {
 		"node": ">=24"

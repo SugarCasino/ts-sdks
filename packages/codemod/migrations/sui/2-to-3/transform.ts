@@ -4,6 +4,7 @@
 import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
 import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
+import { referencesInFile } from '../../references.ts';
 
 type Node = SgNode<TSX>;
 const metric = createMetric('sui-2-to-3');
@@ -101,11 +102,7 @@ function migrateBinding(
 	symbol: string,
 	edits: Array<Edit>,
 ) {
-	const filename = binding.getRoot().filename();
-	const references = binding
-		.references()
-		.filter((file) => file.root.filename() === filename)
-		.flatMap((file) => file.nodes);
+	const references = referencesInFile(binding);
 	let converted = 0;
 	for (const reference of references) {
 		const use = namespace ? memberOf(reference) : reference;

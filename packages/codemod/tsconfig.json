@@ -1,6 +1,7 @@
 {
 	"extends": "../../tsconfig.shared.json",
 	"compilerOptions": {
+		"allowImportingTsExtensions": true,
 		"rootDir": ".",
 		"types": ["node", "@codemod.com/jssg-types"]
 	},

@@ -6,12 +6,20 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it as itBase } from 'vitest';
 import manifest from '../package.json' with { type: 'json' };
 
 const cli = fileURLToPath(new URL('../src/bin.ts', import.meta.url));
 const fixtures = fileURLToPath(new URL('../tests/fixtures', import.meta.url));
 const migrations = Object.entries(manifest.codemods);
+
+const it = itBase.extend('directory', ({ task }, { onCleanup }) => {
+	const directory = mkdtempSync(join(tmpdir(), `sui-codemod-${task.id}-`));
+	onCleanup(() => {
+		rmSync(directory, { recursive: true, force: true });
+	});
+	return directory;
+});
 
 function run(...args: Array<string>) {
 	return spawnSync(process.execPath, args, {
@@ -33,7 +41,12 @@ describe('codemod CLI', () => {
 	});
 
 	it('lists both Sui migrations and rejects an unknown transform', () => {
-		expect(run(cli, '--list').stdout.trim().split('\n')).toEqual(['sui-1-to-2', 'sui-2-to-3']);
+		const names = ['sui-1-to-2', 'sui-2-to-3'];
+		for (const args of [['--list'], ['sui-1-to-2', '--list'], ['--list', 'sui-2-to-3', '.']]) {
+			const result = run(cli, ...args);
+			expect(result.status).toBe(0);
+			expect(result.stdout.trim().split('\n')).toEqual(names);
+		}
 		expect(run(cli, 'other', '.').status).toBe(1);
 	});
 
@@ -44,32 +57,40 @@ describe('codemod CLI', () => {
 		expect(run(cli, fixtures).status).toBe(1);
 	});
 
-	it('requests a workflow name when the native runner opens the package without one', () => {
-		const directory = mkdtempSync(join(tmpdir(), 'sui-codemod-'));
-		try {
-			const file = join(directory, 'example.tsx');
-			const input = readFileSync(join(fixtures, 'sui-2-to-3', 'mixed', 'input.tsx'), 'utf8');
-			writeFileSync(file, input);
-			const engine = fileURLToPath(import.meta.resolve('codemod/codemod'));
-			const pkg = fileURLToPath(new URL('../', import.meta.url));
-			const result = run(
-				engine,
-				'workflow',
-				'run',
-				'-w',
-				pkg,
-				'-t',
-				directory,
-				'--no-interactive',
-				'--allow-dirty',
-				'--disable-analytics',
-			);
-			expect(result.status).toBe(1);
-			expect(result.stdout + result.stderr).toContain('--workflow-name <migration>');
-			expect(readFileSync(file, 'utf8')).toBe(input);
-		} finally {
-			rmSync(directory, { recursive: true, force: true });
-		}
+	it.each([
+		{ args: ['sui-1-to-2'], error: 'Not enough non-option arguments' },
+		{ args: ['sui-2-to-3', ''], error: 'non-empty target path' },
+		{ args: ['sui-1-to-2', 'target.ts', 'extra'], error: 'Unknown argument' },
+		{ args: ['sui-2-to-3', 'target.ts', '--', '--print'], error: 'Unknown argument' },
+	])('rejects invalid operands $args', ({ args, error }) => {
+		const result = run(cli, ...args);
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain(error);
+	});
+
+	it('requests a workflow name when the native runner opens the package without one', ({
+		directory,
+	}) => {
+		const file = join(directory, 'example.tsx');
+		const input = readFileSync(join(fixtures, 'sui-2-to-3', 'mixed', 'input.tsx'), 'utf8');
+		writeFileSync(file, input);
+		const engine = fileURLToPath(import.meta.resolve('codemod/codemod'));
+		const pkg = fileURLToPath(new URL('../', import.meta.url));
+		const result = run(
+			engine,
+			'workflow',
+			'run',
+			'-w',
+			pkg,
+			'-t',
+			directory,
+			'--no-interactive',
+			'--allow-dirty',
+			'--disable-analytics',
+		);
+		expect(result.status).toBe(1);
+		expect(result.stdout + result.stderr).toContain('--workflow-name <migration>');
+		expect(readFileSync(file, 'utf8')).toBe(input);
 	});
 
 	it('shows help without a target and rejects misspelled migration flags', () => {
@@ -81,7 +102,7 @@ describe('codemod CLI', () => {
 		expect(invalid.stderr).toContain('dray');
 	});
 
-	it.each([
+	it.for([
 		{
 			id: 'sui-1-to-2',
 			fixture: 'client',
@@ -96,26 +117,21 @@ describe('codemod CLI', () => {
 		},
 	])(
 		'previews, applies and reruns $id on a single file',
-		({ id, fixture, snippet, diagnostic }) => {
-			const directory = mkdtempSync(join(tmpdir(), 'sui-codemod-'));
-			try {
-				const file = join(directory, 'example.tsx');
-				const input = readFileSync(join(fixtures, id, fixture, 'input.tsx'), 'utf8');
-				const expected = readFileSync(join(fixtures, id, fixture, 'expected.tsx'), 'utf8');
-				writeFileSync(file, input);
-				const args = [cli, id, file, '--allow-dirty'];
-				const preview = run(...args, '--dry', '--print');
-				expect(preview.status).toBe(0);
-				expect(preview.stdout).toContain(snippet);
-				expect(preview.stdout + preview.stderr).toContain(diagnostic);
-				expect(readFileSync(file, 'utf8')).toBe(input);
-				expect(run(...args).status).toBe(0);
-				expect(readFileSync(file, 'utf8')).toBe(expected);
-				expect(run(...args).status).toBe(0);
-				expect(readFileSync(file, 'utf8')).toBe(expected);
-			} finally {
-				rmSync(directory, { recursive: true, force: true });
-			}
+		({ id, fixture, snippet, diagnostic }, { directory }) => {
+			const file = join(directory, 'example.tsx');
+			const input = readFileSync(join(fixtures, id, fixture, 'input.tsx'), 'utf8');
+			const expected = readFileSync(join(fixtures, id, fixture, 'expected.tsx'), 'utf8');
+			writeFileSync(file, input);
+			const args = [cli, id, file, '--allow-dirty'];
+			const preview = run(cli, '--allow-dirty', '--dry', '--print', id, '--', file);
+			expect(preview.status).toBe(0);
+			expect(preview.stdout).toContain(snippet);
+			expect(preview.stdout + preview.stderr).toContain(diagnostic);
+			expect(readFileSync(file, 'utf8')).toBe(input);
+			expect(run(cli, '--allow-dirty', '--', id, file).status).toBe(0);
+			expect(readFileSync(file, 'utf8')).toBe(expected);
+			expect(run(...args).status).toBe(0);
+			expect(readFileSync(file, 'utf8')).toBe(expected);
 		},
 	);
 });
