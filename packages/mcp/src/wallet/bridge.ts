@@ -171,6 +171,14 @@ function readBody({
 	});
 }
 
+async function readCallback(request: IncomingMessage, maxBodyBytes: number) {
+	const payload: unknown = JSON.parse(await readBody({ request, maxBodyBytes }));
+	if (!isNonArrayRecord(payload)) {
+		throw new TypeError('Expected a JSON object.');
+	}
+	return payload;
+}
+
 function respond({
 	response,
 	status,
@@ -280,12 +288,7 @@ export async function createLoginBridge({
 				return;
 			}
 			try {
-				const payload: unknown = JSON.parse(
-					await readBody({ request, maxBodyBytes: options.maxBodyBytes }),
-				);
-				if (!isNonArrayRecord(payload)) {
-					throw new TypeError('Expected a JSON object.');
-				}
+				const payload = await readCallback(request, options.maxBodyBytes);
 				if (typeof payload['state'] !== 'string' || !(await sameState(payload['state'], state))) {
 					respond({ response, status: 403, body: { error: 'Invalid pairing state' } });
 					return;
@@ -405,12 +408,7 @@ export async function createExecutionBridge({
 				return;
 			}
 			try {
-				const payload: unknown = JSON.parse(
-					await readBody({ request, maxBodyBytes: options.maxBodyBytes }),
-				);
-				if (!isNonArrayRecord(payload)) {
-					throw new TypeError('Expected a JSON object.');
-				}
+				const payload = await readCallback(request, options.maxBodyBytes);
 				if (
 					typeof payload['state'] !== 'string' ||
 					!(await sameState(payload['state'], state)) ||
@@ -530,12 +528,7 @@ export async function createLogoutBridge({
 				return;
 			}
 			try {
-				const payload: unknown = JSON.parse(
-					await readBody({ request, maxBodyBytes: options.maxBodyBytes }),
-				);
-				if (!isNonArrayRecord(payload)) {
-					throw new TypeError('Expected a JSON object.');
-				}
+				const payload = await readCallback(request, options.maxBodyBytes);
 				if (typeof payload['state'] !== 'string' || !(await sameState(payload['state'], state))) {
 					respond({ response, status: 403, body: { error: 'Invalid logout callback' } });
 					return;
