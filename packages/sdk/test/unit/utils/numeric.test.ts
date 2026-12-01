@@ -69,7 +69,6 @@ describe('toU8', () => {
 			'Value must be a finite number or integer string',
 		);
 		expect(() => toU8('1.5')).toThrow('Value must be a u8 integer');
-		expect(() => toU8('1e3')).toThrow('Value must be a u8 integer');
 	});
 
 	it('rejects non-integer and out-of-range numbers', () => {
@@ -77,6 +76,7 @@ describe('toU8', () => {
 		expect(() => toU8(-1)).toThrow('Value must be a u8 integer');
 		expect(() => toU8(256)).toThrow('Value must be a u8 integer');
 		expect(() => toU8('256')).toThrow('Value must be a u8 integer');
+		expect(() => toU8('1e3')).toThrow('Value must be a u8 integer');
 	});
 });
 
@@ -139,5 +139,22 @@ describe('toU32', () => {
 		expect(() => toU32(-1)).toThrow('Value must be a u32 integer');
 		expect(() => toU32(4_294_967_296)).toThrow('Value must be a u32 integer');
 		expect(() => toU32('4294967296')).toThrow('Value must be a u32 integer');
+	});
+});
+
+describe('unsigned integer coercion', () => {
+	it.each([toU8, toU16, toU32])('coerces numeric strings and bigints with %s', (convert) => {
+		expect(convert(' 2 ')).toBe(2);
+		expect(convert('0x10')).toBe(16);
+		expect(convert('1e2')).toBe(100);
+		expect(convert(2n)).toBe(2);
+	});
+
+	it.each([toU8, toU16, toU32])('preserves coercion and range errors with %s', (convert) => {
+		expect(() => convert('  ')).toThrow(TypeError);
+		expect(() => convert('Infinity')).toThrow(TypeError);
+		expect(() => convert(true)).toThrow(RangeError);
+		expect(() => convert(null)).toThrow(RangeError);
+		expect(() => convert('1.5')).toThrow(RangeError);
 	});
 });

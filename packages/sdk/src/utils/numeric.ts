@@ -133,16 +133,12 @@ export function toBigInt(value: unknown): bigint {
 /**
  * Validates and normalizes a bounded unsigned integer.
  *
- * Accepted inputs: - finite `number` - base-10 integer `string`
- *
- * This internal helper powers the public `toU8()`, `toU16()`, and `toU32()` helpers. It accepts
- * stringified integers such as `'1'` for parsed values, but rejects booleans, empty strings,
- * fractional values, and out-of-range numbers.
+ * Uses JavaScript `Number()` coercion and treats blank strings as non-numeric.
  *
  * @param options Value, inclusive upper bound, and Move integer label used in error messages.
  * @returns The validated integer as a JavaScript `number`.
- * @throws When `value` is not a finite number or integer string.
- * @throws When `value` is not an integer between `0` and `max`.
+ * @throws TypeError if coercion fails or produces a non-finite number, or for blank strings.
+ * @throws RangeError for booleans, `null`, fractional results, or results outside the range.
  */
 function toBoundedInt({
 	value,
@@ -172,16 +168,13 @@ function toBoundedInt({
 /**
  * Validates that a value can be safely used as a Move `u8` in the `0..255` range.
  *
- * Accepted inputs: - finite `number` - base-10 integer `string`
+ * Uses JavaScript `Number()` coercion, which accepts forms such as `' 2 '`, `'0x10'`, and `'1e2'`
+ * as well as in-range bigints. Blank strings are rejected.
  *
- * String inputs are accepted for parsed values such as `'1'`, but only when they are plain
- * non-negative integer strings. This helper does not accept booleans and does not truncate
- * fractional values.
- *
- * @param value Value to validate.
+ * @param value Value to coerce and validate.
  * @returns The validated `u8` value as a JavaScript `number`.
- * @throws When `value` is not a finite number or integer string.
- * @throws When `value` is not an integer between `0` and `255`.
+ * @throws TypeError if coercion fails or produces a non-finite number, or for blank strings.
+ * @throws RangeError for booleans, `null`, fractional results, or results outside `0..255`.
  */
 export function toU8(value: unknown): number {
 	return toBoundedInt({ value, max: 255, typeName: 'u8' });
@@ -190,16 +183,13 @@ export function toU8(value: unknown): number {
 /**
  * Validates that a value can be safely used as a Move `u16` in the `0..65535` range.
  *
- * Accepted inputs: - finite `number` - base-10 integer `string`
+ * Uses JavaScript `Number()` coercion, which accepts forms such as `' 2 '`, `'0x10'`, and `'1e2'`
+ * as well as in-range bigints. Blank strings are rejected.
  *
- * String inputs are accepted for parsed values such as `'1'`, but only when they are plain
- * non-negative integer strings. This helper does not accept booleans and does not truncate
- * fractional values.
- *
- * @param value Value to validate.
+ * @param value Value to coerce and validate.
  * @returns The validated `u16` value as a JavaScript `number`.
- * @throws When `value` is not a finite number or integer string.
- * @throws When `value` is not an integer between `0` and `65535`.
+ * @throws TypeError if coercion fails or produces a non-finite number, or for blank strings.
+ * @throws RangeError for booleans, `null`, fractional results, or results outside `0..65535`.
  */
 export function toU16(value: unknown): number {
 	return toBoundedInt({ value, max: 65535, typeName: 'u16' });
@@ -208,16 +198,13 @@ export function toU16(value: unknown): number {
 /**
  * Validates that a value can be safely used as a Move `u32` in the `0..4294967295` range.
  *
- * Accepted inputs: - finite `number` - base-10 integer `string`
+ * Uses JavaScript `Number()` coercion, which accepts forms such as `' 2 '`, `'0x10'`, and `'1e2'`
+ * as well as in-range bigints. Blank strings are rejected.
  *
- * String inputs are accepted for parsed values such as `'1'`, but only when they are plain
- * non-negative integer strings. This helper does not accept booleans and does not truncate
- * fractional values.
- *
- * @param value Value to validate.
+ * @param value Value to coerce and validate.
  * @returns The validated `u32` value as a JavaScript `number`.
- * @throws When `value` is not a finite number or integer string.
- * @throws When `value` is not an integer between `0` and `4294967295`.
+ * @throws TypeError if coercion fails or produces a non-finite number, or for blank strings.
+ * @throws RangeError for booleans, `null`, fractional results, or results outside `0..4294967295`.
  */
 export function toU32(value: unknown): number {
 	return toBoundedInt({ value, max: 4_294_967_295, typeName: 'u32' });
