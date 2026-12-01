@@ -289,6 +289,8 @@ class TestClient extends CoreClient {
 
 	mockDynamicFields: Array<SuiClientTypes.DynamicFieldEntry> = [];
 
+	mockPage: { hasNextPage: boolean; cursor: string | null } = { hasNextPage: false, cursor: null };
+
 	mockDynamicFieldsWithValues: Array<SuiClientTypes.DynamicFieldEntry<{ value: true }>> = [];
 
 	mockDynamicFieldLookups: Array<{
@@ -517,8 +519,7 @@ class TestClient extends CoreClient {
 					options.include?.value === true
 						? this.mockDynamicFieldsWithValues
 						: this.mockDynamicFields,
-				hasNextPage: false,
-				cursor: null,
+				...this.mockPage,
 			};
 		});
 	}
@@ -1313,6 +1314,15 @@ describe('SugarClient', () => {
 		expect(baseClient.getObjectsCalls).toHaveLength(0);
 	});
 
+	it.each([undefined, {}, { signal: new AbortController().signal }])(
+		'uses the default PvP page size for options %o',
+		async (options) => {
+			const client = createSugarTestClient();
+			await client.sugar.getPvPCoinflipGamesPage(options);
+			expect(client.listDynamicFieldsCalls[0]).toMatchObject({ limit: 50 });
+		},
+	);
+
 	it('decodes PvP Coinflip games from one registry page without fetching their objects', async () => {
 		const client = createSugarTestClient();
 		const signal = new AbortController().signal;
@@ -1324,6 +1334,10 @@ describe('SugarClient', () => {
 			joiner: normalizeSuiAddress('0x0'),
 			winner: normalizeSuiAddress('0x0'),
 		};
+		client.mockPage = { hasNextPage: true, cursor: 'next' };
+		const page = await client.sugar.getPvPCoinflipGamesPage();
+		expect(page).toEqual({ games: [], cursor: 'next', hasNextPage: true });
+		client.mockPage = { hasNextPage: false, cursor: 'last' };
 		client.mockDynamicFieldsWithValues = [
 			{
 				...createDynamicField(TEST_OBJECT_ID),
@@ -1334,18 +1348,20 @@ describe('SugarClient', () => {
 			},
 		];
 
-		await expect(
-			client.sugar.getPvPCoinflipGames({ limit: 1, cursor: 'next', signal }),
-		).resolves.toEqual([{ ...game, coin_type: normalizeStructTag(coinType) }]);
-		expect(client.listDynamicFieldsCalls).toEqual([
-			{
-				parentId: TEST_CONFIG.registryIds.pvpCoinflip,
-				limit: 1,
-				cursor: 'next',
-				signal,
-				include: { value: true },
-			},
-		]);
+		const options = { limit: 1, cursor: page.cursor, signal };
+		const games = [{ ...game, coin_type: normalizeStructTag(coinType) }];
+		await expect(client.sugar.getPvPCoinflipGamesPage(options)).resolves.toEqual({
+			games,
+			hasNextPage: false,
+			cursor: 'last',
+		});
+		await expect(client.sugar.getPvPCoinflipGames(options)).resolves.toEqual(games);
+		expect(client.listDynamicFieldsCalls).toHaveLength(3);
+		expect(client.listDynamicFieldsCalls.at(-1)).toEqual({
+			parentId: TEST_CONFIG.registryIds.pvpCoinflip,
+			...options,
+			include: { value: true },
+		});
 		expect(client.getObjectsCalls).toHaveLength(0);
 	});
 
@@ -1479,8 +1495,9 @@ describe('SugarClient', () => {
 			.mockReturnValueOnce(createDecodedPvPCoinflipGame('0xopen'))
 			.mockReturnValueOnce(createDecodedPvPCoinflipGame('0xpending'));
 
-		const games = await client.sugar.getPvPCoinflipGames();
-
+		client.mockPage = { hasNextPage: true, cursor: 'after-fallback' };
+		const { games, cursor, hasNextPage } = await client.sugar.getPvPCoinflipGamesPage();
+		expect({ cursor, hasNextPage }).toEqual(client.mockPage);
 		expect(games).toHaveLength(2);
 		expect(games.map((game) => game.id)).toEqual(['0xopen', '0xpending']);
 		expect(client.listDynamicFieldsCalls.map(({ include }) => include?.value)).toEqual([

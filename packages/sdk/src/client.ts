@@ -289,13 +289,25 @@ export class SugarClient {
 	async getPvPCoinflipGames(
 		options?: WithThrowOnError<Omit<SuiClientTypes.ListDynamicFieldsOptions, 'parentId'>>,
 	): Promise<Array<InferBcsType<typeof PvPCoinflipGame> & { coin_type: string }>> {
-		const { throwOnError = false, ...listOptions } = options ?? { limit: DEFAULT_QUERY_LIMIT };
-		const objects = await this.#listPvPCoinflipGameContents({
+		return (await this.getPvPCoinflipGamesPage(options)).games;
+	}
+
+	/** Reads one registry page and preserves its continuation even when every game is skipped. */
+	async getPvPCoinflipGamesPage(
+		options?: WithThrowOnError<Omit<SuiClientTypes.ListDynamicFieldsOptions, 'parentId'>>,
+	): Promise<{
+		games: Array<InferBcsType<typeof PvPCoinflipGame> & { coin_type: string }>;
+		cursor: string | null;
+		hasNextPage: boolean;
+	}> {
+		const { throwOnError = false, limit = DEFAULT_QUERY_LIMIT, ...listOptions } = options ?? {};
+		const { objects, cursor, hasNextPage } = await this.#listPvPCoinflipGameContents({
 			...listOptions,
+			limit,
 			parentId: await this.#getPvPCoinflipRegistryId(listOptions.signal),
 		});
 
-		return objects.flatMap((object) => {
+		const games = objects.flatMap((object) => {
 			try {
 				if (object instanceof Error) {
 					throw object;
@@ -318,33 +330,33 @@ export class SugarClient {
 				return [];
 			}
 		});
+		return { games, cursor, hasNextPage };
 	}
 
-	async #listPvPCoinflipGameContents(
-		options: SuiClientTypes.ListDynamicFieldsOptions,
-	): Promise<Array<Error | { content: Uint8Array; type: string }>> {
+	async #listPvPCoinflipGameContents(options: SuiClientTypes.ListDynamicFieldsOptions) {
 		try {
-			const { dynamicFields } = await this.#client.core.listDynamicFields({
+			const { dynamicFields, cursor, hasNextPage } = await this.#client.core.listDynamicFields({
 				...options,
 				include: { value: true },
 			});
-			return dynamicFields.flatMap((field) =>
+			const objects = dynamicFields.flatMap((field) =>
 				field.$kind === 'DynamicObject'
 					? [{ content: field.value.bcs, type: field.value.type }]
 					: [],
 			);
+			return { objects, cursor, hasNextPage };
 		} catch {
 			// A single missing value can reject the SDK's entire page.
 			options.signal?.throwIfAborted();
 		}
 
-		const { dynamicFields } = await this.#client.core.listDynamicFields({
+		const { dynamicFields, cursor, hasNextPage } = await this.#client.core.listDynamicFields({
 			...options,
 			include: { value: false },
 		});
 		const objectIds = dynamicFields.flatMap(({ childId }) => (childId == null ? [] : [childId]));
 		if (objectIds.length === 0) {
-			return [];
+			return { objects: [], cursor, hasNextPage };
 		}
 
 		const { objects } = await this.#client.core.getObjects({
@@ -352,7 +364,7 @@ export class SugarClient {
 			...optionalOptions({ signal: options.signal }),
 			include: { content: true },
 		});
-		return objects;
+		return { objects, cursor, hasNextPage };
 	}
 
 	async #getSimulatedCommandReturnValue({
