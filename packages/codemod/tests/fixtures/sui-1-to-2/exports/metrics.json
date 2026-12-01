@@ -1,0 +1,22 @@
+{
+  "sui-1-to-2": [
+    {
+      "cardinality": {
+        "change": "graphql-schema"
+      },
+      "count": 2
+    },
+    {
+      "cardinality": {
+        "change": "module-import"
+      },
+      "count": 2
+    },
+    {
+      "cardinality": {
+        "change": "transaction-commands"
+      },
+      "count": 2
+    }
+  ]
+}

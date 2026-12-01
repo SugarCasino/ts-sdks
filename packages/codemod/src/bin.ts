@@ -7,8 +7,9 @@ import { statSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import manifest from '../package.json' with { type: 'json' };
 
-const transform = 'sui-2-to-3';
+const migrations = new Map(Object.entries(manifest.codemods));
 const help = `Usage: sugar-codemod <transform> <file-or-directory> [--dry] [--print] [--allow-dirty]
        sugar-codemod --list
 
@@ -28,18 +29,20 @@ function main() {
 		},
 	});
 	if (values.help || values.list) {
-		console.log(values.help ? help : transform);
+		console.log(values.help ? help : [...migrations.keys()].toSorted().join('\n'));
 		return 0;
 	}
 	const [name, path] = positionals;
-	if (name !== transform || path == null || path === '' || positionals.length !== 2) {
-		throw new Error(`Expected "${transform}" and a target path.\n${help}`);
+	const directory = name == null ? undefined : migrations.get(name);
+	if (directory == null || path == null || path === '' || positionals.length !== 2) {
+		throw new Error(`Expected a listed migration and a target path.\n${help}`);
 	}
+	const migration = new URL(`../${directory}/`, import.meta.url);
 	const target = resolve(path);
 	const stat = statSync(target);
 	let args: Array<string>;
 	if (stat.isDirectory()) {
-		args = ['workflow', 'run', '-w', fileURLToPath(new URL('../workflow.yaml', import.meta.url))];
+		args = ['workflow', 'run', '-w', fileURLToPath(new URL('workflow.yaml', migration))];
 	} else {
 		const ext = extname(target);
 		const languages: Record<string, string> = {
@@ -59,7 +62,7 @@ function main() {
 		args = [
 			'jssg',
 			'run',
-			fileURLToPath(new URL('../scripts/codemod.ts', import.meta.url)),
+			fileURLToPath(new URL('transform.ts', migration)),
 			'--language',
 			language,
 		];

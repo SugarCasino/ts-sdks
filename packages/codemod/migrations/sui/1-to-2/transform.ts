@@ -1,0 +1,283 @@
+// Copyright (c) Sugar
+// SPDX-License-Identifier: Apache-2.0
+
+import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
+import type TSX from 'codemod:ast-grep/langs/tsx';
+import { useMetricAtom as createMetric } from 'codemod:metrics';
+
+type Node = SgNode<TSX>;
+const metric = createMetric('sui-1-to-2');
+const client = '@mysten/sui/client';
+const jsonRpc = '@mysten/sui/jsonRpc';
+const jsonRpcExports = new Map([
+	['SuiClient', 'SuiJsonRpcClient'],
+	['SuiClientOptions', 'SuiJsonRpcClientOptions'],
+	['isSuiClient', 'isSuiJsonRpcClient'],
+	['getFullnodeUrl', 'getJsonRpcFullnodeUrl'],
+	['SuiHTTPTransport', 'JsonRpcHTTPTransport'],
+	['SuiHTTPTransportOptions', 'JsonRpcHTTPTransportOptions'],
+	['SuiTransport', 'JsonRpcTransport'],
+	['SuiTransportRequestOptions', 'JsonRpcTransportRequestOptions'],
+	...[
+		'CoinBalance',
+		'SuiEvent',
+		'SuiObjectData',
+		'SuiObjectDataOptions',
+		'SuiObjectResponse',
+		'SuiTransactionBlockResponse',
+		'SuiTransactionBlockResponseOptions',
+	].map((name): [string, string] => [name, name]),
+]);
+const stableExports = new Map([
+	['Experimental_BaseClient', 'BaseClient'],
+	['Experimental_CoreClient', 'CoreClient'],
+	['Experimental_SuiClientTypes', 'SuiClientTypes'],
+	['Experimental_CoreClientOptions', 'CoreClientOptions'],
+]);
+const networks = new Set(['mainnet', 'testnet', 'devnet', 'localnet']);
+const versionedSchema = /^@mysten\/sui\/graphql\/schemas\/(?:2024\.[14]|latest)$/u;
+
+function stringValue(node: Node) {
+	return node.text().slice(1, -1);
+}
+
+function moduleEdit(literal: Node, replacement: string) {
+	const quote = literal.text().charAt(0);
+	return literal.replace(quote + replacement + quote);
+}
+
+function renamedSpecifier(spec: Node, name: Node, renamed: string) {
+	// Preserve local bindings, shorthand properties and public re-exports.
+	return name.replace(spec.field('alias') == null ? `${renamed} as ${name.text()}` : renamed);
+}
+
+function references(spec: Node) {
+	const binding = spec.field('alias') ?? spec.field('name');
+	return (
+		binding
+			?.references()
+			.filter((file) => file.root.filename() === spec.getRoot().filename())
+			.flatMap((file) => file.nodes) ?? []
+	);
+}
+
+function span(node: Node) {
+	const { start, end } = node.range();
+	return `${start.index}:${end.index}`;
+}
+
+function networkLiterals(helpers: Array<Node>) {
+	const literals = new Map<string, string>();
+	for (const spec of helpers) {
+		for (const ref of references(spec)) {
+			const call = ref.parent();
+			if (call == null || !call.is('call_expression') || call.field('function').id() !== ref.id()) {
+				continue;
+			}
+			const args = call
+				.field('arguments')
+				.children()
+				.filter((node) => node.isNamed() && !node.is('comment'));
+			const [value] = args;
+			if (args.length === 1 && value?.kind() === 'string' && networks.has(stringValue(value))) {
+				literals.set(span(call), value.text());
+			}
+		}
+	}
+	return literals;
+}
+
+function propertyName(node: Node) {
+	const key = node.field('key') ?? node.field('name') ?? node;
+	return key.is('string') ? stringValue(key) : key.text();
+}
+
+function addNetwork(
+	call: Node,
+	urls: Map<string, string>,
+	edits: Array<Edit>,
+	report: (node: Node, message: string) => void,
+) {
+	const [options] =
+		call
+			.field('arguments')
+			?.children()
+			.filter((node) => node.isNamed() && !node.is('comment')) ?? [];
+	const properties =
+		options?.children().filter((node) => node.isNamed() && !node.is('comment')) ?? [];
+	if (options?.kind() === 'object' && properties.some((prop) => propertyName(prop) === 'network')) {
+		return;
+	}
+	const urlProperties = properties.filter((prop) => propertyName(prop) === 'url');
+	const [pair] = urlProperties;
+	const value = pair?.field('value');
+	const network = value == null ? undefined : urls.get(span(value));
+	if (
+		options?.kind() !== 'object' ||
+		pair == null ||
+		urlProperties.length !== 1 ||
+		network == null ||
+		properties.some(
+			(prop) =>
+				!prop.is('shorthand_property_identifier') &&
+				(!prop.is('pair') || prop.field('key').kind() === 'computed_property_name'),
+		)
+	) {
+		report(call, 'Provide the Sui network explicitly in these client options.');
+		return;
+	}
+	const { endPos } = pair.replace('');
+	edits.push({ startPos: endPos, endPos, insertedText: `, network: ${network}` });
+	metric.increment({ change: 'client-network' });
+}
+
+function updateImports(
+	statement: Node,
+	literal: Node,
+	specs: Array<Node>,
+	names: Map<string, string>,
+	target: string,
+	edits: Array<Edit>,
+) {
+	const clause = statement.find({ rule: { kind: 'import_clause' } });
+	if (
+		specs.length === 0 ||
+		clause?.children().some((part) => part.kind() === 'identifier') === true
+	) {
+		return false;
+	}
+	const renames: Array<Edit> = [];
+	for (const spec of specs) {
+		const name = spec.field('name');
+		const renamed = name == null ? undefined : names.get(name.text());
+		if (name == null || renamed == null) {
+			return false;
+		}
+		if (name.text() !== renamed) {
+			renames.push(renamedSpecifier(spec, name, renamed));
+		}
+	}
+	edits.push(...renames, moduleEdit(literal, target));
+	metric.increment({ change: 'module-import' });
+	return true;
+}
+
+// oxlint-disable-next-line typescript/require-await -- JSSG requires an asynchronous entry point.
+const codemod: Codemod<TSX> = async (root, options) => {
+	if (!root.source().includes('@mysten/sui/')) {
+		return null;
+	}
+	const program = root.root();
+	const filename = root.relativeFilename() || root.filename();
+	const report = (node: Node, message: string) => {
+		console.warn(`${filename}:${node.range().start.line + 1} ${message}`);
+	};
+	const edits: Array<Edit> = [];
+	const constructors: Array<Node> = [];
+	const helpers: Array<Node> = [];
+	for (const statement of program.children()) {
+		const literal = statement.field('source');
+		if (literal == null || !literal.is('string')) {
+			continue;
+		}
+		const source = stringValue(literal);
+		const specs = statement.findAll({
+			rule: { any: [{ kind: 'import_specifier' }, { kind: 'export_specifier' }] },
+		});
+		if (versionedSchema.test(source)) {
+			edits.push(moduleEdit(literal, '@mysten/sui/graphql/schema'));
+			metric.increment({ change: 'graphql-schema' });
+		} else if (source === '@mysten/sui/experimental') {
+			if (!updateImports(statement, literal, specs, stableExports, client, edits)) {
+				report(statement, 'Review experimental exports against the v2 @mysten/sui/client API.');
+			}
+		} else if (source === client || source === jsonRpc) {
+			if (source === client) {
+				const moved = updateImports(statement, literal, specs, jsonRpcExports, jsonRpc, edits);
+				if (
+					!moved &&
+					(specs.length === 0 ||
+						specs.some((spec) => {
+							const name = spec.field('name')?.text() ?? '';
+							return (
+								jsonRpcExports.has(name) ||
+								name === 'SuiTransportSubscribeOptions' ||
+								name.endsWith('Response')
+							);
+						}))
+				) {
+					report(
+						statement,
+						'Check these client exports against the v2 client and JSON-RPC entry points.',
+					);
+				}
+			}
+			if (
+				statement.is('import_statement') &&
+				!statement.children().some((node) => node.kind() === 'type')
+			) {
+				const values = specs.filter(
+					(spec) => !spec.children().some((part) => part.kind() === 'type'),
+				);
+				const urlName = source === client ? 'getFullnodeUrl' : 'getJsonRpcFullnodeUrl';
+				const clientName = source === client ? 'SuiClient' : 'SuiJsonRpcClient';
+				helpers.push(...values.filter((spec) => spec.field('name')?.text() === urlName));
+				constructors.push(...values.filter((spec) => spec.field('name')?.text() === clientName));
+			}
+		} else if (source === '@mysten/sui/transactions') {
+			for (const spec of specs) {
+				const name = spec.field('name');
+				if (name?.text() === 'Commands') {
+					edits.push(renamedSpecifier(spec, name, 'TransactionCommands'));
+					metric.increment({ change: 'transaction-commands' });
+				} else if (
+					name?.text() === 'namedPackagesPlugin' ||
+					name?.text() === 'NamedPackagesPluginOptions'
+				) {
+					report(spec, 'Move the named packages plugin configuration to the client MVR options.');
+				}
+			}
+		} else if (
+			source === '@mysten/sui/bcs' &&
+			specs.some((spec) => spec.field('name')?.text() === 'ObjectBcs')
+		) {
+			report(
+				statement,
+				'Use bcs.Object and review the v2 BCS variants before serializing existing data.',
+			);
+		}
+	}
+	const urls = networkLiterals(helpers);
+	for (const spec of constructors) {
+		for (const ref of references(spec)) {
+			const call = ref.parent();
+			if (
+				call != null &&
+				call.is('new_expression') &&
+				call.field('constructor').id() === ref.id()
+			) {
+				addNetwork(call, urls, edits, report);
+			}
+		}
+	}
+	for (const literal of program.findAll({
+		rule: { kind: 'string', regex: '^["\']@mysten/sui/', inside: { kind: 'arguments' } },
+	})) {
+		const callee = literal.parent()?.parent()?.field('function')?.text();
+		if (callee === 'require') {
+			report(literal, 'Migrate this CommonJS SDK import to ESM for Sui v2.');
+		} else if (callee === 'import' && versionedSchema.test(stringValue(literal))) {
+			edits.push(moduleEdit(literal, '@mysten/sui/graphql/schema'));
+			metric.increment({ change: 'graphql-schema' });
+		}
+	}
+	if (edits.length === 0) {
+		return null;
+	}
+	const result = program.commitEdits(edits);
+	if (options.params['output'] === 'source') {
+		console.log(`${filename}\n${result}`);
+	}
+	return result;
+};
+export default codemod;

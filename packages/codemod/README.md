@@ -1,20 +1,33 @@
 # @sugarcasino/codemod
 
-Migrate JavaScript and TypeScript projects from `@mysten/sui` 2.x to 3.x. The CLI runs a local Codemod JSSG workflow and works in projects that use the Sui SDK independently of Sugar.
+The pnpm workspace, npm CLI and Codemod registry share the package name `@sugarcasino/codemod`. Select a migration by its identifier and the file or directory to update.
 
-## Run a migration
+## Run from the workspace
 
-After the first npm beta release, run these commands from the application you want to migrate.
+From the repository root, preview the migration for the Sui version your application currently uses.
 
 ```bash
-npx @sugarcasino/codemod@beta --list
-npx @sugarcasino/codemod@beta sui-2-to-3 ./src --dry --print
-npx @sugarcasino/codemod@beta sui-2-to-3 ./src
+pnpm codemod --list
+pnpm codemod sui-1-to-2 ./my-app/src --dry --print
+pnpm codemod sui-2-to-3 ./my-app/src --dry --print
 ```
 
-Pass a file or directory. `--dry` previews the run. `--print` shows the transformed source of each changed file. `--allow-dirty` permits running in a Git working tree with outstanding changes.
+The root command runs directly from source after `pnpm install`. Omit `--dry` to apply the selected migration. `--print` displays the updated source for each changed file. `--allow-dirty` permits running in a Git working tree with outstanding changes.
 
-## What changes
+After the npm beta release, the same arguments work from another project through `npx`.
+
+```bash
+npx @sugarcasino/codemod@beta sui-1-to-2 ./src --dry --print
+```
+
+## Sui 1.x to 2.x
+
+- Moves supported named JSON-RPC imports and re-exports from `@mysten/sui/client` to `@mysten/sui/jsonRpc`. For example, `SuiClient` becomes `SuiJsonRpcClient`. The codemod preserves local and exported names using aliases so existing JSON-RPC calls keep their method names and return shapes.
+- Adds the required `network` to a client constructor when its `url` is a direct call to the SDK fullnode helper with a literal network. For custom endpoints, dynamic network names and spread options, the CLI reports the file and line to review.
+- Moves the documented experimental base client, core client and client types to their stable names, updates named `Commands` imports to `TransactionCommands`, and redirects the three documented versioned GraphQL schema paths to `@mysten/sui/graphql/schema`.
+- Reports mixed or unsupported legacy client imports, the named packages plugin, `ObjectBcs` and CommonJS SDK imports for review. Upgrade the dependency separately and run the application's typecheck and tests. A switch to gRPC, changes to serialized BCS data, and changes to transaction execution results require application-specific decisions. [Mysten Sui 2 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-2.0/sui)
+
+## Sui 2.x to 3.x
 
 | Sui 2.x source                                  | Result                                         |
 | ----------------------------------------------- | ---------------------------------------------- |
@@ -22,26 +35,23 @@ Pass a file or directory. `--dry` previews the run. `--print` shows the transfor
 | `bcs.MultiSig.parse(bytes).multisig_pk.pk_map`  | `bcs.MultiSig.parse(bytes).multisigPk.pkMap`   |
 | `bcs.MultiSigPublicKey.fromBase64(data).pk_map` | `bcs.MultiSigPublicKey.fromBase64(data).pkMap` |
 
-The URL rule recognizes mainnet, testnet, devnet and localnet. It removes a dedicated helper import once it has rewritten all its references. The BCS rule handles direct reads from `parse`, `fromBase64`, `fromHex` and `fromBase58`. Both rules resolve named and namespace ESM imports from the SDK, including local aliases.
+The URL rule recognizes mainnet, testnet, devnet and localnet. It removes a dedicated helper import once it has rewritten all its references. The BCS rule handles direct reads from `parse`, `fromBase64`, `fromHex` and `fromBase58`. Both rules resolve named and namespace ESM imports, including local aliases.
 
-The CLI reports file and line numbers for remaining JSON-RPC module imports and legacy dApp Kit imports. Choose a gRPC or GraphQL endpoint, port the affected calls and check their return shapes. Dynamic network selections, intermediate BCS variables and destructuring need manual review. A successful exit can include review messages.
+The CLI reports remaining JSON-RPC and legacy dApp Kit imports. Choose a gRPC or GraphQL endpoint, port the affected calls and check their return shapes. Dynamic network selections, intermediate BCS variables and destructuring need manual review. A successful exit can include review messages. Upgrade `@mysten/sui` and its compatible peer packages with your package manager. [Mysten Sui 3 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-3.0)
 
-Upgrade `@mysten/sui` and its compatible peer packages with your package manager, then run the application's typecheck and tests. The official guide covers the other breaking changes, including signature verification, pagination and transaction effects. [Mysten migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-3.0)
+## Develop a migration
 
-## Develop locally
-
-From the repository root, build and run the local CLI against an application.
+Each migration has a `workflow.yaml` and a JSSG `transform.ts` in `migrations/<family>/<migration>/`. The `codemods` entries in `package.json` map public identifiers to these directories. Add a future SDK or Suifrens migration under its own family when its transformation is available. Register its identifier, add input/expected cases in `tests/fixtures/<identifier>/`, and regenerate the native manifest. Changesets runs the same generator on release so the package name, version and available workflows stay aligned.
 
 ```bash
-pnpm --dir packages/codemod build
-node packages/codemod/dist/bin.mjs sui-2-to-3 /path/to/app --dry --print
-pnpm --dir packages/codemod test
-pnpm --dir packages/codemod typecheck
+pnpm --filter @sugarcasino/codemod run codegen:version
+pnpm --filter @sugarcasino/codemod test
+pnpm --filter @sugarcasino/codemod typecheck
+pnpm --filter @sugarcasino/codemod build
 ```
 
-The project was scaffolded with `npx codemod init` using the `ast-grep-js` template. To run the official workflow directly from the repository root, use the commands below. The package tests validate the workflow and run the JSSG input/expected fixtures. [Codemod OSS quickstart](https://docs.codemod.com/community/oss-quickstart)
+The package uses the official `ast-grep-js` scaffold. To run a named workflow with the native Codemod CLI, use an absolute target path with the filtered pnpm command. [Codemod OSS quickstart](https://docs.codemod.com/community/oss-quickstart)
 
 ```bash
-pnpm --dir packages/codemod exec codemod workflow validate -w workflow.yaml
-pnpm --dir packages/codemod exec codemod workflow run -w workflow.yaml -t /path/to/app --dry-run --param output=source
+pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-name sui-1-to-2 -t /path/to/app --dry-run --param output=source
 ```

@@ -4,5 +4,5 @@
 		"rootDir": ".",
 		"types": ["node", "@codemod.com/jssg-types"]
 	},
-	"include": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
+	"include": ["src/**/*.ts", "migrations/**/*.ts", "test/**/*.ts", "genversion.ts", "package.json"]
 }

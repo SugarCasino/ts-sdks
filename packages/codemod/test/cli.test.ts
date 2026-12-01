@@ -7,10 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import manifest from '../package.json' with { type: 'json' };
 
 const cli = fileURLToPath(new URL('../src/bin.ts', import.meta.url));
 const fixtures = fileURLToPath(new URL('../tests/fixtures', import.meta.url));
-const transform = fileURLToPath(new URL('../scripts/codemod.ts', import.meta.url));
+const migrations = Object.entries(manifest.codemods);
 
 function run(...args: Array<string>) {
 	return spawnSync(process.execPath, args, {
@@ -19,41 +20,58 @@ function run(...args: Array<string>) {
 	});
 }
 
-describe('sui-2-to-3', () => {
-	it('matches the JSSG input and expected fixtures', () => {
+describe('codemod CLI', () => {
+	it.each(migrations)('matches the JSSG fixtures for %s', (id, directory) => {
+		const transform = fileURLToPath(new URL(`../${directory}/transform.ts`, import.meta.url));
 		const engine = fileURLToPath(import.meta.resolve('codemod/codemod'));
 		const report = execFileSync(
 			process.execPath,
-			[engine, 'jssg', 'test', '-l', 'tsx', transform, fixtures, '--disable-analytics'],
+			[engine, 'jssg', 'test', '-l', 'tsx', transform, join(fixtures, id), '--disable-analytics'],
 			{ encoding: 'utf8' },
 		);
 		expect(report).toContain('test result: ok');
 	});
 
-	it('lists the Sui migration and rejects an unknown transform', () => {
-		expect(run(cli, '--list').stdout.trim()).toBe('sui-2-to-3');
+	it('lists both Sui migrations and rejects an unknown transform', () => {
+		expect(run(cli, '--list').stdout.trim().split('\n')).toEqual(['sui-1-to-2', 'sui-2-to-3']);
 		expect(run(cli, 'other', '.').status).toBe(1);
 	});
 
-	it('previews, applies and reruns the migration on a single file', () => {
-		const directory = mkdtempSync(join(tmpdir(), 'sui-codemod-'));
-		try {
-			const file = join(directory, 'example.tsx');
-			const input = readFileSync(join(fixtures, 'mixed/input.tsx'), 'utf8');
-			const expected = readFileSync(join(fixtures, 'mixed/expected.tsx'), 'utf8');
-			writeFileSync(file, input);
-			const args = [cli, 'sui-2-to-3', file, '--allow-dirty'];
-			const preview = run(...args, '--dry', '--print');
-			expect(preview.status).toBe(0);
-			expect(preview.stdout).toContain("export const local = 'http://127.0.0.1:9000'");
-			expect(preview.stdout + preview.stderr).toContain('example.tsx:1 Migrate remaining JSON-RPC');
-			expect(readFileSync(file, 'utf8')).toBe(input);
-			expect(run(...args).status).toBe(0);
-			expect(readFileSync(file, 'utf8')).toBe(expected);
-			expect(run(...args).status).toBe(0);
-			expect(readFileSync(file, 'utf8')).toBe(expected);
-		} finally {
-			rmSync(directory, { recursive: true, force: true });
-		}
-	});
+	it.each([
+		{
+			id: 'sui-1-to-2',
+			fixture: 'client',
+			snippet: 'SuiJsonRpcClient as Client',
+			diagnostic: 'example.tsx:6 Provide the Sui network',
+		},
+		{
+			id: 'sui-2-to-3',
+			fixture: 'mixed',
+			snippet: "export const local = 'http://127.0.0.1:9000'",
+			diagnostic: 'example.tsx:1 Migrate remaining JSON-RPC',
+		},
+	])(
+		'previews, applies and reruns $id on a single file',
+		({ id, fixture, snippet, diagnostic }) => {
+			const directory = mkdtempSync(join(tmpdir(), 'sui-codemod-'));
+			try {
+				const file = join(directory, 'example.tsx');
+				const input = readFileSync(join(fixtures, id, fixture, 'input.tsx'), 'utf8');
+				const expected = readFileSync(join(fixtures, id, fixture, 'expected.tsx'), 'utf8');
+				writeFileSync(file, input);
+				const args = [cli, id, file, '--allow-dirty'];
+				const preview = run(...args, '--dry', '--print');
+				expect(preview.status).toBe(0);
+				expect(preview.stdout).toContain(snippet);
+				expect(preview.stdout + preview.stderr).toContain(diagnostic);
+				expect(readFileSync(file, 'utf8')).toBe(input);
+				expect(run(...args).status).toBe(0);
+				expect(readFileSync(file, 'utf8')).toBe(expected);
+				expect(run(...args).status).toBe(0);
+				expect(readFileSync(file, 'utf8')).toBe(expected);
+			} finally {
+				rmSync(directory, { recursive: true, force: true });
+			}
+		},
+	);
 });

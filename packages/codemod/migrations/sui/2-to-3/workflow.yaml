@@ -13,7 +13,7 @@ nodes:
     steps:
       - name: Migrate TypeScript
         js-ast-grep:
-          js_file: scripts/codemod.ts
+          js_file: transform.ts
           language: typescript
           semantic_analysis: file
           include: ['**/*.{ts,cts,mts}']
@@ -27,14 +27,14 @@ nodes:
             ]
       - name: Migrate TSX
         js-ast-grep:
-          js_file: scripts/codemod.ts
+          js_file: transform.ts
           semantic_analysis: file
           exclude: *excluded
           language: tsx
           include: ['**/*.tsx']
       - name: Migrate JavaScript and JSX
         js-ast-grep:
-          js_file: scripts/codemod.ts
+          js_file: transform.ts
           semantic_analysis: file
           exclude: *excluded
           language: javascript
