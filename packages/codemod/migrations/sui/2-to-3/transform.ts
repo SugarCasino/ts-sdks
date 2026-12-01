@@ -4,7 +4,7 @@
 import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
 import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
-import { referencesInFile } from '../../references.ts';
+import { finishEdits, isCommonJsRequire, memberOf, referencesInFile } from '../../ast.ts';
 
 type Node = SgNode<TSX>;
 const metric = createMetric('sui-2-to-3');
@@ -17,15 +17,6 @@ const endpoints = new Map([
 	['devnet', 'https://fullnode.devnet.sui.io:443'],
 	['localnet', 'http://127.0.0.1:9000'],
 ]);
-
-function memberOf(object: Node) {
-	const member = object.parent();
-	return member != null &&
-		member.is('member_expression') &&
-		member.field('object').id() === object.id()
-		? member
-		: null;
-}
 
 function callOf(callee: Node) {
 	const call = callee.parent();
@@ -146,12 +137,14 @@ function migrateImport(statement: Node, source: string, edits: Array<Edit>) {
 			binding != null && migrateBinding(binding, namespace != null, source, symbol, edits),
 	);
 	// Remove only a dedicated helper import. A mixed declaration may still bind a live client or type.
-	const clause = statement.find({ rule: { kind: 'import_clause' } });
 	return (
 		conversions.length === 1 &&
 		conversions[0] === true &&
 		(specs.length === 1 || namespace != null) &&
-		clause?.children().filter((part) => part.isNamed()).length === 1 &&
+		statement
+			.find({ rule: { kind: 'import_clause' } })
+			?.children()
+			.filter((part) => part.isNamed()).length === 1 &&
 		!containsComment(statement)
 	);
 }
@@ -187,8 +180,8 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		},
 	})) {
 		const call = literal.parent()?.parent();
-		const callee = call?.field('function')?.text();
-		if (callee === 'require' || callee === 'import') {
+		const callee = call?.field('function');
+		if (isCommonJsRequire(callee) || callee?.text() === 'import') {
 			report(literal, literal.text().slice(1, -1));
 		}
 	}
@@ -215,14 +208,7 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		}
 		edits.push(statement.replace(replacement));
 	}
-	if (edits.length === 0) {
-		return null;
-	}
-	const result = program.commitEdits(edits);
-	if (options.params['output'] === 'source') {
-		console.log(`${filename}\n${result}`);
-	}
-	return result;
+	return finishEdits(program, edits, filename, options.params['output'] === 'source');
 };
 
 export default codemod;

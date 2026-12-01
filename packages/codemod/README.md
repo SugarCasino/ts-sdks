@@ -21,7 +21,7 @@ npx @sugarcasino/codemod@beta sui-2-to-3 ./src --dry --print
 
 ## Sui migrations
 
-- `sui-1-to-2` updates supported client imports and re-exports, transaction command imports and GraphQL schema paths. It adds the client network when the endpoint helper specifies it explicitly. Review custom endpoints and mixed legacy imports. [Sui 2 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-2.0/sui)
+- `sui-1-to-2` moves supported client exports, including JSON-RPC errors and pagination types, to their v2 entry points. It updates named transaction command imports and GraphQL schema paths, and adds the client network when the endpoint helper specifies it explicitly. Review namespace accesses such as `tx.Commands`, custom endpoints and mixed legacy imports. [Sui 2 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-2.0/sui)
 - `sui-2-to-3` replaces fullnode URL helper calls for known network literals and renames decoded multisig fields such as `pk_map` to `pkMap` on direct property reads. Remaining JSON-RPC calls and legacy dApp Kit usage need manual migration. [Sui 3 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-3.0)
 
 Review the CLI diagnostics even when the command succeeds. Upgrade `@mysten/sui` and its compatible peer dependencies separately, then run your application's typecheck and tests.

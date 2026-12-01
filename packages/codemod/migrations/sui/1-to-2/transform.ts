@@ -4,7 +4,7 @@
 import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
 import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
-import { referencesInFile } from '../../references.ts';
+import { finishEdits, isCommonJsRequire, memberOf, referencesInFile } from '../../ast.ts';
 
 type Node = SgNode<TSX>;
 const metric = createMetric('sui-1-to-2');
@@ -21,7 +21,13 @@ const jsonRpcExports = new Map([
 	['SuiTransportRequestOptions', 'JsonRpcTransportRequestOptions'],
 	...[
 		'CoinBalance',
+		'HttpHeaders',
+		'JsonRpcError',
+		'OrderArguments',
+		'PaginationArguments',
 		'SuiEvent',
+		'SuiHTTPStatusError',
+		'SuiHTTPTransportError',
 		'SuiObjectData',
 		'SuiObjectDataOptions',
 		'SuiObjectResponse',
@@ -53,8 +59,7 @@ function renamedSpecifier(spec: Node, name: Node, renamed: string) {
 }
 
 function references(spec: Node) {
-	const binding = spec.field('alias') ?? spec.field('name');
-	return binding == null ? [] : referencesInFile(binding);
+	return referencesInFile(spec.field('alias') ?? spec.field('name'));
 }
 
 function span(node: Node) {
@@ -221,6 +226,15 @@ const codemod: Codemod<TSX> = async (root, options) => {
 				constructors.push(...values.filter((spec) => spec.field('name')?.text() === clientName));
 			}
 		} else if (source === '@mysten/sui/transactions') {
+			const namespace = statement.find({
+				rule: { kind: 'identifier', inside: { kind: 'namespace_import' } },
+			});
+			for (const reference of referencesInFile(namespace)) {
+				const member = memberOf(reference);
+				if (member?.field('property').text() === 'Commands') {
+					report(member, 'Use TransactionCommands instead of Commands on this namespace.');
+				}
+			}
 			for (const spec of specs) {
 				const name = spec.field('name');
 				if (name?.text() === 'Commands') {
@@ -259,21 +273,14 @@ const codemod: Codemod<TSX> = async (root, options) => {
 	for (const literal of program.findAll({
 		rule: { kind: 'string', regex: '^["\']@mysten/sui/', inside: { kind: 'arguments' } },
 	})) {
-		const callee = literal.parent()?.parent()?.field('function')?.text();
-		if (callee === 'require') {
+		const callee = literal.parent()?.parent()?.field('function');
+		if (isCommonJsRequire(callee)) {
 			report(literal, 'Migrate this CommonJS SDK import to ESM for Sui v2.');
-		} else if (callee === 'import' && versionedSchema.test(stringValue(literal))) {
+		} else if (callee?.text() === 'import' && versionedSchema.test(stringValue(literal))) {
 			edits.push(moduleEdit(literal, '@mysten/sui/graphql/schema'));
 			metric.increment({ change: 'graphql-schema' });
 		}
 	}
-	if (edits.length === 0) {
-		return null;
-	}
-	const result = program.commitEdits(edits);
-	if (options.params['output'] === 'source') {
-		console.log(`${filename}\n${result}`);
-	}
-	return result;
+	return finishEdits(program, edits, filename, options.params['output'] === 'source');
 };
 export default codemod;

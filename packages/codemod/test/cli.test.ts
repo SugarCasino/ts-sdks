@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -102,6 +102,75 @@ describe('codemod CLI', () => {
 		expect(invalid.stderr).toContain('dray');
 	});
 
+	it('previews a named migration across a directory and skips build output', ({ directory }) => {
+		mkdirSync(join(directory, 'dist'));
+		const declaration = "import { Commands } from '@mysten/sui/transactions';";
+		const files = {
+			'plain.js': 'export const commands = Commands;',
+			'typed.ts': 'export const typed: typeof Commands = Commands;',
+			'view.tsx': 'export const view = <Widget commands={Commands} />;',
+			'dist/generated.js': 'export const generated = Commands;',
+		};
+		for (const [file, body] of Object.entries(files)) {
+			writeFileSync(join(directory, file), `${declaration}\n${body}\n`);
+		}
+		const preview = run(cli, 'sui-1-to-2', directory, '--dry', '--print', '--allow-dirty');
+		const output = preview.stdout + preview.stderr;
+		expect(preview.status).toBe(0);
+		expect(output).toContain('import { TransactionCommands as Commands }');
+		expect(output).toContain(files['plain.js']);
+		expect(output).toContain(files['typed.ts']);
+		expect(output).toContain(files['view.tsx']);
+		expect(output).not.toContain(files['dist/generated.js']);
+		for (const [file, body] of Object.entries(files)) {
+			expect(readFileSync(join(directory, file), 'utf8')).toBe(`${declaration}\n${body}\n`);
+		}
+	});
+
+	it('reports Commands on the imported transaction namespace only', ({ directory }) => {
+		const file = join(directory, 'namespace.ts');
+		const input = [
+			"import * as tx from '@mysten/sui/transactions';",
+			'export const commands = tx.Commands;',
+			'export const other = (tx: Other) => tx.Commands;',
+			'export const unrelated = tx.Transaction;',
+		].join('\n');
+		writeFileSync(file, input);
+		const result = run(cli, 'sui-1-to-2', file, '--allow-dirty');
+		expect(result.status).toBe(0);
+		expect(result.stdout + result.stderr).toContain('namespace.ts:2 Use TransactionCommands');
+		expect(result.stdout + result.stderr).not.toMatch(/namespace\.ts:[34] /u);
+		expect(readFileSync(file, 'utf8')).toBe(input);
+	});
+
+	it.for(['js', 'ts', 'tsx'])(
+		'recognizes CommonJS imports with the %s grammar',
+		(ext, { directory }) => {
+			const file = join(directory, `load.${ext}`);
+			writeFileSync(
+				file,
+				[
+					"import { createRequire } from 'node:module';",
+					"require('@mysten/sui/jsonRpc');",
+					"function scoped(require) { return require('@mysten/sui/jsonRpc'); }",
+					"const arrow = require => require('@mysten/sui/jsonRpc');",
+					"const destructured = ({ load: require }) => require('@mysten/sui/jsonRpc');",
+					"function esm() { const require = createRequire(import.meta.url); return require('@mysten/sui/jsonRpc'); }",
+				].join('\n'),
+			);
+			for (const id of ['sui-1-to-2', 'sui-2-to-3']) {
+				const result = run(cli, id, file, '--dry', '--allow-dirty');
+				const output = result.stdout + result.stderr;
+				expect(result.status).toBe(0);
+				expect(output).toContain(`load.${ext}:2 `);
+				expect(output).toContain(`load.${ext}:6 `);
+				for (const line of [3, 4, 5]) {
+					expect(output).not.toContain(`load.${ext}:${line} `);
+				}
+			}
+		},
+	);
+
 	it.for([
 		{
 			id: 'sui-1-to-2',
@@ -130,7 +199,9 @@ describe('codemod CLI', () => {
 			expect(readFileSync(file, 'utf8')).toBe(input);
 			expect(run(cli, '--allow-dirty', '--', id, file).status).toBe(0);
 			expect(readFileSync(file, 'utf8')).toBe(expected);
-			expect(run(...args).status).toBe(0);
+			const rerun = run(...args, '--print');
+			expect(rerun.status).toBe(0);
+			expect(rerun.stdout).not.toContain(snippet);
 			expect(readFileSync(file, 'utf8')).toBe(expected);
 		},
 	);
