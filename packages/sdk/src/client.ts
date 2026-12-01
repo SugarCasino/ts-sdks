@@ -355,41 +355,17 @@ export class SugarClient {
 		return objects;
 	}
 
-	async #getSimulatedCommandReturnValue({
-		transaction,
-		commandIndex = 0,
-		returnValueIndex = 0,
-	}: {
-		transaction: Transaction;
-		commandIndex?: number;
-		returnValueIndex?: number;
-	}): Promise<SuiClientTypes.CommandOutput['bcs']> {
-		const result = await this.#client.core.simulateTransaction({
-			transaction,
-			include: { commandResults: true },
-		});
-
-		if (result.$kind === 'FailedTransaction') {
-			throw new Error('Transaction simulation failed.');
-		}
-
-		const returnValue =
-			result.commandResults?.[commandIndex]?.returnValues?.[returnValueIndex]?.bcs;
-		if (!returnValue) {
-			throw new Error(
-				`Transaction simulation did not return a value at command ${commandIndex}, return value ${returnValueIndex}.`,
-			);
-		}
-
-		return returnValue;
-	}
-
 	async #getSimulatedReferralClaimAmount(buildTransaction: () => Transaction): Promise<bigint> {
 		try {
-			const claimCoinBcs = await this.#getSimulatedCommandReturnValue({
+			const result = await this.#client.core.simulateTransaction({
 				transaction: buildTransaction(),
+				include: { commandResults: true },
 			});
-			return BigInt(CoinStruct.parse(claimCoinBcs).balance);
+			if (result.$kind === 'FailedTransaction') {
+				return 0n;
+			}
+			const claimCoinBcs = result.commandResults?.[0]?.returnValues?.[0]?.bcs;
+			return claimCoinBcs ? BigInt(CoinStruct.parse(claimCoinBcs).balance) : 0n;
 		} catch {
 			return 0n;
 		}
