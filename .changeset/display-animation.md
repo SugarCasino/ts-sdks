@@ -1,5 +1,5 @@
 ---
-'@sugarcasino/suifrens-display-system': major
+'@sugarcasino/suifrens-display-system': minor
 ---
 
 - Keep newly registered parts in phase with playback, retain elapsed fallback time and settle zero-duration sequences.
