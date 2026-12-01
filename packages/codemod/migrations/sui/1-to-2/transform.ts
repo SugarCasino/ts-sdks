@@ -4,44 +4,20 @@
 import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
 import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
-import { finishEdits, isCommonJsRequire, memberOf, referencesInFile } from '../../ast.ts';
+import { callOf, finishEdits, isCommonJsRequire, memberOf, referencesInFile } from '../../ast.ts';
+import { endpoints } from '../endpoints.ts';
+import { jsonRpcExports } from './json-rpc-exports.ts';
 
 type Node = SgNode<TSX>;
 const metric = createMetric('sui-1-to-2');
 const client = '@mysten/sui/client';
 const jsonRpc = '@mysten/sui/jsonRpc';
-const jsonRpcExports = new Map([
-	['SuiClient', 'SuiJsonRpcClient'],
-	['SuiClientOptions', 'SuiJsonRpcClientOptions'],
-	['isSuiClient', 'isSuiJsonRpcClient'],
-	['getFullnodeUrl', 'getJsonRpcFullnodeUrl'],
-	['SuiHTTPTransport', 'JsonRpcHTTPTransport'],
-	['SuiHTTPTransportOptions', 'JsonRpcHTTPTransportOptions'],
-	['SuiTransport', 'JsonRpcTransport'],
-	['SuiTransportRequestOptions', 'JsonRpcTransportRequestOptions'],
-	...[
-		'CoinBalance',
-		'HttpHeaders',
-		'JsonRpcError',
-		'OrderArguments',
-		'PaginationArguments',
-		'SuiEvent',
-		'SuiHTTPStatusError',
-		'SuiHTTPTransportError',
-		'SuiObjectData',
-		'SuiObjectDataOptions',
-		'SuiObjectResponse',
-		'SuiTransactionBlockResponse',
-		'SuiTransactionBlockResponseOptions',
-	].map((name): [string, string] => [name, name]),
-]);
 const stableExports = new Map([
 	['Experimental_BaseClient', 'BaseClient'],
 	['Experimental_CoreClient', 'CoreClient'],
 	['Experimental_SuiClientTypes', 'SuiClientTypes'],
 	['Experimental_CoreClientOptions', 'CoreClientOptions'],
 ]);
-const networks = new Set(['mainnet', 'testnet', 'devnet', 'localnet']);
 const versionedSchema = /^@mysten\/sui\/graphql\/schemas\/(?:2024\.[14]|latest)$/u;
 
 function stringValue(node: Node) {
@@ -71,8 +47,8 @@ function networkLiterals(helpers: Array<Node>) {
 	const literals = new Map<string, string>();
 	for (const spec of helpers) {
 		for (const ref of references(spec)) {
-			const call = ref.parent();
-			if (call == null || !call.is('call_expression') || call.field('function').id() !== ref.id()) {
+			const call = callOf(ref);
+			if (call == null) {
 				continue;
 			}
 			const args = call
@@ -80,7 +56,7 @@ function networkLiterals(helpers: Array<Node>) {
 				.children()
 				.filter((node) => node.isNamed() && !node.is('comment'));
 			const [value] = args;
-			if (args.length === 1 && value?.kind() === 'string' && networks.has(stringValue(value))) {
+			if (args.length === 1 && value?.kind() === 'string' && endpoints.has(stringValue(value))) {
 				literals.set(span(call), value.text());
 			}
 		}
@@ -91,6 +67,23 @@ function networkLiterals(helpers: Array<Node>) {
 function propertyName(node: Node) {
 	const key = node.field('key') ?? node.field('name') ?? node;
 	return key.is('string') ? stringValue(key) : key.text();
+}
+
+function destructuresLegacyClient(call: Node) {
+	const [awaited, assignment] = call
+		.ancestors()
+		.filter((node) => !node.is('parenthesized_expression'));
+	if (
+		awaited?.kind() !== 'await_expression' ||
+		(assignment?.kind() !== 'variable_declarator' && assignment?.kind() !== 'assignment_expression')
+	) {
+		return false;
+	}
+	const pattern = assignment.field('name') ?? assignment.field('left');
+	return (
+		pattern?.kind() === 'object_pattern' &&
+		pattern.children().some((prop) => jsonRpcExports.has(propertyName(prop.field('left') ?? prop)))
+	);
 }
 
 function addNetwork(
@@ -120,8 +113,9 @@ function addNetwork(
 		network == null ||
 		properties.some(
 			(prop) =>
-				!prop.is('shorthand_property_identifier') &&
-				(!prop.is('pair') || prop.field('key').kind() === 'computed_property_name'),
+				propertyName(prop).includes('\\') ||
+				(!prop.is('shorthand_property_identifier') &&
+					(!prop.is('pair') || prop.field('key').kind() === 'computed_property_name')),
 		)
 	) {
 		report(call, 'Provide the Sui network explicitly in these client options.');
@@ -273,12 +267,18 @@ const codemod: Codemod<TSX> = async (root, options) => {
 	for (const literal of program.findAll({
 		rule: { kind: 'string', regex: '^["\']@mysten/sui/', inside: { kind: 'arguments' } },
 	})) {
-		const callee = literal.parent()?.parent()?.field('function');
+		const call = literal.parent()?.parent();
+		const callee = call?.field('function');
 		if (isCommonJsRequire(callee)) {
 			report(literal, 'Migrate this CommonJS SDK import to ESM for Sui v2.');
-		} else if (callee?.text() === 'import' && versionedSchema.test(stringValue(literal))) {
-			edits.push(moduleEdit(literal, '@mysten/sui/graphql/schema'));
-			metric.increment({ change: 'graphql-schema' });
+		} else if (call != null && callee?.kind() === 'import') {
+			const source = stringValue(literal);
+			if (versionedSchema.test(source)) {
+				edits.push(moduleEdit(literal, '@mysten/sui/graphql/schema'));
+				metric.increment({ change: 'graphql-schema' });
+			} else if (source === client && destructuresLegacyClient(call)) {
+				report(literal, 'Review legacy client exports in this dynamic import for Sui v2.');
+			}
 		}
 	}
 	return finishEdits(program, edits, filename, options.params['output'] === 'source');

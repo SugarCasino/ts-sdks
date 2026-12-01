@@ -14,6 +14,13 @@ export function referencesInFile(binding: Node | null) {
 	return binding.references().find((file) => file.root.filename() === filename)?.nodes ?? [];
 }
 
+export function callOf(callee: Node) {
+	const call = callee.parent();
+	return call != null && call.is('call_expression') && call.field('function').id() === callee.id()
+		? call
+		: null;
+}
+
 export function memberOf(object: Node) {
 	const member = object.parent();
 	return member != null &&
@@ -33,6 +40,18 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 	}
 	let binding = definition.node;
 	let parent = binding.parent();
+	if (parent?.kind() === 'function_declaration' && parent.field('name')?.id() === binding.id()) {
+		return false;
+	}
+	if (
+		parent?.kind() === 'variable_declarator' &&
+		parent.parent()?.field('kind')?.text() === 'const'
+	) {
+		const initializer = parent.field('value')?.kind();
+		if (initializer === 'arrow_function' || initializer === 'function_expression') {
+			return false;
+		}
+	}
 	// JS exposes the binding inside the pattern. TypeScript can resolve the whole parameter.
 	while (
 		parent != null &&

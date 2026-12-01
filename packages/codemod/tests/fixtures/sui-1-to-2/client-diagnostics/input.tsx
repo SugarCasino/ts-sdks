@@ -1,0 +1,11 @@
+import { SuiClient as Client, getFullnodeUrl as endpoint } from '@mysten/sui/client';
+export const explicit = new Client({ 'net\u0077ork': 'testnet', url: endpoint('mainnet') });
+export const ambiguous = new Client({ url: endpoint('testnet'), 'u\u0072l': fallback });
+export const { SuiClient } = await import('@mysten/sui/client');
+export const { getFullnodeUrl: lookup } = (await import('@mysten/sui/client'));
+export const { BaseClient: Stable } = await import('@mysten/sui/client');
+export const { BaseClient: getFullnodeUrl } = await import('@mysten/sui/client');
+export const { SuiClient: wrapped } = adapt(await import('@mysten/sui/client'));
+export const { SuiClient: other } = await import('./client');
+let check;
+({ isSuiClient: check } = await import('@mysten/sui/client'));

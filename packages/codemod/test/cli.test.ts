@@ -156,6 +156,9 @@ describe('codemod CLI', () => {
 					"const arrow = require => require('@mysten/sui/jsonRpc');",
 					"const destructured = ({ load: require }) => require('@mysten/sui/jsonRpc');",
 					"function esm() { const require = createRequire(import.meta.url); return require('@mysten/sui/jsonRpc'); }",
+					"function local() { const require = (name) => name; return require('@mysten/sui/jsonRpc'); }",
+					"function named() { function require(name) { return name; } return require('@mysten/sui/jsonRpc'); }",
+					"function expression() { const require = function (name) { return name; }; return require('@mysten/sui/jsonRpc'); }",
 				].join('\n'),
 			);
 			for (const id of ['sui-1-to-2', 'sui-2-to-3']) {
@@ -164,12 +167,37 @@ describe('codemod CLI', () => {
 				expect(result.status).toBe(0);
 				expect(output).toContain(`load.${ext}:2 `);
 				expect(output).toContain(`load.${ext}:6 `);
-				for (const line of [3, 4, 5]) {
+				for (const line of [3, 4, 5, 7, 8, 9]) {
 					expect(output).not.toContain(`load.${ext}:${line} `);
 				}
 			}
 		},
 	);
+
+	it('reports ambiguous networks and directly destructured legacy dynamic imports', ({
+		directory,
+	}) => {
+		const fixture = join(fixtures, 'sui-1-to-2', 'client-diagnostics');
+		const file = join(directory, 'example.tsx');
+		writeFileSync(file, readFileSync(join(fixture, 'input.tsx')));
+		const expected = readFileSync(join(fixture, 'expected.tsx'), 'utf8');
+		for (let pass = 0; pass < 2; pass++) {
+			const result = run(cli, 'sui-1-to-2', file, '--allow-dirty');
+			expect(result.status).toBe(0);
+			const diagnostics = result.stdout + result.stderr;
+			expect(
+				[...diagnostics.matchAll(/example\.tsx:(\d+) Provide the Sui network/gu)].map(
+					(match) => match[1],
+				),
+			).toEqual(['2', '3']);
+			expect(
+				[...diagnostics.matchAll(/example\.tsx:(\d+) Review legacy client exports/gu)].map(
+					(match) => match[1],
+				),
+			).toEqual(['4', '5', '11']);
+			expect(readFileSync(file, 'utf8')).toBe(expected);
+		}
+	});
 
 	it.for([
 		{

@@ -4,27 +4,14 @@
 import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
 import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
-import { finishEdits, isCommonJsRequire, memberOf, referencesInFile } from '../../ast.ts';
+import { callOf, finishEdits, isCommonJsRequire, memberOf, referencesInFile } from '../../ast.ts';
+import { endpoints } from '../endpoints.ts';
 
 type Node = SgNode<TSX>;
 const metric = createMetric('sui-2-to-3');
 const jsonRpc = '@mysten/sui/jsonRpc';
 const bcs = '@mysten/sui/bcs';
 const urlHelper = 'getJsonRpcFullnodeUrl';
-const endpoints = new Map([
-	['mainnet', 'https://fullnode.mainnet.sui.io:443'],
-	['testnet', 'https://fullnode.testnet.sui.io:443'],
-	['devnet', 'https://fullnode.devnet.sui.io:443'],
-	['localnet', 'http://127.0.0.1:9000'],
-]);
-
-function callOf(callee: Node) {
-	const call = callee.parent();
-	return call != null && call.is('call_expression') && call.field('function').id() === callee.id()
-		? call
-		: null;
-}
-
 function containsComment(node: Node) {
 	return Boolean(node.find({ rule: { kind: 'comment' } }));
 }
