@@ -4,12 +4,14 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationController } from '../../../src/animation/animation-controller.js';
 import { AnimationProvider } from '../../../src/animation/AnimationContext.js';
 import { getCorePresetSequence } from '../../../src/animation/presets/core.js';
 import * as deferredPresets from '../../../src/animation/presets/resolver.js';
 import * as waapi from '../../../src/animation/waapi-backend.js';
-import type { AnimationSequence } from '../../../src/types/animation.type.js';
+import type { AnimationConfig, AnimationSequence } from '../../../src/types/animation.type.js';
+import { parseMatrix } from '../../../src/utils/matrix.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
 
 const load = vi.fn<(name: string) => Promise<AnimationSequence | null>>();
@@ -35,7 +37,85 @@ function pendingSequence() {
 	return { promise, resolve, reject };
 }
 
+function renderBody(animation: AnimationConfig) {
+	return view.render(
+		<svg>
+			<AnimationProvider animation={animation}>
+				<AnimatedAccessory fallbackPart="body">
+					<g data-body />
+				</AnimatedAccessory>
+			</AnimationProvider>
+		</svg>,
+	);
+}
+
+function bodyX() {
+	const transform = view.container.querySelector('[data-body]')!.getAttribute('transform')!;
+	return parseMatrix(transform)![4];
+}
+
 describe('Animation context', () => {
+	it.each([
+		[false, 0],
+		[true, 40],
+	] as const)(
+		'settles a zero-duration sequence without requesting frames (hold=%s)',
+		async (holdOnComplete, expectedX) => {
+			const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0);
+			await renderBody({
+				sequence: {
+					duration: 0,
+					tracks: [{ part: 'body', keyframes: [{ at: 0, pose: { translate: { x: 10, y: 0 } } }] }],
+				},
+				holdOnComplete,
+			});
+			expect(bodyX()).toBe(expectedX);
+			expect(frame).not.toHaveBeenCalled();
+		},
+	);
+
+	it('preserves fallback time through pause, resume and speed changes until an explicit restart', async () => {
+		const sequence: AnimationSequence = {
+			duration: 1000,
+			tracks: [
+				{
+					part: 'body',
+					keyframes: [
+						{ at: 0, pose: { translate: { x: 0, y: 0 } } },
+						{ at: 1000, pose: { translate: { x: 100, y: 0 } } },
+					],
+				},
+			],
+		};
+		const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+		const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+		const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+		const config = { sequence, transitionMs: 0, holdOnComplete: true };
+		await renderBody(config);
+		frame.mock.lastCall![0](250);
+		expect(bodyX()).toBe(100);
+		await renderBody({ ...config, playState: 'paused' });
+		expect(bodyX()).toBe(100);
+		expect(cancel).toHaveBeenCalledWith(1);
+		clock.mockReturnValue(5000);
+		await renderBody(config);
+		expect(bodyX()).toBe(100);
+		frame.mock.lastCall![0](5100);
+		expect(bodyX()).toBe(140);
+		clock.mockReturnValue(5100);
+		await renderBody({ ...config, playback: { speed: 2 } });
+		expect(bodyX()).toBe(140);
+		frame.mock.lastCall![0](5200);
+		expect(bodyX()).toBe(220);
+		clock.mockReturnValue(5200);
+		await renderBody({ ...config, trigger: 'restart' });
+		expect(bodyX()).toBe(0);
+		const requests = frame.mock.calls.length;
+		frame.mock.lastCall![0](6200);
+		expect(bodyX()).toBe(400);
+		expect(frame).toHaveBeenCalledTimes(requests);
+	});
+
 	it('switching deferred presets never plays the previous sequence and ignores obsolete loads', async () => {
 		const applied = vi.spyOn(AnimationController.prototype, 'applyConfig');
 		const run = pendingSequence();
