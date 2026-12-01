@@ -7,13 +7,13 @@
 		"source": "github",
 		"subfolder": "packages/mcp"
 	},
-	"version": "1.0.0-beta.3",
+	"version": "1.0.0-beta.4",
 	"websiteUrl": "https://github.com/SugarCasino/ts-sdks/blob/main/packages/mcp/README.md",
 	"packages": [
 		{
 			"registryType": "npm",
 			"identifier": "@sugarcasino/mcp",
-			"version": "1.0.0-beta.3",
+			"version": "1.0.0-beta.4",
 			"runtimeHint": "npx",
 			"transport": {
 				"type": "stdio"
