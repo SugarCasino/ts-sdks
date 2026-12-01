@@ -733,7 +733,9 @@ if (sugarEvent?.event.type === 'BetResultEvent') {
 
 - `{ game: 'coinflip' | 'keno' | 'limbo' | 'plinko' | 'range' | 'soccer' | 'wheel', event: 'BetResultEvent' }` for standard bet result events
 - `{ game: 'pvp-coinflip', event: 'BetResultEvent' | 'GameCreatedEvent' | 'GameResolvedEvent' | 'GameCancelledEvent' }` for PvP Coinflip events
-- `null` for unsupported event names or non-Sugar event payloads
+- `null` for unsupported event names, unresolved games, or events outside `options.packageIds`
+
+Both parsers identify Sugar events by module and event name. Any Move package can reuse those names, so pass `{ packageIds }` with the Sugar package addresses that define your events (the core package and each game package) when you parse events from transactions your application did not build, such as an event or transaction query. With `packageIds`, events from other packages return `null`.
 
 When the extension is configured with `partner`, decoded event `metadata` will contain that partner wallet address under the `partner` entry.
 

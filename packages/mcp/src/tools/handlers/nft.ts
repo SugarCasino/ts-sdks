@@ -12,6 +12,7 @@ import { requireString } from '../../utils/validation.js';
 import { assertHostedApprovalSupport } from '../../wallet/index.js';
 import type { BuildNftV1MintTransactionInput } from '../schemas/index.js';
 import {
+	assertTrustedExecutionConfig,
 	asTextResponse,
 	getConfigInput,
 	getMode,
@@ -23,6 +24,7 @@ export async function buildNftV1MintTransactionTool(
 	input: BuildNftV1MintTransactionInput = {},
 ): Promise<ToolTextResult> {
 	const mode = getMode(input.mode);
+	assertTrustedExecutionConfig({ mode, input });
 	const bundle = createSugarClient(getConfigInput(input));
 	const { config } = bundle;
 	const nftV1PackageId = getSugarPackageId({ config, pkg: 'nftV1' });

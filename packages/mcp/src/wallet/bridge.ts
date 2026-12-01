@@ -5,7 +5,6 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { TransactionDataBuilder } from '@mysten/sui/transactions';
 import { fromBase64, normalizeSuiAddress } from '@mysten/sui/utils';
-import open from 'open';
 import type { SugarNetwork } from '@sugarcasino/sdk';
 import { getProviderUrl } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
@@ -24,6 +23,7 @@ import {
 	saveProfile,
 	type WalletProfile,
 } from './credentials.js';
+import { openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
 	getLoopbackServerPort,
@@ -38,6 +38,7 @@ export const DEFAULT_MAX_BODY_BYTES: number = 16 * 1024;
 export const BRIDGE_TIMEOUT_MS_ENV: string = 'SUGAR_MCP_BRIDGE_TIMEOUT_MS';
 export const BRIDGE_MAX_BODY_BYTES_ENV: string = 'SUGAR_MCP_BRIDGE_MAX_BODY_BYTES';
 const BRIDGE_CLOSE_DELAY_MS = 100;
+export const MAX_WALLET_ERROR_LENGTH: number = 200;
 
 export type BridgeOptions = {
 	timeoutMs?: number | undefined;
@@ -63,6 +64,20 @@ export type ExecutionStatus = {
 	error?: string | undefined;
 };
 const EXECUTIONS: Map<string, ExecutionStatus> = new Map();
+
+/** Bounds the wallet-reported failure text, which reaches the MCP client through execution status. */
+function walletError(value: unknown): string {
+	if (typeof value !== 'string') {
+		return 'Wallet approval failed';
+	}
+	const text = value.replaceAll(/\p{Cc}+/gu, ' ').trim();
+	if (text === '') {
+		return 'Wallet approval failed';
+	}
+	return text.length > MAX_WALLET_ERROR_LENGTH
+		? `${text.slice(0, MAX_WALLET_ERROR_LENGTH)}…`
+		: text;
+}
 
 export function getExecutionStatus(requestId: string): ExecutionStatus | null {
 	return EXECUTIONS.get(requestId) ?? null;
@@ -135,12 +150,20 @@ function resolveBridgeOptions(options: BridgeOptions = {}): {
 async function openBridgeUrl({
 	url,
 	shouldOpen,
+	server,
 }: {
 	url: string;
 	shouldOpen: boolean;
+	server: Server;
 }): Promise<void> {
-	if (shouldOpen) {
-		await open(url).catch(() => {});
+	if (!shouldOpen) {
+		return;
+	}
+	try {
+		const launch = await openPrivateUrl(url);
+		server.once('close', launch.dispose);
+	} catch {
+		// The URL is also returned to the caller, which can open it manually.
 	}
 }
 
@@ -325,7 +348,7 @@ export async function createLoginBridge({
 	url.searchParams.set('state', state);
 	url.searchParams.set('action', 'login');
 	const bridgeUrl = url.toString();
-	await openBridgeUrl({ url: bridgeUrl, shouldOpen: options.open });
+	await openBridgeUrl({ url: bridgeUrl, shouldOpen: options.open, server });
 	return { url: bridgeUrl, done, close };
 }
 
@@ -458,8 +481,7 @@ export async function createExecutionBridge({
 					: {
 							...identity,
 							status: 'failed',
-							error:
-								typeof payload['error'] === 'string' ? payload['error'] : 'Wallet approval failed',
+							error: walletError(payload['error']),
 						};
 				EXECUTIONS.set(requestId, status);
 				clearTimeout(expire);
@@ -474,7 +496,7 @@ export async function createExecutionBridge({
 	url.searchParams.set('port', String(port));
 	url.searchParams.set('state', state);
 	const approvalUrl = url.toString();
-	await openBridgeUrl({ url: approvalUrl, shouldOpen: options.open });
+	await openBridgeUrl({ url: approvalUrl, shouldOpen: options.open, server });
 	return { requestId, approvalUrl };
 }
 
@@ -557,6 +579,6 @@ export async function createLogoutBridge({
 		url.searchParams.set('all', 'true');
 	}
 	const bridgeUrl = url.toString();
-	await openBridgeUrl({ url: bridgeUrl, shouldOpen: options.open });
+	await openBridgeUrl({ url: bridgeUrl, shouldOpen: options.open, server });
 	return { url: bridgeUrl, done, close };
 }

@@ -3,7 +3,7 @@
 
 import { bcs } from '@mysten/sui/bcs';
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { normalizeStructTag, parseStructTag } from '@mysten/sui/utils';
+import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { BetResultEvent } from '../contracts/core/core.js';
 import {
 	GameCancelledEvent as PvPCoinflipGameCancelledEvent,
@@ -47,6 +47,32 @@ export function parseCoinType(type: string): string {
 	return normalizeStructTag(coinType);
 }
 
+export type SugarEventParseOptions = {
+	/**
+	 * Sugar package addresses that may define the event and its game type argument. Without this
+	 * option, only the module and event names are checked, so pass it when the event comes from a
+	 * transaction your application did not build.
+	 */
+	packageIds?: Iterable<string> | undefined;
+};
+
+function fromPackages(
+	tag: ReturnType<typeof parseStructTag>,
+	packageIds: Iterable<string> | undefined,
+): boolean {
+	if (packageIds == null) {
+		return true;
+	}
+	const allowed = new Set([...packageIds].map((id) => normalizeSuiAddress(id)));
+	// A core `BetResultEvent` names its game through a `Game` type argument from a game package.
+	const [typeParam] = tag.typeParams;
+	const game = typeof typeParam === 'object' && typeParam.name === 'Game' ? typeParam : null;
+	return (
+		allowed.has(normalizeSuiAddress(tag.address)) &&
+		(game == null || allowed.has(normalizeSuiAddress(game.address)))
+	);
+}
+
 /**
  * Resolves a supported Sugar event into its normalized SDK game and event name.
  *
@@ -56,13 +82,19 @@ export function parseCoinType(type: string): string {
  * `pvp_coinflip` module.
  *
  * @param suiEvent Sui event returned by the core client.
- * @returns SDK game and raw Move event name, or `null` when the event name is unsupported or the
- *   game cannot be resolved.
+ * @param options Optional Sugar package addresses that the event type must come from.
+ * @returns SDK game and raw Move event name, or `null` when the event name is unsupported, the game
+ *   cannot be resolved or the event comes from a package outside `options.packageIds`.
  */
 export function parseGameEvent(
 	suiEvent: Pick<SuiClientTypes.Event, 'eventType' | 'module'>,
+	options: SugarEventParseOptions = {},
 ): SugarGameEvent | null {
-	const { name: event, typeParams } = parseStructTag(suiEvent.eventType);
+	const tag = parseStructTag(suiEvent.eventType);
+	if (!fromPackages(tag, options.packageIds)) {
+		return null;
+	}
+	const { name: event, typeParams } = tag;
 	const module = suiEvent.module.replaceAll('_', '-');
 	const [typeParam] = typeParams;
 	const genericGame =
@@ -96,14 +128,16 @@ export function parseGameEvent(
  * it also decodes `game_details` into game-specific application values under `gameDetails`.
  *
  * @param suiEvent Sui event returned by the core client with its BCS payload included.
+ * @param options Optional Sugar package addresses that the event type must come from.
  * @returns A decoded Sugar event with `{ game, event: { type, data } }`, plus `gameDetails` for
  *   `BetResultEvent`; or `null` when the event is unsupported, cannot be mapped to a Sugar game, or
  *   does not include a `Uint8Array` BCS payload.
  */
 export function parseSugarEvent(
 	suiEvent: Pick<SuiClientTypes.Event, 'eventType' | 'module'> & { bcs?: Uint8Array | undefined },
+	options: SugarEventParseOptions = {},
 ): SugarEvent | null {
-	const gameEvent = parseGameEvent(suiEvent);
+	const gameEvent = parseGameEvent(suiEvent, options);
 	if (!gameEvent || !(suiEvent.bcs instanceof Uint8Array)) {
 		return null;
 	}

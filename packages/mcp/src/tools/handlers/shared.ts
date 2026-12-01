@@ -27,6 +27,8 @@ import {
 import { TOOL_NAMES } from '../names.js';
 import type { ReadConfigInput, TransactionToolInput } from '../schemas/index.js';
 
+const MAX_COIN_SYMBOL_LENGTH = 16;
+
 export const GAME_LABELS = {
 	coinflip: 'Coinflip',
 	keno: 'Keno',
@@ -194,6 +196,21 @@ export function getMode(mode: BuilderMode | undefined): BuilderMode {
 	return mode ?? 'build';
 }
 
+/** A wallet signs execute requests, so they must use the trusted SDK configuration and provider. */
+export function assertTrustedExecutionConfig({
+	mode,
+	input,
+}: {
+	mode: BuilderMode;
+	input: ReadConfigInput;
+}): void {
+	if (mode === 'execute' && (input.config != null || input.providerUrl != null)) {
+		throw new Error(
+			'Execute mode uses the trusted Sugar SDK configuration and network provider. Remove config and providerUrl, or use mode "build" to inspect a custom configuration.',
+		);
+	}
+}
+
 export function getConfigInput(input: ReadConfigInput): SugarMcpConfigInput {
 	const config = input.config;
 	return {
@@ -223,6 +240,11 @@ function coinSymbol(coinType: string): string {
 	}
 }
 
+/** Anyone can publish coin metadata, so keep only a short single-line symbol for tool results. */
+function onChainSymbol(symbol: string): string {
+	return symbol.replaceAll(/[\p{Cc}\p{Cf}\s]+/gu, '').slice(0, MAX_COIN_SYMBOL_LENGTH);
+}
+
 export async function resolveCoinDisplayMetadata({
 	coinType,
 	bundle,
@@ -248,7 +270,7 @@ export async function resolveCoinDisplayMetadata({
 		if (coinMetadata) {
 			return {
 				decimals: coinMetadata.decimals,
-				symbol: coinMetadata.symbol || coinSymbol(coinType),
+				symbol: onChainSymbol(coinMetadata.symbol) || coinSymbol(coinType),
 			};
 		}
 	} catch {
