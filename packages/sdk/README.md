@@ -708,7 +708,7 @@ if (sugarEvent?.event.type === 'BetResultEvent') {
 
 `GameDetails<Game>` is a union of the supported games' detail shapes. Check a detail key with `in` before accessing a field that is not shared by every game. Calling `parseGameDetails` with a literal game such as `'coinflip'` returns that game's precise shape: `{ player_bet: string; coin_outcome: string }`.
 
-`parseGameEvent` needs only `eventType` and `module`. `parseSugarEvent` accepts the same minimal envelope, with optional `bcs` bytes; it returns `null` when those bytes are missing.
+`parseGameEvent` needs only `eventType` and `module`. For a bet result reported by the core module, it resolves the game from the qualified Move type argument, such as `coinflip::Game`. `parseSugarEvent` accepts the same minimal envelope, with optional `bcs` bytes; it returns `null` when those bytes are missing.
 
 `parseGameEvent(event)` remains available when only the normalized game and raw Move event name are needed. It returns:
 

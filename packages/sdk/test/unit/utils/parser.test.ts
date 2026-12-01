@@ -170,16 +170,16 @@ describe('parseGameEvent', () => {
 		).toBeNull();
 	});
 
-	it('returns null when the generic standard game type is not a string', () => {
+	it('resolves a core bet result from its qualified game marker', () => {
 		expect(
-			parseGameEvent(
-				createEvent({
-					module: 'core',
-					eventType:
-						'0xf391858d2a08473e8d4defcc8df89976bd7b123d3865c6b9341b237f7853dbbc::core::BetResultEvent<0x1::vector::Vector>',
-				}),
-			),
-		).toBeNull();
+			parseGameEvent({
+				module: 'core',
+				eventType: '0x1::core::BetResultEvent<0x2::coinflip::Game>',
+			}),
+		).toEqual({
+			game: 'coinflip',
+			event: 'BetResultEvent',
+		});
 	});
 
 	it('parses a pvp event with underscore module names into kebab-case game ids', () => {
