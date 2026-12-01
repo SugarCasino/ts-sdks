@@ -48,7 +48,7 @@ export type AnimationTrack = {
 	keyframes: Array<AnimationKeyframe>;
 };
 
-export type AnimationShadow = 'static' | 'projected' | 'falling' | 'airborne';
+export type AnimationShadow = 'static' | 'projected' | 'airborne';
 
 export type AnimationSequence = {
 	name?: string;

@@ -105,36 +105,33 @@ describe('SuiFren image view', () => {
 		expect(slots['constructor']).toBeUndefined();
 	});
 
-	it.each(['projected', 'falling'] as const)(
-		'%s projects horizontal motion until the sequence changes',
-		async (shadowMode) => {
-			view = createTestRoot();
-			const projectedShadow = () =>
-				view?.container.querySelector(`g[${ANIMATION_PART_ATTRIBUTE}="body"] > ellipse`)
-					?.parentElement;
-			const sequence = { duration: 100, tracks: [] };
-			const register = vi.spyOn(AnimationStore.prototype, 'registerElement');
-			await view.render(
-				<EmbeddedSuiFrenImage
-					attributes={capy}
-					shadow
-					animation={{ sequence: { ...sequence, shadow: shadowMode }, playState: 'paused' }}
-				/>,
-			);
-			const store = register.mock.contexts[0];
-			expect.assert(store instanceof AnimationStore);
-			store.setPoses(new Map([['body', { translate: { x: 25, y: 0 } }]]));
-			expect(projectedShadow()?.getAttribute('transform')).toBe('matrix(1, 0, 0, 1, 100, 0)');
-			await view.render(
-				<EmbeddedSuiFrenImage
-					attributes={capy}
-					shadow
-					animation={{ sequence: { ...sequence, name: 'death' } }}
-				/>,
-			);
-			expect(projectedShadow()).toBeUndefined();
-		},
-	);
+	it('projects horizontal motion onto the ground until the sequence changes', async () => {
+		view = createTestRoot();
+		const projectedShadow = () =>
+			view?.container.querySelector(`g[${ANIMATION_PART_ATTRIBUTE}="body"] > ellipse`)
+				?.parentElement;
+		const sequence = { duration: 100, tracks: [] };
+		const register = vi.spyOn(AnimationStore.prototype, 'registerElement');
+		await view.render(
+			<EmbeddedSuiFrenImage
+				attributes={capy}
+				shadow
+				animation={{ sequence: { ...sequence, shadow: 'projected' }, playState: 'paused' }}
+			/>,
+		);
+		const store = register.mock.contexts[0];
+		expect.assert(store instanceof AnimationStore);
+		store.setPoses(new Map([['body', { translate: { x: 25, y: 0 } }]]));
+		expect(projectedShadow()?.getAttribute('transform')).toBe('matrix(1, 0, 0, 1, 100, 0)');
+		await view.render(
+			<EmbeddedSuiFrenImage
+				attributes={capy}
+				shadow
+				animation={{ sequence: { ...sequence, name: 'death' } }}
+			/>,
+		);
+		expect(projectedShadow()).toBeUndefined();
+	});
 
 	it.each(['death', 'death2', 'death3'])(
 		'%s uses a projected shadow after resolving the preset',

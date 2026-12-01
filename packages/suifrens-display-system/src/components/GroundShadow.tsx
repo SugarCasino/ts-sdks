@@ -49,7 +49,7 @@ export function AnimatedGroundShadow({ visible }: { visible: boolean }) {
 	if (shadow === 'airborne') {
 		return <AirborneGroundShadow visible={visible} />;
 	}
-	if (shadow !== 'projected' && shadow !== 'falling') {
+	if (shadow !== 'projected') {
 		return visible ? <StandingGroundShadow /> : null;
 	}
 
