@@ -163,24 +163,19 @@ type LobbyState = {
 	error: string | null;
 	isLoading: boolean;
 };
-type StandardParametersState = {
+type GameParametersState<Game, Summary> = {
 	source: {
 		client: ReturnType<typeof useCurrentClient>;
-		game: StandardGameId;
+		game: Game;
 		coinType: string;
 	} | null;
-	summary: StandardGameParametersSummary | null;
+	summary: Summary | null;
 	payload: unknown;
 	error: string | null;
 	isLoading: boolean;
 };
-type PvPParametersState = {
-	source: { client: ReturnType<typeof useCurrentClient>; game: PvPGameId; coinType: string } | null;
-	summary: PvPGameParametersSummary | null;
-	payload: unknown;
-	error: string | null;
-	isLoading: boolean;
-};
+type StandardParametersState = GameParametersState<StandardGameId, StandardGameParametersSummary>;
+type PvPParametersState = GameParametersState<PvPGameId, PvPGameParametersSummary>;
 
 const initialUiState: UiState = {
 	selectedCoin: 'sui',
@@ -198,14 +193,7 @@ const initialLobbyState: LobbyState = {
 	error: null,
 	isLoading: false,
 };
-const initialStandardParametersState: StandardParametersState = {
-	source: null,
-	summary: null,
-	payload: null,
-	error: null,
-	isLoading: false,
-};
-const initialPvPParametersState: PvPParametersState = {
+const initialGameParametersState: GameParametersState<never, never> = {
 	source: null,
 	summary: null,
 	payload: null,
@@ -227,25 +215,15 @@ type LobbyAction =
 	| { type: 'loaded'; games: Array<PvPCoinflipLobbyGame>; append: boolean; hasMore: boolean }
 	| { type: 'error'; error: string; append: boolean }
 	| { type: 'invalid-continuation' };
-type StandardParametersAction =
+type GameParametersAction<Game, Summary> =
 	| { type: 'loading'; preservePrevious?: boolean | undefined }
 	| {
 			type: 'loaded';
 			payload: unknown;
-			summary: StandardGameParametersSummary;
-			source: NonNullable<StandardParametersState['source']>;
+			summary: Summary;
+			source: NonNullable<GameParametersState<Game, Summary>['source']>;
 	  }
 	| { type: 'error'; error: string };
-type PvPParametersAction =
-	| { type: 'loading'; preservePrevious?: boolean | undefined }
-	| {
-			type: 'loaded';
-			payload: unknown;
-			summary: PvPGameParametersSummary;
-			source: NonNullable<PvPParametersState['source']>;
-	  }
-	| { type: 'error'; error: string }
-	| { type: 'reset' };
 
 function uiReducer(state: UiState, action: UiAction): UiState {
 	switch (action.type) {
@@ -309,16 +287,17 @@ function lobbyReducer(state: LobbyState, action: LobbyAction): LobbyState {
 	}
 }
 
-function standardParametersReducer(
-	state: StandardParametersState,
-	action: StandardParametersAction,
-): StandardParametersState {
+function gameParametersReducer<Game, Summary>(
+	state: GameParametersState<Game, Summary>,
+	action: GameParametersAction<Game, Summary>,
+	invalidActionMessage: string,
+): GameParametersState<Game, Summary> {
 	switch (action.type) {
 		case 'loading':
 			if (action.preservePrevious === true) {
 				return { ...state, error: null, isLoading: true };
 			}
-			return { ...initialStandardParametersState, isLoading: true };
+			return { ...initialGameParametersState, isLoading: true };
 		case 'loaded':
 			return {
 				source: action.source,
@@ -328,41 +307,35 @@ function standardParametersReducer(
 				isLoading: false,
 			};
 		case 'error':
-			return { ...initialStandardParametersState, error: action.error };
+			return { ...initialGameParametersState, error: action.error };
 		default:
-			throw new Error('Unable to update the game settings. Refresh the page and try again.', {
-				cause: action satisfies never,
-			});
+			throw new Error(invalidActionMessage, { cause: action satisfies never });
 	}
+}
+
+function standardParametersReducer(
+	state: StandardParametersState,
+	action: GameParametersAction<StandardGameId, StandardGameParametersSummary>,
+): StandardParametersState {
+	return gameParametersReducer(
+		state,
+		action,
+		'Unable to update the game settings. Refresh the page and try again.',
+	);
 }
 
 function pvpParametersReducer(
 	state: PvPParametersState,
-	action: PvPParametersAction,
+	action: GameParametersAction<PvPGameId, PvPGameParametersSummary> | { type: 'reset' },
 ): PvPParametersState {
-	switch (action.type) {
-		case 'loading':
-			if (action.preservePrevious === true) {
-				return { ...state, error: null, isLoading: true };
-			}
-			return { ...initialPvPParametersState, isLoading: true };
-		case 'loaded':
-			return {
-				source: action.source,
-				summary: action.summary,
-				payload: action.payload,
-				error: null,
-				isLoading: false,
-			};
-		case 'error':
-			return { ...initialPvPParametersState, error: action.error };
-		case 'reset':
-			return initialPvPParametersState;
-		default:
-			throw new Error('Unable to update the PvP game settings. Refresh the page and try again.', {
-				cause: action satisfies never,
-			});
+	if (action.type === 'reset') {
+		return initialGameParametersState;
 	}
+	return gameParametersReducer(
+		state,
+		action,
+		'Unable to update the PvP game settings. Refresh the page and try again.',
+	);
 }
 
 function resolvePlayableConfigId(
@@ -1278,11 +1251,11 @@ function useGameParameters({
 }) {
 	const [standardParametersState, dispatchStandardParameters] = React.useReducer(
 		standardParametersReducer,
-		initialStandardParametersState,
+		initialGameParametersState,
 	);
 	const [pvpParametersState, dispatchPvPParameters] = React.useReducer(
 		pvpParametersReducer,
-		initialPvPParametersState,
+		initialGameParametersState,
 	);
 	const {
 		summary: loadedStandardParameters,

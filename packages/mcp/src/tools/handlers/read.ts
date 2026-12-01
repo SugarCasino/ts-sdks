@@ -11,7 +11,7 @@ import {
 } from '../../runtime/index.js';
 import { formatBaseUnitAmount } from '../../utils/index.js';
 import { optionalOptions } from '../../utils/options.js';
-import { requireGame, requireString } from '../../utils/validation.js';
+import { requireGame, requireNextCursor, requireString } from '../../utils/validation.js';
 import type { ListNftsInput, ReadGameMetadataInput } from '../schemas/index.js';
 import {
 	asTextResponse,
@@ -102,13 +102,11 @@ export async function listNftsTool(input: Partial<ListNftsInput> = {}): Promise<
 		if (!page.hasNextPage) {
 			break;
 		}
-		cursor = page.cursor;
-		if (cursor == null || cursor === '' || seenCursors.has(cursor)) {
-			throw new Error(
-				'The provider returned a missing or repeated NFT cursor. Retry the NFT list.',
-			);
-		}
-		seenCursors.add(cursor);
+		cursor = requireNextCursor(
+			page.cursor,
+			seenCursors,
+			'The provider returned a missing or repeated NFT cursor. Retry the NFT list.',
+		);
 	}
 
 	return asTextResponse({
