@@ -56,7 +56,7 @@ jobs:
             echo
             echo "Changed package(s): $CHANGED_PACKAGES"
             echo
-            echo "Add a changeset with `pnpm run changeset` so this PR can merge."
+            echo 'Add a changeset with `pnpm run changeset` so this PR can merge.'
           } > missing-changeset.txt
 
       - name: Upload missing changeset artifact
