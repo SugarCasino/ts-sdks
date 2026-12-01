@@ -1,5 +1,36 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.3
+
+### Major Changes
+
+- [#54](https://github.com/SugarCasino/ts-sdks/pull/54) [`5dbce4c`](https://github.com/SugarCasino/ts-sdks/commit/5dbce4c3d3c12886701812ac99bae0fa1f8eacb5) - Reject inconsistent decimals or price-info IDs for aliases of the same coin type. Configure matching metadata for intentional aliases.
+
+### Minor Changes
+
+- [#57](https://github.com/SugarCasino/ts-sdks/pull/57) [`8f2f9e0`](https://github.com/SugarCasino/ts-sdks/commit/8f2f9e089c912ecc90ea8d6cad33f240bc648477) - Expose cursor and continuation information from PvP lobby reads, including empty filtered pages. Default to 50 entries for cursor-only and signal-only requests.
+
+### Patch Changes
+
+- [#27](https://github.com/SugarCasino/ts-sdks/pull/27) [`b5dc1f6`](https://github.com/SugarCasino/ts-sdks/commit/b5dc1f656f5ed281bf2d841aff98539566d151eb) - Name the Move integer width and float mantissa precision used in decoding, and derive the vector type offset from its prefix.
+
+- [#53](https://github.com/SugarCasino/ts-sdks/pull/53) [`28dfc83`](https://github.com/SugarCasino/ts-sdks/commit/28dfc834704abf486f671310275004d9cab3a8cd) - Share pending parameter and registry reads until settlement. A caller can cancel its own wait, and an older lookup cannot overwrite a refreshed registry entry.
+
+- [#38](https://github.com/SugarCasino/ts-sdks/pull/38) [`7f4f815`](https://github.com/SugarCasino/ts-sdks/commit/7f4f8158c36ca682fd4df1c2172c4a417ee3f442) - Reject configured coin metadata decimals outside Sui's integer range of 0 through 255.
+
+- [#55](https://github.com/SugarCasino/ts-sdks/pull/55) [`ef3c1d1`](https://github.com/SugarCasino/ts-sdks/commit/ef3c1d10be2d23db93be2002e5b90f18ae719436) - Resolve the game for core bet-result events from the qualified Move type argument.
+
+- [#31](https://github.com/SugarCasino/ts-sdks/pull/31) [`c85378b`](https://github.com/SugarCasino/ts-sdks/commit/c85378b6852ebba0b0bc55ae036d5eef58bf168b) - Verify that the selected coin matches the PvP lobby currency before sourcing the join stake.
+
+- [#50](https://github.com/SugarCasino/ts-sdks/pull/50) [`5700888`](https://github.com/SugarCasino/ts-sdks/commit/5700888cd3dc36442634afb1504362c6a6685925) - - Share referral claim simulation and decoding between the commission and level-up reward views, preserving their zero fallback.
+  - Clarify unsigned integer coercion and how PvP Coinflip lobby reads fall back to bulk object fetching.
+
+- [#56](https://github.com/SugarCasino/ts-sdks/pull/56) [`a4b6e1b`](https://github.com/SugarCasino/ts-sdks/commit/a4b6e1bafe09c9b46884d32be3a0b7045daf22d9) - Decode the claim amount from the first simulated command while preserving the zero fallback.
+
+- [#43](https://github.com/SugarCasino/ts-sdks/pull/43) [`eb40b43`](https://github.com/SugarCasino/ts-sdks/commit/eb40b435ec8650fe81c208f1f9322256f49a0ffd) - Reuse the validated wager for the default cash stake and clarify how `toBigInt` converts strings and numbers.
+
+- [#52](https://github.com/SugarCasino/ts-sdks/pull/52) [`fe25e27`](https://github.com/SugarCasino/ts-sdks/commit/fe25e271ef6434ad87d6078508d9789e844217d3) - Return a synchronous data object by identity when its then property is not callable.
+
 ## 1.0.0-beta.2
 
 ### Major Changes
