@@ -1,0 +1,29 @@
+// Copyright (c) Sugar
+// SPDX-License-Identifier: Apache-2.0
+
+import { Type } from 'typebox';
+import { IMAGE_LOGO_SCHEMA } from './image-logo.js';
+
+const sharedQuery = {
+	logo: IMAGE_LOGO_SCHEMA,
+	shadow: Type.Optional(Type.Boolean({ default: true })),
+};
+
+const errorResponses = { 404: Type.Null(), 500: Type.Null() };
+
+export const RENDER_ROUTE_SCHEMAS = {
+	svg: {
+		querystring: Type.Object(sharedQuery),
+		response: { 200: Type.String(), ...errorResponses },
+	},
+	png: {
+		querystring: Type.Object({
+			width: Type.Optional(Type.Integer({ minimum: 1, maximum: 4096 })),
+			...sharedQuery,
+		}),
+		response: {
+			200: Type.Unsafe<Buffer>({ type: 'string', contentMediaType: 'image/png' }),
+			...errorResponses,
+		},
+	},
+};
