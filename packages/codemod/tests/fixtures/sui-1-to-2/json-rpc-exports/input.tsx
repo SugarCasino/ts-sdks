@@ -5,3 +5,6 @@ export { JsonRpcError, ClientCache } from '@mysten/sui/client';
 import type { BalanceChange, CoinStruct as Coin } from '@mysten/sui/client';
 export type { SuiObjectRef as ObjectRef } from '@mysten/sui/client';
 export type { BalanceChange, ClientWithCoreApi } from '@mysten/sui/client';
+import type { GetBalanceParams } from '@mysten/sui/client';
+import type { CheckpointPage as Page } from '@mysten/sui/client';
+export type { Order as RpcOrder } from '@mysten/sui/client';

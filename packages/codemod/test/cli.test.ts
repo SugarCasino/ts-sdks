@@ -174,9 +174,7 @@ describe('codemod CLI', () => {
 		},
 	);
 
-	it('reports ambiguous networks and directly destructured legacy dynamic imports', ({
-		directory,
-	}) => {
+	it('reports ambiguous networks and direct reads of legacy dynamic imports', ({ directory }) => {
 		const fixture = join(fixtures, 'sui-1-to-2', 'client-diagnostics');
 		const file = join(directory, 'example.tsx');
 		writeFileSync(file, readFileSync(join(fixture, 'input.tsx')));
@@ -194,7 +192,7 @@ describe('codemod CLI', () => {
 				[...diagnostics.matchAll(/example\.tsx:(\d+) Review legacy client exports/gu)].map(
 					(match) => match[1],
 				),
-			).toEqual(['4', '5', '11']);
+			).toEqual(['4', '5', '11', '12']);
 			expect(readFileSync(file, 'utf8')).toBe(expected);
 		}
 	});

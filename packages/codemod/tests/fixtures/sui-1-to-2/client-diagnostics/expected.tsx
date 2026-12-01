@@ -9,3 +9,6 @@ export const { SuiClient: wrapped } = adapt(await import('@mysten/sui/client'));
 export const { SuiClient: other } = await import('./client');
 let check;
 ({ isSuiClient: check } = await import('@mysten/sui/client'));
+export const legacy = (await import('@mysten/sui/client')).SuiClient;
+export const stable = (await import('@mysten/sui/client')).BaseClient;
+export const unrelated = (await import('./client')).SuiClient;

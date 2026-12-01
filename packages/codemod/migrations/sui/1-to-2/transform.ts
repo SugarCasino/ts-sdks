@@ -69,13 +69,19 @@ function propertyName(node: Node) {
 	return key.is('string') ? stringValue(key) : key.text();
 }
 
-function destructuresLegacyClient(call: Node) {
+function readsLegacyClientExport(call: Node) {
 	const [awaited, assignment] = call
 		.ancestors()
 		.filter((node) => !node.is('parenthesized_expression'));
+	if (awaited?.kind() !== 'await_expression') {
+		return false;
+	}
+	if (assignment?.kind() === 'member_expression') {
+		return jsonRpcExports.has(assignment.field('property')?.text() ?? '');
+	}
 	if (
-		awaited?.kind() !== 'await_expression' ||
-		(assignment?.kind() !== 'variable_declarator' && assignment?.kind() !== 'assignment_expression')
+		assignment?.kind() !== 'variable_declarator' &&
+		assignment?.kind() !== 'assignment_expression'
 	) {
 		return false;
 	}
@@ -168,6 +174,10 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		console.warn(`${filename}:${node.range().start.line + 1} ${message}`);
 	};
 	const edits: Array<Edit> = [];
+	function rewriteSchema(literal: Node) {
+		edits.push(moduleEdit(literal, '@mysten/sui/graphql/schema'));
+		metric.increment({ change: 'graphql-schema' });
+	}
 	const constructors: Array<Node> = [];
 	const helpers: Array<Node> = [];
 	for (const statement of program.children()) {
@@ -180,8 +190,7 @@ const codemod: Codemod<TSX> = async (root, options) => {
 			rule: { any: [{ kind: 'import_specifier' }, { kind: 'export_specifier' }] },
 		});
 		if (versionedSchema.test(source)) {
-			edits.push(moduleEdit(literal, '@mysten/sui/graphql/schema'));
-			metric.increment({ change: 'graphql-schema' });
+			rewriteSchema(literal);
 		} else if (source === '@mysten/sui/experimental') {
 			if (!updateImports(statement, literal, specs, stableExports, client, edits)) {
 				report(statement, 'Review experimental exports against the v2 @mysten/sui/client API.');
@@ -274,9 +283,8 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		} else if (call != null && callee?.kind() === 'import') {
 			const source = stringValue(literal);
 			if (versionedSchema.test(source)) {
-				edits.push(moduleEdit(literal, '@mysten/sui/graphql/schema'));
-				metric.increment({ change: 'graphql-schema' });
-			} else if (source === client && destructuresLegacyClient(call)) {
+				rewriteSchema(literal);
+			} else if (source === client && readsLegacyClientExport(call)) {
 				report(literal, 'Review legacy client exports in this dynamic import for Sui v2.');
 			}
 		}
