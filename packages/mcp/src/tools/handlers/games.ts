@@ -42,6 +42,7 @@ import type {
 	TransactionToolInput,
 } from '../schemas/index.js';
 import {
+	assertTrustedExecutionConfig,
 	asTextResponse,
 	coinMetadataForAmount,
 	GAME_LABELS,
@@ -615,15 +616,7 @@ async function buildTransactionTool({
 		throw new Error('Handle "read-only" mode before transaction execution.');
 	}
 
-	if (
-		mode === 'execute' &&
-		input.executionWallet === 'session' &&
-		(input.config != null || input.providerUrl != null)
-	) {
-		throw new Error(
-			'Session execution uses the trusted Sugar SDK configuration; custom configuration and provider overrides are not allowed.',
-		);
-	}
+	assertTrustedExecutionConfig({ mode, input });
 	const bundle = createSugarClient(getConfigInput(input));
 	await enforceBetCountLimit({ game, input, bundle });
 	const coinInput = { config: bundle.config, coinType: input.coinType };

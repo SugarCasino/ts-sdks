@@ -22,6 +22,12 @@ describe('config input schema', () => {
 		expect(configInputSchema.parse({ network: 'mainnet' }).network).toBe('mainnet');
 		expect(() => configInputSchema.parse({ network: 'devnet' })).toThrow(/Invalid option/u);
 		expect(() => configInputSchema.parse({ providerUrl: 'not-a-url' })).toThrow(/Invalid URL/u);
+		expect(() => configInputSchema.parse({ providerUrl: 'http://127.0.0.1:9000' })).toThrow(
+			/Invalid URL/u,
+		);
+		expect(configInputSchema.parse({ providerUrl: 'https://example.test' }).providerUrl).toBe(
+			'https://example.test',
+		);
 	});
 
 	it('uses the SDK package and object override groups', () => {

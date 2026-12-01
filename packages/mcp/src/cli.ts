@@ -164,7 +164,7 @@ export async function runSugarCli(argv: Array<string> = hideBin(process.argv)): 
 		)
 		.command(
 			'clean',
-			'Remove all local Sugar MCP credentials',
+			'Remove the paired wallet credentials. Session wallets stay in the OS keychain.',
 			(command: Argv) => command.option('json', JSON_OPTION),
 			async (args: JsonArgs) => {
 				await clearCredentials();

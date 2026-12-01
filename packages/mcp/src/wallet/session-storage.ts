@@ -145,7 +145,14 @@ async function readSessionWalletSecret(id: string): Promise<string | null> {
 }
 
 export function signerFromPrivateKey(privateKey: string): Keypair {
-	const { scheme, secretKey } = decodeSuiPrivateKey(privateKey);
+	let decoded: ReturnType<typeof decodeSuiPrivateKey>;
+	try {
+		decoded = decodeSuiPrivateKey(privateKey);
+	} catch {
+		// Keep the pasted key out of the message, which the setup page displays.
+		throw new TypeError('Invalid Sui private key. Paste a key that starts with suiprivkey.');
+	}
+	const { scheme, secretKey } = decoded;
 	switch (scheme) {
 		case 'ED25519':
 			return Ed25519Keypair.fromSecretKey(secretKey);

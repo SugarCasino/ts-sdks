@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { vi } from 'vitest';
@@ -34,3 +35,19 @@ export const spawnCommand = vi.fn<
 >(() => {
 	throw new Error('MCP tests must mock the command they spawn');
 });
+
+/** Reads the URL from the private launcher page passed to the mocked browser opener. */
+export function launchedUrl(path: string | undefined = openBrowser.mock.lastCall?.[0]): string {
+	if (path == null) {
+		throw new Error('No browser launch was recorded.');
+	}
+	const target = /location\.replace\((".*")\)/u.exec(readFileSync(path, 'utf8'))?.[1];
+	if (target == null) {
+		throw new Error(`No launch URL in ${path}.`);
+	}
+	const url: unknown = JSON.parse(target);
+	if (typeof url !== 'string') {
+		throw new TypeError('The launch URL is not a string.');
+	}
+	return url;
+}

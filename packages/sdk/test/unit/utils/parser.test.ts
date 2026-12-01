@@ -41,6 +41,20 @@ function createEvent(options: { eventType: string; module: string }): SuiClientT
 	};
 }
 
+function betResult(eventPackage: string, gamePackage: string) {
+	return createEvent({
+		module: 'coinflip',
+		eventType: `${eventPackage}::core::BetResultEvent<${gamePackage}::coinflip::Game>`,
+	});
+}
+
+function pvp(eventPackage: string) {
+	return createEvent({
+		module: 'pvp_coinflip',
+		eventType: `${eventPackage}::pvp_coinflip::GameResolvedEvent<0x2::sui::SUI>`,
+	});
+}
+
 describe('parseGameEvent', () => {
 	it('models valid game and event combinations as a discriminated union', () => {
 		expectTypeOf<SugarGameEvent>().toEqualTypeOf<
@@ -195,6 +209,28 @@ describe('parseGameEvent', () => {
 			game: 'pvp-coinflip',
 			event: 'GameResolvedEvent',
 		});
+	});
+
+	it('rejects events outside the provided Sugar packages', () => {
+		const core = testAddress('1');
+		const game = testAddress('2');
+		const other = testAddress('9');
+		const packageIds = [core, game, pvpPackageId];
+		expect(parseGameEvent(betResult(core, game), { packageIds })).toEqual({
+			game: 'coinflip',
+			event: 'BetResultEvent',
+		});
+		expect(parseGameEvent(betResult(other, game), { packageIds })).toBeNull();
+		expect(parseGameEvent(betResult(core, other), { packageIds })).toBeNull();
+		expect(parseGameEvent(betResult(other, other))).toEqual({
+			game: 'coinflip',
+			event: 'BetResultEvent',
+		});
+		expect(
+			parseGameEvent(pvp(pvpPackageId.toUpperCase().replace('0X', '0x')), { packageIds }),
+		).toEqual({ game: 'pvp-coinflip', event: 'GameResolvedEvent' });
+		expect(parseGameEvent(pvp(other), { packageIds })).toBeNull();
+		expect(parseSugarEvent({ ...pvp(other), bcs: new Uint8Array([1]) }, { packageIds })).toBeNull();
 	});
 });
 

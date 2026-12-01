@@ -3,7 +3,12 @@
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { COIN_SIDES, type CoinSide, type Game, GAMES } from '@sugarcasino/sdk/games';
-import { requireChoice, requireGame } from '../../src/utils/validation.js';
+import {
+	MAX_PROVIDER_PAGES,
+	requireChoice,
+	requireGame,
+	requireNextCursor,
+} from '../../src/utils/validation.js';
 
 describe('requireChoice', () => {
 	it.each(COIN_SIDES)('accepts %s and infers the choice type', (value) => {
@@ -38,5 +43,17 @@ describe('requireGame', () => {
 		expect(() => requireGame('slots')).toThrow(
 			new RangeError(`Unsupported game: slots. Use one of: ${GAMES.join(', ')}.`),
 		);
+	});
+});
+
+describe('requireNextCursor', () => {
+	it('rejects missing or repeated cursors and stops at the page limit', () => {
+		const seen = new Set<string>();
+		expect(() => requireNextCursor(null, seen, 'bad cursor')).toThrow('bad cursor');
+		for (let page = 1; page < MAX_PROVIDER_PAGES; page++) {
+			expect(requireNextCursor(`c${page}`, seen, 'bad cursor')).toBe(`c${page}`);
+		}
+		expect(() => requireNextCursor('c1', seen, 'bad cursor')).toThrow('bad cursor');
+		expect(() => requireNextCursor('last', seen, 'bad cursor')).toThrow(/more than 100 pages/u);
 	});
 });
