@@ -8,6 +8,7 @@ import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationController } from '../../../src/animation/animation-controller.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
 import { AnimationProvider } from '../../../src/animation/AnimationContext.js';
+import { TALK_MICROPHONE_PRESET } from '../../../src/animation/presets/core.js';
 import { SuiFrenImage } from '../../../src/index.js';
 import type { AnimationConfig } from '../../../src/types/animation.type.js';
 import type { SuiFrenAttributes } from '../../../src/types/suifren.type.js';
@@ -105,7 +106,7 @@ describe('accessory playback lifecycle', () => {
 				...animation,
 				sequence: {
 					...animation.sequence,
-					name: 'talkMicrophone',
+					name: TALK_MICROPHONE_PRESET,
 					tracks: [
 						...animation.sequence.tracks,
 						{ ...animation.sequence.tracks[0]!, part: 'leftArm' },

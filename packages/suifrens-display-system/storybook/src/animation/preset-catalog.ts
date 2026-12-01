@@ -1,7 +1,10 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AnimationConfig } from '@sugarcasino/suifrens-display-system/animation';
+import type {
+	AnimationConfig,
+	AnimationPresetName,
+} from '@sugarcasino/suifrens-display-system/animation';
 
 export type PresetCatalogEntry = {
 	label: string;
@@ -15,6 +18,8 @@ export type PresetCatalogGroup = {
 };
 
 const LOOP = { iterations: 'infinite' as const };
+
+export const TALK_MICROPHONE_PRESET = 'talkMicrophone' satisfies AnimationPresetName;
 
 export const PRESET_CATALOG: Array<PresetCatalogGroup> = [
 	{
@@ -64,8 +69,8 @@ export const PRESET_CATALOG: Array<PresetCatalogGroup> = [
 			{ label: 'Suspense', name: 'suspense', config: { preset: 'suspense', playback: LOOP } },
 			{
 				label: 'Talk Mic',
-				name: 'talkMicrophone',
-				config: { preset: 'talkMicrophone', playback: LOOP },
+				name: TALK_MICROPHONE_PRESET,
+				config: { preset: TALK_MICROPHONE_PRESET, playback: LOOP },
 			},
 		],
 	},

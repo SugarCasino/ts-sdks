@@ -3,14 +3,18 @@
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ACCESSORIES } from '@sugarcasino/suifrens-display-system/accessories';
-import { PRESET_CATALOG, type PresetCatalogEntry } from '../../animation/preset-catalog.js';
+import {
+	PRESET_CATALOG,
+	type PresetCatalogEntry,
+	TALK_MICROPHONE_PRESET,
+} from '../../animation/preset-catalog.js';
 import { CatalogueDocs } from '../CatalogueDocs.js';
 import { CataloguePreview } from './CataloguePreview.js';
 
 const microphoneAccessory = ACCESSORIES.find((accessory) => accessory.name === 'microphone');
 
 function getPreviewAccessories(presetName: string) {
-	return presetName === 'talkMicrophone' && microphoneAccessory ? [microphoneAccessory] : [];
+	return presetName === TALK_MICROPHONE_PRESET && microphoneAccessory ? [microphoneAccessory] : [];
 }
 
 function PresetPreview({ preset }: { preset: PresetCatalogEntry }) {
@@ -84,8 +88,8 @@ export const Suspense: Story = {
 	...presetStory('suspense'),
 };
 export const TalkMicrophone: Story = {
-	...presetStory('talkMicrophone'),
-	name: 'Talk Mic · talkMicrophone',
+	...presetStory(TALK_MICROPHONE_PRESET),
+	name: `Talk Mic · ${TALK_MICROPHONE_PRESET}`,
 };
 export const Crouch: Story = presetStory('crouch');
 export const CrouchWalk: Story = presetStory('crouchWalk');
