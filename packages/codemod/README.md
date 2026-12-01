@@ -4,20 +4,14 @@ Migrate JavaScript and TypeScript source between Sui SDK versions. Requires Node
 
 ## Usage
 
-From the workspace root after `pnpm install`, list the migrations and preview one against a file or directory.
+Once the npm beta is published, run the CLI from the project you want to migrate.
 
 ```bash
-pnpm codemod --list
-pnpm codemod sui-1-to-2 ./my-app/src --dry --print
+npx @sugarcasino/codemod@beta --list
+npx @sugarcasino/codemod@beta sui-1-to-2 ./src --dry --print
 ```
 
-Choose the migration explicitly. `--dry` previews changes and `--print` shows the rewritten source. Omit `--dry` to apply the changes. Run `pnpm codemod sui-1-to-2 --help` for all options.
-
-Once the npm beta is published, the same arguments work from another project.
-
-```bash
-npx @sugarcasino/codemod@beta sui-2-to-3 ./src --dry --print
-```
+Choose the migration explicitly. `--dry` previews changes and `--print` shows the rewritten source. Omit `--dry` to apply the changes. Run `npx @sugarcasino/codemod@beta sui-1-to-2 --help` for all options.
 
 ## Sui migrations
 

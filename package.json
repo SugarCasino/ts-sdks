@@ -21,8 +21,7 @@
 		"oxfmt": "oxfmt --check",
 		"oxfmt:fix": "oxfmt",
 		"lint": "pnpm run oxlint && pnpm run oxfmt",
-		"lint:fix": "pnpm run oxlint:fix && pnpm run oxfmt:fix",
-		"codemod": "node packages/codemod/src/bin.ts"
+		"lint:fix": "pnpm run oxlint:fix && pnpm run oxfmt:fix"
 	},
 	"devDependencies": {
 		"@changesets/changelog-github": "^2.0.0",
