@@ -15,23 +15,32 @@ const PATH_ELEMENT_PATTERN: RegExp = /<path\b/gu;
 
 const root = new URL('../../', import.meta.url);
 
+async function assertPublishedExports(entry: string) {
+	const exported: unknown = await import(`${manifest.name}${entry.slice(1)}`);
+	assert.equal(typeof exported, 'object');
+	assert.ok(exported != null);
+	assert.ok(typeof exported === 'object');
+	assert.ok(
+		!Object.hasOwn(exported, 'SOCCER_TEAM_SIDES'),
+		`${entry}: internal soccer sides leaked`,
+	);
+	assert.ok(
+		!Object.hasOwn(exported, 'SOCCER_TEAM_PATTERNS'),
+		`${entry}: internal soccer patterns leaked`,
+	);
+}
+
 describe('Published SuiFrens package', () => {
-	it.each(Object.entries(manifest.exports))(
+	it('published entry . and its declaration file resolve', { timeout: 15_000 }, async () => {
+		assert.ok(existsSync(new URL(manifest.exports['.'].types, root)), '.: missing declarations');
+		await assertPublishedExports('.');
+	});
+
+	it.each(Object.entries(manifest.exports).filter(([entry]) => entry !== '.'))(
 		'published entry %s and its declaration file resolve',
 		async (entry, paths) => {
 			assert.ok(existsSync(new URL(paths.types, root)), `${entry}: missing declarations`);
-			const exported: unknown = await import(`${manifest.name}${entry.slice(1)}`);
-			assert.equal(typeof exported, 'object');
-			assert.ok(exported != null);
-			assert.ok(typeof exported === 'object');
-			assert.ok(
-				!Object.hasOwn(exported, 'SOCCER_TEAM_SIDES'),
-				`${entry}: internal soccer sides leaked`,
-			);
-			assert.ok(
-				!Object.hasOwn(exported, 'SOCCER_TEAM_PATTERNS'),
-				`${entry}: internal soccer patterns leaked`,
-			);
+			await assertPublishedExports(entry);
 		},
 	);
 
