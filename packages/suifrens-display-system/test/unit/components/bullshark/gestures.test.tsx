@@ -42,7 +42,7 @@ describe.each([
 	it('points the thumb below the palm in the thumbs-down pose', () => {
 		const markup = renderToStaticMarkup(<Image attributes={shark} gesture="thumbs_down" />);
 		const transform = markup.match(
-			new RegExp(`${GESTURE_ATTRIBUTE}="thumbs-down"[^>]*><g transform="([^"]+)"`, 'u'),
+			new RegExp(`${GESTURE_ATTRIBUTE}="thumbs_down"[^>]*><g transform="([^"]+)"`, 'u'),
 		);
 		const matrix = parseMatrix(transform?.[1]);
 		expect(matrix).not.toBeNull();
@@ -55,7 +55,7 @@ describe.each([
 		expect(resting).not.toContain(GESTURE_ATTRIBUTE);
 		expect(resting).toContain('1002.9,1719.3');
 		expect(raised).not.toContain('1002.9,1719.3');
-		expect(raised.match(new RegExp(`${GESTURE_ATTRIBUTE}="thumbs-up"`, 'gu'))).toHaveLength(1);
+		expect(raised.match(new RegExp(`${GESTURE_ATTRIBUTE}="thumbs_up"`, 'gu'))).toHaveLength(1);
 		const gesture = raised.slice(raised.indexOf(GESTURE_ATTRIBUTE));
 		expect(gesture).toContain('fill="#6fbbee"');
 		expect(gesture).not.toContain('#4e4943');

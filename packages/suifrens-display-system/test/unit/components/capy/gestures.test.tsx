@@ -43,7 +43,7 @@ describe.each([
 	it('points the thumb below the palm in the thumbs-down pose', () => {
 		const markup = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_down" />);
 		const transform = markup.match(
-			new RegExp(`${GESTURE_ATTRIBUTE}="thumbs-down"[^>]*><g transform="([^"]+)"`, 'u'),
+			new RegExp(`${GESTURE_ATTRIBUTE}="thumbs_down"[^>]*><g transform="([^"]+)"`, 'u'),
 		);
 		const matrix = parseMatrix(transform?.[1]);
 		expect(matrix).not.toBeNull();
@@ -55,7 +55,7 @@ describe.each([
 		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
 		expect(resting).not.toContain(GESTURE_ATTRIBUTE);
 		expect(resting).toContain(restingArm);
-		expect(raised.match(new RegExp(`${GESTURE_ATTRIBUTE}="thumbs-up"`, 'gu'))).toHaveLength(1);
+		expect(raised.match(new RegExp(`${GESTURE_ATTRIBUTE}="thumbs_up"`, 'gu'))).toHaveLength(1);
 		expect(raised).not.toContain(restingArm);
 		expect(raised).toContain('viewBox="0 -200 3000 3000"');
 		expect(raised.indexOf(GESTURE_ATTRIBUTE)).toBeGreaterThan(
@@ -65,7 +65,7 @@ describe.each([
 	it('keeps the thumb up and the wrist toward the belly with the small down-left offset', () => {
 		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
 		const transform = raised.match(
-			new RegExp(String.raw`${GESTURE_ATTRIBUTE}="thumbs-up"[\s\S]*?<g transform="([^"]+)"`, 'u'),
+			new RegExp(String.raw`${GESTURE_ATTRIBUTE}="thumbs_up"[\s\S]*?<g transform="([^"]+)"`, 'u'),
 		);
 		expect(transform).not.toBeNull();
 		const matrix = parseMatrix(transform![1])!;
@@ -86,7 +86,7 @@ describe.each([
 	});
 	it('uses one continuous outline without an added thumb ellipse or a clipped wrist splice', () => {
 		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
-		const gesture = raised.slice(raised.indexOf(`${GESTURE_ATTRIBUTE}="thumbs-up"`));
+		const gesture = raised.slice(raised.indexOf(`${GESTURE_ATTRIBUTE}="thumbs_up"`));
 		expect(gesture).not.toContain('<ellipse');
 		expect(gesture).not.toContain('<clipPath');
 		expect(gesture.match(/stroke="#000"/gu)).toHaveLength(1);

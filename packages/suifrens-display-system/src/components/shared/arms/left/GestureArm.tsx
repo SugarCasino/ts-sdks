@@ -55,7 +55,7 @@ const POSES = {
 export function GestureArm({ gesture, armColor, handColor = armColor }: GestureArmProps) {
 	const { transform, palm } = POSES[gesture];
 	const outline = `${ARM_OUTER} ${palm} ${ARM_INNER}`;
-	const gestureAttribute = { [GESTURE_ATTRIBUTE]: gesture.replace('_', '-') };
+	const gestureAttribute = { [GESTURE_ATTRIBUTE]: gesture };
 	return (
 		<AnimatedAccessory fallbackPart="leftArm">
 			<g {...gestureAttribute}>
