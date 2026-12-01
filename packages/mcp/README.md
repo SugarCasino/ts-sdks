@@ -220,7 +220,7 @@ PvP joins report the lobby stake and accept a currency-denominated `maxStake`. S
 
 Set the optional `gasBudget` in MIST. Bet builders also accept `metadata`. Use JSON-compatible strings, numbers, or booleans for metadata values and send large integers as strings. Tools that source native SUI coins, including native SUI bets and NFT V1 mint, accept `useGasCoin`. PvP Coinflip cancel neither creates a bet coin nor writes metadata, so it accepts neither `metadata` nor `useGasCoin`.
 
-When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, the MCP server reads the active on-chain parameters and rejects a value above that game's declared maximum. Coinflip does not declare a maximum bet count.
+When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, the MCP server reads the active on-chain parameters and rejects a value above that game's declared maximum. For Keno the maximum belongs to the selected coin and board configuration (`configId`). Read-only plans do not fetch game parameters. Coinflip does not declare a maximum bet count.
 
 ### Workflow-specific inputs
 

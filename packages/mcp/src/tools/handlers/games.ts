@@ -383,6 +383,7 @@ export async function buildPvpCoinflipCancelTransactionTool(
 }
 
 const BET_COUNT_LIMITS: Partial<Record<Game, { parameter: string; label: string }>> = {
+	keno: { parameter: 'max_number_of_games', label: 'games' },
 	limbo: { parameter: 'max_number_of_games', label: 'games' },
 	plinko: { parameter: 'max_number_of_balls', label: 'balls' },
 	range: { parameter: 'max_number_of_games', label: 'games' },
@@ -530,11 +531,20 @@ async function enforceBetCountLimit({
 	}
 
 	const requested = BigInt(toPositiveInteger({ value: input.betCount, fieldName: 'betCount' }));
-	const parameters = await bundle.client.sugar.getGameParameters({
-		game,
-		coinType: resolveDefaultCoinType({ config: bundle.config, coinType: input.coinType }),
-	});
-	const max = (parameters as Record<string, unknown>)[limit.parameter];
+	const coinType = resolveDefaultCoinType({ config: bundle.config, coinType: input.coinType });
+	let max: unknown;
+	if (game === 'keno') {
+		const configId = 'configId' in input ? input.configId : undefined;
+		const { configs } = await bundle.client.sugar.getGameParameters({ game, coinType });
+		const config = configs.contents.find(({ key }) => key === configId);
+		if (!config) {
+			throw new RangeError(`Unknown Keno configId ${configId} for coin type ${coinType}.`);
+		}
+		max = config.value.max_number_of_games;
+	} else {
+		const parameters = await bundle.client.sugar.getGameParameters({ game, coinType });
+		max = (parameters as Record<string, unknown>)[limit.parameter];
+	}
 	if (
 		(typeof max !== 'bigint' && typeof max !== 'number' && typeof max !== 'string') ||
 		!BASE_UNIT_AMOUNT_PATTERN.test(String(max))

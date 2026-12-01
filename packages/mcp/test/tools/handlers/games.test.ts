@@ -3,6 +3,7 @@
 
 import { Transaction } from '@mysten/sui/transactions';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SugarClient } from '@sugarcasino/sdk';
 import { createSugarClient } from '../../../src/runtime/client.js';
 import {
 	buildCoinflipTransactionTool,
@@ -127,6 +128,68 @@ describe('game transaction tools', () => {
 		expect(content.network).toBe('testnet');
 		expect(content.plan.target).toBe(target);
 		expect(result.content[0].text).toContain('"read-only"');
+	});
+
+	describe('Keno bet count', () => {
+		const coinType = testConfig.sdk.coins.usdc.coinType;
+		const input = { owner, coinType, stake: '1', configId: 7, picks: [1] };
+		const board = {
+			board_size: 20,
+			draw_count: 5,
+			min_picks: 1,
+			max_picks: 5,
+			paytable: [],
+			min_stake: '1',
+			max_stake: '10000000',
+			max_payout: '100000000',
+			min_rtp: 0.9,
+			max_rtp: 1,
+			is_playable: true,
+		};
+		function mockBoards() {
+			return vi.spyOn(SugarClient.prototype, 'getGameParameters').mockResolvedValue({
+				id: gameId,
+				min_stake: '1',
+				max_stake: '10000000',
+				configs: {
+					contents: [
+						{ key: 0, value: { ...board, max_number_of_games: '9' } },
+						{ key: 7, value: { ...board, max_number_of_games: '3' } },
+					],
+				},
+			});
+		}
+		it('allows the exact maximum for the selected coin and board', async () => {
+			const lookup = mockBoards();
+			const result = await buildKenoTransactionTool({ ...input, betCount: '3' });
+			expect(lookup).toHaveBeenCalledExactlyOnceWith({ game: 'keno', coinType });
+			expect(getBuildResult(result.structuredContent).mode).toBe('build');
+		});
+
+		it.each(['build', 'dry-run', 'execute'] as const)(
+			'rejects one above the selected board maximum before %s',
+			async (mode) => {
+				mockBoards();
+				await expect(buildKenoTransactionTool({ ...input, mode, betCount: 4 })).rejects.toThrow(
+					/cannot exceed 3 games/u,
+				);
+				expect(buildTransactionBytes).not.toHaveBeenCalled();
+			},
+		);
+
+		it('rejects an unknown board for an explicit count', async () => {
+			mockBoards();
+			await expect(
+				buildKenoTransactionTool({ ...input, configId: 8, betCount: 1 }),
+			).rejects.toThrow(/Unknown Keno configId 8/u);
+		});
+
+		it('skips the lookup for an omitted count and for a read-only plan', async () => {
+			const lookup = mockBoards();
+			await buildKenoTransactionTool(input);
+			await buildKenoTransactionTool({ ...input, mode: 'read-only', betCount: 4 });
+			expect(lookup).not.toHaveBeenCalled();
+		});
 	});
 
 	it('returns serialized base64 bytes and summary for an SDK-backed build', async () => {
