@@ -13,11 +13,7 @@ import {
 } from '../../runtime/index.js';
 import { formatBaseUnitAmount } from '../../utils/index.js';
 import { requireString } from '../../utils/validation.js';
-import {
-	assertHostedApprovalSupport,
-	createExecutionBridge,
-	resolveWebOrigin,
-} from '../../wallet/index.js';
+import { assertHostedApprovalSupport } from '../../wallet/index.js';
 import type {
 	BuildReferralCommissionClaimTransactionInput,
 	BuildReferralLevelUpUsdRewardsClaimTransactionInput,
@@ -30,6 +26,7 @@ import {
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
+	requestBrowserExecution,
 } from './shared.js';
 
 function referralClaimTarget({
@@ -168,46 +165,21 @@ async function buildReferralClaimTransactionTool({
 					owner,
 					gasBudget: input.gasBudget,
 				});
-	if (mode === 'execute') {
-		const built = await buildTransactionResult({
-			mode: 'build',
-			transaction,
-			config: bundle.config,
-			client: bundle.client,
-			context: {
-				coinType: coin.coinType,
-				gasBudget: input.gasBudget,
-				gameInputs: { referralClaim: kind },
-			},
-		});
-		const execution = await createExecutionBridge({
-			network: bundle.config.network,
-			webOrigin: resolveWebOrigin({ network: bundle.config.network }),
-			transactionBytesBase64: built.transactionBytesBase64 ?? '',
-			summary: built.summary,
-		});
-		return asTextResponse({
-			mode: 'execute',
-			network: bundle.config.network,
-			config: bundle.config,
-			summary: built.summary,
-			execution: { ...execution, status: 'pending' },
-		});
+	const built = await buildTransactionResult({
+		mode: mode === 'execute' ? 'build' : mode,
+		transaction,
+		config: bundle.config,
+		client: bundle.client,
+		context: {
+			coinType: coin.coinType,
+			gasBudget: input.gasBudget,
+			gameInputs: { referralClaim: kind },
+		},
+	});
+	if (mode !== 'execute') {
+		return asTextResponse(built);
 	}
-
-	return asTextResponse(
-		await buildTransactionResult({
-			mode,
-			transaction,
-			config: bundle.config,
-			client: bundle.client,
-			context: {
-				coinType: coin.coinType,
-				gasBudget: input.gasBudget,
-				gameInputs: { referralClaim: kind },
-			},
-		}),
-	);
+	return requestBrowserExecution(built);
 }
 
 export async function buildReferralCommissionClaimTransactionTool(

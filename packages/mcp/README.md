@@ -9,7 +9,7 @@ MCP server for agents working with Sugar's provably fair casino games on Sui, Sw
 - An MCP App inspector for compatible hosts
 - Text and structured results for other MCP clients
 
-Transactions are unsigned by default. With `mode: "execute"`, the paired Sugar browser wallet asks the user to approve the transaction. Selecting `executionWallet: "session"` signs and submits with the local session-wallet key stored in the operating-system keychain. Session execution returns the final transaction digest without an approval URL. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata.
+Transactions are unsigned by default. With `mode: "execute"`, the paired Sugar browser wallet asks the user to approve the transaction. Selecting `executionWallet: "session"` signs and submits with the local session-wallet key stored in the operating-system keychain. Session execution returns the final transaction digest without an approval URL. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata. Ordinary and session wallet balance reads return an error if the provider returns a missing, empty or repeated cursor on a nonterminal page.
 
 Malformed wallet entries are skipped when listing wallets. If a wallet metadata file cannot be read or its format is unrecognized, restore the file before retrying. Malformed recovery phrases raise `TypeError`. Unsupported private-key schemes and oversized bridge requests raise `RangeError`. Wallet bridges and session setup validate 32-byte hexadecimal state tokens, then compare the decoded bytes with timing-safe equality. Setup pages display the error message. Operational failures, such as expired sessions or unavailable keychain storage, remain generic errors.
 
@@ -190,9 +190,11 @@ In hosts that support Apps, the NFT view has separate tables for the catalog and
 All transaction tools accept the shared config inputs and support these `mode` values:
 
 - `read-only`: resolves SDK config and returns the intended Move target, type arguments, required inputs, and notes.
-- `build`: returns unsigned transaction bytes as base64 plus a transaction summary with resolved shared inputs and game-specific `gameInputs` such as coinflip `side`, Keno `configId` and `picks`, limbo `targetMultiplier`, plinko/wheel `configId`, and range points.
+- `build`: returns unsigned transaction bytes as base64 and a summary. The server decodes the sender, gas, resolved Move targets and object inputs from the bytes. The tool handler supplies `gameInputs`, such as coinflip `side`, Keno `configId` and `picks`, limbo `targetMultiplier`, plinko/wheel `configId`, and range points.
 - `dry-run`: simulates the unsigned transaction through Mysten client APIs and returns a JSON-safe raw `dryRun` result plus a stable `dryRunSummary`. Failed dry-runs include an `errors` array extracted from the failed transaction status.
 - `execute`: by default opens a paired-wallet approval request. Set `executionWallet: "session"` for game and SweetHouse tools to have MCP sign and execute immediately with the local session wallet instead.
+
+Delayed SweetHouse claims and PvP cancellations accept the pool or lobby’s Move coin type even when it has no configured decimals. Their summaries include `coinDecimals` when configured. Wagers, deposits and redeem requests still require configured precision.
 
 Transaction summaries include the configured gas budget as raw MIST plus a SUI display value when `gasBudget` is provided or present on the built transaction.
 

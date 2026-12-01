@@ -2,20 +2,68 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Transaction } from '@mysten/sui/transactions';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import * as runtime from '../../../src/runtime/index.js';
 import {
 	buildReferralCommissionClaimTransactionTool,
 	buildReferralLevelUpUsdRewardsClaimTransactionTool,
 } from '../../../src/tools/handlers/index.js';
+import * as wallet from '../../../src/wallet/index.js';
+import { mockOfflineBuild, resolvedPackage } from '../../offline-build.js';
 import { getBuildResult, getReadOnlyPlan } from '../../result-assertions.js';
 
 const owner = `0x${'a'.repeat(64)}`;
 
 beforeEach(() => {
-	vi.spyOn(Transaction.prototype, 'build').mockResolvedValue(new Uint8Array([1]));
+	mockOfflineBuild();
 });
 
 describe('referral transaction tools', () => {
+	it.each(['mainnet', 'testnet'] as const)(
+		'sends the built %s commission claim to the configured approval bridge once',
+		async (network) => {
+			vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', 'https://example.test');
+			onTestFinished(() => {
+				vi.unstubAllEnvs();
+			});
+			const approval = { requestId: 'referral-test', approvalUrl: 'https://example.test/approval' };
+			const bridge = vi.spyOn(wallet, 'createExecutionBridge').mockResolvedValue(approval);
+			const build = vi.spyOn(runtime, 'buildTransactionResult');
+			const result = await buildReferralCommissionClaimTransactionTool({
+				network,
+				owner,
+				mode: 'execute',
+			});
+			expect(build).toHaveBeenCalledTimes(1);
+			expect(build).toHaveBeenCalledWith(expect.objectContaining({ mode: 'build' }));
+			expect(bridge).toHaveBeenCalledTimes(1);
+			expect(bridge.mock.calls[0]?.[0]).toMatchObject({
+				webOrigin: 'https://example.test',
+				summary: { gameInputs: { referralClaim: 'commission' } },
+			});
+			const request = bridge.mock.calls[0]?.[0];
+			assert(request);
+			const buildResult = build.mock.results[0];
+			assert(buildResult?.type === 'return');
+			const built = await buildResult.value;
+			expect(request.network).toBe(network);
+			expect(request.transactionBytesBase64).toBe(built.transactionBytesBase64);
+			const decoded = Transaction.from(request.transactionBytesBase64).getData();
+			expect(request.summary).toMatchObject({
+				sender: owner,
+				commandCount: decoded.commands.length,
+			});
+			expect(decoded.sender).toBe(owner);
+			expect(result.structuredContent).toMatchObject({
+				mode: 'execute',
+				network,
+				config: built.config,
+				summary: built.summary,
+				execution: { ...approval, status: 'pending' },
+			});
+		},
+	);
+
 	it('reports hosted approval support before accessing the network or wallet', async () => {
 		await expect(
 			buildReferralCommissionClaimTransactionTool({ network: 'testnet', mode: 'execute' }),
@@ -75,7 +123,15 @@ describe('referral transaction tools', () => {
 		expect(levelUpSummary.gameInputs).toEqual({
 			referralClaim: 'level-up-usd-rewards',
 		});
-		expect(commissionSummary.commands).toEqual([]);
-		expect(levelUpSummary.commands).toEqual([]);
+		expect(commissionSummary.commands).toContainEqual(
+			expect.objectContaining({
+				target: resolvedPackage + '::referral::claim_commission_balance',
+			}),
+		);
+		expect(levelUpSummary.commands).toContainEqual(
+			expect.objectContaining({
+				target: resolvedPackage + '::referral::claim_referrer_level_up_usd_rewards_v2',
+			}),
+		);
 	});
 });

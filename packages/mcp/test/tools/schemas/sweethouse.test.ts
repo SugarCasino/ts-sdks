@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod/v4';
+import { coinflipInputSchema } from '../../../src/tools/schemas/games.js';
 import {
 	buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema,
 	buildSweetHouseDepositTransactionInputSchema,
@@ -12,6 +14,21 @@ const owner = testAddress('a');
 const requestId = testAddress('b');
 
 describe('SweetHouse input schemas', () => {
+	it.each([coinflipInputSchema, buildSweetHouseDepositTransactionInputSchema])(
+		'publishes the shared execution wallet defaults and constraints',
+		(schema) => {
+			const properties = z.toJSONSchema(schema, { io: 'input' }).properties;
+			expect(properties).toMatchObject({
+				executionWallet: { enum: ['connected', 'session'], default: 'connected' },
+				sessionWalletId: { format: 'uuid' },
+			});
+			expect(schema.parse({ mode: 'read-only' }).executionWallet).toBe('connected');
+			expect(schema.safeParse({ mode: 'read-only', sessionWalletId: 'invalid' }).success).toBe(
+				false,
+			);
+			expect(schema.safeParse({ mode: 'read-only', unknownKey: true }).success).toBe(false);
+		},
+	);
 	it('requires deposit amount unless read-only planning is requested', () => {
 		expect(buildSweetHouseDepositTransactionInputSchema.parse({ mode: 'read-only' }).mode).toBe(
 			'read-only',

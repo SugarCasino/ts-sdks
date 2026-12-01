@@ -11,6 +11,7 @@ import {
 	COIN_TYPE_DESCRIPTION,
 	CURRENCY_AMOUNT_DESCRIPTION,
 	currencyAmountSchema,
+	executionWalletFields,
 	requireTransactionFields,
 	suiObjectIdSchema,
 } from './shared.js';
@@ -33,16 +34,7 @@ const commonBuildInputSchema = configInputSchema
 			.boolean()
 			.optional()
 			.describe('Allow the SUI gas coin to be used for native SUI bet coins.'),
-		executionWallet: z
-			.enum(['connected', 'session'])
-			.default('connected')
-			.describe(
-				'For execute mode, use connected for browser approval or session to sign and submit with the local session wallet.',
-			),
-		sessionWalletId: z
-			.uuid()
-			.optional()
-			.describe('Named local session wallet used when executionWallet is session.'),
+		...executionWalletFields,
 	})
 	.strict();
 

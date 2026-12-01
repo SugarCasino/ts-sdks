@@ -21,6 +21,7 @@ const configOverridesSchema = z
 				referral: z.string().min(1).optional(),
 				core: z.string().min(1).optional(),
 				coinflip: z.string().min(1).optional(),
+				keno: z.string().min(1).optional(),
 				limbo: z.string().min(1).optional(),
 				plinko: z.string().min(1).optional(),
 				pvpCoinflip: z.string().min(1).optional(),
