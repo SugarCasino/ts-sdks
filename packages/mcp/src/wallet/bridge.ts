@@ -351,7 +351,8 @@ export async function createExecutionBridge({
 	}
 	const bytes = fromBase64(transactionBytesBase64);
 	const { sender } = TransactionDataBuilder.fromBytes(bytes);
-	if (sender == null || normalizeSuiAddress(sender) !== normalizeSuiAddress(profile.address)) {
+	const normalizedSender = sender == null ? null : normalizeSuiAddress(sender);
+	if (normalizedSender == null || normalizedSender !== normalizeSuiAddress(profile.address)) {
 		throw new Error(
 			`Transaction sender must match the paired wallet address on ${network}. Use the paired address as "owner" or call "${TOOL_NAMES.sugarLogin}" to pair the intended wallet.`,
 		);
@@ -440,7 +441,7 @@ export async function createExecutionBridge({
 					EXECUTIONS.set(requestId, { ...identity, status: 'unconfirmed', digest: expectedDigest });
 					unconfirmedReceipts.set(requestId, {
 						network,
-						sender: normalizeSuiAddress(sender),
+						sender: normalizedSender,
 						digest: expectedDigest,
 						checking: false,
 					});
