@@ -141,7 +141,7 @@ This builds the local workspace dependencies, MCP server, and bundled MCP App. R
 
 All tools return text in `content` alongside `structuredContent`. Known tools return `isError: true` for invalid inputs and handler failures. Handler errors include text and structured details. An unknown tool name raises a JSON-RPC invalid-params error (`-32602`).
 
-Hosts that support MCP Apps can display config, live game parameters, the NFT catalog and wallet holdings, referral rewards, SweetHouse plans, and transaction details in the bundled App.
+Hosts that support MCP Apps can display config, live game parameters, the NFT catalog and wallet holdings, referral rewards, SweetHouse plans, and transaction details in the bundled App. Read-only game plans open in the transaction inspector, which shows the Move target and required inputs.
 
 ### Wallet tools
 
