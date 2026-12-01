@@ -2,12 +2,14 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUIFREN_CANVAS_SIZE, SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
+
 export function WinkExpression() {
 	return (
 		<svg
-			width="3000"
-			height="3000"
-			viewBox="0 0 3000 3000"
+			width={SUIFREN_CANVAS_SIZE}
+			height={SUIFREN_CANVAS_SIZE}
+			viewBox={SUIFREN_CANVAS_VIEW_BOX}
 			fill="none"
 			xmlns="http://www.w3.org/2000/svg"
 		>

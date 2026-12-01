@@ -4,6 +4,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { optimize, type XastElement } from 'svgo';
+import { SUIFREN_CANVAS_VIEW_BOX } from '../src/constants/viewport.ts';
 
 const SVG_EXTENSION_PATTERN: RegExp = /\.svg$/u;
 const ARTWORK_NOTICE = '<!-- Adapted by Sugar from the SuiFrens Display System by Mysten Labs. -->';
@@ -76,7 +77,7 @@ function renderSymbol(markup: string, prefix: string, part: string, role?: strin
 								svg.children = [selectedGroup];
 							}
 							svg.name = 'symbol';
-							svg.attributes = { id: part, viewBox: '0 0 3000 3000' };
+							svg.attributes = { id: part, viewBox: SUIFREN_CANVAS_VIEW_BOX };
 							root.children = [svg];
 						},
 					},

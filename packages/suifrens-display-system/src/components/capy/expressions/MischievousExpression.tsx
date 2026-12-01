@@ -2,9 +2,11 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
+
 export function MischievousExpression() {
 	return (
-		<svg x="0px" y="0px" viewBox="0 0 3000 3000">
+		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
 			<g
 				id="emotion_x5F_mischievous_x5F_eyes"
 				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"

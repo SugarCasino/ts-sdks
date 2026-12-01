@@ -2,9 +2,17 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
+
 export function DizzyExpression() {
 	return (
-		<svg xmlns="http://www.w3.org/2000/svg" version="1.1" x="0px" y="0px" viewBox="0 0 3000 3000">
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			version="1.1"
+			x="0px"
+			y="0px"
+			viewBox={SUIFREN_CANVAS_VIEW_BOX}
+		>
 			<g transform="matrix( 2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942) ">
 				<g transform="matrix( 1, 0, 0, 1, 0,0) ">
 					<g transform="matrix( 1, 0, 0, 1, 0,0) ">
