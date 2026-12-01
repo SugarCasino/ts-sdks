@@ -38,6 +38,21 @@ describe('MCP frontend origin', () => {
 		expect(resolveWebOrigin({ network: 'testnet' })).toBe('http://localhost:5173');
 	});
 
+	it.each([
+		'https://wallet.example.test',
+		'https://wallet.example.test/',
+		'https://wallet.example.test:443/approval',
+	])('uses the browser origin for %s', (webUrl) => {
+		expect(resolveWebOrigin({ network: 'testnet', webUrl })).toBe('https://wallet.example.test');
+	});
+
+	it.each(['file:///approval', 'https://user:pass@wallet.example.test'])(
+		'rejects unsupported wallet URL %s',
+		(webUrl) => {
+			expect(() => resolveWebOrigin({ network: 'testnet', webUrl })).toThrow(TypeError);
+		},
+	);
+
 	it('prefers an explicit web URL over env and network defaults', () => {
 		vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', 'http://localhost:5173');
 		expect(resolveWebOrigin({ network: 'mainnet', webUrl: 'http://localhost:4173' })).toBe(
