@@ -77,9 +77,10 @@ export async function listNftsTool(input: Partial<ListNftsInput> = {}): Promise<
 	});
 	const catalog = client.sugar.bcs.NftV1Factory.parse(factory.object.content);
 	const ownedNfts = [] as ListNftsResult['ownedNfts'];
+	const seenCursors = new Set<string>();
 	let cursor: string | null | undefined;
 
-	do {
+	while (true) {
 		// oxlint-disable-next-line no-await-in-loop -- Each page needs the cursor returned by the previous page.
 		const page = await client.core.listOwnedObjects({
 			owner,
@@ -98,8 +99,17 @@ export async function listNftsTool(input: Partial<ListNftsInput> = {}): Promise<
 				imageUrl: nft.image_url.url,
 			});
 		}
+		if (!page.hasNextPage) {
+			break;
+		}
 		cursor = page.cursor;
-	} while (cursor != null && cursor !== '');
+		if (cursor == null || cursor === '' || seenCursors.has(cursor)) {
+			throw new Error(
+				'The provider returned a missing or repeated NFT cursor. Retry the NFT list.',
+			);
+		}
+		seenCursors.add(cursor);
+	}
 
 	return asTextResponse({
 		network: config.network,

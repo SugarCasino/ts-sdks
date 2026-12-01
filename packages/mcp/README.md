@@ -180,6 +180,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
 - `read_config`, `read_game_metadata`, `list_nfts`, wallet balance/coin reads, execution status, and the referral amount reads are read-only.
 - SDK-backed reads accept shared network, provider, SDK config, and partner inputs.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.
+- `list_nfts` returns owned NFTs in provider order and reports a pagination error if a nonterminal page has a missing or repeated cursor.
 - Referral reads simulate the SDK's real claim transaction and return `0` when it cannot be claimed or simulated.
 - `get_referral_commission` accepts an optional `coinType` (defaulting to configured SUI); level-up USD rewards use configured USDC.
 
