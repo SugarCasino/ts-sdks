@@ -13,7 +13,7 @@
 		"**/coverage/**",
 		"**/out/**",
 		"**/pnpm-lock.yaml",
-		"packages/codemod/tests/fixtures/**"
+		"packages/*/tests/fixtures/**"
 	],
 	"overrides": [
 		{
