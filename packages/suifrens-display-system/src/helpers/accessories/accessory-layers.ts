@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { TALK_MICROPHONE_PRESET } from '../../animation/presets/core.js';
 import type { AccessorySlots, SuiFrenAccessory } from '../../types/accessory.type.js';
 import type { AnimationConfig } from '../../types/animation.type.js';
 
@@ -33,6 +32,9 @@ export function shouldRenderMicrophoneArmInForeground(
 		return false;
 	}
 
-	const animationName = 'preset' in animation ? animation.preset : animation.sequence.name;
-	return animationName === TALK_MICROPHONE_PRESET;
+	if ('preset' in animation) {
+		return animation.preset === 'talkMicrophone';
+	}
+
+	return animation.sequence.name === 'talkMicrophone';
 }

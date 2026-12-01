@@ -3,7 +3,6 @@
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { TALK_MICROPHONE_PRESET } from '../../../../src/animation/presets/core.js';
 import { ACCESSORIES } from '../../../../src/constants/accessories.js';
 import {
 	ANIMATION_PART_ATTRIBUTE,
@@ -84,7 +83,7 @@ describe.each([
 		},
 	);
 
-	it.each([null, { preset: TALK_MICROPHONE_PRESET }] satisfies Array<AnimationConfig | null>)(
+	it.each([null, { preset: 'talkMicrophone' }] satisfies Array<AnimationConfig | null>)(
 		'preserves foreground held objects with animation %j',
 		(animation) => {
 			const microphone = ACCESSORIES.find((accessory) => accessory.name === 'microphone')!;

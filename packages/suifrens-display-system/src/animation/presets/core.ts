@@ -1587,10 +1587,8 @@ const IDLE_SEQUENCE: AnimationSequence = {
 
 const TALK_MICROPHONE_DURATION = 1280;
 
-export const TALK_MICROPHONE_PRESET = 'talkMicrophone';
-
 const TALK_MICROPHONE_SEQUENCE: AnimationSequence = {
-	name: TALK_MICROPHONE_PRESET,
+	name: 'talkMicrophone',
 	duration: TALK_MICROPHONE_DURATION,
 	tracks: [
 		{
@@ -1784,7 +1782,7 @@ export const CORE_PRESET_SEQUENCES = {
 	sit: SIT_SEQUENCE,
 	stand: STAND_SEQUENCE,
 	idle: IDLE_SEQUENCE,
-	[TALK_MICROPHONE_PRESET]: TALK_MICROPHONE_SEQUENCE,
+	talkMicrophone: TALK_MICROPHONE_SEQUENCE,
 	walkJumpSit: SHOWCASE_SEQUENCE,
 } satisfies AnimationPresetCatalogue;
 
