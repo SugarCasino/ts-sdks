@@ -24,8 +24,7 @@ pnpm --dir packages/sdk exec tsc -p test/tsconfig.json
 1. Integrate through `sugar()` on an existing `SuiGrpcClient` or another `ClientWithCoreApi` implementation.
 2. Import the extension, client, and network and coin types from `@sugarcasino/sdk`. Use `@sugarcasino/sdk/games` for game types and choices, and `@sugarcasino/sdk/utils` for parsers, numeric helpers, and defaults. Reuse `SUGAR_COINS`, `SUPPORTED_SUI_NETWORKS`, `COIN_SIDES`, and `PVP_COINFLIP_ACTIONS` for validation and iteration. `DEFAULT_QUERY_LIMIT` is `50` and is the default for `getPvPCoinflipGames()`. Utility function behavior:
    - `toBigInt()` accepts `bigint`, finite numbers, strings parsed by native `BigInt()`, and booleans. It truncates numbers toward zero and throws `TypeError` for invalid inputs or `RangeError` for negative converted values.
-   - `toU8()` accepts a finite integer `number` or plain integer `string` in the `0..255` range. It throws `TypeError` for non-numeric input and `RangeError` for non-integer or out-of-range values.
-   - `toU16()` accepts a finite integer `number` or plain integer `string` in the `0..65535` range. It uses the same `TypeError` and `RangeError` split as `toU8()`.
+   - `toU8()`, `toU16()`, and `toU32()` use `Number()` coercion and enforce the inclusive ranges `0..255`, `0..65535`, and `0..4294967295`. Blank strings, failed coercions, and non-finite results throw `TypeError`. Booleans, `null`, fractional results, and out-of-range results throw `RangeError`.
    - `parseCoinType()` throws `TypeError` when the first generic coin type cannot be parsed from the Move type string.
 3. Standard games use `createGameBet`; PvP games use dedicated game properties such as `pvpCoinflip`, each with its own action builders. Raise `RangeError`s for unsupported game ids or unsupported configured coin types.
 4. `packages/sdk/src/transactions/` converts app-facing options into generated Move calls from `packages/sdk/src/contracts/`.
@@ -60,7 +59,7 @@ Keep the two transaction families separate:
 - PvP games use dedicated per-game transaction properties, such as `client.sugar.tx.pvpCoinflip`, and should keep PvP game rules separate from standard game flows.
 - For unresolved PvP Coinflip lobbies, use `client.sugar.getPvPCoinflipGames(options?)`:
   - Calling it without options uses `DEFAULT_QUERY_LIMIT` (`50`); supply `limit: DEFAULT_QUERY_LIMIT` when also passing `cursor` or another query option.
-  - Bulk-load lobby objects with `client.core.getObjects()`.
+  - Read lobby objects inline with `client.core.listDynamicFields()`. If that request fails and the signal is still active, retry the page without values and bulk-load the referenced objects with `client.core.getObjects()`.
   - Skip per-object fetch or parse failures by default.
   - Reject on per-object fetch or parse failures only when `throwOnError: true` is passed.
   - Return each parsed game with a derived `coin_type` string from the Move object type.

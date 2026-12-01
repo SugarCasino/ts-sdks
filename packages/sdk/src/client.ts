@@ -384,6 +384,17 @@ export class SugarClient {
 		return returnValue;
 	}
 
+	async #getSimulatedReferralClaimAmount(buildTransaction: () => Transaction): Promise<bigint> {
+		try {
+			const claimCoinBcs = await this.#getSimulatedCommandReturnValue({
+				transaction: buildTransaction(),
+			});
+			return BigInt(CoinStruct.parse(claimCoinBcs).balance);
+		} catch {
+			return 0n;
+		}
+	}
+
 	/** Transaction builders for Sugar games and referrals. */
 	tx = {
 		/**
@@ -523,31 +534,16 @@ export class SugarClient {
 				owner,
 				coinType,
 			}: Omit<ClaimReferralCommissionOptions, 'gasBudget'>): Promise<bigint> => {
-				try {
-					const claimCoinBcs = await this.#getSimulatedCommandReturnValue({
-						transaction: this.tx.referral.claimCommission({
-							owner,
-							coinType,
-						}),
-					});
-					return BigInt(CoinStruct.parse(claimCoinBcs).balance);
-				} catch {
-					return 0n;
-				}
+				return this.#getSimulatedReferralClaimAmount(() =>
+					this.tx.referral.claimCommission({ owner, coinType }),
+				);
 			},
 			getLevelUpUsdRewards: async ({
 				owner,
 			}: Omit<ClaimReferralLevelUpUsdRewardsOptions, 'gasBudget'>): Promise<bigint> => {
-				try {
-					const claimCoinBcs = await this.#getSimulatedCommandReturnValue({
-						transaction: this.tx.referral.claimLevelUpUsdRewards({
-							owner,
-						}),
-					});
-					return BigInt(CoinStruct.parse(claimCoinBcs).balance);
-				} catch {
-					return 0n;
-				}
+				return this.#getSimulatedReferralClaimAmount(() =>
+					this.tx.referral.claimLevelUpUsdRewards({ owner }),
+				);
 			},
 		},
 	};

@@ -742,6 +742,18 @@ describe('SugarClient', () => {
 		).resolves.toBe(0n);
 	});
 
+	it('returns zero without simulating when a referral claim transaction fails to build', async () => {
+		const client = createSugarTestClient();
+		const owner = 'invalid-address';
+
+		await expect(
+			client.sugar.view.referral.getCommission({ owner, coinType: '0x2::sui::SUI' }),
+		).resolves.toBe(0n);
+		await expect(client.sugar.view.referral.getLevelUpUsdRewards({ owner })).resolves.toBe(0n);
+
+		expect(client.simulateTransactionCalls).toHaveLength(0);
+	});
+
 	it('injects the configured partner into standard-game metadata', async () => {
 		const playV2 = createContractCallMock();
 
