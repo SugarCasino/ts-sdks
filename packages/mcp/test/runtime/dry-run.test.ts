@@ -369,4 +369,52 @@ describe('dry-run summaries', () => {
 			events: [],
 		});
 	});
+
+	it.each([
+		[undefined, '1000000 base units'],
+		[6, '1'],
+		[9, '0.001'],
+	] as const)('displays a cancellation stake with %s decimals as %s', (coinDecimals, display) => {
+		const { client } = createSugarClient({ network: 'testnet' });
+		const coinType = '0x5::token::TOKEN';
+		const bcs = client.sugar.bcs.PvPCoinflipGameCancelledEvent.serialize({
+			game_id: gamePackageId,
+			creator: owner,
+			creator_is_tails: false,
+			is_private: false,
+			stake_per_player: '1000000',
+			coin_type: { name: coinType },
+		}).toBytes();
+		const summary = summarizeDryRun({
+			context: { coinDecimals },
+			dryRun: {
+				$kind: 'Transaction',
+				commandResults: undefined,
+				gasPaymentMocked: false,
+				Transaction: {
+					...transactionDefaults,
+					effects: {
+						...transactionDefaults.effects,
+						gasUsed: { ...transactionDefaults.effects.gasUsed, computationCost: '1000000' },
+					},
+					events: [
+						{
+							...eventDefaults,
+							module: 'pvp_coinflip',
+							eventType: `${packageId}::pvp_coinflip::GameCancelledEvent<${coinType}>`,
+							bcs,
+							json: null,
+						},
+					],
+				},
+			},
+		});
+		expect(summary.events).toMatchObject([
+			{
+				event: 'GameCancelledEvent',
+				fields: { stake_per_player: '1000000', stake_per_player_display: display },
+			},
+		]);
+		assert.deepEqual(summary.gasUsed.computation, { raw: '1000000', display: '0.001' });
+	});
 });

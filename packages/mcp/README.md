@@ -203,7 +203,8 @@ Dry-run summaries include:
 
 - `success` and `error`
 - Gas computation, storage, rebate, non-refundable storage fee, and net gas delta as raw base units plus decimal-formatted display values
-- Balance changes as raw base units plus decimal-formatted display values
+- Balance changes as raw base units with a display value for each asset
+- Event amounts retain their raw values. Their display fields use the transaction coin’s precision when known and show labeled base units otherwise.
 - Decoded event fields when available, including standard `BetResultEvent` game details such as `player_bet`, `coin_outcome`, `stake_amount`, and `outcome_amount`; the MCP App renders all parsed result fields it receives, so non-coinflip games expose their own parsed result keys as well
 
 ### Shared transaction inputs

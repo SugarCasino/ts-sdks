@@ -4,7 +4,7 @@
 import { normalizeStructTag, SUI_DECIMALS, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { GAMES } from '@sugarcasino/sdk/games';
 import { parseGameEvent, parseSugarEvent } from '@sugarcasino/sdk/utils';
-import { formatAmount, formatBaseUnitAmount, isAmountFieldName, isRecord } from '../utils/index.js';
+import { formatAmount, formatCoinBalance, isAmountFieldName, isRecord } from '../utils/index.js';
 import type {
 	DryRunEventSummary,
 	DryRunSummary,
@@ -285,10 +285,7 @@ export function summarizeDryRun({
 			coinType: change.coinType,
 			amount: {
 				raw: change.amount,
-				display:
-					decimals == null
-						? `${change.amount} base units`
-						: formatBaseUnitAmount({ value: change.amount, decimals }),
+				display: formatCoinBalance(change.amount, decimals),
 			},
 		};
 	});
