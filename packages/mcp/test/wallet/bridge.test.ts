@@ -68,6 +68,18 @@ const postChunks = (url: string, chunks: Array<Uint8Array>) =>
 		request.end();
 	});
 
+async function checkInvalidCallbackBodies(origin: string) {
+	const url = origin + '/callback';
+	for (const body of ['{', 'null', '[]']) {
+		// oxlint-disable-next-line no-await-in-loop -- Send each callback to the same live bridge in sequence.
+		await expect(postChunks(url, [new TextEncoder().encode(body)])).resolves.toEqual({
+			status: 400,
+			body: JSON.stringify({ error: 'Invalid request' }),
+		});
+	}
+	await expect(postChunks(url, [new Uint8Array(16_385)])).rejects.toThrow('socket hang up');
+}
+
 async function buildApprovalBytes(sender: string): Promise<Uint8Array> {
 	const transaction = new Transaction();
 	transaction.setSender(sender);
@@ -149,6 +161,7 @@ describe('wallet loopback bridges', () => {
 		const url = new URL(login.url);
 		expect(url.pathname).toBe('/connection');
 		const origin = bridgeOrigin(login.url, 'port');
+		await checkInvalidCallbackBodies(origin);
 		expect(url.searchParams.get('action')).toBe('login');
 		expect(url.searchParams.has('network')).toBe(false);
 		const state = url.searchParams.get('state');
@@ -195,6 +208,7 @@ describe('wallet loopback bridges', () => {
 
 	it('returns an approval request only to the paired frontend and records rejection', async () => {
 		const { approvalUrl, origin, state, requestId, transactionBytesBase64 } = await setupApproval();
+		await checkInvalidCallbackBodies(origin);
 		const url = new URL(approvalUrl);
 		expect(url.pathname).toBe('/approval');
 		expect(url.searchParams.has('network')).toBe(false);
@@ -347,6 +361,7 @@ describe('wallet loopback bridges', () => {
 		expect(url.searchParams.get('action')).toBe('logout');
 		expect(url.searchParams.has('network')).toBe(false);
 		const origin = bridgeOrigin(logout.url, 'port');
+		await checkInvalidCallbackBodies(origin);
 		const state = url.searchParams.get('state');
 
 		await expect(fetch(`${origin}/request?state=${state}`)).resolves.toMatchObject({ status: 403 });
