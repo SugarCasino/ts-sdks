@@ -242,6 +242,7 @@ The extension exposes:
 - `getGameParameters({ game, coinType, ...options })`
 - `serializeTransactionToBase64({ transaction, ...options })`
 - `getPvPCoinflipGames(options?)`
+- `getPvPCoinflipGamesPage(options?)`
 - `bcs`
 - `tx`
 - `view`
@@ -329,6 +330,20 @@ const games = await client.sugar.getPvPCoinflipGames({
 	limit: 20,
 	throwOnError: true,
 });
+```
+
+### `getPvPCoinflipGamesPage(options?)`
+
+PvP Coinflip pages default to 50 entries when no limit is supplied, including requests with a cursor or abort signal.
+
+Returns one registry page as `{ games, cursor, hasNextPage }` with the same options and parsing rules as `getPvPCoinflipGames`. Use the cursor to continue even if every game on the current page was skipped.
+
+```ts
+const first = await client.sugar.getPvPCoinflipGamesPage({ limit: 20 });
+if (first.hasNextPage && first.cursor != null) {
+	const next = await client.sugar.getPvPCoinflipGamesPage({ limit: 20, cursor: first.cursor });
+	console.log(next.games);
+}
 ```
 
 ## `tx`
