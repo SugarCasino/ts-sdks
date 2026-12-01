@@ -77,7 +77,17 @@ export function toCurrencyAmountText({
 	fieldName: string;
 }): string {
 	if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
-		return String(value);
+		const text = String(value);
+		const exponentIndex = text.indexOf('e');
+		if (exponentIndex === -1) {
+			return text;
+		}
+		// Number strings in scientific notation have one digit before the decimal point.
+		const digits = text.slice(0, exponentIndex).replace('.', '');
+		const exponent = Number(text.slice(exponentIndex + 1));
+		return exponent < 0
+			? `0.${'0'.repeat(-exponent - 1)}${digits}`
+			: digits.padEnd(exponent + 1, '0');
 	}
 	if (typeof value === 'string' && CURRENCY_AMOUNT_PATTERN.test(value.trim())) {
 		return value.trim();
