@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { summarizeStandardGameParameters } from '@/lib/on-chain-parameters';
 import { clampStakeValue, toAtomicAmount } from '@/lib/sugar-app';
 
 describe('stake input', () => {
@@ -30,4 +31,68 @@ describe('stake input', () => {
 		expect(clampStakeValue(input, { min: '2', max: '3' }, 6)).toBe(input);
 		expect(() => toAtomicAmount(input, 6)).toThrow(message);
 	});
+});
+
+describe('on-chain stake ranges', () => {
+	const limits = { id: '0x1', min_stake: '1', max_stake: '9007199254740993' };
+	const config = { min_stake: '10', max_stake: '999', is_playable: true };
+	const cases = [
+		[
+			'plinko',
+			{
+				...limits,
+				max_number_of_balls: '2',
+				configs: { contents: [{ key: 0, value: { ...config, num_rows: 2, multipliers: [] } }] },
+			},
+		],
+		[
+			'wheel',
+			{
+				...limits,
+				max_number_of_spins: '2',
+				configs: { contents: [{ key: 0, value: { ...config, num_cases: 2, multipliers: [] } }] },
+			},
+		],
+		[
+			'soccer',
+			{
+				...limits,
+				max_number_of_shots: '2',
+				countries: { contents: [] },
+				configs: {
+					contents: [
+						{
+							key: 0,
+							value: {
+								...config,
+								shot_zone_ids: [],
+								shot_zone_win_weights: [],
+								shot_zone_multipliers: [],
+								shot_zone_goal_outcome_codes: [],
+								shot_zone_miss_outcome_codes: [],
+							},
+						},
+					],
+				},
+			},
+		],
+	] satisfies Array<
+		[
+			Parameters<typeof summarizeStandardGameParameters>[0],
+			Parameters<typeof summarizeStandardGameParameters>[1],
+		]
+	>;
+
+	it.each(cases)(
+		'formats game and configuration bounds independently for %s',
+		(game, parameters) => {
+			const summary = summarizeStandardGameParameters(game, parameters, 3);
+			expect(summary.stakeRange).toEqual({ kind: 'range', min: '0.001', max: '9007199254740.993' });
+			expect(summary.configOptions?.[0]?.stakeRange).toEqual({
+				kind: 'range',
+				min: '0.01',
+				max: '0.999',
+			});
+		},
+	);
 });

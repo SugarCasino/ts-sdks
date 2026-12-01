@@ -1,4 +1,4 @@
-import { normalizeStructTag, parseStructTag } from '@mysten/sui/utils';
+import { normalizeStructTag } from '@mysten/sui/utils';
 import { SUGAR_COINS } from '@sugarcasino/sdk';
 import type { SupportedCoinKey } from '@/lib/sugar-types';
 
@@ -28,20 +28,6 @@ export function resolveCoinKeyForType(
 	return (
 		SUGAR_COINS.find((key) => normalizeStructTag(coinTypes[key]) === normalizedCoinType) ?? null
 	);
-}
-
-export function parseCoinKey(coinType: string, coinTypes: Record<SupportedCoinKey, string>) {
-	return resolveCoinKeyForType(coinType, coinTypes);
-}
-
-export function parseCoinTypeLabel(coinType: string, coinTypes: Record<SupportedCoinKey, string>) {
-	const matchingCoinKey = resolveCoinKeyForType(coinType, coinTypes);
-	if (matchingCoinKey) {
-		return matchingCoinKey.toUpperCase();
-	}
-
-	const normalizedCoinType = normalizeStructTag(coinType);
-	return parseStructTag(normalizedCoinType).name;
 }
 
 export function getCoinDisplayAmount({
