@@ -19,111 +19,89 @@ env:
 jobs:
   comment:
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.event == 'pull_request'
+    if: >-
+      github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.status == 'completed' && (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
 
     steps:
-      - name: Resolve pull request number
-        id: pr
+      - name: Reconcile changesets policy comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          result-encoding: string
-          script: |
-            const pullRequest = context.payload.workflow_run.pull_requests?.[0];
-            return pullRequest ? String(pullRequest.number) : '';
-
-      - name: Check for missing changeset artifact
-        id: artifact
-        if: steps.pr.outputs.result != ''
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          result-encoding: string
           script: |
             const { owner, repo } = context.repo;
-            const run_id = context.payload.workflow_run.id;
-            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
-              owner,
-              repo,
-              run_id,
-              per_page: 100,
-            });
+            const run = context.payload.workflow_run;
+            const headMatches = (pr) =>
+              pr.state === 'open' &&
+              pr.head.sha === run.head_sha &&
+              pr.head.repo?.id === run.head_repository?.id &&
+              pr.head.ref === run.head_branch;
 
-            return artifacts.some((artifact) => artifact.name === 'missing-changeset') ? 'true' : 'false';
+            const linked = run.pull_requests ?? [];
+            let pull_number;
+            if (linked.length === 1) {
+              pull_number = linked[0].number;
+            } else if (linked.length === 0 && run.head_repository && run.head_branch) {
+              // GitHub can omit the linked PR for runs from forks.
+              const candidates = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: 'open',
+                head: `${run.head_repository.owner.login}:${run.head_branch}`,
+                per_page: 100,
+              });
+              const matches = candidates.filter(headMatches);
+              if (matches.length === 1) {
+                pull_number = matches[0].number;
+              }
+            }
+            if (pull_number == null) return;
 
-      - name: Create or update PR comment
-        if: steps.pr.outputs.result != '' && steps.artifact.outputs.result == 'true'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          ISSUE_NUMBER: ${{ steps.pr.outputs.result }}
-        with:
-          script: |
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-            const issue_number = Number(process.env.ISSUE_NUMBER);
-            const body = [
-              process.env.CHANGESET_COMMENT_MARKER,
-              '⚠️ 🦋 **Changesets heads-up:** This PR touches one or more publishable Sugar npm packages, but it does not include a changeset yet.',
-              '',
-              'Run `pnpm run changeset` from the repository root and choose the package(s) whose published behavior changed. If this is only docs, tests, or internal CI cleanup, no release note is needed and you can leave this warning alone.',
-              '',
-              'The warning disappears automatically after a changeset is added to the pull request.',
-            ].join('\n');
+            if (run.conclusion === 'failure') {
+              const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+                owner, repo, run_id: run.id, per_page: 100,
+              });
+              if (!artifacts.some((artifact) =>
+                artifact.name === `changesets-policy-violation-${run.run_attempt}` && !artifact.expired
+              )) return;
+            }
 
             const comments = await github.paginate(github.rest.issues.listComments, {
-              owner,
-              repo,
-              issue_number,
-              per_page: 100,
+              owner, repo, issue_number: pull_number, per_page: 100,
             });
-
-            const existingComment = comments.find((comment) =>
+            const owned = comments.filter((comment) =>
               comment.user?.id === Number(process.env.ACTIONS_BOT_ID) &&
               comment.body?.includes(process.env.CHANGESET_COMMENT_MARKER)
             );
 
-            if (existingComment) {
-              await github.rest.issues.updateComment({
-                owner,
-                repo,
-                comment_id: existingComment.id,
-                body,
+            async function isCurrent() {
+              const { data: latest } = await github.rest.actions.getWorkflowRun({
+                owner, repo, run_id: run.id,
               });
+              if (latest.run_attempt !== run.run_attempt ||
+                  latest.status !== 'completed' ||
+                  latest.conclusion !== run.conclusion) return false;
+
+              const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
+              return headMatches(pr);
+            }
+
+            if (run.conclusion === 'success') {
+              for (const comment of owned) {
+                if (!await isCurrent()) return;
+                await github.rest.issues.deleteComment({ owner, repo, comment_id: comment.id });
+              }
               return;
             }
 
-            await github.rest.issues.createComment({
-              owner,
-              repo,
-              issue_number,
-              body,
-            });
+            const body = [
+              process.env.CHANGESET_COMMENT_MARKER,
+              '⚠️ **Changesets CI failed the per-package release note check.**',
+              '',
+              'Add exactly one new file under `.changeset/` for each directly affected publishable workspace. Each file must list only that package. Existing notes inherited from the base branch do not count. Remove duplicate notes and notes for unaffected packages.',
+              '',
+              'Run `pnpm run changeset` from the repository root and select one affected package at a time. See the Changesets CI log for the files or packages that need attention. This warning clears after Changesets CI succeeds on the current PR head.',
+            ].join('\n');
 
-      - name: Remove outdated PR comment
-        if: steps.pr.outputs.result != '' && steps.artifact.outputs.result != 'true'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          ISSUE_NUMBER: ${{ steps.pr.outputs.result }}
-        with:
-          script: |
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-            const issue_number = Number(process.env.ISSUE_NUMBER);
-
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner,
-              repo,
-              issue_number,
-              per_page: 100,
-            });
-
-            const outdatedComments = comments.filter((comment) =>
-              comment.user?.id === Number(process.env.ACTIONS_BOT_ID) &&
-              comment.body?.includes(process.env.CHANGESET_COMMENT_MARKER)
-            );
-
-            for (const comment of outdatedComments) {
-              await github.rest.issues.deleteComment({
-                owner,
-                repo,
-                comment_id: comment.id,
-              });
+            if (!await isCurrent()) return;
+            if (owned.length > 0) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: owned[0].id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number: pull_number, body });
             }

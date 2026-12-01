@@ -44,6 +44,8 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 The app resolves the workspace-local `@sugarcasino/sdk` package through `workspace:^`. Use the root Turbo command to build the SDK dependency graph with `build:ci` before starting the app command.
 
+GitHub Pages deploys the static export from `main`. Pull requests and manual runs on other branches validate the build.
+
 Build the static export and preview it locally:
 
 ```bash
