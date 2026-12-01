@@ -232,7 +232,7 @@ const client = new SuiGrpcClient({ network, baseUrl }).$extend(
 
 When `partner` is configured, the SDK writes that wallet address into supported on-chain bet metadata vec-maps. Builders also accept `metadata`. If you supply reserved keys such as `partner` or `referrer` manually, the SDK ignores them and logs a warning.
 
-`cacheTtl` controls the SDK cache for on-chain reads such as parsed game parameters. It is expressed in milliseconds and defaults to 30 minutes.
+`cacheTtl` controls the SDK cache for on-chain reads such as parsed game parameters. It is expressed in milliseconds and defaults to 30 minutes. Concurrent reads share an in-flight load. Its TTL begins when the load succeeds.
 
 ## Client API
 
@@ -281,6 +281,8 @@ const parameters = await client.sugar.getGameParameters({
 console.log(parameters.min_stake);
 ```
 
+Concurrent cached reads for the same game and coin share the pending request. Pass a `signal` to cancel your wait. Other callers can still receive the result, and the shared request can populate the cache.
+
 Pass `ignoreCache: true` to refresh the on-chain read and replace the cached value. Earlier reads that are still pending can finish without overwriting or invalidating the refreshed entry.
 
 ### `serializeTransactionToBase64({ transaction, ...options })`
@@ -300,6 +302,8 @@ const base64 = await client.sugar.serializeTransactionToBase64({
 Lists unresolved PvP Coinflip games from the configured PvP registry for use in a lobby.
 
 The SDK first requests game objects inline with `client.core.listDynamicFields()`. If that request fails, it retries the page without values and uses `client.core.getObjects()` to fetch the referenced games in bulk. An aborted request rejects before the fallback. When a match is joined and resolved, the Move contract removes the registry entry and deletes the live `Game` object.
+
+Concurrent lobby reads share the registry ID lookup. Aborting a caller rejects its wait while the lookup continues for other callers. Each caller’s signal also applies to its own page and bulk object requests. After `client.sugar.reset()`, a new lobby read fetches the registry ID again, even if an earlier lookup is still pending.
 
 By default, the lookup skips objects it cannot fetch or parse, including deleted games. Pass `throwOnError: true` to reject the lookup if any object fails.
 

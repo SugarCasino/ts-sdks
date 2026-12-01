@@ -51,6 +51,7 @@ describe('readCache', () => {
 		const key: [string] = ['key'];
 		const options = { cache, key, load, options: { ttlMs: 1000 } };
 		const first = readCache(options);
+		vi.advanceTimersByTime(2000);
 		expect(readCache(options)).toBe(first);
 		expect(load).toHaveBeenCalledOnce();
 		pending.resolve('value');
@@ -80,12 +81,8 @@ describe('readCache', () => {
 		const cache = new ClientCache().scope('test');
 		const load = vi.fn<() => string>().mockReturnValue('value');
 
-		expect(readCache({ cache, key: ['key'], load, options: { sync: true, ttlMs: 1000 } })).toBe(
-			'value',
-		);
-		expect(readCache({ cache, key: ['key'], load, options: { sync: true, ttlMs: 1000 } })).toBe(
-			'value',
-		);
+		expect(readCache({ cache, key: ['key'], load, options: { ttlMs: 1000 } })).toBe('value');
+		expect(readCache({ cache, key: ['key'], load, options: { ttlMs: 1000 } })).toBe('value');
 
 		expect(load).toHaveBeenCalledTimes(1);
 	});
