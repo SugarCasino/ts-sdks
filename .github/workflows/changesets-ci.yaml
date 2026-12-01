@@ -52,5 +52,6 @@ jobs:
           if [ "$(jq -r '.mode // empty' .changeset/pre.json 2>/dev/null)" = "pre" ]; then
             pnpm run changeset:version
           else
-            pnpm run changeset:version --snapshot changesets-ci
+            pnpm exec changeset version --snapshot changesets-ci
+            pnpm run codegen:version
           fi
