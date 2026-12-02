@@ -2,7 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -144,6 +152,62 @@ describe('codemod CLI', () => {
 		for (const [file, body] of Object.entries(files)) {
 			expect(readFileSync(join(directory, file), 'utf8')).toBe(`${declaration}\n${body}\n`);
 		}
+	});
+
+	it('refuses a directory with source symlinks that point outside it', ({ directory }) => {
+		const project = join(directory, 'project');
+		const outside = join(directory, 'outside');
+		mkdirSync(project);
+		mkdirSync(outside);
+		const input = "import { Commands } from '@mysten/sui/transactions';";
+		writeFileSync(join(outside, 'victim.ts'), input);
+		symlinkSync(join(outside, 'victim.ts'), join(project, 'link.ts'));
+		symlinkSync(outside, join(project, 'linked'), 'dir');
+		const result = run(cli, 'sui-1-to-2', project, '--allow-dirty');
+		expect(result.status).toBe(1);
+		expect(result.stderr).toContain('Refusing to migrate symlinks');
+		expect(result.stderr).toContain('link.ts');
+		expect(result.stderr).toContain('linked');
+		expect(readFileSync(join(outside, 'victim.ts'), 'utf8')).toBe(input);
+	});
+
+	it('previews outside Git without --allow-dirty', ({ directory }) => {
+		const file = join(directory, 'example.ts');
+		const input = "import { Commands } from '@mysten/sui/transactions';";
+		writeFileSync(file, input);
+		const result = run(cli, 'sui-1-to-2', file, '--dry', '--print');
+		expect(result.status).toBe(0);
+		expect(result.stdout).toContain('TransactionCommands as Commands');
+		expect(readFileSync(file, 'utf8')).toBe(input);
+	});
+
+	it('does not run the repository fsmonitor during the Git check', ({ directory }) => {
+		const marker = join(directory, 'fsmonitor-ran');
+		const monitor = join(directory, 'monitor.sh');
+		writeFileSync(monitor, `#!/bin/sh\ntouch '${marker}'\nexit 1\n`, { mode: 0o755 });
+		const repo = join(directory, 'repo');
+		mkdirSync(repo);
+		const file = join(repo, 'example.ts');
+		writeFileSync(file, "import { Commands } from '@mysten/sui/transactions';\n");
+		const git = (...args: Array<string>) =>
+			execFileSync('git', [
+				'-C',
+				repo,
+				'-c',
+				'user.name=t',
+				'-c',
+				'user.email=t@example.invalid',
+				...args,
+			]);
+		git('init', '-q');
+		git('add', '.');
+		git('commit', '-qm', 'init');
+		git('config', 'core.fsmonitor', monitor);
+		// The engine only accepts a directory target in a clean working tree.
+		const result = run(cli, 'sui-1-to-2', repo);
+		expect(result.status).toBe(0);
+		expect(readFileSync(file, 'utf8')).toContain('TransactionCommands as Commands');
+		expect(existsSync(marker)).toBe(false);
 	});
 
 	it('reports Commands on the imported transaction namespace only', ({ directory }) => {
