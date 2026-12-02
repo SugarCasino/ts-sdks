@@ -163,7 +163,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - `fund_session_wallet` requires a paired wallet and opens a prefilled mcp-website transfer form. The user chooses an owned coin and amount, then reviews and signs the transfer in their browser.
   - In an App-capable host, it displays a dedicated Session Wallet view with balances for the selected network, a funding QR code, and a paired-wallet funding link when available. If no wallet exists, the view directs you to call `setup_session_wallet`. Only the local browser receives the single-use setup link.
   - Fund only the amount the user is willing to delegate to the local MCP process.
-  - For game tools, use `mode: "execute", executionWallet: "session"` to make the session wallet the sender and submit immediately. `owner` is optional in this mode; if supplied, it must match the session-wallet address. Fund it for both the wager and gas. Session execution uses the default network provider and SDK configuration and accepts a partner. Before signing the final transaction bytes, the server verifies the game action, SweetHouse object, signer and reward recipient.
+  - For game tools, use `mode: "execute", executionWallet: "session"` to make the session wallet the sender and submit immediately. `owner` is optional in this mode; if supplied, it must match the session-wallet address. Fund it for both the wager and gas. Session execution uses the default network provider and SDK configuration and accepts a partner. Before signing the final transaction bytes, the server verifies the game action, SweetHouse object, signer and reward recipient. Apart from the PvP join `maxStake`, MCP sets no per-transaction spending cap in this mode: the agent chooses the stake and bet count, and the session-wallet balance is the only limit. Fund it only with what the agent may wager.
 - Command-line wallet management
   - Run `npx -y @sugarcasino/mcp@1.0.0-beta.4 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking. The profiles remain in `credentials.json`. Pairing stores the canonical Sui address, and a malformed profile does not prevent other profiles from loading.
@@ -254,7 +254,7 @@ SweetHouse session execution uses the default provider and SDK configuration. Th
 
 `network` defaults to `testnet`. Only `mainnet` and `testnet` are supported.
 
-Before forwarding config overrides to the SDK, the server skips nested fields set to `undefined` and keeps concrete values, including zero. `execute` requests, paired or session, always use the default provider and SDK configuration and reject `config` and `providerUrl`; use `build` or `dry-run` to inspect a custom configuration. `providerUrl` must use HTTPS.
+Before forwarding config overrides to the SDK, the server skips nested fields set to `undefined` and keeps concrete values, including zero. `execute` requests, paired or session, always use the default provider and SDK configuration and reject `config` and `providerUrl`; use `build` or `dry-run` to inspect a custom configuration. `providerUrl` must use HTTPS and cannot name a localhost, loopback, private or link-local IP address.
 
 Optional `config` input follows the public SDK extension override shape:
 
