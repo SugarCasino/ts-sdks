@@ -17,7 +17,8 @@ This private pnpm workspace has four ESM-only publishable packages, an integrati
 
 Shared files:
 
-- `pnpm-workspace.yaml`: shared dependencies and catalogs.
+- `pnpm-workspace.yaml`: shared dependencies, catalogs and `overrides`.
+- To force a transitive dependency version, such as for a security fix, add an entry to `overrides` in `pnpm-workspace.yaml`. Do not edit a published dependency's manifest.
 - `tsconfig.shared.json`: shared compiler options.
 - Each workspace has its own source, scripts, tests and `dist/` build output.
 
@@ -97,6 +98,7 @@ Package-specific test typechecks and fixtures are in the scoped instructions.
 - Keep `vi.mock`, `vi.unmock` and `vi.hoisted` at module scope. Use `vi.doMock` for runtime mocking.
 - Await asynchronous assertions.
 - Run tests through the package scripts or from the package root so the package's Vitest config loads.
+- To run one test file: `pnpm --dir packages/<package> exec vitest run <path-from-package-root>`.
 - For `-t` filters, match an individual test name or put `.*` between the suite and test names.
 
 ## Changesets
@@ -109,6 +111,7 @@ Release levels:
 
 Rules:
 
+- Never edit a package `version` or `CHANGELOG.md` by hand. `pnpm run changeset:version` writes them from the changesets.
 - Add exactly one PR-owned changeset file per affected publishable package. List only that package in its frontmatter.
 - When the PR changes several packages, give each package its own file.
 - Describe only the published behavior of the package listed in the changeset frontmatter. Do not mention root-only, workspace-only, playground-only or tooling-only changes unless they directly affect that package's published behavior.
