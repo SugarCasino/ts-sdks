@@ -51,10 +51,22 @@ export type SugarEventParseOptions = {
 	/**
 	 * Sugar package addresses that may define the event and its game type argument. Without this
 	 * option, only the module and event names are checked, so pass it when the event comes from a
-	 * transaction your application did not build.
+	 * transaction your application did not build. With it, the game is read from the event type alone
+	 * and the reported `module` is ignored, since the calling transaction chooses that value.
 	 */
 	packageIds?: Iterable<string> | undefined;
 };
+
+/**
+ * A `BetResultEvent` names its game through its first struct type argument, the game package's
+ * witness type such as `coinflip::CoinFlip`. Its module is the game.
+ */
+function betResultWitness(tag: ReturnType<typeof parseStructTag>) {
+	if (tag.name !== 'BetResultEvent') {
+		return null;
+	}
+	return tag.typeParams.find((typeParam) => typeof typeParam === 'object') ?? null;
+}
 
 function fromPackages(
 	tag: ReturnType<typeof parseStructTag>,
@@ -64,12 +76,10 @@ function fromPackages(
 		return true;
 	}
 	const allowed = new Set([...packageIds].map((id) => normalizeSuiAddress(id)));
-	// A core `BetResultEvent` names its game through a `Game` type argument from a game package.
-	const [typeParam] = tag.typeParams;
-	const game = typeof typeParam === 'object' && typeParam.name === 'Game' ? typeParam : null;
+	const witness = betResultWitness(tag);
 	return (
 		allowed.has(normalizeSuiAddress(tag.address)) &&
-		(game == null || allowed.has(normalizeSuiAddress(game.address)))
+		(witness == null || allowed.has(normalizeSuiAddress(witness.address)))
 	);
 }
 
@@ -77,9 +87,9 @@ function fromPackages(
  * Resolves a supported Sugar event into its normalized SDK game and event name.
  *
  * This helper recognizes all supported Sugar event names in `GAME_EVENTS`. Standard
- * `BetResultEvent` payloads encode the game family through the core client event module or generic
- * type parameter, while PvP Coinflip events resolve to the `pvp-coinflip` game id from their
- * `pvp_coinflip` module.
+ * `BetResultEvent` payloads encode the game family through the reported event module or the module
+ * of their game witness type argument, such as `coinflip::CoinFlip`, while PvP Coinflip events
+ * resolve to the `pvp-coinflip` game id from their `pvp_coinflip` module.
  *
  * @param suiEvent Sui event returned by the core client.
  * @param options Optional Sugar package addresses that the event type must come from.
@@ -94,15 +104,21 @@ export function parseGameEvent(
 	if (!fromPackages(tag, options.packageIds)) {
 		return null;
 	}
-	const { name: event, typeParams } = tag;
+	const { name: event } = tag;
 	const module = suiEvent.module.replaceAll('_', '-');
-	const [typeParam] = typeParams;
-	const genericGame =
-		event === 'BetResultEvent' && typeof typeParam === 'object' && typeParam.name === 'Game'
-			? typeParam.module.replaceAll('_', '-')
-			: typeParam;
+	const genericGame = betResultWitness(tag)?.module.replaceAll('_', '-');
+	// With an allowlist, trust only the event type: a core bet result names its game through its
+	// witness type argument, and any other event belongs to the module that defines it.
+	const typedGame =
+		event === 'BetResultEvent'
+			? tag.module === 'core'
+				? genericGame
+				: null
+			: tag.module.replaceAll('_', '-');
 	const game =
-		GAMES.find((known) => known === module) ?? GAMES.find((known) => known === genericGame);
+		options.packageIds == null
+			? (GAMES.find((known) => known === module) ?? GAMES.find((known) => known === genericGame))
+			: GAMES.find((known) => known === typedGame);
 	if (!game) {
 		return null;
 	}
