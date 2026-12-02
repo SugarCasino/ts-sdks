@@ -386,7 +386,6 @@ export async function resolveWalletOwner({
 }: {
 	input: {
 		owner?: string | undefined;
-		network?: 'mainnet' | 'testnet' | undefined;
 		sessionWalletId?: string | undefined;
 	};
 	bundle: SugarClientBundle;
