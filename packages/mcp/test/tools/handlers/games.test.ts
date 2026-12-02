@@ -214,6 +214,13 @@ describe('game transaction tools', () => {
 		assert(content.transactionBytesBase64 != null);
 		const data = Transaction.from(content.transactionBytesBase64).getData();
 		expect(data.sender).toBe(owner);
+		const u64Inputs = data.inputs
+			.map((input) => input.Pure?.bytes)
+			.filter((bytes) => typeof bytes === 'string')
+			.map((bytes) => fromBase64(bytes))
+			.filter((bytes) => bytes.length === 8)
+			.map((bytes) => bcs.u64().parse(bytes));
+		expect(u64Inputs).toEqual(expect.arrayContaining(['1000000000000', '1200000000000']));
 		expect(content.summary.sender).toBe(data.sender);
 		expect(content.summary.commandCount).toBe(data.commands.length);
 		expect(content.summary.commands).toContainEqual(
@@ -225,12 +232,6 @@ describe('game transaction tools', () => {
 		expect(content.summary.cashStake).toBe('1200000000000');
 		expect(content.summary.cashStakeDisplay).toBe('1200');
 		expect(content.summary.betCount).toBe('1');
-		const u64Inputs = data.inputs.flatMap(({ Pure }) =>
-			Pure == null || fromBase64(Pure.bytes).length !== 8
-				? []
-				: [bcs.u64().parse(fromBase64(Pure.bytes))],
-		);
-		expect(u64Inputs).toEqual(expect.arrayContaining(['1000000000000', '1200000000000']));
 		expect(content.summary.coinDecimals).toBe(9);
 		expect(content.summary.gameInputs).toEqual({ side: 'heads' });
 		expect(content.summary).not.toHaveProperty('action');
