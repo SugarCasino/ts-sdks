@@ -25,11 +25,15 @@ if (
 	packageJson == null ||
 	typeof packageJson !== 'object' ||
 	!('version' in packageJson) ||
-	typeof packageJson.version !== 'string'
+	typeof packageJson.version !== 'string' ||
+	!('homepage' in packageJson) ||
+	typeof packageJson.homepage !== 'string'
 ) {
-	throw new TypeError('Missing package version.');
+	throw new TypeError('Missing package version or homepage.');
 }
-const versionPattern = /^(\s*"version"\s*:\s*")[^"]+(")/mu;
+const versionPattern = /^(\s*"version"\s*:\s*")[^"]+(")/gmu;
+// Server and plugin listings link to the package homepage.
+const websitePattern = /^(\s*"(?:websiteUrl|websiteURL|homepage)"\s*:\s*")[^"]+(")/gmu;
 const mcpPackagePattern = /("@sugarcasino\/mcp)(?:@[^"]+)?(")/u;
 const readmePackagePattern = /(@sugarcasino\/mcp@)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]*[0-9A-Za-z])?/gu;
 const serverPackageVersionPattern =
@@ -54,6 +58,17 @@ async function replaceInFile(
 }
 
 const versionReplacement = `$1${packageJson.version}$2`;
+const websiteReplacement = `$1${packageJson.homepage}$2`;
+
+await Promise.all(
+	[
+		serverManifestPath,
+		new URL('./plugin/plugin.json', import.meta.url),
+		new URL('./plugin/.codex-plugin/plugin.json', import.meta.url),
+	].map((manifestPath) =>
+		replaceInFile(manifestPath, websitePattern, websiteReplacement, 'the website URL'),
+	),
+);
 
 await Promise.all(
 	pluginManifestPaths.map((manifestPath) =>

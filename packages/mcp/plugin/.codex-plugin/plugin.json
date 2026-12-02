@@ -53,7 +53,7 @@
 		"developerName": "Sugar",
 		"category": "Developer Tools",
 		"capabilities": ["Interactive", "Read", "Write"],
-		"websiteURL": "https://github.com/SugarCasino/ts-sdks/blob/main/packages/mcp/README.md",
+		"websiteURL": "https://sugar.win/docs/mcp",
 		"defaultPrompt": [
 			"Read testnet config",
 			"Build a coinflip transaction",

@@ -33,4 +33,4 @@ To browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skill
 - Public pool deposits, redeem requests and delayed self-claims: https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/sweethouse/SKILL.md
 - NFT V1 catalog, ownership and minting: https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/sugar-nft/SKILL.md
 - Partner attribution and referral reward claims: https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/referrals/SKILL.md
-- Documentation: https://github.com/SugarCasino/ts-sdks/blob/main/packages/sdk/README.md
+- Documentation: https://sugar.win/docs/sdk
