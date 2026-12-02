@@ -51,7 +51,8 @@ export type SugarEventParseOptions = {
 	/**
 	 * Sugar package addresses that may define the event and its game type argument. Without this
 	 * option, only the module and event names are checked, so pass it when the event comes from a
-	 * transaction your application did not build.
+	 * transaction your application did not build. With it, the game is read from the event type alone
+	 * and the reported `module` is ignored, since the calling transaction chooses that value.
 	 */
 	packageIds?: Iterable<string> | undefined;
 };
@@ -101,8 +102,18 @@ export function parseGameEvent(
 		event === 'BetResultEvent' && typeof typeParam === 'object' && typeParam.name === 'Game'
 			? typeParam.module.replaceAll('_', '-')
 			: typeParam;
+	// With an allowlist, trust only the event type: a core bet result names its game through the
+	// `Game` type argument, and any other event belongs to the module that defines it.
+	const typedGame =
+		event === 'BetResultEvent'
+			? tag.module === 'core'
+				? genericGame
+				: null
+			: tag.module.replaceAll('_', '-');
 	const game =
-		GAMES.find((known) => known === module) ?? GAMES.find((known) => known === genericGame);
+		options.packageIds == null
+			? (GAMES.find((known) => known === module) ?? GAMES.find((known) => known === genericGame))
+			: GAMES.find((known) => known === typedGame);
 	if (!game) {
 		return null;
 	}

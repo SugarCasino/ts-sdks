@@ -232,6 +232,46 @@ describe('parseGameEvent', () => {
 		expect(parseGameEvent(pvp(other), { packageIds })).toBeNull();
 		expect(parseSugarEvent({ ...pvp(other), bcs: new Uint8Array([1]) }, { packageIds })).toBeNull();
 	});
+
+	it('reads the game from the event type when Sugar packages are provided', () => {
+		const core = testAddress('1');
+		const game = testAddress('2');
+		const packageIds = [core, game];
+		const limboResult = `${core}::core::BetResultEvent<${game}::limbo::Game>`;
+		// The calling transaction chooses `module`, so it must not relabel a genuine event.
+		expect(parseGameEvent({ module: 'coinflip', eventType: limboResult }, { packageIds })).toEqual({
+			game: 'limbo',
+			event: 'BetResultEvent',
+		});
+		expect(parseGameEvent({ module: 'coinflip', eventType: limboResult })).toEqual({
+			game: 'coinflip',
+			event: 'BetResultEvent',
+		});
+		expect(
+			parseGameEvent(
+				{ module: 'coinflip', eventType: `${core}::core::BetResultEvent<0x2::sui::SUI>` },
+				{ packageIds },
+			),
+		).toBeNull();
+		expect(
+			parseGameEvent(
+				{ module: 'coinflip', eventType: `${core}::other::BetResultEvent<${game}::limbo::Game>` },
+				{ packageIds },
+			),
+		).toBeNull();
+		expect(
+			parseGameEvent(
+				{ module: 'pvp_coinflip', eventType: `${core}::core::GameResolvedEvent<0x2::sui::SUI>` },
+				{ packageIds },
+			),
+		).toBeNull();
+		expect(
+			parseGameEvent(
+				{ module: 'wrapper', eventType: `${core}::pvp_coinflip::GameResolvedEvent<0x2::sui::SUI>` },
+				{ packageIds },
+			),
+		).toEqual({ game: 'pvp-coinflip', event: 'GameResolvedEvent' });
+	});
 });
 
 describe('parseSugarEvent', () => {
