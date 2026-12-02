@@ -1,6 +1,6 @@
 ---
 name: suifrens-display-system
-description: Render and animate Suifrens with @sugarcasino/suifrens-display-system. Use for React portraits, SVG exports, attributes, accessories, kits, playback or scripted duels.
+description: Use when rendering or animating Suifrens with @sugarcasino/suifrens-display-system, such as React portraits, SVG exports, attributes, accessories, kits, playback or scripted duels. Use this whenever the user wants to show, customize or animate a Suifren (Capy or Bullshark) character, even if they do not name the package.
 ---
 
 # @sugarcasino/suifrens-display-system

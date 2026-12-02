@@ -1,6 +1,6 @@
 ---
 name: sugar-mcp
-description: Install, configure, operate or troubleshoot @sugarcasino/mcp, its wallet flows, bundled MCP App and agent plugins.
+description: Use when installing, configuring, operating or troubleshooting the @sugarcasino/mcp server, including its tools, paired and session wallet flows, bundled MCP App and Codex, Claude Code, Cursor or Antigravity plugins. Use this whenever the user wants an AI agent to read Sugar data or build, simulate or execute Sugar transactions through MCP, even if they do not name the package.
 ---
 
 # @sugarcasino/mcp

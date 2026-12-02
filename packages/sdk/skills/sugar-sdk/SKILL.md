@@ -1,6 +1,6 @@
 ---
 name: sugar-sdk
-description: Integrate @sugarcasino/sdk in TypeScript applications. Use for client setup, configuration, game transactions, event parsing, SweetHouse pools, NFTs, or referrals.
+description: Use when writing TypeScript code with @sugarcasino/sdk for client setup and configuration, standard or PvP game transactions, event parsing, SweetHouse pools, NFTs or referrals. Use this whenever an app needs to place Sugar bets, read Sugar game data or decode Sugar events on Sui, even if the user does not name the SDK.
 ---
 
 # @sugarcasino/sdk
