@@ -126,8 +126,8 @@ describe('Sugar MCP analytics', () => {
 	it('tags execution status with the network of its approval request', async () => {
 		const requestId = 'a'.repeat(32);
 		const status = vi
-			.spyOn(bridge, 'getExecutionStatus')
-			.mockReturnValue({ requestId, network: 'mainnet', status: 'pending' });
+			.spyOn(bridge, 'refreshExecutionStatus')
+			.mockResolvedValue({ requestId, network: 'mainnet', status: 'pending' });
 		const client = new Client({ name: 'execution-test', version: '0.0.0' });
 		const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
 		const handle = serveSugarMcpStdio(serverTransport);
