@@ -1,14 +1,14 @@
 'use client';
 
-import * as React from 'react';
-import { EventLogContext } from '@/components/providers/event-log-context';
+import { useShallow } from 'zustand/react/shallow';
+import { useEventLogStore } from '@/components/providers/event-log-provider';
 
 export function useEventLog() {
-	const context = React.use(EventLogContext);
-
-	if (!context) {
-		throw new Error('Call "useEventLog" inside "EventLogProvider".');
-	}
-
-	return context;
+	return useEventLogStore(
+		useShallow((state) => ({
+			rows: state.rows,
+			addRows: state.addRows,
+			clearRows: state.clearRows,
+		})),
+	);
 }

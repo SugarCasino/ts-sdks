@@ -3,7 +3,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const alertVariants = cva(
-	"relative grid w-full has-data-[slot=alert-action]:relative has-[>svg]:grid-cols-[auto_1fr] *:[svg]:row-span-2 *:[svg:not([class*='size-'])]:size-4 text-sm gap-0.5 px-2.5 py-2 has-data-[slot=alert-action]:pr-18 has-[>svg]:gap-x-2 text-left *:[svg]:text-current group/alert rounded-lg border *:[svg]:translate-y-0.5",
+	"relative grid w-full has-[>svg]:grid-cols-[auto_1fr] *:[svg]:row-span-2 *:[svg:not([class*='size-'])]:size-4 text-sm gap-0.5 px-2.5 py-2 has-[>svg]:gap-x-2 text-left *:[svg]:text-current group/alert rounded-lg border *:[svg]:translate-y-0.5",
 	{
 		variants: {
 			variant: {
@@ -61,10 +61,4 @@ function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) 
 	);
 }
 
-function AlertAction({ className, ...props }: React.ComponentProps<'div'>) {
-	return (
-		<div data-slot="alert-action" className={cn('absolute top-2 right-2', className)} {...props} />
-	);
-}
-
-export { Alert, AlertTitle, AlertDescription, AlertAction };
+export { Alert, AlertTitle, AlertDescription };

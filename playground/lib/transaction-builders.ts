@@ -82,17 +82,11 @@ function toCodeBlock(factoryLine: string, codeLines: Array<string>) {
 	return `${factoryLine}${objectPrefix}\n${codeLines.map((line) => `\t${line}`).join('\n')}\n});`;
 }
 
-function parseKenoPicks(value: Array<string> | string) {
-	const rawPicks = Array.isArray(value)
-		? value
-		: value
-				.split(',')
-				.map((pick) => pick.trim())
-				.filter(Boolean);
-	const picks = rawPicks.map(Number);
+function parseKenoPicks(value: Array<string>) {
+	const picks = value.map(Number);
 
 	if (picks.some((pick) => !Number.isSafeInteger(pick))) {
-		throw new TypeError('Keno picks must be comma-separated whole numbers.');
+		throw new TypeError('Keno picks must be whole numbers.');
 	}
 
 	return picks;

@@ -2,29 +2,23 @@
 
 import { Eraser } from 'lucide-react';
 import type * as React from 'react';
-import { StandardGameFields } from '@/components/forms/shared-game-fields';
+import {
+	ConfigIdField,
+	type ConfigIdFieldText,
+	StandardGameFields,
+} from '@/components/forms/shared-game-fields';
 import { Button } from '@/components/ui/button';
 import { Field, FieldCode, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
 import type { GameConfigOption, KenoFormValues } from '@/lib/sugar-types';
 import { cn } from '@/lib/utils';
 
-function toPickValues(value: KenoFormValues['picks'] | string): Array<string> {
-	return Array.isArray(value)
-		? value
-		: value
-				.split(',')
-				.map((pick) => pick.trim())
-				.filter(Boolean);
-}
+const KENO_CONFIG_FIELD: ConfigIdFieldText = {
+	id: 'kenoConfigId',
+	label: 'Keno config ID',
+	selectLabel: 'Select Keno config',
+	gameLabel: 'Keno',
+	manualHint: 'Enter a Keno config id manually if on-chain configs are unavailable',
+};
 
 export function KenoForm({
 	value,
@@ -44,8 +38,7 @@ export function KenoForm({
 	stakeDescription?: React.ReactNode | undefined;
 }) {
 	const selectedConfig = configOptions?.find((option) => option.id === value.configId) ?? null;
-	const playableConfigOptions = configOptions?.filter((option) => option.isPlayable) ?? [];
-	const selectedPicks = toPickValues(value.picks);
+	const selectedPicks = value.picks;
 	const boardSize = selectedConfig?.keno?.boardSize ?? 40;
 	const minPicks = selectedConfig?.keno?.minPicks ?? 1;
 	const maxPicks = selectedConfig?.keno?.maxPicks ?? 10;
@@ -69,57 +62,16 @@ export function KenoForm({
 
 	return (
 		<div className="space-y-6">
-			<Field>
-				<FieldLabel htmlFor="kenoConfigId">Keno config ID</FieldLabel>
-				{playableConfigOptions.length > 0 ? (
-					<Select
-						value={value.configId}
-						onValueChange={(configId: string) => {
-							onChange({ configId });
-						}}
-					>
-						<SelectTrigger
-							id="kenoConfigId"
-							aria-label="Select Keno config"
-							className="bg-background/55 h-11 rounded-2xl px-4"
-						>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent className="max-h-[min(22rem,calc(100vh-6rem))]">
-							{playableConfigOptions.map((option) => (
-								<SelectItem key={option.id} value={option.id}>
-									{option.label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				) : (
-					<Input
-						id="kenoConfigId"
-						type="number"
-						step="1"
-						className="bg-background/55 h-11 rounded-2xl px-4"
-						value={value.configId}
-						onChange={(event) => {
-							onChange({ configId: event.target.value });
-						}}
-					/>
-				)}
-				<FieldDescription size="sm">
-					{selectedConfig ? (
-						selectedConfig.description
-					) : isConfigLoading === true ? (
-						<span className="inline-flex items-center gap-1.5">
-							<Spinner className="size-3.5" />
-							Loading Keno configs from on-chain parameters
-						</span>
-					) : configError != null && configError !== '' ? (
-						`Unable to load on-chain Keno configs: ${configError}`
-					) : (
-						'Enter a Keno config id manually if on-chain configs are unavailable'
-					)}
-				</FieldDescription>
-			</Field>
+			<ConfigIdField
+				text={KENO_CONFIG_FIELD}
+				value={value.configId}
+				onChange={(configId) => {
+					onChange({ configId });
+				}}
+				configOptions={configOptions}
+				isConfigLoading={isConfigLoading}
+				configError={configError}
+			/>
 			<Field>
 				<div className="flex items-center justify-between gap-3">
 					<FieldLabel>Picks</FieldLabel>

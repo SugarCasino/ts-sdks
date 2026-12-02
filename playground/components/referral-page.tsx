@@ -8,6 +8,7 @@ import { AppHeader } from '@/components/app-header';
 import { CodeBlock } from '@/components/code-block';
 import { CoinIcon } from '@/components/coins';
 import { formatBalance } from '@/components/integration-shell/helpers/coin';
+import { getErrorMessage } from '@/components/integration-shell/helpers/errors';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,10 +38,6 @@ const INITIAL_CLAIMS: Record<ClaimKind, ClaimState> = {
 	'commission-usdc': INITIAL_CLAIM_STATE,
 	'level-up': INITIAL_CLAIM_STATE,
 };
-
-function getErrorMessage(error: unknown) {
-	return error instanceof Error ? error.message : String(error);
-}
 
 async function getReferralClaims(
 	client: ReturnType<typeof useCurrentClient> & { sugar: SugarClient },
