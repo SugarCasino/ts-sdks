@@ -168,11 +168,21 @@ export async function getConnectionStatusTool(input: ConnectionInput): Promise<T
 	});
 }
 
-export function sugarLoginTool(input: ConnectionInput): Promise<ToolTextResult> {
+const CONNECTION_NOTES = {
+	login:
+		'Started the local Sugar MCP CLI login flow. It opens the correct network in the default browser and writes the paired wallet credentials locally.',
+	logout:
+		'Started the local Sugar MCP CLI logout flow. It opens the correct network in the default browser and updates local wallet credentials after confirmation.',
+} as const;
+
+function startConnectionCommand(
+	command: keyof typeof CONNECTION_NOTES,
+	input: ConnectionInput,
+): Promise<ToolTextResult> {
 	return Promise.try(() => {
 		const { config } = createSugarClient(getConfigInput(input));
-		const command = runSugarCommand(
-			'login',
+		const started = runSugarCommand(
+			command,
 			'--network',
 			config.network,
 			...connectionBridgeArgs(input),
@@ -183,33 +193,19 @@ export function sugarLoginTool(input: ConnectionInput): Promise<ToolTextResult> 
 			connection: {
 				connected: false,
 				status: 'pending',
-				...command,
-				note: 'Started the local Sugar MCP CLI login flow. It opens the correct network in the default browser and writes the paired wallet credentials locally.',
+				...started,
+				note: CONNECTION_NOTES[command],
 			},
 		});
 	});
 }
 
+export function sugarLoginTool(input: ConnectionInput): Promise<ToolTextResult> {
+	return startConnectionCommand('login', input);
+}
+
 export function sugarLogoutTool(input: ConnectionInput): Promise<ToolTextResult> {
-	return Promise.try(() => {
-		const { config } = createSugarClient(getConfigInput(input));
-		const command = runSugarCommand(
-			'logout',
-			'--network',
-			config.network,
-			...connectionBridgeArgs(input),
-		);
-		return asTextResponse({
-			network: config.network,
-			config,
-			connection: {
-				connected: false,
-				status: 'pending',
-				...command,
-				note: 'Started the local Sugar MCP CLI logout flow. It opens the correct network in the default browser and updates local wallet credentials after confirmation.',
-			},
-		});
-	});
+	return startConnectionCommand('logout', input);
 }
 
 export async function setupSessionWalletTool(input: SessionWalletInput): Promise<ToolTextResult> {
