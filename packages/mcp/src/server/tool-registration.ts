@@ -4,7 +4,7 @@
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import type { McpServer, ToolAnnotations } from '@modelcontextprotocol/server';
 import type { z } from 'zod/v4';
-import type { ToolTextResult } from '../runtime/index.js';
+import { assertPublicProviderUrl, type ToolTextResult } from '../runtime/index.js';
 import {
 	buildCoinflipTransactionTool,
 	buildKenoTransactionTool,
@@ -65,6 +65,7 @@ import {
 	toolOutputSchema,
 } from '../tools/index.js';
 import { TOOL_NAMES } from '../tools/names.js';
+import { isNonArrayRecord } from '../utils/record.js';
 
 function errorText(error: unknown): string {
 	if (error instanceof Error) {
@@ -86,6 +87,9 @@ export function withToolErrors<TInput>(
 ): (input: TInput) => Promise<ToolTextResult | ToolErrorResult> {
 	return async (input: TInput): Promise<ToolTextResult | ToolErrorResult> => {
 		try {
+			if (isNonArrayRecord(input) && typeof input['providerUrl'] === 'string') {
+				await assertPublicProviderUrl(input['providerUrl']);
+			}
 			return await handler(input);
 		} catch (error) {
 			const message = errorText(error);

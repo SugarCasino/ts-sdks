@@ -128,7 +128,7 @@ async function requestBrowserExecution(built: BuildTransactionResult): Promise<T
 /** The Move call a session-wallet transaction must contain before MCP signs it. */
 type SessionAction = Omit<
 	Parameters<typeof verifiedSessionBytes>[0],
-	'encoded' | 'bundle' | 'sender'
+	'encoded' | 'bundle' | 'sender' | 'coinType'
 >;
 
 /**
@@ -161,12 +161,16 @@ export async function finishTransaction({
 	if (session == null) {
 		return requestBrowserExecution(built);
 	}
+	if (context.coinType == null) {
+		throw new Error('Resolve the coin type before signing a session transaction.');
+	}
 	const { walletId, ...action } = session;
 	const signer = await loadSessionSigner(walletId);
 	const bytes = await verifiedSessionBytes({
 		encoded: built.transactionBytesBase64,
 		bundle,
 		sender: signer.toSuiAddress(),
+		coinType: context.coinType,
 		...action,
 	});
 	const execution = await executeSessionTransaction({
@@ -303,11 +307,13 @@ export function getConfigInput(input: ReadConfigInput): SugarMcpConfigInput {
 }
 
 function coinSymbol(coinType: string): string {
+	let name = coinType;
 	try {
-		return parseStructTag(coinType).name;
+		name = parseStructTag(coinType).name;
 	} catch {
-		return coinType;
+		// Show the raw type, bounded like on-chain symbols.
 	}
+	return onChainSymbol(name);
 }
 
 /** Anyone can publish coin metadata, so keep only a short single-line symbol for tool results. */
@@ -315,12 +321,26 @@ function onChainSymbol(symbol: string): string {
 	return symbol.replaceAll(/[\p{Cc}\p{Cf}\s]+/gu, '').slice(0, MAX_COIN_SYMBOL_LENGTH);
 }
 
+/**
+ * On-chain text for tool results: control and format characters become spaces, and the length is
+ * bounded.
+ */
+export function onChainText(value: string, maxLength: number): string {
+	const text = value.replaceAll(/[\p{Cc}\p{Cf}]+/gu, ' ').trim();
+	return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
+}
+
 export async function resolveCoinDisplayMetadata({
 	coinType,
 	bundle,
+	lookup = true,
+	signal,
 }: {
 	coinType: string;
 	bundle: SugarClientBundle;
+	/** Whether an unconfigured coin type may be looked up on-chain. */
+	lookup?: boolean | undefined;
+	signal?: AbortSignal | undefined;
 }): Promise<{ decimals: number | undefined; symbol: string }> {
 	const canonicalType = isValidStructTag(coinType) ? normalizeStructTag(coinType) : coinType;
 	const configuredCoin = Object.values(bundle.config.sdk.coins).find(
@@ -333,9 +353,13 @@ export async function resolveCoinDisplayMetadata({
 		};
 	}
 
+	if (!lookup) {
+		return { decimals: undefined, symbol: coinSymbol(coinType) };
+	}
 	try {
 		const { coinMetadata } = await bundle.client.core.getCoinMetadata({
 			coinType,
+			...optionalOptions({ signal }),
 		});
 		if (coinMetadata) {
 			return {

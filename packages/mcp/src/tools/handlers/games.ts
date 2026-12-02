@@ -674,6 +674,12 @@ async function buildTransactionTool({
 						...gameMoveAction(game, action),
 						houseArgument: game === 'pvp-coinflip' && action !== 'create' ? 1 : 0,
 						transferResult: game !== 'pvp-coinflip',
+						gameId:
+							game === 'pvp-coinflip' &&
+							action !== 'create' &&
+							typeof gameInputs?.['gameId'] === 'string'
+								? gameInputs['gameId']
+								: undefined,
 					}
 				: undefined,
 	});

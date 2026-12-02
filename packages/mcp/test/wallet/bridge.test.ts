@@ -116,10 +116,22 @@ async function setupApproval(timeoutMs?: number) {
 		open: false,
 		timeoutMs,
 	});
-	const origin = bridgeOrigin(approval.approvalUrl, 'port');
-	const state = new URL(approval.approvalUrl).searchParams.get('state');
+	const { approvalUrl } = approval;
+	if (approvalUrl == null) {
+		throw new Error('A bridge that does not open the browser returns its approval URL.');
+	}
+	const origin = bridgeOrigin(approvalUrl, 'port');
+	const state = new URL(approvalUrl).searchParams.get('state');
 	const digest = TransactionDataBuilder.getDigestFromBytes(bytes);
-	return { ...approval, origin, url: `${origin}/callback`, state, digest, transactionBytesBase64 };
+	return {
+		...approval,
+		approvalUrl,
+		origin,
+		url: `${origin}/callback`,
+		state,
+		digest,
+		transactionBytesBase64,
+	};
 }
 function receiptFor(sender: string, digest: string) {
 	return {
@@ -469,6 +481,25 @@ describe('wallet loopback bridges', () => {
 		} finally {
 			login.close();
 		}
+	});
+
+	it('returns the approval URL only when the browser could not open it', async () => {
+		await pairTestnetWallet();
+		const transactionBytesBase64 = toBase64(await buildApprovalBytes(address));
+		const request = {
+			network: 'testnet' as const,
+			webOrigin,
+			transactionBytesBase64,
+			summary: { game: 'coinflip' },
+			timeoutMs: 1000,
+		};
+		const opened = await bridge.createExecutionBridge(request);
+		expect(opened).not.toHaveProperty('approvalUrl');
+		expect(new URL(launchedUrl()).searchParams.get('state')).toMatch(/^[0-9a-f]{64}$/u);
+
+		openBrowser.mockRejectedValueOnce(new Error('No browser'));
+		const failed = await bridge.createExecutionBridge(request);
+		expect(failed.approvalUrl).toMatch(/[?&]state=[0-9a-f]{64}(?:&|$)/u);
 	});
 
 	it('keeps finished approval statuses only for the retention window', async () => {

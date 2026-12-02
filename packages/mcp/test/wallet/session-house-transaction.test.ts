@@ -45,6 +45,7 @@ describe('session signing policy', () => {
 			functionName: 'deposit_public_pool_and_mint_staked_coins',
 			houseArgument: 0,
 			transferResult: true,
+			coinType: '0x2::sui::SUI',
 		};
 		vi.spyOn(bundle.client.core.mvr, 'resolvePackage').mockResolvedValue({ package: pkg });
 		await expect(verifiedSessionBytes(policy)).resolves.toEqual(bytes);

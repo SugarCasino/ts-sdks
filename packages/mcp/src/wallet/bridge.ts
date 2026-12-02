@@ -246,7 +246,8 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 	close: () => void;
 	authorize: (input: { request: IncomingMessage; response: ServerResponse }) => boolean;
 	disposeLauncher: () => void;
-	open: (input: { url: string; shouldOpen: boolean }) => Promise<void>;
+	/** Opens the URL in the browser and reports whether it did. */
+	open: (input: { url: string; shouldOpen: boolean }) => Promise<boolean>;
 }> {
 	const server = createLoopbackHttpServer();
 	let launch: BrowserLaunch | undefined;
@@ -295,13 +296,14 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 		},
 		open: async ({ url, shouldOpen }) => {
 			if (!shouldOpen) {
-				return;
+				return false;
 			}
 			try {
 				launch = await openPrivateUrl(url);
 				server.once('close', launch.dispose);
+				return true;
 			} catch {
-				// The URL is also returned to the caller, which can open it manually.
+				return false;
 			}
 		},
 	};
@@ -412,7 +414,7 @@ export async function createExecutionBridge({
 	webOrigin: string;
 	transactionBytesBase64: string;
 	summary: unknown;
-} & BridgeOptions): Promise<{ requestId: string; approvalUrl: string }> {
+} & BridgeOptions): Promise<{ requestId: string; approvalUrl?: string | undefined }> {
 	const options = resolveBridgeOptions(bridgeOptions);
 	const credentials = await loadCredentials();
 	const profile = credentials.profiles[network];
@@ -535,8 +537,9 @@ export async function createExecutionBridge({
 	url.searchParams.set('port', String(port));
 	url.searchParams.set('state', state);
 	const approvalUrl = url.toString();
-	await loopback.open({ url: approvalUrl, shouldOpen: options.open });
-	return { requestId, approvalUrl };
+	// The URL carries the bridge state, so it reaches the caller only when the browser could not open it.
+	const opened = await loopback.open({ url: approvalUrl, shouldOpen: options.open });
+	return opened ? { requestId } : { requestId, approvalUrl };
 }
 
 export async function createLogoutBridge({

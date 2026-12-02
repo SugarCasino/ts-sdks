@@ -27,6 +27,21 @@ describe('MCP frontend origin', () => {
 			assertHostedApprovalSupport('testnet');
 		}).not.toThrow();
 	});
+
+	it.each(['http://mcp.sugar.win', 'https://mcp.sugar.win.', 'https://MCP.testnet.sugar.win:8443'])(
+		'treats %s as the hosted approval site',
+		(webUrl) => {
+			vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', webUrl);
+			expect(() => {
+				assertHostedApprovalSupport('mainnet');
+			}).toThrow(/supports game transactions only/u);
+		},
+	);
+
+	it('treats an empty SUGAR_MCP_BRIDGE_WEB_URL as unset', () => {
+		vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', '');
+		expect(resolveWebOrigin({ network: 'testnet' })).toBe('https://mcp.testnet.sugar.win');
+	});
 	it('uses the hosted origin for each supported network by default', () => {
 		expect(resolveWebOrigin({ network: 'mainnet' })).toBe('https://mcp.sugar.win');
 		expect(resolveWebOrigin({ network: 'testnet' })).toBe('https://mcp.testnet.sugar.win');

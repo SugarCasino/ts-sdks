@@ -94,7 +94,7 @@ describe('wallet tools', () => {
 		it('passes bridge options to the CLI login flow', async () => {
 			vi.mocked(utils.runSugarCommand).mockReturnValue({
 				command:
-					'npx -y @sugarcasino/mcp@test login --network testnet --timeout-ms 1000 --max-body-bytes 2048 --no-open',
+					'npx -y @sugarcasino/mcp@test login --network testnet --timeout-ms 1000 --max-body-bytes 2048',
 				pid: 1234,
 			});
 
@@ -102,7 +102,7 @@ describe('wallet tools', () => {
 				network: 'testnet',
 				timeoutMs: 1000,
 				maxBodyBytes: 2048,
-				open: false,
+				open: true,
 			});
 
 			expect(utils.runSugarCommand).toHaveBeenCalledWith(
@@ -113,7 +113,6 @@ describe('wallet tools', () => {
 				'1000',
 				'--max-body-bytes',
 				'2048',
-				'--no-open',
 			);
 		});
 	});
@@ -161,7 +160,7 @@ describe('wallet tools', () => {
 		it('passes bridge options to the CLI logout flow', async () => {
 			vi.mocked(utils.runSugarCommand).mockReturnValue({
 				command:
-					'npx -y @sugarcasino/mcp@test logout --network mainnet --timeout-ms 1000 --max-body-bytes 2048 --no-open',
+					'npx -y @sugarcasino/mcp@test logout --network mainnet --timeout-ms 1000 --max-body-bytes 2048',
 				pid: 5678,
 			});
 
@@ -169,7 +168,7 @@ describe('wallet tools', () => {
 				network: 'mainnet',
 				timeoutMs: 1000,
 				maxBodyBytes: 2048,
-				open: false,
+				open: true,
 			});
 
 			expect(utils.runSugarCommand).toHaveBeenCalledWith(
@@ -180,7 +179,6 @@ describe('wallet tools', () => {
 				'1000',
 				'--max-body-bytes',
 				'2048',
-				'--no-open',
 			);
 		});
 	});
@@ -197,6 +195,26 @@ describe('wallet tools', () => {
 			read: () => getSessionWalletTool({ network: 'testnet' }),
 		},
 	])('$key balance pagination', ({ key, owner, read }) => {
+		it('looks up metadata for at most 50 unknown coin types', async () => {
+			const bundle = runtime.createSugarClient({ network: 'testnet' });
+			vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
+			vi.spyOn(bundle.client.core, 'listBalances').mockResolvedValueOnce({
+				balances: Array.from({ length: 60 }, (_, index) => ({
+					balance: '1',
+					addressBalance: '1',
+					coinBalance: '0',
+					coinType: `${owner}::token${index}::TOKEN`,
+				})),
+				cursor: null,
+				hasNextPage: false,
+			});
+			const metadata = vi
+				.spyOn(bundle.client.core, 'getCoinMetadata')
+				.mockRejectedValue(new Error('Unavailable'));
+			await read();
+			expect(metadata).toHaveBeenCalledTimes(50);
+		});
+
 		it('preserves page order and unknown precision', async () => {
 			const bundle = runtime.createSugarClient({ network: 'testnet' });
 			vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
@@ -215,7 +233,11 @@ describe('wallet tools', () => {
 				});
 			vi.spyOn(bundle.client.core, 'getCoinMetadata').mockRejectedValue(new Error('Unavailable'));
 			const result = await read();
-			expect(list.mock.calls).toEqual([[{ owner, cursor: null }], [{ owner, cursor: 'next' }]]);
+			expect(list.mock.calls.map(([request]) => [request.owner, request.cursor])).toEqual([
+				[owner, null],
+				[owner, 'next'],
+			]);
+			expect(list.mock.calls[0]?.[0].signal).toBeInstanceOf(AbortSignal);
 			expect(result.structuredContent).toMatchObject({
 				[key]: {
 					balances: [
@@ -235,7 +257,8 @@ describe('wallet tools', () => {
 				cursor,
 			});
 			await expect(read()).rejects.toThrow('missing or repeated wallet balance cursor');
-			expect(list).toHaveBeenCalledExactlyOnceWith({ owner, cursor: null });
+			expect(list).toHaveBeenCalledOnce();
+			expect(list.mock.calls[0]?.[0]).toMatchObject({ owner, cursor: null });
 		});
 
 		it('rejects a repeated wallet balance cursor before requesting that page again', async () => {
@@ -420,7 +443,10 @@ describe('wallet tools', () => {
 			expect(result.structuredContent).toMatchObject({
 				sessionWallet: { status: 'ready', selectedSessionWalletId: secondWallet.id, wallets },
 			});
-			expect(listBalances).toHaveBeenCalledWith({ owner: secondWallet.address, cursor: null });
+			expect(listBalances.mock.calls[0]?.[0]).toMatchObject({
+				owner: secondWallet.address,
+				cursor: null,
+			});
 		});
 
 		it('returns setup guidance for an unknown wallet ID', async () => {
@@ -465,14 +491,10 @@ describe('wallet tools', () => {
 				})
 				.parse(result.structuredContent);
 
-			expect(listBalances).toHaveBeenNthCalledWith(1, {
-				owner: sessionAddress,
-				cursor: null,
-			});
-			expect(listBalances).toHaveBeenNthCalledWith(2, {
-				owner: sessionAddress,
-				cursor: 'next-page',
-			});
+			expect(listBalances.mock.calls.map(([request]) => [request.owner, request.cursor])).toEqual([
+				[sessionAddress, null],
+				[sessionAddress, 'next-page'],
+			]);
 			expect(content.sessionWallet.balances).toHaveLength(2);
 		});
 

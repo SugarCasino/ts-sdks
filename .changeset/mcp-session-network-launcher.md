@@ -9,3 +9,10 @@
 - `sugar_login` and `sugar_logout` start their `npx` subprocess without inherited `npm_*` variables, so npm settings exported by a parent `npx` (such as a project registry) no longer apply to it.
 - Read tools that query the Sui network (balances, coins, NFTs, game metadata, referral values, session wallet and execution status) now declare `openWorldHint: true`, because their results include third-party on-chain data. `read_config` and `get_connection_status` stay closed-world.
 - Wallet bridges and the session setup server accept at most 16 connections at once and drop a client that has not sent its headers within 10 seconds or its whole request within 15 seconds, so another local process cannot hold unlimited unverified request bodies.
+- Paired-wallet execute returns the approval URL (which carries the bridge state) only when the browser could not be opened.
+- Session-wallet signing also checks the coin type of the Sugar call and, for PvP join and cancel, the game it targets.
+- The hosted approval site is recognized by host name, so another scheme, port or a trailing dot no longer bypasses the game-only restriction. An empty `SUGAR_MCP_BRIDGE_WEB_URL` counts as unset.
+- `sugar_login` and `sugar_logout` reject `open: false`, which left a bridge running whose URL nobody received. Use the CLI `--no-open` option instead.
+- `providerUrl` also rejects IPv4-compatible and NAT64/6to4 IPv6 addresses, benchmarking, multicast and reserved ranges, and host names that resolve to a private address.
+- Wallet balance reads stop after 30 seconds and look up on-chain metadata for at most 50 unknown coin types; the others show their type name.
+- NFT names, descriptions and URLs, and fallback coin symbols, are returned without control characters and with bounded length.

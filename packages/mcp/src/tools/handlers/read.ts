@@ -20,9 +20,15 @@ import {
 	GAME_LABELS,
 	getConfigInput,
 	getSugarPackageId,
+	onChainText,
 	supportedFeatures,
 	supportedGames,
 } from './shared.js';
+
+// NFT text is returned to the model, so it is kept single-purpose and bounded.
+const MAX_NFT_NAME_LENGTH = 100;
+const MAX_NFT_DESCRIPTION_LENGTH = 1000;
+const MAX_NFT_URL_LENGTH = 2048;
 
 export async function readGameMetadataTool(
 	input: Partial<ReadGameMetadataInput> = {},
@@ -93,10 +99,10 @@ export async function listNftsTool(input: Partial<ListNftsInput> = {}): Promise<
 			ownedNfts.push({
 				id: nft.id,
 				specId: nft.spec_id,
-				name: nft.name,
-				description: nft.description,
-				url: nft.url.url,
-				imageUrl: nft.image_url.url,
+				name: onChainText(nft.name, MAX_NFT_NAME_LENGTH),
+				description: onChainText(nft.description, MAX_NFT_DESCRIPTION_LENGTH),
+				url: onChainText(nft.url.url, MAX_NFT_URL_LENGTH),
+				imageUrl: onChainText(nft.image_url.url, MAX_NFT_URL_LENGTH),
 			});
 		}
 		if (!page.hasNextPage) {
@@ -116,9 +122,9 @@ export async function listNftsTool(input: Partial<ListNftsInput> = {}): Promise<
 		nftType,
 		nftCatalog: catalog.specs.contents.map(({ value }) => ({
 			id: value.id,
-			name: value.name,
-			description: value.description,
-			url: value.url.url,
+			name: onChainText(value.name, MAX_NFT_NAME_LENGTH),
+			description: onChainText(value.description, MAX_NFT_DESCRIPTION_LENGTH),
+			url: onChainText(value.url.url, MAX_NFT_URL_LENGTH),
 			supply: value.supply,
 			available: value.available,
 			price: value.price,

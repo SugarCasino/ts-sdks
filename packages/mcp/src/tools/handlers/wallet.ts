@@ -36,6 +36,10 @@ import {
 	resolveWalletOwner,
 } from './shared.js';
 const COIN_METADATA_BATCH_SIZE = 8;
+/** Unconfigured coin types whose metadata one balance read looks up; others show their type name. */
+const MAX_COIN_METADATA_LOOKUPS = 50;
+/** Longest a balance read may spend on the provider, across all pages and metadata lookups. */
+const BALANCE_READ_TIMEOUT_MS = 30_000;
 
 function connectionBridgeArgs(input: ConnectionInput): Array<string> {
 	const args: Array<string> = [];
@@ -45,19 +49,17 @@ function connectionBridgeArgs(input: ConnectionInput): Array<string> {
 	if (input.maxBodyBytes != null) {
 		args.push('--max-body-bytes', String(input.maxBodyBytes));
 	}
-	if (input.open === false) {
-		args.push('--no-open');
-	}
 	return args;
 }
 
 async function readWalletBalances(bundle: SugarClientBundle, owner: string) {
+	const signal = AbortSignal.timeout(BALANCE_READ_TIMEOUT_MS);
 	const balances = [];
 	const seenCursors = new Set<string>();
 	let cursor: string | null = null;
 	while (true) {
 		// oxlint-disable-next-line no-await-in-loop -- Each page needs the cursor returned by the previous page.
-		const result = await bundle.client.core.listBalances({ owner, cursor });
+		const result = await bundle.client.core.listBalances({ owner, cursor, signal });
 		balances.push(...result.balances);
 		if (!result.hasNextPage) {
 			break;
@@ -76,7 +78,14 @@ async function readWalletBalances(bundle: SugarClientBundle, owner: string) {
 		const batch = coinTypes.slice(index, index + COIN_METADATA_BATCH_SIZE);
 		// oxlint-disable-next-line no-await-in-loop -- Batches bound concurrent provider requests.
 		const results = await Promise.all(
-			batch.map((coinType) => resolveCoinDisplayMetadata({ coinType, bundle })),
+			batch.map((coinType, offset) =>
+				resolveCoinDisplayMetadata({
+					coinType,
+					bundle,
+					lookup: index + offset < MAX_COIN_METADATA_LOOKUPS,
+					signal,
+				}),
+			),
 		);
 		for (const [offset, coinType] of batch.entries()) {
 			metadata.set(coinType, results[offset]!);
