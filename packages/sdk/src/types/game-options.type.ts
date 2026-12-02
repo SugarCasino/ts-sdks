@@ -14,8 +14,6 @@ import type {
 	WithGame,
 } from './transaction-options.type.js';
 
-type WithoutConfig<T> = Omit<T, 'config'>;
-
 export type StandardGameTransactionOptionsRegistry = {
 	coinflip: CoinflipTransactionOptions;
 	keno: KenoTransactionOptions;
@@ -27,9 +25,8 @@ export type StandardGameTransactionOptionsRegistry = {
 };
 
 export type CreateGameBetOptions<TGame extends StandardGame = StandardGame> = {
-	[Game in TGame]: WithGame<WithoutConfig<StandardGameTransactionOptionsRegistry[Game]>, Game>;
+	[Game in TGame]: WithGame<StandardGameTransactionOptionsRegistry[Game], Game>;
 }[TGame];
 
-export type PvPCoinflipGameOptions<Action extends PvPCoinflipAction> = WithoutConfig<
-	PvPCoinflipTransactionOptions<Action>
->;
+export type PvPCoinflipGameOptions<Action extends PvPCoinflipAction> =
+	PvPCoinflipTransactionOptions<Action>;
