@@ -39,9 +39,6 @@ allowBuilds:
   esbuild: false
   sharp: false
 
-overrides:
-  '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0>glob': 14.0.6
-
 autoInstallPeers: false
 
 blockExoticSubdeps: true
@@ -68,3 +65,6 @@ permissions:
     skills: false
   tsdown:
     skills: false
+
+overrides:
+  '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0>glob': 14.0.7
