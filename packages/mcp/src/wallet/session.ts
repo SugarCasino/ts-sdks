@@ -8,22 +8,24 @@ import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { generateMnemonic, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { randomHex, sameState, WALLET_STATE_TOKEN_BYTES } from '../utils/crypto.js';
-import { openPrivateUrl } from './launch.js';
+import { type BrowserLaunch, openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
 	getLoopbackServerPort,
 	LOOPBACK_HOST,
 	LOOPBACK_ORIGIN,
 	loopbackOrigin,
+	reserveLoopbackServer,
 } from './loopback.js';
 import {
 	loadSessionWallet,
 	persistSessionWallet,
+	SESSION_WALLET_NAME_MAX_LENGTH,
 	SESSION_WALLETS_FILE,
 	type SessionWallet,
 	signerFromPrivateKey,
 } from './session-storage.js';
-import { resolvePositiveInteger } from './utils.js';
+import { MAX_TIMEOUT_MS, resolvePositiveInteger } from './utils.js';
 
 export {
 	listSessionWallets,
@@ -90,9 +92,9 @@ function page({
 <p class="lead">Each wallet is shared by Sugar mainnet and testnet. Save the phrase offline, then confirm it. You can later import it into a compatible Sui wallet to recover the session-wallet funds.</p>${existingWallets}
 <code class="recovery">${escapeHtml(mnemonic)}</code>
 
-<form method="post" action="/save"><input type="hidden" name="state" value="${escapeHtml(state)}"><label>Name <input required name="name" maxlength="80" placeholder="My session wallet" aria-label="Session wallet name"></label><label class="confirmation"><input required type="checkbox" name="confirmed"> <span>I saved this recovery phrase somewhere private.</span></label><div class="actions"><button>Create session wallet</button></div></form>
-<hr><h2>Recover an existing session wallet</h2><p class="lead">Use a recovery phrase you already saved. It stays on this local page.</p><form method="post" action="/recover"><input type="hidden" name="state" value="${escapeHtml(state)}"><label>Name <input required name="name" maxlength="80" placeholder="My recovered wallet" aria-label="Session wallet name"></label><textarea required name="mnemonic" placeholder="Enter the recovery phrase locally" aria-label="Recovery phrase"></textarea><div class="actions"><button class="secondary">Recover session wallet</button></div></form>
-<hr><h2>Import a Sui private key</h2><p class="lead">Paste a standard <code class="inline">suiprivkey...</code> export only if you intentionally want this MCP to sign directly for that wallet. The key stays on this local page and is stored only in your operating-system keychain.</p><form method="post" action="/import-private-key" autocomplete="off"><input type="hidden" name="state" value="${escapeHtml(state)}"><label>Name <input required name="name" maxlength="80" placeholder="My imported wallet" aria-label="Session wallet name"></label><textarea required name="privateKey" placeholder="suiprivkey..." aria-label="Sui private key" autocomplete="off" spellcheck="false"></textarea><div class="actions"><button class="secondary">Import private key</button></div></form>`,
+<form method="post" action="/save"><input type="hidden" name="state" value="${escapeHtml(state)}"><label>Name <input required name="name" maxlength="${SESSION_WALLET_NAME_MAX_LENGTH}" placeholder="My session wallet" aria-label="Session wallet name"></label><label class="confirmation"><input required type="checkbox" name="confirmed"> <span>I saved this recovery phrase somewhere private.</span></label><div class="actions"><button>Create session wallet</button></div></form>
+<hr><h2>Recover an existing session wallet</h2><p class="lead">Use a recovery phrase you already saved. It stays on this local page.</p><form method="post" action="/recover"><input type="hidden" name="state" value="${escapeHtml(state)}"><label>Name <input required name="name" maxlength="${SESSION_WALLET_NAME_MAX_LENGTH}" placeholder="My recovered wallet" aria-label="Session wallet name"></label><textarea required name="mnemonic" placeholder="Enter the recovery phrase locally" aria-label="Recovery phrase"></textarea><div class="actions"><button class="secondary">Recover session wallet</button></div></form>
+<hr><h2>Import a Sui private key</h2><p class="lead">Paste a standard <code class="inline">suiprivkey...</code> export only if you intentionally want this MCP to sign directly for that wallet. The key stays on this local page and is stored only in your operating-system keychain.</p><form method="post" action="/import-private-key" autocomplete="off"><input type="hidden" name="state" value="${escapeHtml(state)}"><label>Name <input required name="name" maxlength="${SESSION_WALLET_NAME_MAX_LENGTH}" placeholder="My imported wallet" aria-label="Session wallet name"></label><textarea required name="privateKey" placeholder="suiprivkey..." aria-label="Sui private key" autocomplete="off" spellcheck="false"></textarea><div class="actions"><button class="secondary">Import private key</button></div></form>`,
 	});
 }
 
@@ -153,6 +155,7 @@ export async function createSessionWalletSetup({
 		value: process.env[SESSION_SETUP_TIMEOUT_MS_ENV],
 		name: 'Session wallet setup timeout',
 		defaultValue: DEFAULT_SESSION_SETUP_TIMEOUT_MS,
+		max: MAX_TIMEOUT_MS,
 	});
 	const state = randomHex(WALLET_STATE_TOKEN_BYTES);
 	const launchToken = randomHex(WALLET_STATE_TOKEN_BYTES);
@@ -160,6 +163,7 @@ export async function createSessionWalletSetup({
 	let mnemonic = '';
 	const deadline = Date.now() + resolvedTimeoutMs;
 	const currentWallet = await loadSessionWallet();
+	let launch: BrowserLaunch | undefined;
 	const server = createServer(
 		asyncRequestListener(async (request, response) => {
 			const origin = loopbackOrigin(getLoopbackServerPort(server));
@@ -176,6 +180,8 @@ export async function createSessionWalletSetup({
 				response.writeHead(403).end();
 				return;
 			}
+			// The setup page has loaded, so the launcher holding its token is no longer needed.
+			launch?.dispose();
 			const url = new URL(request.url ?? '/', LOOPBACK_ORIGIN);
 			if (request.method === 'GET' && url.pathname === '/') {
 				response.writeHead(200, {
@@ -261,9 +267,13 @@ export async function createSessionWalletSetup({
 			}
 		}),
 	);
+	reserveLoopbackServer(server);
 	await new Promise<void>((resolve, reject) => {
 		server.once('error', reject);
 		server.listen(0, LOOPBACK_HOST, resolve);
+	}).catch((error: unknown) => {
+		server.close();
+		throw error;
 	});
 	const port = getLoopbackServerPort(server);
 	const timeout = setTimeout(() => {
@@ -275,7 +285,7 @@ export async function createSessionWalletSetup({
 		mnemonic = '';
 	});
 	try {
-		const launch = await openPrivateUrl(`${loopbackOrigin(port)}/#${launchToken}`);
+		launch = await openPrivateUrl(`${loopbackOrigin(port)}/#${launchToken}`);
 		server.once('close', launch.dispose);
 	} catch {
 		phase = 'closed';

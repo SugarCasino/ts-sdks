@@ -1,16 +1,17 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	asyncRequestListener,
 	getLoopbackServerPort,
-	LOCALHOST_HOST,
 	LOOPBACK_HOST,
 	LOOPBACK_ORIGIN,
 	loopbackOrigin,
+	MAX_OPEN_LOOPBACK_SERVERS,
+	reserveLoopbackServer,
 } from '../../src/wallet/loopback.js';
 
 describe('wallet loopback helpers', () => {
@@ -40,7 +41,6 @@ describe('wallet loopback helpers', () => {
 
 	it('centralizes loopback host values', () => {
 		expect(LOOPBACK_HOST).toBe('127.0.0.1');
-		expect(LOCALHOST_HOST).toBe('localhost');
 		expect(LOOPBACK_ORIGIN).toBe('http://127.0.0.1');
 	});
 
@@ -61,5 +61,30 @@ describe('wallet loopback helpers', () => {
 	it('formats loopback origins for numeric and string ports', () => {
 		expect(loopbackOrigin(12345)).toBe('http://127.0.0.1:12345');
 		expect(loopbackOrigin('54321')).toBe('http://127.0.0.1:54321');
+	});
+});
+
+describe('reserveLoopbackServer', () => {
+	it('rejects servers past the open limit until one closes', () => {
+		const servers = Array.from({ length: MAX_OPEN_LOOPBACK_SERVERS }, () => createServer());
+		for (const server of servers) {
+			reserveLoopbackServer(server);
+		}
+		const next = createServer();
+		try {
+			expect(() => {
+				reserveLoopbackServer(next);
+			}).toThrow(
+				`Too many Sugar wallet browser requests are open (limit ${MAX_OPEN_LOOPBACK_SERVERS}).`,
+			);
+			servers[0]!.emit('close');
+			expect(() => {
+				reserveLoopbackServer(next);
+			}).not.toThrow();
+		} finally {
+			for (const server of [...servers.slice(1), next]) {
+				server.emit('close');
+			}
+		}
 	});
 });

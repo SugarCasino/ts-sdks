@@ -340,6 +340,12 @@ describe('wallet loopback bridges', () => {
 		expect(error).toMatch(/^line \[31mx+…$/u);
 	});
 
+	it('strips Unicode format characters from the wallet failure text', async () => {
+		const { url, state, requestId } = await setupApproval();
+		await postJson(url, { state, address, error: 'safe\u202Etxt.exe\u200B' });
+		expect(bridge.getExecutionStatus(requestId)?.error).toBe('safe txt.exe');
+	});
+
 	it('retains the request network when approval expires without a submission', async () => {
 		const { requestId } = await setupApproval(20);
 		await vi.waitFor(() => {
@@ -430,6 +436,55 @@ describe('wallet loopback bridges', () => {
 				open: false,
 			}),
 		).rejects.toThrow('Maximum bridge request body size must be a positive integer.');
+		await expect(
+			bridge.createLoginBridge({
+				network: 'testnet',
+				webOrigin,
+				maxBodyBytes: bridge.MAX_BODY_BYTES + 1,
+				open: false,
+			}),
+		).rejects.toThrow(`Maximum bridge request body size must be at most ${bridge.MAX_BODY_BYTES}.`);
+	});
+
+	it('removes the launcher page once the paired page reaches the bridge', async () => {
+		const login = await bridge.createLoginBridge({ network: 'testnet', webOrigin });
+		const launcher = openBrowser.mock.lastCall![0];
+		const origin = bridgeOrigin(login.url, 'port');
+		const state = new URL(login.url).searchParams.get('state');
+		try {
+			await expect(fetch(`${origin}/handshake?state=${state}`)).resolves.toMatchObject({
+				status: 403,
+			});
+			expect(existsSync(launcher)).toBe(true);
+			await expect(
+				fetch(`${origin}/handshake?state=${state}`, { headers: { origin: webOrigin } }),
+			).resolves.toMatchObject({ status: 200 });
+			await vi.waitFor(() => {
+				expect(existsSync(launcher)).toBe(false);
+			});
+		} finally {
+			login.close();
+		}
+	});
+
+	it('keeps finished approval statuses only for the retention window', async () => {
+		const start = 1_000_000;
+		const now = vi.spyOn(Date, 'now').mockReturnValue(start);
+		try {
+			const old = await setupApproval();
+			await postJson(old.url, { state: old.state, address, rejected: true });
+			now.mockReturnValue(start + bridge.EXECUTION_RETENTION_MS / 2);
+			const recent = await setupApproval();
+			await postJson(recent.url, { state: recent.state, address, rejected: true });
+			now.mockReturnValue(start + bridge.EXECUTION_RETENTION_MS + 1);
+			const pending = await setupApproval(1000);
+
+			expect(bridge.getExecutionStatus(old.requestId)).toBeNull();
+			expect(bridge.getExecutionStatus(recent.requestId)).toMatchObject({ status: 'rejected' });
+			expect(bridge.getExecutionStatus(pending.requestId)).toMatchObject({ status: 'pending' });
+		} finally {
+			now.mockRestore();
+		}
 	});
 
 	it('decodes UTF-8 characters split across request chunks', async () => {
@@ -458,6 +513,58 @@ describe('wallet loopback bridges', () => {
 
 		expect(response.status).toBe(200);
 		await expect(login.done).resolves.toMatchObject({ address, walletType: 'wallet' });
+	});
+
+	it('rejects requests addressed to localhost instead of the bound loopback address', async () => {
+		const login = await bridge.createLoginBridge({ network: 'testnet', webOrigin, open: false });
+		const { port } = new URL(bridgeOrigin(login.url, 'port'));
+		const state = new URL(login.url).searchParams.get('state');
+		const status = await new Promise<number | undefined>((resolve, reject) => {
+			httpRequest(
+				{
+					hostname: loopback.LOOPBACK_HOST,
+					port,
+					path: `/handshake?state=${state}`,
+					headers: { host: `localhost:${port}`, origin: webOrigin },
+				},
+				(response) => {
+					response.resume();
+					resolve(response.statusCode);
+				},
+			)
+				.on('error', reject)
+				.end();
+		});
+		expect(status).toBe(403);
+		login.close();
+	});
+
+	it('rejects every request after a successful login without saving again', async () => {
+		const login = await bridge.createLoginBridge({ network: 'testnet', webOrigin, open: false });
+		const origin = bridgeOrigin(login.url, 'port');
+		const state = new URL(login.url).searchParams.get('state');
+		const handshake = () =>
+			fetch(`${origin}/handshake?state=${state}`, { headers: { origin: webOrigin } });
+
+		await expect(handshake()).resolves.toMatchObject({ status: 200 });
+		await expect(
+			postJson(`${origin}/callback`, { state, address, walletType: 'wallet' }),
+		).resolves.toMatchObject({ status: 200 });
+		await expect(login.done).resolves.toMatchObject({ address });
+
+		await expect(handshake()).resolves.toMatchObject({ status: 410 });
+		await expect(
+			postJson(`${origin}/callback`, {
+				state,
+				address: `0x${'b'.repeat(64)}`,
+				walletType: 'zklogin',
+			}),
+		).resolves.toMatchObject({ status: 410 });
+		expect((await credentials.loadCredentials()).profiles.testnet).toMatchObject({
+			address,
+			walletType: 'wallet',
+		});
+		login.close();
 	});
 
 	it('rejects request bodies larger than the configured limit', async () => {

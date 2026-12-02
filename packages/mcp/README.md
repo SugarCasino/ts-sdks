@@ -168,11 +168,12 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Run `npx -y @sugarcasino/mcp@1.0.0-beta.4 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking. The profiles remain in `credentials.json`. Pairing stores the canonical Sui address, and a malformed profile does not prevent other profiles from loading.
   - If the connected-wallet file uses an unrecognized format, profile reads return an empty profile list. Profile updates require a recognized format and leave the existing file intact if they fail.
-  - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the paired-wallet credential file without opening a browser. Session-wallet keys stay in the operating-system keychain.
+  - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the paired-wallet credential file without opening a browser. It keeps session wallets: their metadata stays in `~/.sugar-mcp/session-wallets.json` and their signing keys stay in the operating-system keychain.
   - Set `SUGAR_MCP_BRIDGE_WEB_URL` or pass `--web-url` to use a local or custom connection-page origin. Use an HTTP(S) URL without credentials. Paths and trailing slashes resolve to the same browser origin.
   - Set `SUGAR_MCP_BRIDGE_TIMEOUT_MS` or pass `--timeout-ms` to control how long login, logout, and approval bridges wait before expiring. The default is `300000`.
-  - Set `SUGAR_MCP_BRIDGE_MAX_BODY_BYTES` or pass `--max-body-bytes` to control the maximum browser callback JSON body size. The default is `16384`.
+  - Set `SUGAR_MCP_BRIDGE_MAX_BODY_BYTES` or pass `--max-body-bytes` to control the maximum browser callback JSON body size. The default is `16384` and the maximum is `1048576`.
   - Bridge URLs open automatically by default. Pass `--no-open` for CLI login or logout when you only want the URL or URLs printed.
+  - One MCP process keeps at most 8 approval, login, logout and session wallet setup pages open at once. Finish or wait for one to expire before starting another. Finished approval statuses stay available to `get_execution_status` for one hour.
   - The MCP client discovers tools through the protocol.
 
 ### Migrating referral commission calls

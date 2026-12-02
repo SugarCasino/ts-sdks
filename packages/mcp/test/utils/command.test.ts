@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import packageJson from '../../package.json' with { type: 'json' };
 import { runSugarCommand } from '../../src/utils/command.js';
-import { spawnCommand } from '../system-mocks.js';
+import { spawnCommand, testHome } from '../system-mocks.js';
 
 describe('runSugarCommand', () => {
 	it('starts the current MCP package version with npx', () => {
@@ -34,5 +34,21 @@ describe('runSugarCommand', () => {
 			command: `npx -y ${packageSpec} login --network testnet`,
 			pid: 1234,
 		});
+	});
+
+	it('runs npx from the home directory instead of the inherited working directory', () => {
+		spawnCommand.mockReturnValueOnce({
+			pid: 1,
+			on: vi.fn<() => void>(),
+			unref: vi.fn<() => void>(),
+		});
+
+		runSugarCommand('logout');
+
+		expect(spawnCommand).toHaveBeenCalledWith(
+			'npx',
+			expect.any(Array),
+			expect.objectContaining({ cwd: testHome }),
+		);
 	});
 });
