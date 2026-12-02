@@ -4,15 +4,13 @@
 
 function HappyEye({
 	transform,
-	eyeId,
-	cheekId,
+	wrapCheek,
 	pupil,
 	highlight,
 	cheek,
 }: {
 	transform?: string;
-	eyeId: string;
-	cheekId?: string;
+	wrapCheek?: boolean;
 	pupil: string;
 	highlight: string;
 	cheek: string;
@@ -21,7 +19,7 @@ function HappyEye({
 	return (
 		<g transform={transform}>
 			<g>
-				<g id={eyeId}>
+				<g>
 					<path d={pupil} />
 					<path fill="#ffffff" d={highlight} />
 				</g>
@@ -35,7 +33,7 @@ function HappyEye({
 					c3.3-4.5,4.8-9.9,4.8-16.4c0,0,0,0,0,0c0-6.7-1.5-12.1-4.7-16.6C37,8.7,34.6,5.9,30.8,5.2z"
 				/>
 			</g>
-			<g>{cheekId != null && cheekId !== '' ? <g id={cheekId}>{cheekPath}</g> : cheekPath}</g>
+			<g>{wrapCheek === true ? <g>{cheekPath}</g> : cheekPath}</g>
 		</g>
 	);
 }
@@ -45,13 +43,9 @@ import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 export function HappyExpression() {
 	return (
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
-			<g
-				id="emotion_x5F_happy_x5F_eyes"
-				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
-			>
+			<g transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)">
 				<HappyEye
-					eyeId="EYE_0_Layer2_0_FILL"
-					cheekId="EYE_0_Layer0_0_FILL"
+					wrapCheek
 					pupil="M48.3,27.6c0-7.7-1.8-14.2-5.6-19.5C38.8,2.7,34.2,0,28.8,0c-5.5,0-10.1,2.7-13.9,8.1C10.9,13.4,9,19.9,9,27.6
 						c0,7.6,1.9,14,5.8,19.4s8.5,8.1,14,8.1c5.4,0,10-2.7,13.8-8.1C46.4,41.7,48.3,35.2,48.3,27.6 M36.8,11.4
 						c1.4,0.3,2.5,1.3,3.3,2.9c0.8,1.6,1,3.4,0.8,5.3c-0.3,1.9-1,3.3-2.2,4.4c-1.2,1-2.5,1.3-3.9,1c-1.4-0.3-2.5-1.3-3.2-2.9
@@ -63,7 +57,6 @@ export function HappyExpression() {
 				/>
 				<HappyEye
 					transform="matrix(1, 0, 0, 1, 141.75, 0)"
-					eyeId="EYE_0_Layer2_0_FILL_00000080203179171422330250000002925893876879272595_"
 					pupil="M48.3,27.6c0-7.7-1.8-14.2-5.6-19.5C38.8,2.7,34.2,0,28.8,0c-5.5,0-10.1,2.7-13.9,8.1C10.9,13.4,9,19.9,9,27.6
 						c0,7.6,1.9,14,5.8,19.4s8.5,8.1,14,8.1c5.4,0,10.1-2.7,13.9-8.1C46.4,41.7,48.3,35.2,48.3,27.6 M36.9,11.4
 						c1.4,0.3,2.5,1.3,3.3,2.9c0.8,1.6,1,3.4,0.8,5.3c-0.3,1.9-1,3.3-2.2,4.4c-1.2,1-2.5,1.3-3.9,1c-1.4-0.3-2.5-1.3-3.2-2.9
@@ -74,10 +67,7 @@ export function HappyExpression() {
 						c7.6,0,14.2-1,19.6-3.1c5.4-2,8.2-4.5,8.2-7.5s-2.7-5.4-8.2-7.5C41.2,84.1,34.7,83.1,27.1,83.1z"
 				/>
 			</g>
-			<g
-				id="emotion_x5F_happy_x5F_mouth_x5F_capy"
-				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
-			>
+			<g transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)">
 				<g>
 					<path
 						d="M41.3,46.2C30.2,44,20.4,38.7,12,30.3C3.9,22.2-1.4,12.7-3.6,2.1c-0.6-2.7,1.1-5.4,3.8-5.9C2.9-4.4,5.6-2.7,6.1,0

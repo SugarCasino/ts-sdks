@@ -7,12 +7,9 @@ import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 export function BigSmileExpression() {
 	return (
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
-			<g
-				id="emotion_x5F_bigsmile_x5F_eyes"
-				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
-			>
+			<g transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)">
 				<g>
-					<g id="EYES_10_Layer0_0_FILL">
+					<g>
 						<path
 							fill="#cf80a6"
 							d="M27,83.1c-7.7,0-14.2,1-19.6,3.1s-8.1,4.6-8.1,7.5c0,2.9,2.7,5.4,8.1,7.5c5.4,2.1,11.9,3.1,19.6,3.1
@@ -52,12 +49,9 @@ export function BigSmileExpression() {
 					/>
 				</g>
 			</g>
-			<g
-				id="emotion_x5F_bigsmile_x5F_mouth_x5F_capy"
-				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
-			>
+			<g transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)">
 				<g>
-					<g id="Symbol_16_10_Layer0_0_FILL">
+					<g>
 						<path
 							fill="#ffffff"
 							d="M131.2,1.6c0-0.6,0-1.1,0-1.6L-24.9,0c0,0.5,0,1.1,0,1.6c0,12.7,3.4,24.2,10.1,34.4

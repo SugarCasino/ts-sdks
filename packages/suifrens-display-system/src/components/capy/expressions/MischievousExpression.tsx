@@ -7,12 +7,9 @@ import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 export function MischievousExpression() {
 	return (
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
-			<g
-				id="emotion_x5F_mischievous_x5F_eyes"
-				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
-			>
+			<g transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)">
 				<g>
-					<g id="EYES_3_Layer0_0_FILL">
+					<g>
 						<path
 							d="M42.5,47c3.9-5.3,5.8-11.8,5.8-19.4c0-7.7-1.8-14.2-5.6-19.5C38.8,2.7,34.2,0,28.8,0c-5.5,0-10.1,2.7-13.9,8.1
 					C10.9,13.4,9,19.9,9,27.6c0,7.6,1.9,14,5.8,19.4s8.5,8.1,14,8.1C34.1,55.1,38.8,52.4,42.5,47 M31.6,22.1c-0.8-1.6-1-3.4-0.8-5.2
@@ -48,12 +45,9 @@ export function MischievousExpression() {
 					/>
 				</g>
 			</g>
-			<g
-				id="emotion_x5F_mischievous_x5F_mouth_x5F_capy"
-				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
-			>
+			<g transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)">
 				<g>
-					<g id="Symbol_16_3_Layer0_0_FILL">
+					<g>
 						<path
 							fill="#ffffff"
 							d="M106.1,1.2c0-0.4,0-0.8,0-1.2L0,0c0,0.4,0,0.8,0,1.2C0,11,2.3,19.8,6.8,27.6c2.3,4,5.2,7.7,8.7,11.1

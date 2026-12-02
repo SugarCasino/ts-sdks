@@ -7,12 +7,9 @@ import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 export function CryingExpression() {
 	return (
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
-			<g
-				id="emotion_x5F_crying_x5F_eyes"
-				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
-			>
+			<g transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)">
 				<g>
-					<g id="EYE_7_Layer2_0_FILL">
+					<g>
 						<path
 							fill="#469dfe"
 							d="M-5.9,60.6c0.5-2.4,1-4.7,1.6-7c-6.4,1.7-12.7,4.4-18.9,7.9c-6.2,3.5-9.3,8.4-9.3,14.7
@@ -47,7 +44,7 @@ export function CryingExpression() {
 				</g>
 				<g transform="matrix(1, 0, 0, 1, 141.75, 0)">
 					<g>
-						<g id="EYE_copy_7_Layer2_0_FILL">
+						<g>
 							<path
 								fill="#469dfe"
 								d="M61.7,53.5c0.6,2.3,1.1,4.6,1.6,7c1.1,5.9,2.5,11.8,4,17.7c1.7,6.3,5.9,9.2,12.5,8.8c6.7-1,10-4.6,10-10.9
@@ -83,12 +80,9 @@ export function CryingExpression() {
 					</g>
 				</g>
 			</g>
-			<g
-				id="emotion_x5F_crying_x5F_mouth_x5F_capy"
-				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
-			>
+			<g transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)">
 				<g>
-					<g id="Symbol_16_5_Layer0_0_FILL">
+					<g>
 						<path
 							fill="#cf80a6"
 							d="M79.4,19.5C72.1,12.2,63.4,8.6,53.1,8.6c-10.3,0-19.1,3.6-26.4,10.9c-4.5,4.5-7.6,9.6-9.3,15.2l71.4,0

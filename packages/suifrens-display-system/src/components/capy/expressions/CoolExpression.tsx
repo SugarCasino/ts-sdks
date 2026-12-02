@@ -7,12 +7,9 @@ import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 export function CoolExpression() {
 	return (
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
-			<g
-				id="emotion_x5F_cool_x5F_eyes"
-				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
-			>
+			<g transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)">
 				<g>
-					<g id="EYES_15_Layer0_0_FILL">
+					<g>
 						<path
 							fill="#ffffff"
 							d="M33.5,12h4.7c-0.4-0.3-0.8-0.5-1.4-0.6C35.7,11,34.6,11.2,33.5,12 M41,19.6C41,19,41,18.5,41,18
@@ -51,10 +48,7 @@ export function CoolExpression() {
 					/>
 				</g>
 			</g>
-			<g
-				id="emotion_x5F_cool_x5F_mouth_x5F_capy"
-				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
-			>
+			<g transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)">
 				<g>
 					<path
 						d="M22.8,25.7c-2.3-0.4-4-2.5-4-4.9c0-2.8,2.2-5,5-5l61.7,0c2.8,0,5,2.2,5,5c0,2.8-2.2,5-5,5l-61.7,0

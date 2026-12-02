@@ -7,13 +7,10 @@ import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 export function HeartEyesExpression() {
 	return (
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
-			<g
-				id="emotion_x5F_hearteyes_x5F_eyes"
-				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
-			>
+			<g transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)">
 				<g transform="matrix(1, 0, 0, 1, -13.5,-3.5)">
 					<g>
-						<g id="Symbol_17_0_Layer0_0_FILL">
+						<g>
 							<path
 								fill="#d85a58"
 								d="M71.3,44.2c4.6-4.4,7.7-9.7,9.2-15.8c1.4-5.7,1.1-11.4-1.1-17c-2.3-6-6.5-9.6-12.7-10.8
@@ -38,7 +35,7 @@ export function HeartEyesExpression() {
 				</g>
 				<g transform="matrix(1, 0, 0, 1, 128.25,-3.5)">
 					<g>
-						<g id="Symbol_17_0_Layer0_0_FILL_00000050635913411726010490000012944286985874951087_">
+						<g>
 							<path
 								fill="#d85a58"
 								d="M71.3,44.2c4.6-4.4,7.7-9.7,9.2-15.8c1.4-5.7,1.1-11.4-1.1-17c-2.3-6-6.5-9.5-12.7-10.8
@@ -62,10 +59,7 @@ export function HeartEyesExpression() {
 					</g>
 				</g>
 			</g>
-			<g
-				id="emotion_x5F_hearteyes_x5F_mouth_x5F_capy"
-				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
-			>
+			<g transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)">
 				<g>
 					<path
 						d="M41.3,46.2C30.2,44,20.4,38.7,12,30.3C3.9,22.2-1.4,12.7-3.6,2.1c-0.6-2.7,1.1-5.4,3.8-5.9C2.9-4.4,5.6-2.7,6.1,0

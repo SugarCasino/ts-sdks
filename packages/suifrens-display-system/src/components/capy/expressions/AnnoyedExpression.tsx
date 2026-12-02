@@ -7,12 +7,9 @@ import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 export function AnnoyedExpression() {
 	return (
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
-			<g
-				id="emotion_x5F_annoyed_x5F_eyes"
-				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
-			>
+			<g transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)">
 				<g>
-					<g id="EYES_7_Layer0_0_FILL">
+					<g>
 						<path
 							fill="#ffffff"
 							d="M33.5,12h4.7c-0.4-0.3-0.8-0.5-1.4-0.6C35.7,11,34.6,11.2,33.5,12 M41,19.6C41,19,41,18.5,41,18
@@ -51,10 +48,7 @@ export function AnnoyedExpression() {
 					/>
 				</g>
 			</g>
-			<g
-				id="emotion_x5F_annoyed_x5F_mouth_x5F_capy"
-				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
-			>
+			<g transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)">
 				<g>
 					<path
 						d="M103.9,39.8c-0.4-0.1-0.8-0.2-1.2-0.4C70.7,23.8,36.9,14.4,2,11.5c-2.8-0.2-4.8-2.6-4.6-5.4c0.2-2.8,2.6-4.8,5.4-4.6

@@ -1,9 +1,9 @@
-<svg version="1.1" id="pants_x5F_bluejeans" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
   <!-- Adapted by Sugar from the SuiFrens Display System by Mysten Labs. -->
   <g>
     <g data-suifren-animation-part="rightLeg" id="pants_x5F_bluejeans_x5F_backleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1463.45,1961.9)">
         <g>
-          <g id="LEG_OUTFIT_0_Layer0_0_FILL">
+          <g>
             <path fill="#90d7e9" d="M6,171.3L6,171.3c23.5,6.5,48.4,6.5,74.9,0c3.3-18,5.3-35.2,6.1-51.5c0.2-5.5,0.3-9,0.3-10.5l-73.1-5
 					C14.5,121.4,11.8,143.8,6,171.3z">
             </path>
@@ -19,7 +19,7 @@
     </g>
     <g id="pants_x5F_bluejeans_x5F_body" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 956.65,1516.1)">
         <g>
-          <g id="pants_0_Layer1_0_FILL">
+          <g>
             <path fill="#f0da5c" d="M217.8,237.8v-25.2c-16.3,0.6-32.6,0.9-49,1.2v25.8C185.2,239.3,201.5,238.7,217.8,237.8z">
             </path>
             <path d="M285.2,232.1c3.1-7.2,5.3-15,6.6-23.5c-24.6,1.8-49.3,3.1-74,4v25.2C240.3,236.5,262.8,234.6,285.2,232.1 M1.4,208.5
@@ -71,7 +71,7 @@
     </g>
     <g data-suifren-animation-part="leftLeg" id="pants_x5F_bluejeans_x5F_frontleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9)">
         <g>
-          <g id="LEG_OUTFIT_0_Layer0_0_FILL_00000034770771456178345790000005195817232905593748_">
+          <g>
             <path fill="#90d7e9" d="M6,171.3L6,171.3c23.5,6.5,48.4,6.5,74.9,0c3.3-18,5.3-35.2,6.1-51.5c0.2-5.5,0.3-9,0.3-10.5l-73.1-5
 					C14.5,121.4,11.8,143.8,6,171.3z">
             </path>

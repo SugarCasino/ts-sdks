@@ -7,10 +7,7 @@ import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 export function LaughingExpression() {
 	return (
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
-			<g
-				id="emotion_x5F_laughing_x5F_eyes"
-				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
-			>
+			<g transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)">
 				<g>
 					<path
 						d="M-1,3.4C-2.8,3-4.3,1.6-4.8-0.3C-5.5-3-3.9-5.7-1.3-6.4c10.9-2.8,20.4-7.2,28.2-13.1c7.7-5.8,14-13.2,18.7-22.1
@@ -38,12 +35,9 @@ export function LaughingExpression() {
 					</g>
 				</g>
 			</g>
-			<g
-				id="emotion_x5F_laughing_x5F_mouth_x5F_capy"
-				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
-			>
+			<g transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)">
 				<g>
-					<g id="Symbol_16_14_Layer0_0_FILL">
+					<g>
 						<path
 							fill="#cf80a6"
 							d="M39.8,34.2c-10.4,1.2-20.6,4.2-30.5,9c12.3,10.4,26.9,15.5,43.8,15.5c16.5,0,30.9-5,43-15

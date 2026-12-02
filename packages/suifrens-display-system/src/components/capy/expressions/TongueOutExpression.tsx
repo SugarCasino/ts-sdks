@@ -7,12 +7,9 @@ import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 export function TongueOutExpression() {
 	return (
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
-			<g
-				id="emotion_x5F_tongueout_x5F_eyes"
-				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
-			>
+			<g transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)">
 				<g>
-					<g id="EYES_6_Layer0_0_FILL">
+					<g>
 						<path
 							fill="#cf80a6"
 							d="M27,83.1c-7.7,0-14.2,1-19.6,3.1s-8.1,4.6-8.1,7.5c0,2.9,2.7,5.4,8.1,7.5c5.4,2.1,11.9,3.1,19.6,3.1
@@ -55,12 +52,9 @@ export function TongueOutExpression() {
 					/>
 				</g>
 			</g>
-			<g
-				id="emotion_x5F_tongueout_x5F_mouth_x5F_capy"
-				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
-			>
+			<g transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)">
 				<g>
-					<g id="Symbol_16_6_Layer0_0_FILL">
+					<g>
 						<path
 							fill="#cf80a6"
 							d="M85.4,34.1c1.8-1,3.5-2,5.2-3.2c2-1.4,3.7-2.8,5.3-4.2c0.3-0.3,0.5-0.5,0.8-0.8c-11-5.6-19.9-9.2-26.8-10.9

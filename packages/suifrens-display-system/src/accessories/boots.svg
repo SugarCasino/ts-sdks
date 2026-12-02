@@ -1,8 +1,8 @@
-<svg version="1.1" id="feet_x5F_boots" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
   <!-- Adapted by Sugar from the SuiFrens Display System by Mysten Labs. -->
   <g data-suifren-animation-part="rightLeg" id="shoes_x5F_boots_x5F_backleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1463.45,1961.9)">
       <g>
-        <g id="Shoe_5_Layer0_0_FILL">
+        <g>
           <path fill="#775731" d="M6,171.4c-1.5,7.7-3.1,15.6-5,23.7c-0.7,2.6-1.6,7.9-2.7,16c-0.1,0.7-0.2,1.4-0.2,2.1c0,0.4,0,0.8,0,1.2
 					c-0.1,1.2-0.1,2.4,0,3.5h35.2h88.5v0h-0.1c0.6-7.2,0-13.7-1.9-19.5c-1.9-5.8-6.5-11.7-13.6-17.8c-5.8-4.8-12.5-7.8-20.1-8.9
 					c-1.6-0.2-3.3-0.4-5.1-0.4c0.4-1.9,0.7-3.8,1-5.8c0.2-1,0.4-2,0.5-3c-25.3-9.3-50.2-9.3-74.7,0c0,0.1,0,0.1-0.1,0.1
@@ -40,7 +40,7 @@
   </g>
   <g data-suifren-animation-part="leftLeg" id="shoes_x5F_boots_x5F_frontleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9)">
       <g>
-        <g id="Shoe_5_Layer0_0_FILL_00000013893434585429967680000016975250482650875575_">
+        <g>
           <path fill="#775731" d="M6,171.4c-1.5,7.7-3.1,15.6-5,23.7c-0.7,2.6-1.6,7.9-2.7,16c-0.1,0.7-0.2,1.4-0.2,2.1c0,0.4,0,0.8,0,1.2
 					c-0.1,1.2-0.1,2.4,0,3.5h35.2h88.5v0h-0.1c0.6-7.2,0-13.7-1.9-19.5c-1.9-5.8-6.5-11.7-13.6-17.8c-5.8-4.8-12.5-7.8-20.1-8.9
 					c-1.6-0.2-3.3-0.4-5.1-0.4c0.4-1.9,0.7-3.8,1-5.8c0.2-1,0.4-2,0.5-3c-25.3-9.3-50.2-9.3-74.7,0c0,0.1,0,0.1-0.1,0.1
