@@ -4,6 +4,7 @@
 
 import type { ComponentType, SVGProps } from 'react';
 import { AnimatedAccessory } from '../../../animation/AnimatedAccessory.js';
+import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 import type { SuiFrenSkin } from '../../../types/appearance.type.js';
 import { DalmationFinPattern } from './patterns/DalmationFinPattern.js';
 
@@ -26,7 +27,7 @@ export function FinPattern({ skin, ...svgProps }: FinPatternProps) {
 	const FinPatternContent = FIN_PATTERN_COMPONENTS[skin];
 	return (
 		<AnimatedAccessory fallbackPart="fin">
-			<g transform="matrix( 2.9166107177734375, 0, 0, 2.9166107177734375, 1181.8,460.1) ">
+			<g transform={PART_BASE_TRANSFORMS.fin}>
 				{FinPatternContent && (
 					<g {...svgProps}>
 						<FinPatternContent />

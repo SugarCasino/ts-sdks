@@ -4,6 +4,7 @@
 
 import type { ComponentType, SVGProps } from 'react';
 import { AnimatedAccessory } from '../../../animation/AnimatedAccessory.js';
+import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 import type { SuiFrenSkin } from '../../../types/appearance.type.js';
 import { DalmationTailPattern } from './patterns/DalmationTailPattern.js';
 
@@ -26,7 +27,7 @@ export function TailPattern({ skin, ...svgProps }: TailPatternProps) {
 	const TailPatternContent = TAIL_PATTERN_COMPONENTS[skin];
 	return (
 		<AnimatedAccessory fallbackPart="tail">
-			<g transform="matrix( 2.9166107177734375, 0, 0, 2.9166107177734375, 468.15,1761.65) ">
+			<g transform={PART_BASE_TRANSFORMS.tail}>
 				{TailPatternContent && (
 					<g {...svgProps}>
 						<TailPatternContent />

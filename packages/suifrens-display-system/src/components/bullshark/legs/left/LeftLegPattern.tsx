@@ -4,6 +4,7 @@
 
 import type { ComponentType, SVGProps } from 'react';
 import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
+import { PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 import type { SuiFrenSkin } from '../../../../types/appearance.type.js';
 import { DalmationLeftLegPattern } from '../../../shared/legs/left/patterns/DalmationLeftLegPattern.js';
 
@@ -27,7 +28,7 @@ export function LeftLegPattern({ skin, ...svgProps }: LeftLegPatternProps) {
 
 	return (
 		<AnimatedAccessory fallbackPart="leftLeg">
-			<g transform="matrix( 2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9) ">
+			<g transform={PART_BASE_TRANSFORMS.leftLeg}>
 				{LeftLegPatternContent && (
 					<g {...svgProps}>
 						<LeftLegPatternContent />

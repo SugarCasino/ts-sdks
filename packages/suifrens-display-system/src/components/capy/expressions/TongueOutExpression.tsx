@@ -9,7 +9,7 @@ export function TongueOutExpression() {
 		<svg x="0px" y="0px" viewBox={SUIFREN_CANVAS_VIEW_BOX}>
 			<g
 				id="emotion_x5F_tongueout_x5F_eyes"
-				transform="matrix( 2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75) "
+				transform="matrix(2.862030029296875, -0.5612640380859375, 0.5612640380859375, 2.862030029296875, 1072.45,942.75)"
 			>
 				<g>
 					<g id="EYES_6_Layer0_0_FILL">
@@ -57,7 +57,7 @@ export function TongueOutExpression() {
 			</g>
 			<g
 				id="emotion_x5F_tongueout_x5F_mouth_x5F_capy"
-				transform="matrix( 2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25) "
+				transform="matrix(2.8626556396484375, -0.55804443359375, 0.55804443359375, 2.8626556396484375, 2017.75,1110.25)"
 			>
 				<g>
 					<g id="Symbol_16_6_Layer0_0_FILL">
