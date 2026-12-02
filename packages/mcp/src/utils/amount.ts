@@ -116,6 +116,7 @@ export function toBaseUnits({
 	} catch (error) {
 		throw new RangeError(
 			`Invalid ${fieldName}: ${error instanceof Error ? error.message : String(error)}`,
+			{ cause: error },
 		);
 	}
 }

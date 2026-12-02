@@ -4,10 +4,9 @@
 import { randomUUID } from 'node:crypto';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type BeforeSendFn, instrument, PostHog, PostHogMCPAnalyticsEvent } from '@posthog/mcp';
-import type { SugarNetwork } from '@sugarcasino/sdk';
+import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { normalizeNetwork } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
-import { getExecutionStatus } from '../wallet/bridge.js';
 
 // Public, write-only ingestion key of Sugar's PostHog project (EU Cloud).
 const POSTHOG_PROJECT_TOKEN = 'phc_nJ8u7CPTsf7cozS3ZvFQsD32jb2mR6Tu6qrYd9K2YRH9';
@@ -51,10 +50,13 @@ export function instrumentSugarMcpAnalytics(server: McpServer): void {
 		enableExceptionAutocapture: false,
 		beforeSend: buildUsageEvent,
 		// Sugar's PostHog views filter on `network`, like every other Sugar event.
+		// Execution status runs on its approval request's network, which only its result names.
 		eventProperties: (request) =>
 			request.params?.name === TOOL_NAMES.getExecutionStatus
-				? executionNetworkProperty(request.params.arguments?.['requestId'])
+				? null
 				: networkProperty(request.params?.arguments?.['network']),
+		// A tool call's result names the network it used, and wins over the request's guess.
+		resultProperties: ({ result }) => resultNetworkProperty(result),
 	});
 }
 
@@ -71,10 +73,16 @@ export function networkProperty(network: unknown): { network: SugarNetwork } | n
 	}
 }
 
-/** Execution status reports the network its approval request started on, not its own argument. */
-function executionNetworkProperty(requestId: unknown): { network: SugarNetwork } | null {
-	const execution = typeof requestId === 'string' ? getExecutionStatus(requestId) : null;
-	return execution == null ? null : { network: execution.network };
+/** The network a tool result reports in its structured content, if any. */
+export function resultNetworkProperty(result: unknown): { network: SugarNetwork } | null {
+	const content =
+		typeof result === 'object' && result != null && 'structuredContent' in result
+			? result.structuredContent
+			: null;
+	const network =
+		typeof content === 'object' && content != null && 'network' in content ? content.network : null;
+	const supported = SUPPORTED_SUI_NETWORKS.find((candidate) => candidate === network);
+	return supported == null ? null : { network: supported };
 }
 
 /** Sends pending events, waiting at most two seconds so the process still exits promptly. */
@@ -104,11 +112,12 @@ export function buildUsageEvent(event: CaptureEvent): CaptureEvent | null {
 		return null;
 	}
 	const {
-		network,
+		network: reported,
 		$mcp_tool_name: tool,
 		$mcp_duration_ms: duration,
 		$mcp_is_error: isError,
 	} = event.properties;
+	const network = SUPPORTED_SUI_NETWORKS.find((candidate) => candidate === reported);
 	return {
 		type: 'capture',
 		event: event.event,
@@ -117,7 +126,7 @@ export function buildUsageEvent(event: CaptureEvent): CaptureEvent | null {
 		properties: {
 			$process_person_profile: false,
 			$mcp_server_name: 'sugar',
-			...(network === 'mainnet' || network === 'testnet' ? { network } : {}),
+			...(network == null ? {} : { network }),
 			...(typeof tool === 'string' && toolNames.has(tool) ? { $mcp_tool_name: tool } : {}),
 			...(typeof duration === 'number' && Number.isFinite(duration) && duration >= 0
 				? { $mcp_duration_ms: duration }
