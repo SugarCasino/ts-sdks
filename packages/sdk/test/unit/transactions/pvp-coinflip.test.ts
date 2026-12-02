@@ -5,7 +5,11 @@ import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Transaction } from '@mysten/sui/transactions';
 import { fromHex, normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
 import { describe, expect, it, vi } from 'vitest';
-import { buildPvPCoinflipTransaction } from '../../../src/transactions/pvp-coinflip.js';
+import {
+	buildCancelPvPCoinflipTransaction,
+	buildCreatePvPCoinflipTransaction,
+	type buildJoinPvPCoinflipTransaction,
+} from '../../../src/transactions/pvp-coinflip.js';
 import { createContractCallMock, encodeUtf8, getFirstMockArg, TEST_CONFIG } from '../../utils.js';
 import {
 	createUnusedContractCallMock,
@@ -15,8 +19,7 @@ import {
 
 describe('pvp coinflip transaction builder', () => {
 	it('builds create and cancel transactions with configured package overrides', () => {
-		const createTx = buildPvPCoinflipTransaction({
-			action: 'create',
+		const createTx = buildCreatePvPCoinflipTransaction({
 			owner: '0x123',
 			coinType: '0x2::sui::SUI',
 			stake: 1_000,
@@ -24,8 +27,7 @@ describe('pvp coinflip transaction builder', () => {
 			isPrivate: true,
 			config: TEST_CONFIG,
 		});
-		const cancelTx = buildPvPCoinflipTransaction({
-			action: 'cancel',
+		const cancelTx = buildCancelPvPCoinflipTransaction({
 			owner: '0x123',
 			coinType: '0x2::sui::SUI',
 			gameId: '0x999',
@@ -49,9 +51,9 @@ describe('pvp coinflip transaction builder', () => {
 
 	it('passes create action arguments into the generated helper', async () => {
 		const createGame = createContractCallMock();
-		const { buildPvPCoinflipTransaction: buildPvPCoinflipTransactionWithMock } =
+		const { buildCreatePvPCoinflipTransaction: buildWithMock } =
 			await loadTransactionModuleWithMock<{
-				buildPvPCoinflipTransaction: typeof buildPvPCoinflipTransaction;
+				buildCreatePvPCoinflipTransaction: typeof buildCreatePvPCoinflipTransaction;
 			}>(
 				'../../../src/contracts/pvp-coinflip/pvp_coinflip.js',
 				{
@@ -63,8 +65,7 @@ describe('pvp coinflip transaction builder', () => {
 			);
 		const partner = normalizeSuiAddress('0x456');
 
-		buildPvPCoinflipTransactionWithMock({
-			action: 'create',
+		buildWithMock({
 			owner: '0x123',
 			coinType: '0x2::sui::SUI',
 			stake: 1000,
@@ -102,9 +103,9 @@ describe('pvp coinflip transaction builder', () => {
 						stake_per_player: limit,
 					},
 				});
-			const { buildPvPCoinflipTransaction: buildPvPCoinflipTransactionWithMock } =
+			const { buildJoinPvPCoinflipTransaction: buildWithMock } =
 				await loadTransactionModuleWithMock<{
-					buildPvPCoinflipTransaction: typeof buildPvPCoinflipTransaction;
+					buildJoinPvPCoinflipTransaction: typeof buildJoinPvPCoinflipTransaction;
 				}>(
 					'../../../src/contracts/pvp-coinflip/pvp_coinflip.js',
 					{
@@ -120,8 +121,7 @@ describe('pvp coinflip transaction builder', () => {
 			const partner = normalizeSuiAddress('0x456');
 			const client = new SuiGrpcClient({ network: 'testnet', baseUrl: 'https://sui.test' });
 
-			buildPvPCoinflipTransactionWithMock({
-				action: 'join',
+			buildWithMock({
 				maxStake,
 				owner: '0x123',
 				coinType,
@@ -162,9 +162,9 @@ describe('pvp coinflip transaction builder', () => {
 
 	it('passes cancel action arguments into the generated helper', async () => {
 		const cancelGame = createContractCallMock();
-		const { buildPvPCoinflipTransaction: buildPvPCoinflipTransactionWithMock } =
+		const { buildCancelPvPCoinflipTransaction: buildWithMock } =
 			await loadTransactionModuleWithMock<{
-				buildPvPCoinflipTransaction: typeof buildPvPCoinflipTransaction;
+				buildCancelPvPCoinflipTransaction: typeof buildCancelPvPCoinflipTransaction;
 			}>(
 				'../../../src/contracts/pvp-coinflip/pvp_coinflip.js',
 				{
@@ -175,8 +175,7 @@ describe('pvp coinflip transaction builder', () => {
 				'../../../src/transactions/pvp-coinflip.js',
 			);
 
-		buildPvPCoinflipTransactionWithMock({
-			action: 'cancel',
+		buildWithMock({
 			owner: '0x123',
 			coinType: '0x2::sui::SUI',
 			gameId: '0x999',

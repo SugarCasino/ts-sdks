@@ -8,29 +8,45 @@ import {
 	buildSharedStandardGameBetTransaction,
 	createBaseTransaction,
 } from '../../../src/transactions/shared.js';
-import { encodeUtf8, TEST_CONFIG } from '../../utils.js';
+import { encodeUtf8, getFirstMockArg, TEST_CONFIG } from '../../utils.js';
 import { createZeroCoinThunk } from './utils.js';
+
+type PlayOptions = { package?: string; typeArguments: [string]; arguments: Array<unknown> };
+
+function createPlayMock() {
+	return vi.fn<(options: PlayOptions) => ReturnType<typeof createZeroCoinThunk>>((options) =>
+		createZeroCoinThunk(options.typeArguments[0]),
+	);
+}
 
 describe('shared transaction helpers', () => {
 	it('accepts an explicit undefined partner and metadata without changing the wager', () => {
-		const tx = buildSharedStandardGameBetTransaction({
-			config: TEST_CONFIG,
-			owner: '0xabc',
-			coinType: '0x2::sui::SUI',
-			stake: 1000,
-			partner: undefined,
-			metadata: undefined,
-			betCount: undefined,
-			cashStake: undefined,
-			buildRewardCoin: (context) => {
-				expect(context.metadata).toEqual({ keys: [], values: [] });
-				expect(context.stake).toBe(1000n);
-				expect(context.cashStake).toBe(1000n);
-				expect(context.betCount).toBe(1n);
-				return createZeroCoinThunk(context.coinType);
+		const play = createPlayMock();
+		const tx = buildSharedStandardGameBetTransaction(
+			{
+				config: TEST_CONFIG,
+				owner: '0xabc',
+				coinType: '0x2::sui::SUI',
+				stake: 1000,
+				partner: undefined,
+				metadata: undefined,
+				betCount: undefined,
+				cashStake: undefined,
 			},
-		});
+			play,
+			undefined,
+			[],
+		);
 
+		const options = getFirstMockArg(play);
+		expect(options).not.toHaveProperty('package');
+		expect(options.arguments[1]).toBe(1000n);
+		expect(options.arguments.slice(3)).toEqual([
+			1n,
+			[],
+			[],
+			TEST_CONFIG.coins.sui.priceInfoObjectId,
+		]);
 		expect(tx.getData().sender).toBe(normalizeSuiAddress('0xabc'));
 	});
 
@@ -45,60 +61,63 @@ describe('shared transaction helpers', () => {
 		expect(data.gasData?.budget).toBe('999');
 	});
 
-	it('resolves standard game bet context before invoking the reward builder', () => {
-		type RewardContext = Parameters<
-			Parameters<typeof buildSharedStandardGameBetTransaction>[0]['buildRewardCoin']
-		>[0];
-		let context: RewardContext | undefined;
-
+	it('passes resolved bet arguments around the game arguments to the play helper', () => {
+		const play = createPlayMock();
 		const partner = normalizeSuiAddress('0x123');
-		const tx = buildSharedStandardGameBetTransaction({
-			config: TEST_CONFIG,
-			owner: '0xabc',
-			coinType: '0x2::sui::SUI',
-			stake: 1000,
-			cashStake: 2500,
-			betCount: 3,
-			metadata: {
-				label: 'vip',
-			},
-			partner,
-			useGasCoin: false,
-			buildRewardCoin: (resolvedContext) => {
-				context = resolvedContext;
-				return createZeroCoinThunk(resolvedContext.coinType);
-			},
-		});
-
-		expect(tx.getData().commands).toHaveLength(2);
-		expect(context!).toBeDefined();
-		expect(context!.betCoin).toBeTypeOf('function');
-		expect(context!.owner).toBe(normalizeSuiAddress('0xabc'));
-		expect(context!.coinType).toBe(normalizeStructTag('0x2::sui::SUI'));
-		expect(context!.stake).toBe(1000n);
-		expect(context!.cashStake).toBe(2500n);
-		expect(context!.betCount).toBe(3n);
-		expect(context!.priceInfoObjectId).toBe(TEST_CONFIG.coins.sui.priceInfoObjectId);
-		expect(context!.metadata).toEqual({
-			keys: ['partner', 'label'],
-			values: [Array.from(fromHex(partner)), encodeUtf8('vip')],
-		});
-	});
-
-	it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1])('rejects invalid cash stake %s', (cashStake) => {
-		const buildRewardCoin =
-			vi.fn<Parameters<typeof buildSharedStandardGameBetTransaction>[0]['buildRewardCoin']>();
-		expect(() =>
-			buildSharedStandardGameBetTransaction({
+		const tx = buildSharedStandardGameBetTransaction(
+			{
 				config: TEST_CONFIG,
 				owner: '0xabc',
 				coinType: '0x2::sui::SUI',
 				stake: 1000,
-				cashStake,
-				buildRewardCoin,
-			}),
+				cashStake: 2500,
+				betCount: 3,
+				metadata: {
+					label: 'vip',
+				},
+				partner,
+				useGasCoin: false,
+			},
+			play,
+			TEST_CONFIG.packageIds.coinflip,
+			[true, 7],
+		);
+
+		const options = getFirstMockArg(play);
+		expect(tx.getData().commands).toHaveLength(2);
+		expect(tx.getData().sender).toBe(normalizeSuiAddress('0xabc'));
+		expect(options.package).toBe(TEST_CONFIG.packageIds.coinflip);
+		expect(options.typeArguments).toEqual([normalizeStructTag('0x2::sui::SUI')]);
+		expect(options.arguments[0]).toBe(TEST_CONFIG.objectIds.sweetHouse);
+		expect(options.arguments[1]).toBe(1000n);
+		expect(options.arguments[2]).toBeTypeOf('function');
+		expect(options.arguments.slice(3)).toEqual([
+			3n,
+			true,
+			7,
+			['partner', 'label'],
+			[Array.from(fromHex(partner)), encodeUtf8('vip')],
+			TEST_CONFIG.coins.sui.priceInfoObjectId,
+		]);
+	});
+
+	it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1])('rejects invalid cash stake %s', (cashStake) => {
+		const play = createPlayMock();
+		expect(() =>
+			buildSharedStandardGameBetTransaction(
+				{
+					config: TEST_CONFIG,
+					owner: '0xabc',
+					coinType: '0x2::sui::SUI',
+					stake: 1000,
+					cashStake,
+				},
+				play,
+				undefined,
+				[],
+			),
 		).toThrow(RangeError);
-		expect(buildRewardCoin).not.toHaveBeenCalled();
+		expect(play).not.toHaveBeenCalled();
 	});
 
 	it('passes the cash stake and optional useGasCoin to Mysten coin intents', async ({
@@ -122,16 +141,19 @@ describe('shared transaction helpers', () => {
 
 		const { buildSharedStandardGameBetTransaction: buildWithMock } =
 			await import('../../../src/transactions/shared.js');
+		const play = createPlayMock();
 
-		buildWithMock({
-			config: TEST_CONFIG,
-			owner: '0xabc',
-			coinType: '0x2::sui::SUI',
-			stake: 1000,
-			buildRewardCoin: (resolvedContext) => {
-				return createZeroCoinThunk(resolvedContext.coinType);
+		buildWithMock(
+			{
+				config: TEST_CONFIG,
+				owner: '0xabc',
+				coinType: '0x2::sui::SUI',
+				stake: 1000,
 			},
-		});
+			play,
+			undefined,
+			[],
+		);
 
 		expect(coinWithBalanceMock).toHaveBeenLastCalledWith({
 			type: normalizeStructTag('0x2::sui::SUI'),
@@ -139,20 +161,21 @@ describe('shared transaction helpers', () => {
 			useGasCoin: undefined,
 		});
 
-		buildWithMock({
-			config: TEST_CONFIG,
-			owner: '0xabc',
-			coinType: '0x2::sui::SUI',
-			stake: 1000,
-			cashStake: 0,
-			useGasCoin: false,
-			buildRewardCoin: (resolvedContext) => {
-				expect(resolvedContext.stake).toBe(1000n);
-				expect(resolvedContext.cashStake).toBe(0n);
-				return createZeroCoinThunk(resolvedContext.coinType);
+		buildWithMock(
+			{
+				config: TEST_CONFIG,
+				owner: '0xabc',
+				coinType: '0x2::sui::SUI',
+				stake: 1000,
+				cashStake: 0,
+				useGasCoin: false,
 			},
-		});
+			play,
+			undefined,
+			[],
+		);
 
+		expect(play.mock.lastCall?.[0].arguments[1]).toBe(1000n);
 		expect(coinWithBalanceMock).toHaveBeenLastCalledWith({
 			type: normalizeStructTag('0x2::sui::SUI'),
 			balance: 0n,
@@ -162,26 +185,26 @@ describe('shared transaction helpers', () => {
 
 	it('warns and skips reserved metadata keys', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const play = createPlayMock();
 
-		buildSharedStandardGameBetTransaction({
-			config: TEST_CONFIG,
-			owner: '0x123',
-			coinType: '0x2::sui::SUI',
-			stake: 1000,
-			metadata: {
-				referrer: '0x123',
-				partner: 'manual',
-				label: 'vip',
+		buildSharedStandardGameBetTransaction(
+			{
+				config: TEST_CONFIG,
+				owner: '0x123',
+				coinType: '0x2::sui::SUI',
+				stake: 1000,
+				metadata: {
+					referrer: '0x123',
+					partner: 'manual',
+					label: 'vip',
+				},
 			},
-			buildRewardCoin: (resolvedContext) => {
-				expect(resolvedContext.metadata).toEqual({
-					keys: ['label'],
-					values: [encodeUtf8('vip')],
-				});
-				return createZeroCoinThunk(resolvedContext.coinType);
-			},
-		});
+			play,
+			undefined,
+			[],
+		);
 
+		expect(getFirstMockArg(play).arguments.slice(4, 6)).toEqual([['label'], [encodeUtf8('vip')]]);
 		expect(warn).toHaveBeenCalledTimes(2);
 		expect(warn).toHaveBeenNthCalledWith(
 			1,
@@ -196,23 +219,27 @@ describe('shared transaction helpers', () => {
 
 	it('encodes wallet addresses in non-reserved metadata values', () => {
 		const accountManager = normalizeSuiAddress('0x456');
+		const play = createPlayMock();
 
-		buildSharedStandardGameBetTransaction({
-			config: TEST_CONFIG,
-			owner: '0x123',
-			coinType: '0x2::sui::SUI',
-			stake: 1000,
-			metadata: {
-				accountManager,
-				label: 'vip',
+		buildSharedStandardGameBetTransaction(
+			{
+				config: TEST_CONFIG,
+				owner: '0x123',
+				coinType: '0x2::sui::SUI',
+				stake: 1000,
+				metadata: {
+					accountManager,
+					label: 'vip',
+				},
 			},
-			buildRewardCoin: (resolvedContext) => {
-				expect(resolvedContext.metadata).toEqual({
-					keys: ['accountManager', 'label'],
-					values: [Array.from(fromHex(accountManager)), encodeUtf8('vip')],
-				});
-				return createZeroCoinThunk(resolvedContext.coinType);
-			},
-		});
+			play,
+			undefined,
+			[],
+		);
+
+		expect(getFirstMockArg(play).arguments.slice(4, 6)).toEqual([
+			['accountManager', 'label'],
+			[Array.from(fromHex(accountManager)), encodeUtf8('vip')],
+		]);
 	});
 });

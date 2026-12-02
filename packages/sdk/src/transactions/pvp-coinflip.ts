@@ -18,23 +18,13 @@ import { encodeBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
 import { checkSpendingLimit } from '../helpers/spending-limit.js';
 import type {
-	PvPCoinflipAction,
 	PvPCoinflipTransactionOptions,
 	WithClient,
+	WithConfig,
 	WithPartner,
 } from '../types/index.js';
 import { parseCoinType } from '../utils/parser.js';
 import { createBaseTransaction, transactionAmount } from './shared.js';
-
-type BuildPvPCoinflipTransactionOptions<TAction extends PvPCoinflipAction = PvPCoinflipAction> = {
-	[Action in PvPCoinflipAction]: (Action extends 'join'
-		? WithClient<WithPartner<PvPCoinflipTransactionOptions<Action>>>
-		: Action extends 'cancel'
-			? PvPCoinflipTransactionOptions<Action>
-			: WithPartner<PvPCoinflipTransactionOptions<Action>>) & {
-		action: Action;
-	};
-}[TAction];
 
 /**
  * Creates the asynchronous coin-selection thunk used when joining a PvP game.
@@ -65,81 +55,81 @@ function buildPvPCoinflipJoinBetCoin(
 	};
 }
 
-export function buildPvPCoinflipTransaction(
-	options: BuildPvPCoinflipTransactionOptions,
+export function buildCreatePvPCoinflipTransaction(
+	options: WithConfig<WithPartner<PvPCoinflipTransactionOptions<'create'>>>,
 ): Transaction {
 	const tx = createBaseTransaction(options);
 	const { config } = options;
+	const normalizedCoinType = normalizeStructTag(options.coinType);
+	const stake = transactionAmount(options.stake);
+	const encodedMetadata = encodeBetMetadata(options);
 
+	tx.add(
+		createGame({
+			...optionalOptions({ package: config.packageIds.pvpCoinflip }),
+			typeArguments: [normalizedCoinType],
+			arguments: [
+				config.objectIds.sweetHouse,
+				coinWithBalance({
+					type: normalizedCoinType,
+					balance: stake,
+					...optionalOptions({ useGasCoin: options.useGasCoin }),
+				}),
+				options.side === 'tails',
+				Boolean(options.isPrivate),
+				encodedMetadata.keys,
+				encodedMetadata.values,
+			],
+		}),
+	);
+	return tx;
+}
+
+export function buildJoinPvPCoinflipTransaction(
+	options: WithClient<WithConfig<WithPartner<PvPCoinflipTransactionOptions<'join'>>>>,
+): Transaction {
+	const tx = createBaseTransaction(options);
+	const { config } = options;
+	const normalizedCoinType = normalizeStructTag(options.coinType);
+	const encodedMetadata = encodeBetMetadata(options);
+	const priceInfoObjectId = resolvePriceInfoObjectId({
+		config,
+		coinType: normalizedCoinType,
+	});
+
+	tx.add(
+		joinGameV2({
+			...optionalOptions({ package: config.packageIds.pvpCoinflip }),
+			typeArguments: [normalizedCoinType],
+			arguments: [
+				options.gameId,
+				config.objectIds.sweetHouse,
+				buildPvPCoinflipJoinBetCoin({
+					...options,
+					coinType: normalizedCoinType,
+				}),
+				encodedMetadata.keys,
+				encodedMetadata.values,
+				priceInfoObjectId,
+			],
+		}),
+	);
+	return tx;
+}
+
+export function buildCancelPvPCoinflipTransaction(
+	options: WithConfig<PvPCoinflipTransactionOptions<'cancel'>>,
+): Transaction {
+	const tx = createBaseTransaction(options);
+	const { config } = options;
 	const normalizedCoinType = normalizeStructTag(options.coinType);
 
-	switch (options.action) {
-		case 'create': {
-			const stake = transactionAmount(options.stake);
-			const encodedMetadata = encodeBetMetadata(options);
-
-			tx.add(
-				createGame({
-					...optionalOptions({ package: config.packageIds.pvpCoinflip }),
-					typeArguments: [normalizedCoinType],
-					arguments: [
-						config.objectIds.sweetHouse,
-						coinWithBalance({
-							type: normalizedCoinType,
-							balance: stake,
-							...optionalOptions({ useGasCoin: options.useGasCoin }),
-						}),
-						options.side === 'tails',
-						Boolean(options.isPrivate),
-						encodedMetadata.keys,
-						encodedMetadata.values,
-					],
-				}),
-			);
-			return tx;
-		}
-
-		case 'join': {
-			const encodedMetadata = encodeBetMetadata(options);
-			const priceInfoObjectId = resolvePriceInfoObjectId({
-				config,
-				coinType: normalizedCoinType,
-			});
-
-			tx.add(
-				joinGameV2({
-					...optionalOptions({ package: config.packageIds.pvpCoinflip }),
-					typeArguments: [normalizedCoinType],
-					arguments: [
-						options.gameId,
-						config.objectIds.sweetHouse,
-						buildPvPCoinflipJoinBetCoin({
-							...options,
-							coinType: normalizedCoinType,
-						}),
-						encodedMetadata.keys,
-						encodedMetadata.values,
-						priceInfoObjectId,
-					],
-				}),
-			);
-			return tx;
-		}
-
-		case 'cancel': {
-			tx.add(
-				cancelGame({
-					...optionalOptions({ package: config.packageIds.pvpCoinflip }),
-					typeArguments: [normalizedCoinType],
-					arguments: [options.gameId, config.objectIds.sweetHouse],
-				}),
-			);
-			return tx;
-		}
-
-		default:
-			throw new RangeError(
-				`Unsupported PvP Coinflip action: ${(options as { action?: string })?.action}`,
-			);
-	}
+	tx.add(
+		cancelGame({
+			...optionalOptions({ package: config.packageIds.pvpCoinflip }),
+			typeArguments: [normalizedCoinType],
+			arguments: [options.gameId, config.objectIds.sweetHouse],
+		}),
+	);
+	return tx;
 }

@@ -31,7 +31,7 @@ import {
 	PvpCoinflipRegistryKey,
 } from '../../src/contracts/pvp-coinflip/pvp_coinflip.js';
 import { TypeName } from '../../src/contracts/stdlib/type_name.js';
-import type { SugarConfigOverrides } from '../../src/types/index.js';
+import type { CreateGameBetOptions, SugarConfigOverrides } from '../../src/types/index.js';
 import { createContractCallMock, getFirstMockArg, TEST_CONFIG } from '../utils.js';
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
@@ -667,6 +667,8 @@ async function refreshRegistryWhilePending() {
 	return { client, initial, pending, rpc };
 }
 
+const BASE_BET = { owner: '0x123', coinType: COINS.testnet.sui.coinType, stake: 1000 };
+
 describe('SugarClient', () => {
 	it('isolates nested configuration returned for inspection', () => {
 		const client = createSugarTestClient().sugar;
@@ -832,6 +834,31 @@ describe('SugarClient', () => {
 		expect(() => new TestClient().$extend(Reflect.apply(sugar, undefined, [{ partner }]))).toThrow(
 			new TypeError(message),
 		);
+	});
+
+	it.each<CreateGameBetOptions>([
+		{ ...BASE_BET, game: 'coinflip', side: 'heads' },
+		{ ...BASE_BET, game: 'keno', configId: 0, picks: [1, 2] },
+		{ ...BASE_BET, game: 'limbo', targetMultiplier: 2 },
+		{ ...BASE_BET, game: 'plinko', configId: 0 },
+		{ ...BASE_BET, game: 'range', leftPoint: 10, rightPoint: 20 },
+		{ ...BASE_BET, game: 'soccer', configId: 0, countryId: 1, shotZoneId: 2 },
+		{ ...BASE_BET, game: 'wheel', configId: 0 },
+	])('routes a $game bet to its play_v2 call', (options) => {
+		const client = createSugarTestClient({ config: { packageIds: TEST_CONFIG.packageIds } });
+		const command = client.sugar.tx.createGameBet(options).getData().commands[1];
+
+		assert(command?.$kind === 'MoveCall');
+		expect(command.MoveCall.module).toBe(options.game);
+		expect(command.MoveCall.function).toBe('play_v2');
+	});
+
+	it.each(['unknown', 'toString'])('rejects the unsupported standard game %s', (game) => {
+		const client = createSugarTestClient().sugar;
+
+		expect(() => {
+			Reflect.apply(client.tx.createGameBet, undefined, [{ ...BASE_BET, game }]);
+		}).toThrow(new RangeError(`Unsupported game: ${game}`));
 	});
 
 	it('exposes standard, PvP, and NFT transaction factories', () => {

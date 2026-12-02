@@ -16,7 +16,7 @@ import type {
 
 type WithoutConfig<T> = Omit<T, 'config'>;
 
-type StandardGameTransactionOptionsRegistry = {
+export type StandardGameTransactionOptionsRegistry = {
 	coinflip: CoinflipTransactionOptions;
 	keno: KenoTransactionOptions;
 	limbo: LimboTransactionOptions;
