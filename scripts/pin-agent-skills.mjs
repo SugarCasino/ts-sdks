@@ -9,6 +9,8 @@ const repository = 'https://github.com/SugarCasino/agent-skills';
 const stubPattern = 'packages/*/skills/*/SKILL.md';
 // Matches raw (`agent-skills/<ref>/`) and browse (`agent-skills/tree/<ref>/`) URLs, pinned or not.
 const refPattern = /(SugarCasino\/agent-skills\/(?:tree\/)?)(?:main|[0-9a-f]{40})\//gu;
+// Any agent-skills path left that is not on a full commit, such as `blob/main/` or `refs/heads/main/`.
+const unpinnedPattern = /SugarCasino\/agent-skills\/(?!(?:tree\/)?[0-9a-f]{40}\/)\S*/u;
 
 export function parseRemoteHead(output) {
 	const match = /^([0-9a-f]{40})\tHEAD$/mu.exec(output);
@@ -25,7 +27,12 @@ export function pinSkillUrls(source, sha) {
 	if (source.match(refPattern) == null) {
 		throw new Error('Missing SugarCasino/agent-skills URLs.');
 	}
-	return source.replaceAll(refPattern, `$1${sha}/`);
+	const pinned = source.replaceAll(refPattern, `$1${sha}/`);
+	const unpinned = unpinnedPattern.exec(pinned);
+	if (unpinned != null) {
+		throw new Error(`Unpinned SugarCasino/agent-skills URL: ${unpinned[0]}`);
+	}
+	return pinned;
 }
 
 const documentationPattern = /^- Documentation: \S+$/mu;

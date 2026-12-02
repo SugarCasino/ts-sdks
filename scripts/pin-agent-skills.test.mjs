@@ -53,6 +53,11 @@ describe('pinSkillUrls', () => {
 		assert.throws(() => pinSkillUrls(stub, sha.slice(0, 7)), /full agent-skills commit SHA/u);
 	});
 
+	it('rejects an agent-skills URL it cannot pin', () => {
+		const source = `${stub}\nhttps://github.com/SugarCasino/agent-skills/blob/main/skills/sugar-mcp/SKILL.md`;
+		assert.throws(() => pinSkillUrls(source, sha), /Unpinned SugarCasino\/agent-skills URL/u);
+	});
+
 	it('rejects a stub without agent-skills URLs', () => {
 		assert.throws(() => pinSkillUrls('No links.', sha), /Missing SugarCasino\/agent-skills URLs/u);
 	});
