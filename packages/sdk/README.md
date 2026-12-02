@@ -20,7 +20,7 @@ Install Sugar SDK from npm.
 npm install @sugarcasino/sdk@latest
 ```
 
-For beta use, replace `@latest` with `@beta`.
+To use a prerelease, install its exact version, for example `npm install @sugarcasino/sdk@<version>`.
 
 ### Requirements
 

@@ -26,12 +26,12 @@ Requires Node.js `^24.0.0 || ^26.0.0`.
 Install Sugar MCP for all detected coding agents with [add-mcp](https://www.npmjs.com/package/add-mcp).
 
 ```bash
-npx add-mcp @sugarcasino/mcp@beta --name sugar
+npx add-mcp @sugarcasino/mcp@1.0.0-beta.4 --name sugar
 ```
 
 Add `-y` to skip the installer prompts. Restart or reload your MCP client after installation.
 
-Sugar MCP is published under the npm `beta` tag: `@latest` does not point to a release with the server yet.
+These examples pin the current Sugar MCP release. Each release updates the version, and `@latest` does not point to a release with the server yet.
 
 ### Manual configuration
 
@@ -42,7 +42,7 @@ Add the stdio server to your MCP client:
 	"mcpServers": {
 		"sugar": {
 			"command": "npx",
-			"args": ["-y", "@sugarcasino/mcp@beta"]
+			"args": ["-y", "@sugarcasino/mcp@1.0.0-beta.4"]
 		}
 	}
 }
@@ -53,7 +53,7 @@ Add the stdio server to your MCP client:
 Install the package directly when you need to import its programmatic API or run a local copy:
 
 ```bash
-npm install @sugarcasino/mcp@beta
+npm install @sugarcasino/mcp@1.0.0-beta.4
 ```
 
 The server registers tools and resources through the MCP server and MCP Apps APIs. It targets MCP [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28). The server and bundled App use MCP SDK 2 and ext-apps 2 and support MCP Apps 1.x hosts.
@@ -69,7 +69,7 @@ The package also ships `plugin/` manifests for plugin-capable hosts:
 - `plugin/.cursor-plugin/plugin.json` for Cursor
 - `plugin/plugin.json` for Antigravity-style plugin discovery
 
-The Codex, Claude, and Cursor manifests use the bundled `.mcp.json` MCP config, which registers the `npx -y @sugarcasino/mcp@<package-version>` stdio server. `packages/mcp/package.json` supplies the version for plugin manifests, the MCP config package specifier. Run `pnpm run codegen:version` to sync them; `pnpm run changeset:version` also runs it.
+The Codex, Claude, and Cursor manifests use the bundled `.mcp.json` MCP config, which registers the `npx -y @sugarcasino/mcp@<package-version>` stdio server. `packages/mcp/package.json` supplies the version for plugin manifests, the MCP config package specifier and the exact versions in the install examples of this README and the repository README. Run `pnpm run codegen:version` to sync them; `pnpm run changeset:version` also runs it.
 
 Repository marketplace catalogs support GitHub installation and local plugin testing:
 
@@ -165,7 +165,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Fund only the amount the user is willing to delegate to the local MCP process.
   - For game tools, use `mode: "execute", executionWallet: "session"` to make the session wallet the sender and submit immediately. `owner` is optional in this mode; if supplied, it must match the session-wallet address. Fund it for both the wager and gas. Session execution uses the default network provider and SDK configuration and accepts a partner. Before signing the final transaction bytes, the server verifies the game action, SweetHouse object, signer and reward recipient.
 - Command-line wallet management
-  - Run `npx -y @sugarcasino/mcp@beta login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
+  - Run `npx -y @sugarcasino/mcp@1.0.0-beta.4 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking. The profiles remain in `credentials.json`. Pairing stores the canonical Sui address, and a malformed profile does not prevent other profiles from loading.
   - If the connected-wallet file uses an unrecognized format, profile reads return an empty profile list. Profile updates require a recognized format and leave the existing file intact if they fail.
   - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the paired-wallet credential file without opening a browser. Session-wallet keys stay in the operating-system keychain.
@@ -293,7 +293,7 @@ Pass the partner wallet address as the top-level `partner` option. The server fo
 
 The server sends operational events to Sugar's EU PostHog project for initialization, tool calls, tool and resource listings, and resource reads. Events can include the registered tool name, mainnet or testnet, duration, and success or failure. A random identifier lasts for one server process. Telemetry is enabled by default and creates no person profile.
 
-To disable telemetry, append `--no-telemetry` to the server command (for example, `npx -y @sugarcasino/mcp@beta --no-telemetry`), or set `SUGAR_MCP_TELEMETRY=0` in the server process environment. The environment accepts `0` or `false` to disable telemetry and `1` or `true` to enable it (case-insensitive). Telemetry is enabled by default. An explicit opt-out through the environment, CLI, or embedded server option takes precedence. Restart the MCP server after changing its launch configuration.
+To disable telemetry, append `--no-telemetry` to the server command (for example, `npx -y @sugarcasino/mcp@1.0.0-beta.4 --no-telemetry`), or set `SUGAR_MCP_TELEMETRY=0` in the server process environment. The environment accepts `0` or `false` to disable telemetry and `1` or `true` to enable it (case-insensitive). Telemetry is enabled by default. An explicit opt-out through the environment, CLI, or embedded server option takes precedence. Restart the MCP server after changing its launch configuration.
 
 For embedded servers, pass `{ telemetry: false }` to `createSugarMcpServer` or `startSugarMcpServer`. The same environment opt-out applies.
 
