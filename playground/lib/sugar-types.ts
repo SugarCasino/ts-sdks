@@ -36,7 +36,6 @@ export type GameConfigOption = {
 	betCountLimit?: BetCountLimitSummary | undefined;
 	id: string;
 	label: string;
-	description?: string | undefined;
 	details?:
 		| Array<{
 				label: string;

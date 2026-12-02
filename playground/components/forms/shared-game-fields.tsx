@@ -197,7 +197,6 @@ export function ConfigIdField({
 	min?: string | undefined;
 	max?: string | undefined;
 }) {
-	const selectedDescription = configOptions?.find((option) => option.id === value)?.description;
 	const playableConfigOptions = configOptions?.filter((option) => option.isPlayable) ?? [];
 
 	return (
@@ -235,9 +234,7 @@ export function ConfigIdField({
 				/>
 			)}
 			<FieldDescription size="sm">
-				{selectedDescription != null && selectedDescription !== '' ? (
-					selectedDescription
-				) : isConfigLoading === true ? (
+				{isConfigLoading === true ? (
 					<span className="inline-flex items-center gap-1.5">
 						<Spinner className="size-3.5" />
 						Loading {text.gameLabel} configs from on-chain parameters

@@ -45,9 +45,6 @@ export function GameSettingsConfigList({
 									>
 										{option.label}
 									</Badge>
-									{option.description != null && option.description !== '' ? (
-										<p className="text-muted-foreground text-xs">{option.description}</p>
-									) : null}
 								</div>
 								<div className="flex items-center gap-2">
 									<Badge
