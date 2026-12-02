@@ -109,10 +109,6 @@ export function warnAboutPersonalEmails(text) {
 	}
 }
 
-export function inspectIdentityLine(line) {
-	return identityProblem(line) === undefined;
-}
-
 export function inspectMessage(message) {
 	const problems = [];
 	for (const line of message.split('\n')) {

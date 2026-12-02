@@ -10,11 +10,6 @@
 			"dependsOn": ["^build:ci"],
 			"cache": false,
 			"persistent": true
-		},
-		"start": {
-			"dependsOn": ["^build:ci"],
-			"cache": false,
-			"persistent": true
 		}
 	}
 }
