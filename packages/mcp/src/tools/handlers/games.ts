@@ -77,10 +77,10 @@ export async function buildCoinflipTransactionTool(
 		game: 'coinflip',
 		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
 		gameInputs: { side },
-		createTransaction: async (bundle) =>
+		createTransaction: async (bundle, context) =>
 			bundle.client.sugar.tx.createGameBet({
 				game: 'coinflip',
-				...(await stakeOptions({ input, bundle })),
+				...(await stakeOptions({ input, bundle, context })),
 				side,
 			}),
 	});
@@ -109,10 +109,10 @@ export async function buildLimboTransactionTool(input: LimboInput = {}): Promise
 		game: 'limbo',
 		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
 		gameInputs: { targetMultiplier },
-		createTransaction: async (bundle) =>
+		createTransaction: async (bundle, context) =>
 			bundle.client.sugar.tx.createGameBet({
 				game: 'limbo',
-				...(await stakeOptions({ input, bundle })),
+				...(await stakeOptions({ input, bundle, context })),
 				targetMultiplier,
 			}),
 	});
@@ -137,10 +137,10 @@ export async function buildKenoTransactionTool(input: KenoInput = {}): Promise<T
 		game: 'keno',
 		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
 		gameInputs: { configId, picks },
-		createTransaction: async (bundle) =>
+		createTransaction: async (bundle, context) =>
 			bundle.client.sugar.tx.createGameBet({
 				game: 'keno',
-				...(await stakeOptions({ input, bundle })),
+				...(await stakeOptions({ input, bundle, context })),
 				configId,
 				picks,
 			}),
@@ -171,10 +171,10 @@ async function buildConfigIdTransactionTool({
 		game,
 		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
 		gameInputs: { configId },
-		createTransaction: async (bundle) =>
+		createTransaction: async (bundle, context) =>
 			bundle.client.sugar.tx.createGameBet({
 				game,
-				...(await stakeOptions({ input, bundle })),
+				...(await stakeOptions({ input, bundle, context })),
 				configId,
 			}),
 	});
@@ -208,10 +208,10 @@ export async function buildRangeTransactionTool(input: RangeInput = {}): Promise
 		game: 'range',
 		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
 		gameInputs: { leftPoint, rightPoint, outOfRange },
-		createTransaction: async (bundle) =>
+		createTransaction: async (bundle, context) =>
 			bundle.client.sugar.tx.createGameBet({
 				game: 'range',
-				...(await stakeOptions({ input, bundle })),
+				...(await stakeOptions({ input, bundle, context })),
 				leftPoint,
 				rightPoint,
 				outOfRange,
@@ -239,10 +239,10 @@ export async function buildSoccerTransactionTool(input: SoccerInput = {}): Promi
 		game: 'soccer',
 		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
 		gameInputs: { configId, countryId, shotZoneId },
-		createTransaction: async (bundle) =>
+		createTransaction: async (bundle, context) =>
 			bundle.client.sugar.tx.createGameBet({
 				game: 'soccer',
-				...(await stakeOptions({ input, bundle })),
+				...(await stakeOptions({ input, bundle, context })),
 				configId,
 				countryId,
 				shotZoneId,
@@ -281,18 +281,13 @@ export async function buildPvpCoinflipCreateTransactionTool(
 			creatorSide,
 			...(input.isPrivate == null ? {} : { isPrivate: input.isPrivate }),
 		},
-		createTransaction: async (bundle) => {
-			const { decimals } = coinMetadataForAmount({
-				config: bundle.config,
-				coinType: input.coinType,
-			});
-			return bundle.client.sugar.tx.pvpCoinflip.createGame({
+		createTransaction: async (bundle, context) =>
+			bundle.client.sugar.tx.pvpCoinflip.createGame({
 				...(await gameTransactionOptions({ input, bundle })),
-				stake: toBaseUnits({ value: input.stake, fieldName: 'stake', decimals }),
+				stake: convertedStake(context),
 				side: creatorSide,
 				isPrivate: input.isPrivate,
-			});
-		},
+			}),
 	});
 }
 
@@ -559,12 +554,22 @@ async function enforceBetCountLimit({
 	}
 }
 
+/** BuildTransactionTool converts the stake once, before the bet transaction is created. */
+function convertedStake(context: TransactionSummaryContext): bigint {
+	if (typeof context.stake !== 'bigint') {
+		throw new TypeError('Resolve the stake before building the transaction.');
+	}
+	return context.stake;
+}
+
 async function stakeOptions({
 	input,
 	bundle,
+	context,
 }: {
 	input: StandardTransactionToolInput;
 	bundle: SugarClientBundle;
+	context: TransactionSummaryContext;
 }): Promise<
 	{ owner: string; coinType: string } & Pick<
 		BetTransactionToolInput,
@@ -575,15 +580,12 @@ async function stakeOptions({
 			stake: bigint;
 		}
 > {
-	const { decimals } = coinMetadataForAmount({ config: bundle.config, coinType: input.coinType });
+	const options = await gameTransactionOptions({ input, bundle });
+	const stake = convertedStake(context);
 	return {
-		...(await gameTransactionOptions({ input, bundle })),
-		stake: toBaseUnits({ value: input.stake, fieldName: 'stake', decimals }),
-		...(input.cashStake == null
-			? {}
-			: {
-					cashStake: toBaseUnits({ value: input.cashStake, fieldName: 'cashStake', decimals }),
-				}),
+		...options,
+		stake,
+		...(input.cashStake == null ? {} : { cashStake: BigInt(context.cashStake ?? stake) }),
 		...(input.betCount == null
 			? {}
 			: { betCount: toPositiveInteger({ value: input.betCount, fieldName: 'betCount' }) }),

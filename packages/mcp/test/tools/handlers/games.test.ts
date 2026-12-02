@@ -1,7 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { bcs } from '@mysten/sui/bcs';
 import { Transaction } from '@mysten/sui/transactions';
+import { fromBase64 } from '@mysten/sui/utils';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SugarClient } from '@sugarcasino/sdk';
 import { createSugarClient } from '../../../src/runtime/client.js';
@@ -223,6 +225,12 @@ describe('game transaction tools', () => {
 		expect(content.summary.cashStake).toBe('1200000000000');
 		expect(content.summary.cashStakeDisplay).toBe('1200');
 		expect(content.summary.betCount).toBe('1');
+		const u64Inputs = data.inputs.flatMap(({ Pure }) =>
+			Pure == null || fromBase64(Pure.bytes).length !== 8
+				? []
+				: [bcs.u64().parse(fromBase64(Pure.bytes))],
+		);
+		expect(u64Inputs).toEqual(expect.arrayContaining(['1000000000000', '1200000000000']));
 		expect(content.summary.coinDecimals).toBe(9);
 		expect(content.summary.gameInputs).toEqual({ side: 'heads' });
 		expect(content.summary).not.toHaveProperty('action');
