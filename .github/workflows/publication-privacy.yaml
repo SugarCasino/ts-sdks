@@ -33,7 +33,7 @@ jobs:
       - name: Setup pnpm
         if: github.event_name != 'pull_request'
         uses: ./.github/actions/setup-pnpm
-      - name: Setup Node.js from the base branch
+      - name: Setup pnpm from the base branch
         if: github.event_name == 'pull_request'
         uses: ./.publication-guard/.github/actions/setup-pnpm
         with:
