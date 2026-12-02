@@ -21,7 +21,8 @@ import type {
 	WithPartner,
 } from '../types/index.js';
 import { DEFAULT_GAS_BUDGET_MIST } from '../utils/constants.js';
-import { toBigInt } from '../utils/numeric.js';
+
+const MAX_U64 = 2n ** 64n - 1n;
 
 type StrictStakeTransactionOptions = {
 	[K in keyof StakeTransactionOptions]-?: Exclude<StakeTransactionOptions[K], number | undefined>;
@@ -46,10 +47,17 @@ type StandardGameBetTransactionOptions = WithPartner<
 
 /** Convert a transaction amount in base units without rounding JavaScript numbers. */
 export function transactionAmount(value: number | bigint): bigint {
+	if (typeof value !== 'number' && typeof value !== 'bigint') {
+		throw new TypeError('Transaction amounts must be numbers or bigint.');
+	}
 	if (typeof value === 'number' && !Number.isSafeInteger(value)) {
 		throw new RangeError('Transaction amounts must use safe integer numbers or bigint.');
 	}
-	return toBigInt(value);
+	const amount = BigInt(value);
+	if (amount < 0n || amount > MAX_U64) {
+		throw new RangeError('Transaction amounts must be between 0 and 2^64 - 1.');
+	}
+	return amount;
 }
 
 /** Creates a transaction with its sender and default gas budget configured. */

@@ -30,6 +30,23 @@ describe('transactionAmount', () => {
 		expect(() => transactionAmount(Number.MAX_SAFE_INTEGER + 1)).toThrow(RangeError);
 		expect(transactionAmount(9007199254740993n)).toBe(9007199254740993n);
 	});
+
+	it('accepts the full u64 range', () => {
+		expect(transactionAmount(0)).toBe(0n);
+		expect(transactionAmount(2n ** 64n - 1n)).toBe(2n ** 64n - 1n);
+	});
+
+	it.each([-1, -1n, 2n ** 64n])('rejects out-of-range amount %s', (value) => {
+		expect(() => transactionAmount(value)).toThrow(
+			'Transaction amounts must be between 0 and 2^64 - 1.',
+		);
+	});
+
+	it.each(['', '1', true, null, undefined, {}])('rejects non-numeric amount %j', (value) => {
+		expect(() => {
+			Reflect.apply(transactionAmount, undefined, [value]);
+		}).toThrow('Transaction amounts must be numbers or bigint.');
+	});
 });
 
 describe('SweetHouse transaction builder', () => {

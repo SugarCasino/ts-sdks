@@ -376,19 +376,16 @@ export class SugarClient {
 	}
 
 	async #getSimulatedReferralClaimAmount(buildTransaction: () => Transaction): Promise<bigint> {
-		try {
-			const result = await this.#client.core.simulateTransaction({
-				transaction: buildTransaction(),
-				include: { commandResults: true },
-			});
-			if (result.$kind === 'FailedTransaction') {
-				return 0n;
-			}
-			const claimCoinBcs = result.commandResults?.[0]?.returnValues?.[0]?.bcs;
-			return claimCoinBcs ? BigInt(CoinStruct.parse(claimCoinBcs).balance) : 0n;
-		} catch {
+		const result = await this.#client.core.simulateTransaction({
+			transaction: buildTransaction(),
+			include: { commandResults: true },
+		});
+		// A claim abort, such as no referrer or balance, is reported here; build and provider errors reject.
+		if (result.$kind === 'FailedTransaction') {
 			return 0n;
 		}
+		const claimCoinBcs = result.commandResults?.[0]?.returnValues?.[0]?.bcs;
+		return claimCoinBcs ? BigInt(CoinStruct.parse(claimCoinBcs).balance) : 0n;
 	}
 
 	/** Transaction builders for Sugar games and referrals. */

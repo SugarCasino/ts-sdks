@@ -88,7 +88,7 @@ import {
 Numeric helper behavior:
 
 - `DEFAULT_QUERY_LIMIT` is `50`, the reusable SDK default page size for paginated queries; `getPvPCoinflipGames()` currently uses it when called without options
-- Transaction builders require non-negative, safe integer numbers or `bigint` for base-unit amounts and bet counts.
+- Transaction builders require safe integer numbers or `bigint` between `0` and `2^64 - 1` for base-unit amounts and bet counts. Other value types throw `TypeError`; fractional, unsafe or out-of-range values throw `RangeError`.
 - `toBigInt(value)` accepts `bigint`, finite numbers, strings parsed by native `BigInt()`, and booleans. Numbers truncate toward zero (`5.9` becomes `5n` and `-0.9` becomes `0n`). String parsing accepts surrounding whitespace, empty or whitespace-only strings (zero), and hexadecimal, octal, and binary prefixes (for example, `'0x10'` becomes `16n`). Booleans convert to `1n` or `0n`. Invalid inputs throw `TypeError` and negative converted values throw `RangeError`.
 - `toU8(value)`, `toU16(value)`, and `toU32(value)` use JavaScript `Number()` coercion and return integers in the inclusive ranges `0..255`, `0..65535`, and `0..4294967295`, respectively. For example, `' 2 '`, `'0x10'`, `'1e2'`, and `2n` convert to `2`, `16`, `100`, and `2`. Blank strings, failed coercions, and non-finite results throw `TypeError`. Booleans, `null`, fractional results, and out-of-range results throw `RangeError`.
 - `fromMoveI64(value)` converts a generated Move `i64` wrapper into a JavaScript `number`
@@ -584,7 +584,7 @@ const levelUpUsdcAmount = await client.sugar.view.referral.getLevelUpUsdRewards(
 });
 ```
 
-The deployed referral contract does not expose public balance getters. These simulated reads execute the same pool and oracle checks as a real claim, so they can fail for the same reasons and can change before execution.
+The deployed referral contract does not expose public balance getters. These simulated reads execute the same pool and oracle checks as a real claim, so they can fail for the same reasons and can change before execution. Any claim abort during simulation returns `0n`, whether nothing is claimable or a pool or oracle check fails. Invalid claim options and provider or network failures reject.
 
 ### NFT V1
 
