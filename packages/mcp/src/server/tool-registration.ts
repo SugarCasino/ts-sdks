@@ -111,6 +111,12 @@ export const readOnlyToolAnnotations = {
 	openWorldHint: false,
 } satisfies ToolAnnotations;
 
+/** Read-only tools that query the Sui network, whose results include third-party on-chain data. */
+export const networkReadToolAnnotations = {
+	...readOnlyToolAnnotations,
+	openWorldHint: true,
+} satisfies ToolAnnotations;
+
 const transactionToolAnnotations = {
 	readOnlyHint: false,
 	destructiveHint: true,
@@ -200,7 +206,7 @@ const toolDefinitions = [
 		description:
 			'Read the persistent local session wallet address, balances, and a wallet-funding QR code without exposing its private key.',
 		inputSchema: getSessionWalletInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: networkReadToolAnnotations,
 		handler: getSessionWalletTool,
 		isAppTool: true,
 	}),
@@ -237,7 +243,7 @@ const toolDefinitions = [
 		description:
 			'Check a paired-wallet request and retry receipt lookup on its originating network.',
 		inputSchema: getExecutionStatusInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: networkReadToolAnnotations,
 		handler: getExecutionStatusTool,
 		isAppTool: true,
 	}),
@@ -246,7 +252,7 @@ const toolDefinitions = [
 		title: 'Get Wallet Balances',
 		description: 'List aggregate balances for the connected wallet or an explicit address.',
 		inputSchema: getWalletBalancesInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: networkReadToolAnnotations,
 		handler: getWalletBalancesTool,
 		isAppTool: true,
 	}),
@@ -256,7 +262,7 @@ const toolDefinitions = [
 		description:
 			'List paginated individual coin objects for the connected wallet or an explicit address.',
 		inputSchema: listWalletCoinsInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: networkReadToolAnnotations,
 		handler: listWalletCoinsTool,
 		isAppTool: true,
 	}),
@@ -275,7 +281,7 @@ const toolDefinitions = [
 		title: 'Read Sugar Game Metadata',
 		description: 'Read live on-chain parameters for one selected Sugar game and coin type.',
 		inputSchema: readGameMetadataInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: networkReadToolAnnotations,
 		handler: readGameMetadataTool,
 		isAppTool: true,
 	}),
@@ -284,7 +290,7 @@ const toolDefinitions = [
 		title: 'List Sugar NFTs',
 		description: 'List the Sugar NFT catalog and the matching NFTs owned by one address.',
 		inputSchema: listNftsInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: networkReadToolAnnotations,
 		handler: listNftsTool,
 		isAppTool: true,
 	}),
@@ -293,7 +299,7 @@ const toolDefinitions = [
 		title: 'Get Referral Commission',
 		description: 'Simulate the commission a referrer can claim for one configured coin type.',
 		inputSchema: getReferralCommissionInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: networkReadToolAnnotations,
 		handler: getReferralCommissionTool,
 		isAppTool: true,
 	}),
@@ -302,7 +308,7 @@ const toolDefinitions = [
 		title: 'Get Referral Level-up USD Rewards',
 		description: 'Simulate the USD level-up rewards a referrer can claim.',
 		inputSchema: getReferralLevelUpUsdRewardsInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: networkReadToolAnnotations,
 		handler: getReferralLevelUpUsdRewardsTool,
 		isAppTool: true,
 	}),

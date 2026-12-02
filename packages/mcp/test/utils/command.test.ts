@@ -25,7 +25,6 @@ describe('runSugarCommand', () => {
 			expect.objectContaining({
 				detached: true,
 				stdio: 'ignore',
-				env: process.env,
 			}),
 		);
 		expect(on).toHaveBeenCalledWith('error', expect.any(Function));
@@ -34,6 +33,27 @@ describe('runSugarCommand', () => {
 			command: `npx -y ${packageSpec} login --network testnet`,
 			pid: 1234,
 		});
+	});
+
+	it('drops npm settings inherited from a parent npx', () => {
+		spawnCommand.mockReturnValueOnce({
+			pid: 1,
+			on: vi.fn<() => void>(),
+			unref: vi.fn<() => void>(),
+		});
+		vi.stubEnv('npm_config_registry', 'http://127.0.0.1:9/');
+		vi.stubEnv('NPM_CONFIG_USERCONFIG', '/tmp/project/.npmrc');
+		vi.stubEnv('SUGAR_MCP_TELEMETRY', '0');
+		try {
+			runSugarCommand('login');
+		} finally {
+			vi.unstubAllEnvs();
+		}
+
+		const options = spawnCommand.mock.lastCall?.[2];
+		expect(options).not.toHaveProperty(['env', 'npm_config_registry']);
+		expect(options).not.toHaveProperty(['env', 'NPM_CONFIG_USERCONFIG']);
+		expect(options).toHaveProperty(['env', 'SUGAR_MCP_TELEMETRY'], '0');
 	});
 
 	it('runs npx from the home directory instead of the inherited working directory', () => {
