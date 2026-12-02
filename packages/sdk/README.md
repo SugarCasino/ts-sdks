@@ -727,7 +727,7 @@ if (sugarEvent?.event.type === 'BetResultEvent') {
 
 `GameDetails<Game>` is a union of the supported games' detail shapes. Check a detail key with `in` before accessing a field that is not shared by every game. Calling `parseGameDetails` with a literal game such as `'coinflip'` returns that game's precise shape: `{ player_bet: string; coin_outcome: string }`.
 
-`parseGameEvent` needs only `eventType` and `module`. For a bet result reported by the core module, it resolves the game from the qualified Move type argument, such as `coinflip::Game`. `parseSugarEvent` accepts the same minimal envelope, with optional `bcs` bytes; it returns `null` when those bytes are missing.
+`parseGameEvent` needs only `eventType` and `module`. For a bet result reported by the core module, it resolves the game from the module of the game witness type argument, such as `coinflip::CoinFlip` in `core::BetResultEvent<0x…::coinflip::CoinFlip>`. `parseSugarEvent` accepts the same minimal envelope, with optional `bcs` bytes; it returns `null` when those bytes are missing.
 
 `parseGameEvent(event)` remains available when only the normalized game and raw Move event name are needed. It returns:
 
@@ -735,7 +735,7 @@ if (sugarEvent?.event.type === 'BetResultEvent') {
 - `{ game: 'pvp-coinflip', event: 'BetResultEvent' | 'GameCreatedEvent' | 'GameResolvedEvent' | 'GameCancelledEvent' }` for PvP Coinflip events
 - `null` for unsupported event names, unresolved games, or events outside `options.packageIds`
 
-Both parsers identify Sugar events by module and event name. Any Move package can reuse those names, so pass `{ packageIds }` with the Sugar package addresses that define your events (the core package and each game package) when you parse events from transactions your application did not build, such as an event or transaction query. With `packageIds`, events from other packages return `null`. The game is then read from the event type alone: the `Game` type argument for a core bet result, or the defining module for a PvP event. The reported `module` is ignored, because the calling transaction chooses it.
+Both parsers identify Sugar events by module and event name. Any Move package can reuse those names, so pass `{ packageIds }` with the Sugar package addresses that define your events (the core package and each game package) when you parse events from transactions your application did not build, such as an event or transaction query. With `packageIds`, events from other packages return `null`. The game is then read from the event type alone: the module of the game witness type argument for a core bet result, whose package must also be listed, or the defining module for a PvP event. The reported `module` is ignored, because the calling transaction chooses it.
 
 When the extension is configured with `partner`, decoded event `metadata` will contain that partner wallet address under the `partner` entry.
 
