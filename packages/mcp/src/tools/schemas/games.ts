@@ -161,13 +161,6 @@ export const pvpCoinflipJoinInputSchema = commonBuildInputSchema
 	.strict()
 	.superRefine((input, context) => {
 		requireTransactionFields({ input, context, fields: ['owner', 'gameId'] });
-		if (input.mode === 'execute' && input.executionWallet === 'session' && input.maxStake == null) {
-			context.addIssue({
-				code: 'custom',
-				path: ['maxStake'],
-				message: 'Session execution requires maxStake.',
-			});
-		}
 	});
 
 export const pvpCoinflipCancelInputSchema = cancelBuildInputSchema
