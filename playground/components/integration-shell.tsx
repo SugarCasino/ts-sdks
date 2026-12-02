@@ -916,7 +916,6 @@ async function executeIntegrationTransaction({
 	dispatchUi,
 	effectivePvpForms,
 	effectiveStandardForms,
-	isMissingPvPGameSelection,
 	mode,
 	pvpAction,
 	refreshBalances,
@@ -941,7 +940,6 @@ async function executeIntegrationTransaction({
 	dispatchUi: React.Dispatch<UiAction>;
 	effectivePvpForms: PvPCoinflipForms;
 	effectiveStandardForms: StandardForms;
-	isMissingPvPGameSelection: boolean;
 	mode: Mode;
 	pvpAction: PvPAction;
 	refreshBalances: () => Promise<void>;
@@ -958,10 +956,6 @@ async function executeIntegrationTransaction({
 	dispatchUi({ type: 'clear-feedback' });
 	dispatchUi({ type: 'set-is-executing', value: true });
 	try {
-		if (mode === 'pvp' && isMissingPvPGameSelection) {
-			throw new Error(`Select a PvP lobby card before trying to ${pvpAction} a game.`);
-		}
-
 		if (executionBlockedReason != null) {
 			throw new Error(executionBlockedReason);
 		}
@@ -1921,7 +1915,6 @@ function useIntegrationState({
 			dispatchUi,
 			effectivePvpForms,
 			effectiveStandardForms,
-			isMissingPvPGameSelection,
 			mode,
 			pvpAction,
 			refreshBalances,

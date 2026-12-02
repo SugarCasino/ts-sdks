@@ -86,7 +86,7 @@ function parseKenoPicks(value: Array<string>) {
 	const picks = value.map(Number);
 
 	if (picks.some((pick) => !Number.isSafeInteger(pick))) {
-		throw new TypeError('Keno picks must be comma-separated whole numbers.');
+		throw new TypeError('Keno picks must be whole numbers.');
 	}
 
 	return picks;

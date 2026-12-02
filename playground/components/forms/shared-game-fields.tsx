@@ -241,6 +241,8 @@ export function ConfigIdField({
 					</span>
 				) : configError != null && configError !== '' ? (
 					`Unable to load on-chain ${text.gameLabel} configs: ${configError}`
+				) : playableConfigOptions.length > 0 ? (
+					'Choose an available config from the game settings'
 				) : (
 					text.manualHint
 				)}
