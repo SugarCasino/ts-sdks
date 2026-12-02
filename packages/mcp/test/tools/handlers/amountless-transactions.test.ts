@@ -3,6 +3,7 @@
 
 import { normalizeStructTag } from '@mysten/sui/utils';
 import { describe, expect, it, vi } from 'vitest';
+import { clearSugarEventPackages } from '../../../src/runtime/dry-run.js';
 import * as runtime from '../../../src/runtime/index.js';
 import {
 	buildPvpCoinflipCancelTransactionTool,
@@ -50,6 +51,9 @@ describe.each([
 				balanceChanges: true;
 			}>;
 		} = bundle.client.core;
+		// Event package verification fails closed and is retried on the next dry-run.
+		clearSugarEventPackages();
+		vi.spyOn(bundle.client.core.mvr, 'resolveType').mockRejectedValue(new Error('MVR offline'));
 		const simulate = vi.mocked(vi.spyOn(core, 'simulateTransaction'), {
 			partial: true,
 			deep: true,
@@ -63,9 +67,12 @@ describe.each([
 			},
 		});
 		const result = await run({ ...input, ...ids, mode: 'dry-run' });
-		const { summary } = getBuildResult(result.structuredContent);
+		const { summary, errors } = getBuildResult(result.structuredContent);
 		expect(summary.coinType).toBe(canonicalType);
 		expect(summary).not.toHaveProperty('coinDecimals');
 		expect(simulate).toHaveBeenCalledOnce();
+		expect(errors).toEqual([
+			expect.stringContaining('Could not verify the Sugar package') as unknown,
+		]);
 	});
 });

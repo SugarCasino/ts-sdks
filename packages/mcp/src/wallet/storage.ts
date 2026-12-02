@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { chmod, mkdir, open, readFile, rename, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -14,29 +15,46 @@ export async function ensureSugarMcpDataDirectory(): Promise<string> {
 	return SUGAR_MCP_DATA_DIRECTORY;
 }
 
-export async function readWalletJson(
-	path: string,
-	{ explainParseError = true } = {},
-): Promise<unknown> {
-	let contents: string;
-	try {
-		contents = await readFile(path, 'utf8');
-	} catch (error) {
-		if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-			return undefined;
-		}
-		throw error;
-	}
+function isMissingFile(error: unknown): boolean {
+	return error instanceof Error && 'code' in error && error.code === 'ENOENT';
+}
+
+function parseWalletJson(path: string, contents: string): unknown {
 	try {
 		return JSON.parse(contents) as unknown;
 	} catch (error) {
-		if (!explainParseError) {
-			throw error;
-		}
 		throw new Error(`Invalid wallet metadata in ${path}. Restore the file before retrying.`, {
 			cause: error,
 		});
 	}
+}
+
+/** Reads wallet JSON, returning `undefined` when the file does not exist. */
+export async function readWalletJson(path: string): Promise<unknown> {
+	let contents: string;
+	try {
+		contents = await readFile(path, 'utf8');
+	} catch (error) {
+		if (isMissingFile(error)) {
+			return undefined;
+		}
+		throw error;
+	}
+	return parseWalletJson(path, contents);
+}
+
+/** The synchronous form of {@link readWalletJson}, for synchronous client creation. */
+export function readWalletJsonSync(path: string): unknown {
+	let contents: string;
+	try {
+		contents = readFileSync(path, 'utf8');
+	} catch (error) {
+		if (isMissingFile(error)) {
+			return undefined;
+		}
+		throw error;
+	}
+	return parseWalletJson(path, contents);
 }
 
 export async function writeWalletJson(path: string, value: unknown): Promise<void> {

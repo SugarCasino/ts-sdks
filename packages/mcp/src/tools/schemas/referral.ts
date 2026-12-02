@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from 'zod/v4';
-import { configInputSchema } from './config.js';
+import { readInputSchema } from './config.js';
 import {
 	ADDRESS_DESCRIPTION,
 	BUILDER_MODES,
@@ -10,7 +10,7 @@ import {
 	requireTransactionFields,
 } from './shared.js';
 
-const referralClaimInputSchema = configInputSchema
+const referralClaimInputSchema = readInputSchema
 	.extend({
 		mode: z
 			.enum(BUILDER_MODES)
@@ -21,14 +21,14 @@ const referralClaimInputSchema = configInputSchema
 	})
 	.strict();
 
-export const getReferralCommissionInputSchema = configInputSchema
+export const getReferralCommissionInputSchema = readInputSchema
 	.extend({
 		owner: z.string().min(1).describe(ADDRESS_DESCRIPTION),
 		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
 	})
 	.strict();
 
-export const getReferralLevelUpUsdRewardsInputSchema = configInputSchema
+export const getReferralLevelUpUsdRewardsInputSchema = readInputSchema
 	.extend({
 		owner: z.string().min(1).describe(ADDRESS_DESCRIPTION),
 	})

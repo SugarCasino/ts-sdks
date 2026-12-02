@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { Client } from '@modelcontextprotocol/client';
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
@@ -14,6 +15,11 @@ import {
 	SUGAR_MCP_APP_RESOURCE_URI,
 } from '../../src/server/app-resource.js';
 import { createSugarMcpServer, serveSugarMcpStdio } from '../../src/server/mcp-server.js';
+import {
+	clearCredentials,
+	credentialsPath,
+	setDefaultNetwork,
+} from '../../src/wallet/credentials.js';
 
 const publicToolNames = [
 	'build_coinflip_transaction',
@@ -216,6 +222,48 @@ describe('MCP server registration', () => {
 		} finally {
 			await client.close();
 			await handle.close();
+		}
+	});
+
+	it('uses the saved default network when a tool call omits network', async () => {
+		const client = new Client({ name: 'sugar-test', version: '0.0.0' });
+		const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+		const handle = serveSugarMcpStdio(serverTransport);
+		try {
+			await setDefaultNetwork('mainnet');
+			await client.connect(clientTransport);
+			const config = await client.callTool({ name: 'read_config', arguments: {} });
+			expect(config.isError).not.toBe(true);
+			expect(config.structuredContent).toMatchObject({ network: 'mainnet' });
+		} finally {
+			await client.close();
+			await handle.close();
+			await clearCredentials();
+		}
+	});
+
+	it('reports a corrupt saved default instead of switching networks', async () => {
+		const client = new Client({ name: 'sugar-test', version: '0.0.0' });
+		const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+		const handle = serveSugarMcpStdio(serverTransport);
+		try {
+			await setDefaultNetwork('mainnet');
+			await writeFile(credentialsPath(), '{"defaultNetwork":');
+			await client.connect(clientTransport);
+			const omitted = await client.callTool({ name: 'read_config', arguments: {} });
+			expect(omitted).toMatchObject({
+				isError: true,
+				content: [{ text: expect.stringContaining('Restore the file') as unknown }],
+			});
+			const explicit = await client.callTool({
+				name: 'read_config',
+				arguments: { network: 'mainnet' },
+			});
+			expect(explicit.structuredContent).toMatchObject({ network: 'mainnet' });
+		} finally {
+			await client.close();
+			await handle.close();
+			await clearCredentials();
 		}
 	});
 

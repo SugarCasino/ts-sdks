@@ -102,7 +102,7 @@ describe('wallet tools', () => {
 				network: 'testnet',
 				timeoutMs: 1000,
 				maxBodyBytes: 2048,
-				noOpen: true,
+				open: false,
 			});
 
 			expect(utils.runSugarCommand).toHaveBeenCalledWith(

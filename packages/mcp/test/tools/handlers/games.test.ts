@@ -1,7 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { bcs } from '@mysten/sui/bcs';
 import { Transaction } from '@mysten/sui/transactions';
+import { fromBase64 } from '@mysten/sui/utils';
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SugarClient } from '@sugarcasino/sdk';
 import { createSugarClient } from '../../../src/runtime/client.js';
@@ -212,6 +214,13 @@ describe('game transaction tools', () => {
 		assert(content.transactionBytesBase64 != null);
 		const data = Transaction.from(content.transactionBytesBase64).getData();
 		expect(data.sender).toBe(owner);
+		const u64Inputs = data.inputs
+			.map((input) => input.Pure?.bytes)
+			.filter((bytes) => typeof bytes === 'string')
+			.map((bytes) => fromBase64(bytes))
+			.filter((bytes) => bytes.length === 8)
+			.map((bytes) => bcs.u64().parse(bytes));
+		expect(u64Inputs).toEqual(expect.arrayContaining(['1000000000000', '1200000000000']));
 		expect(content.summary.sender).toBe(data.sender);
 		expect(content.summary.commandCount).toBe(data.commands.length);
 		expect(content.summary.commands).toContainEqual(

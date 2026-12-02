@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-	buildTransactionResult,
 	createSugarClient,
 	type McpConfig,
 	type ReferralClaimKind,
@@ -24,10 +23,10 @@ import {
 	assertTrustedExecutionConfig,
 	asTextResponse,
 	coinMetadataForAmount,
+	finishTransaction,
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
-	requestBrowserExecution,
 } from './shared.js';
 
 function referralCoin(config: McpConfig, kind: ReferralClaimKind, coinType: string | undefined) {
@@ -151,21 +150,16 @@ async function buildReferralClaimTransactionTool({
 					owner,
 					gasBudget: input.gasBudget,
 				});
-	const built = await buildTransactionResult({
-		mode: mode === 'execute' ? 'build' : mode,
+	return finishTransaction({
+		mode,
 		transaction,
-		config: bundle.config,
-		client: bundle.client,
+		bundle,
 		context: {
 			coinType: coin.coinType,
 			gasBudget: input.gasBudget,
 			gameInputs: { referralClaim: kind },
 		},
 	});
-	if (mode !== 'execute') {
-		return asTextResponse(built);
-	}
-	return requestBrowserExecution(built);
 }
 
 export async function buildReferralCommissionClaimTransactionTool(

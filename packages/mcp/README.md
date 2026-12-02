@@ -67,7 +67,7 @@ The package also ships `plugin/` manifests for plugin-capable hosts:
 - `plugin/.codex-plugin/plugin.json` for Codex
 - `plugin/.claude-plugin/plugin.json` for Claude Code
 - `plugin/.cursor-plugin/plugin.json` for Cursor
-- `plugin/plugin.json` for Antigravity-style plugin discovery
+- `plugin/plugin.json` for Antigravity, which reads the same MCP server from `plugin/mcp_config.json`
 
 The Codex, Claude, and Cursor manifests use the bundled `.mcp.json` MCP config, which registers the `npx -y @sugarcasino/mcp@<package-version>` stdio server. `packages/mcp/package.json` supplies the version for plugin manifests, the MCP config package specifier and the exact versions in the install examples of this README and the repository README. Run `pnpm run codegen:version` to sync them; `pnpm run changeset:version` also runs it.
 
@@ -148,7 +148,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
 - Paired browser wallet
   - `sugar_login`, `sugar_logout`, and `get_connection_status` manage the paired browser wallet.
   - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version. The pairing page for mainnet or testnet opens in the default browser.
-  - `sugar_login` and `sugar_logout` use the locally configured browser origin and accept `timeoutMs`, `maxBodyBytes`, `open`, and `noOpen` inputs matching the CLI bridge options.
+  - `sugar_login` and `sugar_logout` use the locally configured browser origin and accept `timeoutMs`, `maxBodyBytes` and `open` inputs matching the CLI bridge options. Set `open: false` to only return the bridge URL.
   - `get_wallet_balances` and `list_wallet_coins` read aggregate balances or paginated coin objects. Both also accept an explicit address. Short and padded addresses use the same configured coin metadata. Wallet tools display raw base units when token decimals are unavailable. With no coin type, `list_wallet_coins` requests the configured SUI type.
   - Call `get_execution_status` with the request ID. The response and receipt lookup use the network where the request originated, even if the default changes or the poll supplies a different network. Approval requires a matching digest, paired sender, and successful on-chain execution.
   - Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry receipt lookup without resubmitting the transaction.
@@ -163,7 +163,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - `fund_session_wallet` requires a paired wallet and opens a prefilled mcp-website transfer form. The user chooses an owned coin and amount, then reviews and signs the transfer in their browser.
   - In an App-capable host, it displays a dedicated Session Wallet view with balances for the selected network, a funding QR code, and a paired-wallet funding link when available. If no wallet exists, the view directs you to call `setup_session_wallet`. Only the local browser receives the single-use setup link.
   - Fund only the amount the user is willing to delegate to the local MCP process.
-  - For game tools, use `mode: "execute", executionWallet: "session"` to make the session wallet the sender and submit immediately. `owner` is optional in this mode; if supplied, it must match the session-wallet address. Fund it for both the wager and gas. Session execution uses the default network provider and SDK configuration and accepts a partner. Before signing the final transaction bytes, the server verifies the game action, SweetHouse object, signer and reward recipient. Apart from the PvP join `maxStake`, MCP sets no per-transaction spending cap in this mode: the agent chooses the stake and bet count, and the session-wallet balance is the only limit. Fund it only with what the agent may wager.
+  - For game tools, use `mode: "execute", executionWallet: "session"` to make the session wallet the sender and submit immediately. `owner` is optional in this mode; if supplied, it must match the session-wallet address. Fund it for both the wager and gas. Session execution uses the default network provider and SDK configuration. Standard games and PvP Coinflip create and join accept a partner. Before signing the final transaction bytes, the server verifies the game action, SweetHouse object, signer and reward recipient. Apart from the PvP join `maxStake`, MCP sets no per-transaction spending cap in this mode: the agent chooses the stake and bet count, and the session-wallet balance is the only limit. Fund it only with what the agent may wager.
 - Command-line wallet management
   - Run `npx -y @sugarcasino/mcp@1.0.0-beta.4 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking. The profiles remain in `credentials.json`. Pairing stores the canonical Sui address, and a malformed profile does not prevent other profiles from loading.
@@ -183,7 +183,8 @@ Earlier releases selected USDC when `coinType` was omitted. Commission reads and
 ### Read tools
 
 - `read_config`, `read_game_metadata`, `list_nfts`, wallet balance/coin reads, execution status, and the referral amount reads are read-only.
-- SDK-backed reads accept shared network, provider, SDK config, and partner inputs.
+- SDK-backed reads accept shared `network`, `providerUrl` and `config` inputs. They build no transaction, so they do not accept `partner`.
+- Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`), `setup_session_wallet`, `fund_session_wallet` and `get_execution_status` accept only `network` among the shared inputs.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.
 - `list_nfts` returns owned NFTs in provider order and reports a pagination error if a nonterminal page has a missing or repeated cursor.
 - Referral reads simulate the SDK's real claim transaction and return `0` when it cannot be claimed or simulated.
@@ -211,6 +212,7 @@ Dry-run summaries include:
 - Balance changes as raw base units with a display value for each asset
 - Event amounts retain their raw values. Their display fields use the transaction coin’s precision when known and show labeled base units otherwise.
 - Decoded event fields when available, including standard `BetResultEvent` game details such as `player_bet`, `coin_outcome`, `stake_amount`, and `outcome_amount`; the MCP App renders all parsed result fields it receives, so non-coinflip games expose their own parsed result keys as well
+- Only Sugar events from Sugar packages: the server resolves the original Sugar event type addresses through MVR once per network and process, and also accepts package IDs set in `config.packageIds`. It drops look-alike Sugar events from other packages. If MVR resolution fails, Sugar events of the affected types are left out, `errors` says so, and the next dry-run retries.
 
 ### Shared transaction inputs
 
@@ -252,7 +254,7 @@ SweetHouse session execution uses the default provider and SDK configuration. Th
 
 ## Config
 
-`network` defaults to `testnet`. Only `mainnet` and `testnet` are supported.
+`network` defaults to the saved default network: the one set by the server `--network` option or the latest `login`, else `testnet`. Only `mainnet` and `testnet` are supported.
 
 Before forwarding config overrides to the SDK, the server skips nested fields set to `undefined` and keeps concrete values, including zero. `execute` requests, paired or session, always use the default provider and SDK configuration and reject `config` and `providerUrl`; use `build` or `dry-run` to inspect a custom configuration. `providerUrl` must use HTTPS and cannot name a localhost, loopback, private or link-local IP address.
 
@@ -288,7 +290,7 @@ Coin metadata overrides accept integer `decimals` from 0 through 255, matching S
 
 Game, referral, and core calls use the `@suigar/*` MVR package names by default. Optional `packageIds` entries override those package names when needed; `nftV1` remains configured by network because it is not resolved from MVR.
 
-Pass the partner wallet address as the top-level `partner` option. The server forwards it through `sugar({ partner })`.
+Pass the partner wallet address as the top-level `partner` option of a standard game tool or the PvP Coinflip create or join tool. The server forwards it through `sugar({ partner })`, and the SDK records it on those bets. Other tools do not accept it. The server forwards it through `sugar({ partner })`.
 
 ## Usage analytics
 

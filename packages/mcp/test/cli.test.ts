@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runSugarCli } from '../src/cli.js';
 import * as server from '../src/server/index.js';
+import { clearCredentials, setDefaultNetwork } from '../src/wallet/credentials.js';
 import * as wallet from '../src/wallet/index.js';
 
 const address = `0x${'a'.repeat(64)}`;
@@ -20,6 +21,44 @@ describe('sugar cli telemetry options', () => {
 		} finally {
 			start.mockRestore();
 		}
+	});
+});
+
+async function loginWithoutNetwork() {
+	const login = vi.spyOn(wallet, 'createLoginBridge').mockResolvedValue({
+		url: 'https://mcp.sugar.win/connection',
+		close: vi.fn<() => void>(),
+		done: Promise.resolve({
+			frontendOrigin: 'https://mcp.sugar.win',
+			connectedAt: '2026-01-01T00:00:00Z',
+			address,
+			walletType: 'wallet',
+		}),
+	});
+	const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+	const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+	try {
+		await runSugarCli(['login', '--no-open', '--json']);
+		return login.mock.calls[0]?.[0].network;
+	} finally {
+		stdout.mockRestore();
+		stderr.mockRestore();
+		login.mockRestore();
+	}
+}
+
+describe('sugar cli login network', () => {
+	beforeEach(async () => {
+		await clearCredentials();
+	});
+
+	it('keeps the saved default network when --network is omitted', async () => {
+		await setDefaultNetwork('mainnet');
+		await expect(loginWithoutNetwork()).resolves.toBe('mainnet');
+	});
+
+	it('uses testnet when --network is omitted and nothing is saved', async () => {
+		await expect(loginWithoutNetwork()).resolves.toBe('testnet');
 	});
 });
 

@@ -3,7 +3,7 @@
 
 import { z } from 'zod/v4';
 import { HEX_16_BYTE_PATTERN } from '../../utils/crypto.js';
-import { configInputSchema } from './config.js';
+import { networkInputSchema, readInputSchema } from './config.js';
 import { COIN_TYPE_DESCRIPTION } from './shared.js';
 
 export const DEFAULT_WALLET_COIN_PAGE_SIZE = 50;
@@ -22,11 +22,11 @@ const sessionWalletIdSchema = z
 		'Optional ID of the named local session wallet. Defaults to the first wallet when used by a session-wallet tool.',
 	);
 
-export const getWalletBalancesInputSchema = configInputSchema
+export const getWalletBalancesInputSchema = readInputSchema
 	.extend({ owner: walletOwnerSchema, sessionWalletId: sessionWalletIdSchema })
 	.strict();
 
-export const listWalletCoinsInputSchema = configInputSchema
+export const listWalletCoinsInputSchema = readInputSchema
 	.extend({
 		owner: walletOwnerSchema,
 		sessionWalletId: sessionWalletIdSchema,
@@ -41,13 +41,13 @@ export const listWalletCoinsInputSchema = configInputSchema
 	})
 	.strict();
 
-export const getExecutionStatusInputSchema = configInputSchema
+export const getExecutionStatusInputSchema = networkInputSchema
 	.extend({
 		requestId: z.string().regex(HEX_16_BYTE_PATTERN),
 	})
 	.strict();
 
-export const connectionInputSchema = configInputSchema
+export const connectionInputSchema = networkInputSchema
 	.extend({
 		timeoutMs: z
 			.number()
@@ -68,26 +68,20 @@ export const connectionInputSchema = configInputSchema
 		open: z
 			.boolean()
 			.optional()
-			.describe('Whether the login/logout CLI should open the bridge page. Defaults to true.'),
-		noOpen: z
-			.boolean()
-			.optional()
 			.describe(
-				'Set true to pass --no-open to the login/logout CLI and only return the bridge URL.',
+				'Whether the login/logout CLI should open the bridge page. Defaults to true; set false to only return the bridge URL.',
 			),
 	})
-	.strict()
-	.superRefine((input, context) => {
-		if (input.open != null && input.noOpen != null && input.open === input.noOpen) {
-			context.addIssue({
-				code: 'custom',
-				path: ['noOpen'],
-				message: '"open" and "noOpen" are mutually exclusive.',
-			});
-		}
-	});
+	.strict();
 
-export const sessionWalletInputSchema = configInputSchema
+export const sessionWalletInputSchema = networkInputSchema
+	.extend({
+		sessionWalletId: sessionWalletIdSchema,
+	})
+	.strict();
+
+/** Unlike setup and funding, reading the session wallet fetches balances from the provider. */
+export const getSessionWalletInputSchema = readInputSchema
 	.extend({
 		sessionWalletId: sessionWalletIdSchema,
 	})
@@ -98,3 +92,4 @@ export type ListWalletCoinsInput = z.input<typeof listWalletCoinsInputSchema>;
 export type GetExecutionStatusInput = z.input<typeof getExecutionStatusInputSchema>;
 export type ConnectionInput = z.input<typeof connectionInputSchema>;
 export type SessionWalletInput = z.input<typeof sessionWalletInputSchema>;
+export type GetSessionWalletInput = z.input<typeof getSessionWalletInputSchema>;

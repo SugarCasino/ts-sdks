@@ -2,14 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { configInputSchema } from '../../../src/tools/schemas/config.js';
+import { configInputSchema, readInputSchema } from '../../../src/tools/schemas/config.js';
 
 describe('config input schema', () => {
-	it('defaults to testnet and rejects unknown fields', () => {
-		expect(configInputSchema.parse({})).toEqual({ network: 'testnet' });
+	it('leaves an omitted network for the saved default and rejects unknown fields', () => {
+		expect(configInputSchema.parse({})).toEqual({});
 		expect(() => configInputSchema.parse({ network: 'testnet', extra: true })).toThrow(
 			/Unrecognized key/u,
 		);
+	});
+
+	it('rejects partner on read tools', () => {
+		expect(readInputSchema.safeParse({ partner: `0x${'1'.repeat(64)}` }).success).toBe(false);
+		expect(
+			readInputSchema.parse({ network: 'mainnet', providerUrl: 'https://example.test' }),
+		).toEqual({ network: 'mainnet', providerUrl: 'https://example.test' });
 	});
 
 	it('rejects own __proto__ keys on strict input objects', () => {

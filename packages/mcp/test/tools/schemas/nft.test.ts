@@ -40,4 +40,11 @@ describe('NFT input schemas', () => {
 			/specId is required/u,
 		);
 	});
+
+	it('rejects partner on NFT mints', () => {
+		const schema = buildNftV1MintTransactionInputSchema;
+		expect(schema.safeParse({ partner: `0x${'1'.repeat(64)}` }).error?.issues).toContainEqual(
+			expect.objectContaining({ code: 'unrecognized_keys', keys: ['partner'] }),
+		);
+	});
 });

@@ -4,7 +4,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	connectionInputSchema,
+	getExecutionStatusInputSchema,
+	getSessionWalletInputSchema,
+	getWalletBalancesInputSchema,
 	listWalletCoinsInputSchema,
+	sessionWalletInputSchema,
 } from '../../../src/tools/schemas/wallet.js';
 
 describe('wallet input schemas', () => {
@@ -17,40 +21,36 @@ describe('wallet input schemas', () => {
 	it.each([
 		[
 			'all bridge options',
-			{
-				network: 'mainnet',
-				timeoutMs: 1000,
-				maxBodyBytes: 2048,
-				noOpen: true,
-			},
-			{
-				network: 'mainnet',
-				timeoutMs: 1000,
-				maxBodyBytes: 2048,
-				noOpen: true,
-			},
+			{ network: 'mainnet', timeoutMs: 1000, maxBodyBytes: 2048, open: false },
 		],
-		['explicit open', { open: true, noOpen: false }, { open: true, noOpen: false }],
-		['explicit no-open', { open: false, noOpen: true }, { open: false, noOpen: true }],
-	])('accepts %s for connection tools', (_name, input, expected) => {
-		expect(connectionInputSchema.parse(input)).toMatchObject(expected);
+		['explicit open', { open: true }],
+	])('accepts %s for connection tools', (_name, input) => {
+		expect(connectionInputSchema.parse(input)).toEqual(input);
 	});
 
 	it.each([
 		['caller-selected web origin', { webUrl: 'https://example.com' }, /Unrecognized key/u],
 		['non-positive timeout', { timeoutMs: 0 }, /Too small/u],
 		['non-integer body size', { maxBodyBytes: 1.5 }, /expected int/u],
+		['removed noOpen option', { noOpen: true }, /Unrecognized key/u],
+		[
+			'removed provider and SDK options',
+			{ providerUrl: 'https://example.test' },
+			/Unrecognized key/u,
+		],
+		['removed partner option', { partner: `0x${'1'.repeat(64)}` }, /Unrecognized key/u],
 	])('rejects %s for connection tools', (_name, input, error) => {
 		expect(() => connectionInputSchema.parse(input)).toThrow(error);
 	});
 
 	it.each([
-		['open and no-open enabled', { open: true, noOpen: true }],
-		['open and no-open disabled', { open: false, noOpen: false }],
-	])('rejects %s with the quoted mutual exclusion message', (_name, input) => {
-		const result = connectionInputSchema.safeParse(input);
-
-		expect(result.success).toBe(false);
-		expect(result.error?.issues[0]?.message).toBe('"open" and "noOpen" are mutually exclusive.');
+		['session wallet setup', sessionWalletInputSchema, 'config'],
+		['execution status', getExecutionStatusInputSchema, 'partner'],
+		['wallet balance reads', getWalletBalancesInputSchema, 'partner'],
+		['session wallet reads', getSessionWalletInputSchema, 'partner'],
+	] as const)('rejects removed options for %s', (_name, schema, key) => {
+		expect(schema.safeParse({ [key]: {} }).error?.issues).toContainEqual(
+			expect.objectContaining({ code: 'unrecognized_keys', keys: [key] }),
+		);
 	});
 });

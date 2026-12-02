@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod/v4';
 import * as analytics from '../../src/server/analytics.js';
 import { serveSugarMcpStdio } from '../../src/server/mcp-server.js';
+import * as bridge from '../../src/wallet/bridge.js';
 import { analyticsFetch } from '../system-mocks.js';
 
 const sentBatchSchema = z.object({
@@ -120,6 +121,39 @@ describe('Sugar MCP analytics', () => {
 		expect(analytics.networkProperty(null)).toEqual({ network: 'testnet' });
 		expect(analytics.networkProperty('devnet')).toBeNull();
 		expect(analytics.networkProperty(1)).toBeNull();
+	});
+
+	it('tags execution status with the network of its approval request', async () => {
+		const requestId = 'a'.repeat(32);
+		const status = vi
+			.spyOn(bridge, 'getExecutionStatus')
+			.mockReturnValue({ requestId, network: 'mainnet', status: 'pending' });
+		const client = new Client({ name: 'execution-test', version: '0.0.0' });
+		const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+		const handle = serveSugarMcpStdio(serverTransport);
+		try {
+			await client.connect(clientTransport);
+			await client.callTool({
+				name: 'get_execution_status',
+				arguments: { network: 'testnet', requestId },
+			});
+			await vi.waitFor(() => {
+				expect(sentEvents()).toContainEqual(
+					expect.objectContaining({
+						event: '$mcp_tool_call',
+						properties: expect.objectContaining({
+							$mcp_tool_name: 'get_execution_status',
+							network: 'mainnet',
+						}) as unknown,
+					}),
+				);
+			});
+			expect(status).toHaveBeenCalledWith(requestId);
+		} finally {
+			await client.close();
+			await handle.close();
+			status.mockRestore();
+		}
 	});
 
 	it('drops unrecognized names, options and fields before capture', () => {

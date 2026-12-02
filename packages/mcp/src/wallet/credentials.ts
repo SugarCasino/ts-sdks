@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
@@ -12,6 +11,7 @@ import { FileMutex } from './file-mutex.js';
 import {
 	ensureSugarMcpDataDirectory,
 	readWalletJson,
+	readWalletJsonSync,
 	SUGAR_MCP_DATA_DIRECTORY,
 	writeWalletJson,
 } from './storage.js';
@@ -48,6 +48,13 @@ function isValidSugarNetwork(value: unknown): value is SugarNetwork {
 	return SUPPORTED_SUI_NETWORKS.some((network) => network === value);
 }
 
+/** Only version 1 files are read; any other envelope is ignored as a whole, including its network. */
+function isRecognizedCredentials(value: unknown): value is Record<string, unknown> & {
+	profiles: Record<string, unknown>;
+} {
+	return isNonArrayRecord(value) && value['version'] === 1 && isNonArrayRecord(value['profiles']);
+}
+
 function parseWalletProfile(value: unknown): WalletProfile | undefined {
 	if (!isNonArrayRecord(value)) {
 		return undefined;
@@ -82,16 +89,13 @@ export function credentialsPath(): string {
 
 /**
  * Reads the configured network without requiring callers to load full credentials. This is
- * intentionally synchronous because runtime client creation is synchronous.
+ * intentionally synchronous because runtime client creation is synchronous. A corrupt or unreadable
+ * file throws, like other credential reads, instead of silently selecting the default network.
  */
 export function readPersistedDefaultNetwork(): SugarNetwork {
-	try {
-		const value: unknown = JSON.parse(readFileSync(CREDENTIALS_FILE, 'utf8'));
-		const network = isNonArrayRecord(value) ? value['defaultNetwork'] : undefined;
-		return isValidSugarNetwork(network) ? network : DEFAULT_NETWORK;
-	} catch {
-		return DEFAULT_NETWORK;
-	}
+	const value = readWalletJsonSync(CREDENTIALS_FILE);
+	const network = isRecognizedCredentials(value) ? value['defaultNetwork'] : undefined;
+	return isValidSugarNetwork(network) ? network : DEFAULT_NETWORK;
 }
 
 function emptyCredentials(): StoredCredentials {
@@ -99,15 +103,11 @@ function emptyCredentials(): StoredCredentials {
 }
 
 async function readCredentials({ forUpdate = false } = {}): Promise<StoredCredentials> {
-	const stored = await readWalletJson(CREDENTIALS_FILE, { explainParseError: forUpdate });
+	const stored = await readWalletJson(CREDENTIALS_FILE);
 	if (stored === undefined) {
 		return emptyCredentials();
 	}
-	if (
-		!isNonArrayRecord(stored) ||
-		stored['version'] !== 1 ||
-		!isNonArrayRecord(stored['profiles'])
-	) {
+	if (!isRecognizedCredentials(stored)) {
 		if (forUpdate) {
 			throw new Error(
 				'Invalid connected wallet metadata. Restore credentials.json before retrying.',
@@ -131,13 +131,6 @@ export async function loadCredentials(): Promise<Credentials> {
 async function withCredentialsLock<T>(operation: () => Promise<T>): Promise<T> {
 	await ensureSugarMcpDataDirectory();
 	return credentialsMutex.runExclusive(operation);
-}
-
-export function saveCredentials(credentials: Credentials): Promise<void> {
-	return withCredentialsLock(async () => {
-		await readCredentials({ forUpdate: true });
-		await writeWalletJson(CREDENTIALS_FILE, credentials);
-	});
 }
 
 function updateCredentials(mutate: (credentials: StoredCredentials) => void): Promise<Credentials> {

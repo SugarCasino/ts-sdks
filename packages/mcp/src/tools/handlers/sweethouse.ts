@@ -3,9 +3,7 @@
 
 import type { Transaction } from '@mysten/sui/transactions';
 import {
-	buildTransactionResult,
 	createSugarClient,
-	executeSessionTransaction,
 	resolveDefaultCoinType,
 	type SugarClientBundle,
 	type ToolTextResult,
@@ -13,8 +11,7 @@ import {
 } from '../../runtime/index.js';
 import { toBaseUnits, toCurrencyAmountText } from '../../utils/index.js';
 import { requireString } from '../../utils/validation.js';
-import { assertHostedApprovalSupport, loadSessionSigner } from '../../wallet/index.js';
-import { verifiedSessionBytes } from '../../wallet/session-transaction.js';
+import { assertHostedApprovalSupport } from '../../wallet/index.js';
 import type {
 	BuildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInput,
 	BuildSweetHouseDepositTransactionInput,
@@ -24,10 +21,10 @@ import {
 	assertTrustedExecutionConfig,
 	asTextResponse,
 	coinMetadataForAmount,
+	finishTransaction,
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
-	requestBrowserExecution,
 	resolveCoinMetadata,
 	resolveTransactionOwner,
 } from './shared.js';
@@ -100,43 +97,23 @@ async function buildSweetHouseTransactionTool({
 		assertHostedApprovalSupport(bundle.config.network);
 	}
 	const { transaction, context } = await prepareTransaction(bundle);
-	const built = await buildTransactionResult({
-		mode: mode === 'execute' ? 'build' : mode,
+	return finishTransaction({
+		mode,
 		transaction,
-		config: bundle.config,
-		client: bundle.client,
+		bundle,
 		context,
+		session:
+			input.executionWallet === 'session'
+				? {
+						walletId: input.sessionWalletId,
+						packageName: getSugarPackageId({ config: bundle.config, pkg: 'core' }),
+						module: 'sweethouse',
+						functionName: SWEETHOUSE_FUNCTIONS[action],
+						houseArgument: 0,
+						transferResult: action === 'deposit',
+					}
+				: undefined,
 	});
-	if (mode !== 'execute') {
-		return asTextResponse(built);
-	}
-
-	if (input.executionWallet === 'session') {
-		const signer = await loadSessionSigner(input.sessionWalletId);
-		const bytes = await verifiedSessionBytes({
-			encoded: built.transactionBytesBase64,
-			bundle,
-			sender: signer.toSuiAddress(),
-			packageName: getSugarPackageId({ config: bundle.config, pkg: 'core' }),
-			module: 'sweethouse',
-			functionName: SWEETHOUSE_FUNCTIONS[action],
-			houseArgument: 0,
-			transferResult: action === 'deposit',
-		});
-		const execution = await executeSessionTransaction({
-			transaction: bytes,
-			client: bundle.client,
-			signer,
-		});
-		return asTextResponse({
-			mode: 'execute',
-			network: bundle.config.network,
-			config: bundle.config,
-			summary: built.summary,
-			execution: { wallet: 'session', ...execution },
-		});
-	}
-	return requestBrowserExecution(built);
 }
 
 function buildSweetHouseAmountTransaction(

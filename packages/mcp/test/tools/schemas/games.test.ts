@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	coinflipInputSchema,
 	kenoInputSchema,
+	pvpCoinflipCancelInputSchema,
+	pvpCoinflipCreateInputSchema,
 	pvpCoinflipJoinInputSchema,
 	soccerInputSchema,
 } from '../../../src/tools/schemas/games.js';
@@ -23,7 +25,7 @@ describe('game input schemas', () => {
 		});
 
 		expect(input.stake).toBe('1.25');
-		expect(input.network).toBe('testnet');
+		expect(input.network).toBeUndefined();
 		expect(() => coinflipInputSchema.parse({ stake: -1 })).toThrow(/Too small/u);
 	});
 
@@ -68,5 +70,22 @@ describe('game input schemas', () => {
 			picks: [0, 255],
 		});
 		expect(() => kenoInputSchema.parse({ picks: [256] })).toThrow(/Too big/u);
+	});
+
+	it('rejects partner on PvP Coinflip cancellations', () => {
+		const schema = pvpCoinflipCancelInputSchema;
+		expect(schema.safeParse({ partner: `0x${'1'.repeat(64)}` }).error?.issues).toContainEqual(
+			expect.objectContaining({ code: 'unrecognized_keys', keys: ['partner'] }),
+		);
+	});
+
+	it.each([
+		['standard games', coinflipInputSchema],
+		['PvP Coinflip create', pvpCoinflipCreateInputSchema],
+		['PvP Coinflip join', pvpCoinflipJoinInputSchema],
+	] as const)('keeps partner on %s', (_name, schema) => {
+		expect(schema.safeParse({ mode: 'read-only', partner: `0x${'1'.repeat(64)}` }).success).toBe(
+			true,
+		);
 	});
 });

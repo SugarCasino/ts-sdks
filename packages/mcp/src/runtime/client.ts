@@ -24,7 +24,13 @@ import { formatBaseUnitAmount } from '../utils/index.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import { requireChoice } from '../utils/validation.js';
 import { readPersistedDefaultNetwork } from '../wallet/credentials.js';
-import { extractDryRunErrors, summarizeDryRun, toJsonValue } from './dry-run.js';
+import {
+	extractDryRunErrors,
+	resolveSugarEventPackages,
+	sugarEventPackageIds,
+	summarizeDryRun,
+	toJsonValue,
+} from './dry-run.js';
 import type {
 	BuilderMode,
 	BuildTransactionResult,
@@ -309,7 +315,12 @@ export async function buildTransactionResult({
 }): Promise<BuildTransactionResult> {
 	if (mode === 'dry-run') {
 		const summary = summarizeDryRunTransaction({ transaction, context });
+		const eventPackages = resolveSugarEventPackages({
+			network: config.network,
+			mvr: client.core.mvr,
+		});
 		const rawDryRun = await dryRunTransaction({ transaction, client });
+		const { packageIds, unresolved } = await eventPackages;
 		const dryRun = toJsonValue(rawDryRun);
 		if (!isNonArrayRecord(dryRun)) {
 			throw new TypeError('Expected a dry-run result object.');
@@ -318,8 +329,16 @@ export async function buildTransactionResult({
 			dryRun: rawDryRun,
 			context,
 			coins: Object.values(config.sdk.coins),
+			packageIds: sugarEventPackageIds({ resolved: packageIds, config: config.sdk }),
 		});
-		const errors = extractDryRunErrors(rawDryRun);
+		const errors = [
+			...extractDryRunErrors(rawDryRun),
+			...(unresolved.length > 0
+				? [
+						`Could not verify the Sugar package of ${unresolved.join(', ')} through MVR, so dry-run events of those types were not decoded. Retry the dry-run.`,
+					]
+				: []),
+		];
 		return {
 			mode,
 			network: config.network,

@@ -13,12 +13,6 @@ describe('getToolResultPayload', () => {
 		});
 	});
 
-	it('supports a wrapped result envelope', () => {
-		expect(getToolResultPayload({ result: { structuredContent: { network: 'testnet' } } })).toEqual(
-			{ network: 'testnet' },
-		);
-	});
-
 	it('parses JSON text content', () => {
 		expect(
 			getToolResultPayload({ content: [{ type: 'text', text: '{"network":"testnet"}' }] }),

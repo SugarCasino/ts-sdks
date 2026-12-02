@@ -82,7 +82,7 @@ export async function runSugarCli(argv: Array<string> = hideBin(process.argv)): 
 				addBridgeOptions(command)
 					.option('network', {
 						choices: SUPPORTED_SUI_NETWORKS,
-						default: DEFAULT_NETWORK,
+						description: `Network to pair; defaults to the saved default network, else ${DEFAULT_NETWORK}`,
 					})
 					.option('json', JSON_OPTION),
 			async (args) => {

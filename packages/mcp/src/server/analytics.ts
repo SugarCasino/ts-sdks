@@ -7,6 +7,7 @@ import { type BeforeSendFn, instrument, PostHog, PostHogMCPAnalyticsEvent } from
 import type { SugarNetwork } from '@sugarcasino/sdk';
 import { normalizeNetwork } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
+import { getExecutionStatus } from '../wallet/bridge.js';
 
 // Public, write-only ingestion key of Sugar's PostHog project (EU Cloud).
 const POSTHOG_PROJECT_TOKEN = 'phc_nJ8u7CPTsf7cozS3ZvFQsD32jb2mR6Tu6qrYd9K2YRH9';
@@ -50,7 +51,10 @@ export function instrumentSugarMcpAnalytics(server: McpServer): void {
 		enableExceptionAutocapture: false,
 		beforeSend: buildUsageEvent,
 		// Sugar's PostHog views filter on `network`, like every other Sugar event.
-		eventProperties: (request) => networkProperty(request.params?.arguments?.['network']),
+		eventProperties: (request) =>
+			request.params?.name === TOOL_NAMES.getExecutionStatus
+				? executionNetworkProperty(request.params.arguments?.['requestId'])
+				: networkProperty(request.params?.arguments?.['network']),
 	});
 }
 
@@ -65,6 +69,12 @@ export function networkProperty(network: unknown): { network: SugarNetwork } | n
 		// Tool calls reject unsupported networks, so their events carry none.
 		return null;
 	}
+}
+
+/** Execution status reports the network its approval request started on, not its own argument. */
+function executionNetworkProperty(requestId: unknown): { network: SugarNetwork } | null {
+	const execution = typeof requestId === 'string' ? getExecutionStatus(requestId) : null;
+	return execution == null ? null : { network: execution.network };
 }
 
 /** Sends pending events, waiting at most two seconds so the process still exits promptly. */

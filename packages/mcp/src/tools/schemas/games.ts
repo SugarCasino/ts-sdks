@@ -41,6 +41,8 @@ const commonBuildInputSchema = configInputSchema
 const cancelBuildInputSchema = commonBuildInputSchema.omit({
 	metadata: true,
 	useGasCoin: true,
+	// The SDK does not record a partner on cancellations.
+	partner: true,
 });
 
 const stakeBuildInputSchema = commonBuildInputSchema
@@ -161,13 +163,6 @@ export const pvpCoinflipJoinInputSchema = commonBuildInputSchema
 	.strict()
 	.superRefine((input, context) => {
 		requireTransactionFields({ input, context, fields: ['owner', 'gameId'] });
-		if (input.mode === 'execute' && input.executionWallet === 'session' && input.maxStake == null) {
-			context.addIssue({
-				code: 'custom',
-				path: ['maxStake'],
-				message: 'Session execution requires maxStake.',
-			});
-		}
 	});
 
 export const pvpCoinflipCancelInputSchema = cancelBuildInputSchema
@@ -180,7 +175,6 @@ export const pvpCoinflipCancelInputSchema = cancelBuildInputSchema
 		requireTransactionFields({ input, context, fields: ['owner', 'gameId'] });
 	});
 
-export type CommonBuildInput = z.input<typeof commonBuildInputSchema>;
 export type CoinflipInput = z.input<typeof coinflipInputSchema>;
 export type KenoInput = z.input<typeof kenoInputSchema>;
 export type LimboInput = z.input<typeof limboInputSchema>;
