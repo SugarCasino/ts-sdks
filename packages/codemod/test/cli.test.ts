@@ -240,6 +240,15 @@ describe('codemod CLI', () => {
 		expect(readFileSync(outside, 'utf8')).toBe(input);
 	});
 
+	it('prints file names with control characters replaced', ({ directory }) => {
+		const file = join(directory, 'a\u001B[2Kb.ts');
+		writeFileSync(file, "import { Commands } from '@mysten/sui/transactions';\n");
+		const result = run(cli, 'sui-1-to-2', file, '--dry', '--print', '--allow-dirty');
+		expect(result.status).toBe(0);
+		// The native engine prints its own diff header; only the CLI's --print line is checked here.
+		expect(result.stdout).toContain('a?[2Kb.ts\n');
+	});
+
 	it('previews outside Git without --allow-dirty', ({ directory }) => {
 		const file = join(directory, 'example.ts');
 		const input = "import { Commands } from '@mysten/sui/transactions';";

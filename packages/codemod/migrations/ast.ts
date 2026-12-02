@@ -11,8 +11,12 @@ export function stringValue(node: Node) {
 	return node.text().slice(1, -1);
 }
 
+/**
+ * The file name to print, with control characters replaced so a crafted name cannot drive the
+ * terminal.
+ */
 export function sourceName(root: SgRoot<TSX>) {
-	return root.relativeFilename() || root.filename();
+	return (root.relativeFilename() || root.filename()).replaceAll(/\p{Cc}/gu, '?');
 }
 
 export function hasTypeModifier(node: Node) {
