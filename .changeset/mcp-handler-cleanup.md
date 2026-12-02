@@ -18,3 +18,4 @@
   - `setup_session_wallet`, `fund_session_wallet`, `get_execution_status`: `config`, `providerUrl` and `partner`.
   - `read_config`, `read_game_metadata`, `list_nfts`, `get_wallet_balances`, `list_wallet_coins`, `get_session_wallet`, `get_referral_commission`, `get_referral_level_up_usd_rewards`, `build_referral_commission_claim_transaction`, `build_referral_level_up_usd_rewards_claim_transaction`: `partner`.
 - Decode dry-run Sugar events only from Sugar packages. The original event type addresses are resolved through MVR once per network and cached for the process; look-alike events from other packages are dropped. If resolution fails, those events are left out, `errors` explains why, and the next dry-run retries.
+- Name the game of a dry-run `BetResultEvent` from its witness type, such as `core::BetResultEvent<pkg::coinflip::CoinFlip>`, rather than from the calling module, and verify the witness package too.

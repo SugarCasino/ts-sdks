@@ -6,12 +6,13 @@ import {
 	isValidStructTag,
 	isValidSuiObjectId,
 	normalizeStructTag,
+	normalizeSuiAddress,
 	parseStructTag,
 	SUI_DECIMALS,
 	SUI_TYPE_ARG,
 } from '@mysten/sui/utils';
 import type { SugarNetwork } from '@sugarcasino/sdk';
-import { GAMES, type StandardGame } from '@sugarcasino/sdk/games';
+import type { StandardGame } from '@sugarcasino/sdk/games';
 import { parseGameEvent, parseSugarEvent } from '@sugarcasino/sdk/utils';
 import { formatAmount, formatCoinBalance, isAmountFieldName, isRecord } from '../utils/index.js';
 import type {
@@ -22,11 +23,25 @@ import type {
 	TransactionSummaryFormattingContext,
 } from './types.js';
 
+/**
+ * Each standard game's witness, the type argument of its
+ * `core::BetResultEvent<pkg::game::Witness>`.
+ */
+const GAME_WITNESSES = {
+	coinflip: 'CoinFlip',
+	keno: 'Keno',
+	limbo: 'Limbo',
+	plinko: 'Plinko',
+	range: 'Range',
+	soccer: 'Soccer',
+	wheel: 'Wheel',
+} as const satisfies Record<StandardGame, string>;
+
 /** MVR names of the Move types whose addresses a decoded Sugar event must come from. */
 const SUGAR_EVENT_TYPES: ReadonlyArray<string> = [
 	'@suigar/core::core::BetResultEvent',
-	...GAMES.filter((game): game is StandardGame => game !== 'pvp-coinflip').map(
-		(game) => `@suigar/${game}::${game.replaceAll('-', '_')}::Game`,
+	...Object.entries(GAME_WITNESSES).map(
+		([game, witness]) => `@suigar/${game}::${game}::${witness}`,
 	),
 	...['GameCreatedEvent', 'GameResolvedEvent', 'GameCancelledEvent'].map(
 		(event) => `@suigar/pvp-coinflip::pvp_coinflip::${event}`,
@@ -257,16 +272,27 @@ function eventFields({
 	return formattedFields;
 }
 
-function matchBetResult(eventType: string): ReturnType<typeof parseGameEvent> {
-	const standardBetResult = /::BetResultEvent<[^>]+::([^:<>,]+)::Game>/u.exec(eventType);
-	const gameName = standardBetResult?.[1]?.replaceAll('_', '-');
-	const game = GAMES.find((known) => known === gameName);
-	return game
-		? {
-				game,
-				event: 'BetResultEvent',
-			}
-		: null;
+/**
+ * Reads the game of a `BetResultEvent` from its witness type argument's module, whatever the
+ * witness struct is called. The type, unlike the event's calling module, names the game for
+ * certain.
+ */
+function betResultWitness(eventType: string): { module: string; address: string } | null {
+	if (!isValidStructTag(eventType)) {
+		return null;
+	}
+	const {
+		name,
+		typeParams: [witness],
+	} = parseStructTag(eventType);
+	if (
+		name !== 'BetResultEvent' ||
+		typeof witness !== 'object' ||
+		!Object.hasOwn(GAME_WITNESSES, witness.module)
+	) {
+		return null;
+	}
+	return { module: witness.module, address: normalizeSuiAddress(witness.address) };
 }
 
 function tryParseGameEvent(
@@ -309,18 +335,21 @@ function summarizeDryRunEvent({
 				: eventType.includes('::pvp_coinflip::')
 					? 'pvp_coinflip'
 					: '';
-	const envelope = { eventType, module };
+	const witness = betResultWitness(eventType);
+	const envelope = { eventType, module: witness?.module ?? module };
 	const options = { packageIds };
-	// Drop look-alike Sugar events from packages outside the resolved Sugar addresses.
+	// Drop look-alike Sugar events from packages outside the resolved Sugar addresses. The witness
+	// address is checked here because the SDK parser checks it only for a witness named `Game`.
 	if (
-		module &&
+		envelope.module &&
 		packageIds != null &&
-		(tryParseGameEvent(envelope) ?? matchBetResult(eventType)) != null &&
-		tryParseGameEvent(envelope, options) == null
+		(witness != null || tryParseGameEvent(envelope) != null) &&
+		(tryParseGameEvent(envelope, options) == null ||
+			(witness != null && !packageIds.some((id) => normalizeSuiAddress(id) === witness.address)))
 	) {
 		return null;
 	}
-	if (module && event['bcs'] instanceof Uint8Array) {
+	if (envelope.module && event['bcs'] instanceof Uint8Array) {
 		try {
 			const sugarEvent = parseSugarEvent({ ...envelope, bcs: event['bcs'] }, options);
 			if (sugarEvent) {
@@ -336,7 +365,7 @@ function summarizeDryRunEvent({
 					}),
 				};
 			}
-			if (matchBetResult(eventType)) {
+			if (witness) {
 				return null;
 			}
 		} catch {
@@ -353,15 +382,7 @@ function summarizeDryRunEvent({
 		return null;
 	}
 
-	let gameEvent: ReturnType<typeof parseGameEvent> = null;
-	if (module) {
-		try {
-			gameEvent = parseGameEvent(envelope, options);
-		} catch {
-			// Some JSON-only events expose the game only in the Move type string.
-		}
-		gameEvent ??= matchBetResult(eventType);
-	}
+	const gameEvent = envelope.module ? tryParseGameEvent(envelope, options) : null;
 	return {
 		...baseSummary,
 		...(gameEvent ? { game: gameEvent.game, event: gameEvent.event } : {}),

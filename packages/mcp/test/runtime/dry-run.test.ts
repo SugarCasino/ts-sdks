@@ -149,7 +149,7 @@ describe('dry-run summaries', () => {
 					events: [
 						{
 							...eventDefaults,
-							eventType: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+							eventType: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::CoinFlip>`,
 							bcs,
 							json: null,
 						},
@@ -191,7 +191,7 @@ describe('dry-run summaries', () => {
 				events: [
 					{
 						...eventDefaults,
-						eventType: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+						eventType: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::CoinFlip>`,
 						json: {
 							player_bet: 'heads',
 							coin_outcome: 'heads',
@@ -263,7 +263,7 @@ describe('dry-run summaries', () => {
 			],
 			events: [
 				{
-					type: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+					type: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::CoinFlip>`,
 					fields: {
 						player_bet: 'heads',
 						coin_outcome: 'heads',
@@ -300,7 +300,7 @@ describe('dry-run summaries', () => {
 					{
 						...eventDefaults,
 						module: 'core',
-						eventType: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+						eventType: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::CoinFlip>`,
 						json: {
 							player_bet: 'tails',
 							coin_outcome: 'tails',
@@ -329,7 +329,7 @@ describe('dry-run summaries', () => {
 				},
 			},
 			{
-				type: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+				type: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::CoinFlip>`,
 				game: 'coinflip',
 				event: 'BetResultEvent',
 				fields: {
@@ -469,23 +469,85 @@ describe('Sugar event package verification', () => {
 
 		expect(
 			summarizeEvent(
-				`${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+				`${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::CoinFlip>`,
 				packageIds,
 			),
 		).toEqual([expect.objectContaining({ game: 'coinflip', event: 'BetResultEvent' })]);
 		expect(
 			summarizeEvent(
-				`${otherPackageId}::core::BetResultEvent<${otherPackageId}::coinflip::Game>`,
+				`${otherPackageId}::core::BetResultEvent<${otherPackageId}::coinflip::CoinFlip>`,
 				packageIds,
 			),
 		).toEqual([]);
 		expect(
 			summarizeEvent(
-				`${packageId}::core::BetResultEvent<${otherPackageId}::coinflip::Game>`,
+				`${packageId}::core::BetResultEvent<${otherPackageId}::coinflip::CoinFlip>`,
 				packageIds,
 			),
 		).toEqual([]);
 	});
+
+	it('requests the real game witness types', async () => {
+		mockResolution();
+		await resolveSugarEventPackages({ network: 'testnet', mvr });
+		expect(resolveType.mock.calls.map(([{ type }]) => type)).toEqual(
+			expect.arrayContaining([
+				'@suigar/core::core::BetResultEvent',
+				'@suigar/coinflip::coinflip::CoinFlip',
+				'@suigar/limbo::limbo::Limbo',
+				'@suigar/plinko::plinko::Plinko',
+			]),
+		);
+	});
+
+	it.each([
+		{ name: 'without', packageIds: undefined },
+		{ name: 'with', packageIds: [packageId, gamePackageId] },
+	])(
+		'decodes a real CoinFlip bet result by its witness type $name an allowlist',
+		({ packageIds }) => {
+			const { client } = createSugarClient({ network: 'testnet' });
+			const price = { is_negative: false, exp: { bits: 0 }, mant: 1 };
+			const bcs = client.sugar.bcs.BetResultEvent.serialize({
+				player: owner,
+				coin_type: { name: '0x2::sui::SUI' },
+				stake_amount: 1,
+				outcome_amount: 2,
+				unsafe_oracle_usd_coin_price: price,
+				adjusted_oracle_usd_coin_price: price,
+				game_details: { contents: [] },
+				metadata: { contents: [] },
+			}).toBytes();
+			const { events } = summarizeDryRun({
+				dryRun: {
+					$kind: 'Transaction',
+					commandResults: undefined,
+					gasPaymentMocked: false,
+					Transaction: {
+						...transactionDefaults,
+						events: [
+							{
+								...eventDefaults,
+								// A wrapper call: the calling module does not name the game.
+								module: 'limbo',
+								eventType: `${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::CoinFlip>`,
+								bcs,
+								json: null,
+							},
+						],
+					},
+				},
+				packageIds,
+			});
+			expect(events).toEqual([
+				expect.objectContaining({
+					game: 'coinflip',
+					event: 'BetResultEvent',
+					fields: expect.objectContaining({ stake_amount: '1', outcome_amount: '2' }) as unknown,
+				}),
+			]);
+		},
+	);
 
 	it('reuses a complete resolution for the network', async () => {
 		mockResolution();
@@ -502,7 +564,7 @@ describe('Sugar event package verification', () => {
 		expect(failed.unresolved).toContain('@suigar/core::core::BetResultEvent');
 		expect(
 			summarizeEvent(
-				`${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+				`${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::CoinFlip>`,
 				failed.packageIds,
 			),
 		).toEqual([]);
