@@ -111,7 +111,7 @@ describe('wallet credentials', () => {
 		const invalid = '{"defaultNetwork":"mainnet","profiles":';
 		await writeFile(credentials.credentialsPath(), invalid);
 
-		await expect(credentials.loadCredentials()).rejects.toThrow(SyntaxError);
+		await expect(credentials.loadCredentials()).rejects.toThrow('Restore the file');
 		await expect(credentials.setDefaultNetwork('mainnet')).rejects.toThrow('Restore the file');
 		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(invalid);
 	});
@@ -128,14 +128,14 @@ describe('wallet credentials', () => {
 	it.each([
 		{ version: 2, defaultNetwork: 'mainnet', profiles: {} },
 		{ defaultNetwork: 'mainnet', profiles: 'legacy' },
-	])('uses read-only defaults for an unrecognized credentials envelope %j', async (envelope) => {
+	])('ignores an unrecognized credentials envelope %j, including its network', async (envelope) => {
 		await credentials.setDefaultNetwork('testnet');
 		const stored = JSON.stringify(envelope);
 		await writeFile(credentials.credentialsPath(), stored);
 		const defaults = { version: 1, defaultNetwork: 'testnet', profiles: {} } as const;
 
 		await expect(credentials.loadCredentials()).resolves.toEqual(defaults);
-		expect(credentials.readPersistedDefaultNetwork()).toBe('mainnet');
+		expect(credentials.readPersistedDefaultNetwork()).toBe('testnet');
 		await expect(credentials.removeProfile('testnet')).rejects.toThrow('Restore credentials.json');
 		await expect(credentials.saveCredentials(defaults)).rejects.toThrow('Restore credentials.json');
 		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(stored);
