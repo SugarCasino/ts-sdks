@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
 import * as animationContext from '../../../src/animation/AnimationContext.js';
-import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/animation-attributes.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/data-attributes.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
 
 let view: ReturnType<typeof createTestRoot>;

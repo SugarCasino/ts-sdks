@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCESSORIES, getAccessoriesByType } from '../../../src/accessories/index.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
 import * as waapi from '../../../src/animation/waapi-backend.js';
-import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/animation-attributes.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/data-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../src/embed.js';
 import { SuiFrenImage } from '../../../src/index.js';
 import type { SuiFrenAttributes } from '../../../src/types/suifren.type.js';

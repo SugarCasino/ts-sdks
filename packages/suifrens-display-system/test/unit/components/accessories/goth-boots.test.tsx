@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ACCESSORIES } from '../../../../src/accessories/index.js';
 import { EmbeddedAccessory } from '../../../../src/components/accessories/EmbeddedAccessory.js';
+import { BOOT_SIDE_ATTRIBUTE } from '../../../../src/constants/data-attributes.js';
 
 describe('Goth boots', () => {
 	it('individual goth boots contain only the requested geometry, without clipping', () => {
@@ -31,7 +32,7 @@ describe('Goth boots', () => {
 				/>,
 			);
 			expect(container.querySelector('clipPath')).toBeNull();
-			expect(container.querySelectorAll(`[data-boot-side="${side}"] path`)).toHaveLength(5);
+			expect(container.querySelectorAll(`[${BOOT_SIDE_ATTRIBUTE}="${side}"] path`)).toHaveLength(5);
 			const expected = paths.slice(start, start + 5);
 			expect([...container.querySelectorAll('path')].map((path) => path.outerHTML)).toEqual(
 				expected.map((path) => path.outerHTML),
@@ -45,7 +46,7 @@ describe('Goth boots', () => {
 		container.innerHTML = svg;
 		for (const symbol of container.querySelectorAll('symbol')) {
 			expect(symbol.querySelector('clipPath')).toBeNull();
-			expect(symbol.querySelectorAll(`[data-boot-side="${side}"] path`)).toHaveLength(5);
+			expect(symbol.querySelectorAll(`[${BOOT_SIDE_ATTRIBUTE}="${side}"] path`)).toHaveLength(5);
 			expect(symbol.querySelectorAll('path')).toHaveLength(5);
 		}
 	});

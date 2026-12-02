@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
-import { GESTURE_ATTRIBUTE } from '../../../../constants/animation-attributes.js';
+import { GESTURE_ATTRIBUTE } from '../../../../constants/data-attributes.js';
 import { getPartDefinition, PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 import type { Matrix } from '../../../../types/animation.type.js';
 import type { SuiFrenGesture } from '../../../../types/gesture.type.js';

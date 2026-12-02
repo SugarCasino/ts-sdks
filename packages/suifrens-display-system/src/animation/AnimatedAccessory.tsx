@@ -9,7 +9,7 @@ import {
 	useImperativeHandle,
 	useRef,
 } from 'react';
-import { ANIMATION_PART_ATTRIBUTE } from '../constants/animation-attributes.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../constants/data-attributes.js';
 import { isAnimationPart } from '../helpers/animation/parts.js';
 import type { AnimationPart } from '../types/animation.type.js';
 import { useAnimationStore } from './AnimationContext.js';

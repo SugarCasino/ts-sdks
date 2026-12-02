@@ -5,7 +5,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
-import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/animation-attributes.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/data-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../src/embed.js';
 import { isAnimationPart, PART_BASE_TRANSFORMS } from '../../../src/helpers/animation/parts.js';
 import { SuiFrenImage } from '../../../src/index.js';

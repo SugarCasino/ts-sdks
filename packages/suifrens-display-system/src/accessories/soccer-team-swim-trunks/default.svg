@@ -6,7 +6,7 @@
         </path>
       </clipPath>
       <g clip-path="url(#soccer-team-trunks-{{id}}-trunks-back-leg-{{code}})">
-        <g data-pattern-slot="leg">
+        <g data-suifren-pattern-slot="leg">
         </g>
       </g>
       <path d="M-5.5 102.2 V148.3 L10.3 148.9 L84.2 149.8 L97.2 149.6 V102.2" fill="none" stroke="#050916" stroke-linecap="round" stroke-linejoin="round" stroke-width="10">
@@ -20,7 +20,7 @@
         </path>
       </clipPath>
       <g clip-path="url(#soccer-team-trunks-{{id}}-trunks-front-leg-{{code}})">
-        <g data-pattern-slot="leg">
+        <g data-suifren-pattern-slot="leg">
         </g>
       </g>
       <path d="M-5.5 102.2 V148.3 L10.3 148.9 L84.2 149.8 L97.2 149.6 V102.2" fill="none" stroke="#050916" stroke-linecap="round" stroke-linejoin="round" stroke-width="10">

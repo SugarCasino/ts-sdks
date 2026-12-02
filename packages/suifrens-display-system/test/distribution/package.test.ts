@@ -6,6 +6,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import manifest from '../../package.json' with { type: 'json' };
+import { BOOT_SIDE_ATTRIBUTE } from '../../src/constants/data-attributes.js';
 
 const EXTERNAL_SVG_URL_PATTERN: RegExp = /file:.*\.svg/u;
 const EXTERNAL_SVG_FRAGMENT_PATTERN: RegExp = /(?:href|xlink:href)="(file:[^"#]+\.svg)#([^"]+)"/giu;
@@ -136,7 +137,7 @@ describe('Published SuiFrens package', () => {
 				const asset = readFileSync(new URL(url), 'utf8');
 				expect(asset).not.toMatch(CLIP_PATH_PATTERN);
 				expect(Array.from(asset.matchAll(PATH_ELEMENT_PATTERN))).toHaveLength(20);
-				expect(asset.split(`data-boot-side="${side}"`).length - 1).toBe(4);
+				expect(asset.split(`${BOOT_SIDE_ATTRIBUTE}="${side}"`).length - 1).toBe(4);
 			}
 		}
 	});
