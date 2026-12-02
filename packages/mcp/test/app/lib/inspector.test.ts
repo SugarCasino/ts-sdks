@@ -23,6 +23,7 @@ describe('createInspectorViewModel', () => {
 					coinType: '0x2::sui::SUI',
 					stake: '1000000000',
 					stakeDisplay: '1 SUI',
+					betCount: '2',
 					commands: [{ target: `${packageId}::coinflip::play` }],
 					gameInputs: { side: 'tails' },
 				},
@@ -46,6 +47,7 @@ describe('createInspectorViewModel', () => {
 
 		expect(view.coinBadge).toBe('SUI');
 		expect(view.transactionEntries).toContainEqual(['Stake', '1 SUI (1000000000 base units)']);
+		expect(view.transactionEntries).toContainEqual(['Bets', '2']);
 		expect(view.dryRunEntries).toContainEqual(['Coin Outcome', 'tails']);
 		expect(view.targets).toEqual([`${packageId}::coinflip::play`, `${packageId}::coinflip::play`]);
 		expect(view.notes).toEqual(['Review before approving.']);

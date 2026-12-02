@@ -204,6 +204,7 @@ function summaryDetails(context: TransactionSummaryContext): TransactionSummaryD
 		...(context.cashStake == null
 			? {}
 			: { cashStake: context.cashStake, cashStakeDisplay: context.cashStakeDisplay }),
+		...(context.betCount == null ? {} : { betCount: context.betCount }),
 		...(context.stake == null ? {} : { stake: String(context.stake) }),
 		...(context.stakeDisplay != null && context.stakeDisplay !== ''
 			? { stakeDisplay: context.stakeDisplay }

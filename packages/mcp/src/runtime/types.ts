@@ -54,6 +54,7 @@ export type TransactionSummaryDetails = {
 	stakeDisplay?: string | undefined;
 	cashStake?: string | undefined;
 	cashStakeDisplay?: string | undefined;
+	betCount?: string | undefined;
 	coinDecimals?: number | undefined;
 	gameInputs?: Record<string, JsonValue> | undefined;
 };

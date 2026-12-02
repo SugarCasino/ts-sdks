@@ -647,6 +647,11 @@ async function buildTransactionTool({
 				value: cashStake,
 				decimals: coin.decimals,
 			});
+			context.betCount = String(
+				'betCount' in input && input.betCount != null
+					? toPositiveInteger({ value: input.betCount, fieldName: 'betCount' })
+					: 1,
+			);
 		}
 	}
 	const transaction = await createTransaction(bundle, context);

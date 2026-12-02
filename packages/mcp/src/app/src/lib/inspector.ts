@@ -170,6 +170,7 @@ export function createInspectorViewModel({
 					? `${scalarText(summary['cashStakeDisplay'])} (${scalarText(summary['cashStake'])} base units)`
 					: null,
 			],
+			['Bets', summary['betCount']],
 			['Required inputs', requiredInputs],
 			...dynamicEntries(gameInputs),
 			['Commands', summary['commandCount'] ?? (hasPlanTarget ? 'planned' : null)],
