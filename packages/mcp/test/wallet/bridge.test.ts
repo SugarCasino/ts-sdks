@@ -491,6 +491,29 @@ describe('wallet loopback bridges', () => {
 		}
 	});
 
+	it('drops an unconfirmed approval and its receipt lookup after the retention window', async () => {
+		const start = 1_000_000;
+		const now = vi.spyOn(Date, 'now').mockReturnValue(start);
+		const lookup = vi
+			.spyOn(CoreClient.prototype, 'waitForTransaction')
+			.mockRejectedValue(new Error('Provider unavailable'));
+		try {
+			const { url, state, digest, requestId } = await setupApproval(300);
+			expect((await postJson(url, { state, address, digest })).ok).toBe(true);
+			await delay(350);
+			expect(bridge.getExecutionStatus(requestId)).toMatchObject({ status: 'unconfirmed' });
+			now.mockReturnValue(start + bridge.EXECUTION_RETENTION_MS + 1);
+			await setupApproval(1000);
+			lookup.mockClear();
+
+			await expect(bridge.refreshExecutionStatus(requestId)).resolves.toBeNull();
+			expect(lookup).not.toHaveBeenCalled();
+		} finally {
+			now.mockRestore();
+			lookup.mockRestore();
+		}
+	});
+
 	it('decodes UTF-8 characters split across request chunks', async () => {
 		const login = await bridge.createLoginBridge({
 			network: 'testnet',

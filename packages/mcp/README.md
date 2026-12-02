@@ -173,7 +173,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Set `SUGAR_MCP_BRIDGE_TIMEOUT_MS` or pass `--timeout-ms` to control how long login, logout, and approval bridges wait before expiring. The default is `300000`.
   - Set `SUGAR_MCP_BRIDGE_MAX_BODY_BYTES` or pass `--max-body-bytes` to control the maximum browser callback JSON body size. The default is `16384` and the maximum is `1048576`.
   - Bridge URLs open automatically by default. Pass `--no-open` for CLI login or logout when you only want the URL or URLs printed.
-  - One MCP process keeps at most 8 approval, login, logout and session wallet setup pages open at once. Finish or wait for one to expire before starting another. Finished approval statuses stay available to `get_execution_status` for one hour.
+  - One MCP process keeps at most 8 approval, login, logout and session wallet setup pages open at once. Finish or wait for one to expire before starting another. Finished and unconfirmed approval statuses stay available to `get_execution_status` for one hour after their last update. The `timeoutMs` that `sugar_login` and `sugar_logout` accept is limited to 30 minutes.
   - The MCP client discovers tools through the protocol.
 
 ### Migrating referral commission calls

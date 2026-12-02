@@ -64,25 +64,20 @@ export type ExecutionStatus = {
 	digest?: string | undefined;
 	error?: string | undefined;
 };
-/** How long finished execution statuses stay available to `get_execution_status`. */
+/** How long finished or unconfirmed execution statuses stay available to `get_execution_status`. */
 export const EXECUTION_RETENTION_MS: number = 60 * 60_000;
-const TERMINAL_EXECUTION_STATUSES: ReadonlySet<ExecutionStatus['status']> = new Set([
-	'approved',
-	'rejected',
-	'failed',
-	'expired',
-]);
 const EXECUTIONS: Map<string, { execution: ExecutionStatus; updatedAt: number }> = new Map();
 
-/** Records a status and drops finished requests older than the retention window. */
+/**
+ * Records a status and drops requests not updated within the retention window. Pending requests
+ * expire with their bridge, so only they are kept.
+ */
 function setExecution(execution: ExecutionStatus): void {
 	const now = Date.now();
 	for (const [requestId, entry] of EXECUTIONS) {
-		if (
-			TERMINAL_EXECUTION_STATUSES.has(entry.execution.status) &&
-			now - entry.updatedAt > EXECUTION_RETENTION_MS
-		) {
+		if (entry.execution.status !== 'pending' && now - entry.updatedAt > EXECUTION_RETENTION_MS) {
 			EXECUTIONS.delete(requestId);
+			unconfirmedReceipts.delete(requestId);
 		}
 	}
 	EXECUTIONS.set(execution.requestId, { execution, updatedAt: now });
