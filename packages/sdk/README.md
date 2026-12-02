@@ -388,7 +388,7 @@ Shared behavior:
 - `stake` is the logical stake passed into the Move call
 - `cashStake` controls the withdrawn balance and defaults to `stake`. An explicit `0` sets the withdrawn balance to zero.
 - `betCount` defaults to `1`
-- `metadata` is encoded into `keys` and `values` byte arrays
+- `metadata` is encoded into `keys` and `values` byte arrays. `Uint8Array` and `number[]` values are used as bytes, full 32-byte Sui address strings are hex-decoded, and every other value (including numbers and short hex strings such as `'42'` or `'0x10'`) is encoded as UTF-8 text of `String(value)`
 - `partner` configured via `sugar({ partner })` is prepended automatically to metadata as the partner wallet address
 - `metadata.partner` and `metadata.referrer` are reserved and ignored with a warning
 - The SDK resolves the price info object from the configured supported-coin mapping

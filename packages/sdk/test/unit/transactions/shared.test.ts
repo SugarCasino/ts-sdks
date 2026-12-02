@@ -242,4 +242,30 @@ describe('shared transaction helpers', () => {
 			[Array.from(fromHex(accountManager)), encodeUtf8('vip')],
 		]);
 	});
+
+	it.each([
+		{ value: '42', text: '42' },
+		{ value: 42, text: '42' },
+		{ value: '10', text: '10' },
+		{ value: '0x10', text: '0x10' },
+		{ value: 'abcd', text: 'abcd' },
+		{ value: 16n, text: '16' },
+	])('encodes non-address metadata $value as UTF-8 text', ({ value, text }) => {
+		const play = createPlayMock();
+
+		buildSharedStandardGameBetTransaction(
+			{
+				config: TEST_CONFIG,
+				owner: '0x123',
+				coinType: '0x2::sui::SUI',
+				stake: 1000,
+				metadata: { value },
+			},
+			play,
+			undefined,
+			[],
+		);
+
+		expect(getFirstMockArg(play).arguments[5]).toEqual([encodeUtf8(text)]);
+	});
 });
