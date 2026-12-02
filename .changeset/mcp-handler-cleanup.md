@@ -10,3 +10,4 @@
 - Ignore the saved default network in a `credentials.json` with an unrecognized format, as profile reads already do. Tool calls then use testnet, matching `status`.
 - Tag `get_execution_status` usage events with the network of the approval request, which the tool uses, instead of the `network` argument.
 - Ship `plugin/mcp_config.json` so Antigravity registers the Sugar MCP server; Antigravity reads plugin servers from that file, not from `plugin.json`.
+- Remove the `id` field from `plugin/plugin.json`, which the Antigravity plugin schema does not allow.
