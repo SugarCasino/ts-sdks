@@ -3,10 +3,10 @@
 
 import { z } from 'zod/v4';
 import { GAMES } from '@sugarcasino/sdk/games';
-import { configInputSchema } from './config.js';
+import { readInputSchema } from './config.js';
 import { COIN_TYPE_DESCRIPTION } from './shared.js';
 
-export const readGameMetadataInputSchema = configInputSchema
+export const readGameMetadataInputSchema = readInputSchema
 	.extend({
 		game: z
 			.enum(GAMES)
@@ -19,7 +19,7 @@ export const readGameMetadataInputSchema = configInputSchema
 	})
 	.strict();
 
-export const listNftsInputSchema = configInputSchema
+export const listNftsInputSchema = readInputSchema
 	.extend({
 		owner: z
 			.string()

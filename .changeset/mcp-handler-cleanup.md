@@ -12,3 +12,8 @@
 - Ship `plugin/mcp_config.json` so Antigravity registers the Sugar MCP server; Antigravity reads plugin servers from that file, not from `plugin.json`.
 - Remove the `id` field from `plugin/plugin.json`, which the Antigravity plugin schema does not allow.
 - When a tool call omits `network` and `credentials.json` is corrupt or unreadable, return the "Restore the file" error instead of silently using testnet. Calls that pass `network` still work.
+- Remove tool inputs that had no effect. Calls that still send them now fail input validation with an unrecognized-key error:
+  - `sugar_login`, `sugar_logout`: `config`, `providerUrl`, `partner` and `noOpen` (use `open: false`).
+  - `get_connection_status`: `config`, `providerUrl`, `partner` and `noOpen`.
+  - `setup_session_wallet`, `fund_session_wallet`, `get_execution_status`: `config`, `providerUrl` and `partner`.
+  - `read_config`, `read_game_metadata`, `list_nfts`, `get_wallet_balances`, `list_wallet_coins`, `get_session_wallet`: `partner`.

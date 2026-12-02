@@ -148,7 +148,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
 - Paired browser wallet
   - `sugar_login`, `sugar_logout`, and `get_connection_status` manage the paired browser wallet.
   - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version. The pairing page for mainnet or testnet opens in the default browser.
-  - `sugar_login` and `sugar_logout` use the locally configured browser origin and accept `timeoutMs`, `maxBodyBytes`, `open`, and `noOpen` inputs matching the CLI bridge options.
+  - `sugar_login` and `sugar_logout` use the locally configured browser origin and accept `timeoutMs`, `maxBodyBytes` and `open` inputs matching the CLI bridge options. Set `open: false` to only return the bridge URL.
   - `get_wallet_balances` and `list_wallet_coins` read aggregate balances or paginated coin objects. Both also accept an explicit address. Short and padded addresses use the same configured coin metadata. Wallet tools display raw base units when token decimals are unavailable. With no coin type, `list_wallet_coins` requests the configured SUI type.
   - Call `get_execution_status` with the request ID. The response and receipt lookup use the network where the request originated, even if the default changes or the poll supplies a different network. Approval requires a matching digest, paired sender, and successful on-chain execution.
   - Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry receipt lookup without resubmitting the transaction.
@@ -183,7 +183,8 @@ Earlier releases selected USDC when `coinType` was omitted. Commission reads and
 ### Read tools
 
 - `read_config`, `read_game_metadata`, `list_nfts`, wallet balance/coin reads, execution status, and the referral amount reads are read-only.
-- SDK-backed reads accept shared network, provider, SDK config, and partner inputs.
+- SDK-backed reads accept shared `network`, `providerUrl` and `config` inputs. They build no transaction, so they do not accept `partner`.
+- Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`), `setup_session_wallet`, `fund_session_wallet` and `get_execution_status` accept only `network` among the shared inputs.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.
 - `list_nfts` returns owned NFTs in provider order and reports a pagination error if a nonterminal page has a missing or repeated cursor.
 - Referral reads simulate the SDK's real claim transaction and return `0` when it cannot be claimed or simulated.
@@ -288,7 +289,7 @@ Coin metadata overrides accept integer `decimals` from 0 through 255, matching S
 
 Game, referral, and core calls use the `@suigar/*` MVR package names by default. Optional `packageIds` entries override those package names when needed; `nftV1` remains configured by network because it is not resolved from MVR.
 
-Pass the partner wallet address as the top-level `partner` option. The server forwards it through `sugar({ partner })`.
+Pass the partner wallet address as the top-level `partner` option of a transaction tool. The server forwards it through `sugar({ partner })`.
 
 ## Usage analytics
 

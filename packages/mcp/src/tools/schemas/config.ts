@@ -68,4 +68,10 @@ export const configInputSchema = z
 	})
 	.strict();
 
+/** Read tools use the provider and SDK config but build no transaction, so they take no partner. */
+export const readInputSchema = configInputSchema.omit({ partner: true }).strict();
+
+/** Wallet connection, session and execution status tools only select a network. */
+export const networkInputSchema = configInputSchema.pick({ network: true }).strict();
+
 export type ReadConfigInput = z.input<typeof configInputSchema>;

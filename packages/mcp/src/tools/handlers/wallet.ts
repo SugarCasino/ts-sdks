@@ -44,7 +44,7 @@ function connectionBridgeArgs(input: ConnectionInput): Array<string> {
 	if (input.maxBodyBytes != null) {
 		args.push('--max-body-bytes', String(input.maxBodyBytes));
 	}
-	if (input.noOpen === true || input.open === false) {
+	if (input.open === false) {
 		args.push('--no-open');
 	}
 	return args;
