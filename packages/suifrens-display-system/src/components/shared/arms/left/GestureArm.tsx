@@ -3,12 +3,13 @@
 
 import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
 import { GESTURE_ATTRIBUTE } from '../../../../constants/animation-attributes.js';
-import { getPartDefinition } from '../../../../helpers/animation/parts.js';
+import { getPartDefinition, PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 import type { Matrix } from '../../../../types/animation.type.js';
 import type { SuiFrenGesture } from '../../../../types/gesture.type.js';
 import {
 	matrixToString,
 	multiplyMatrix,
+	parseMatrix,
 	rotateMatrix,
 	scaleMatrix,
 	translateMatrix,
@@ -21,7 +22,7 @@ type GestureArmProps = {
 };
 
 const SHOULDER = getPartDefinition('leftArm').pivot;
-const NATIVE_ARM: Matrix = [2.9166107177734375, 0, 0, 2.9166107177734375, 1002.9, 1719.3];
+const NATIVE_ARM: Matrix = parseMatrix(PART_BASE_TRANSFORMS.leftArm)!;
 const THUMBS_UP_OFFSET = { x: -35, y: 35 };
 const THUMBS_UP_ROTATION_DEG = 105;
 const POINT_ROTATION_DEG = -94;

@@ -4,16 +4,14 @@
 
 import type { SVGProps } from 'react';
 import { AnimatedAccessory } from '../../../animation/AnimatedAccessory.js';
-import { useAnimatedPartTransform } from '../../../hooks/use-animated-part-transform.js';
+import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 
 type TailProps = SVGProps<SVGPathElement>;
 
 export function Tail(props: TailProps) {
-	const baseTransform = 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 468.15,1761.65)';
-	const transform = useAnimatedPartTransform('tail', baseTransform);
 	return (
 		<AnimatedAccessory fallbackPart="body">
-			<g transform={transform}>
+			<g transform={PART_BASE_TRANSFORMS.tail}>
 				<g transform="matrix(1, 0, 0, 1, 0, 0)">
 					<path
 						{...props}

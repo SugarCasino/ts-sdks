@@ -3,17 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SVGProps } from 'react';
-import { useAnimatedPartTransform } from '../../../../hooks/use-animated-part-transform.js';
+import { PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 
 type RightArmProps = {
 	handProps?: SVGProps<SVGPathElement>;
 } & SVGProps<SVGPathElement>;
 
 export function RightArm({ handProps, ...armProps }: RightArmProps) {
-	const baseTransform = 'matrix(-2.9166107177734375, 0, 0, 2.9166107177734375, 1880.95,1719.3)';
-	const transform = useAnimatedPartTransform('rightArm', baseTransform);
 	return (
-		<g transform={transform}>
+		<g transform={PART_BASE_TRANSFORMS.rightArm}>
 			<g transform="matrix(1, 0, 0, 1, 0, 0)">
 				<path
 					{...armProps}

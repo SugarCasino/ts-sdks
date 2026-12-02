@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ComponentType, SVGProps } from 'react';
-import { useAnimatedPartTransform } from '../../../hooks/use-animated-part-transform.js';
+import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 import type { SuiFrenSkin } from '../../../types/appearance.type.js';
 import { DalmationHeadPattern } from '../../shared/head/patterns/DalmationHeadPattern.js';
 import { LizardHeadPattern } from '../../shared/head/patterns/LizardHeadPattern.js';
@@ -31,10 +31,8 @@ const HEAD_PATTERN_COMPONENTS: Record<SuiFrenSkin, ComponentType> = {
 
 export function HeadPattern({ skin, ...svgProps }: HeadPatternProps) {
 	const HeadPatternContent = HEAD_PATTERN_COMPONENTS[skin];
-	const baseTransform = 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 848.15,585.65)';
-	const transform = useAnimatedPartTransform('head', baseTransform);
 	return (
-		<g transform={transform}>
+		<g transform={PART_BASE_TRANSFORMS.head}>
 			<g transform="matrix(1, 0, 0, 1, 0, 0)">
 				<g {...svgProps}>
 					<HeadPatternContent />

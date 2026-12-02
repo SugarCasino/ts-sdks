@@ -4,15 +4,13 @@
 
 import type { SVGProps } from 'react';
 import { AnimatedAccessory } from '../../../animation/AnimatedAccessory.js';
-import { useAnimatedPartTransform } from '../../../hooks/use-animated-part-transform.js';
+import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 type FinProps = SVGProps<SVGPathElement>;
 
 export function Fin(props: FinProps) {
-	const baseTransform = 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1181.8,460.1)';
-	const transform = useAnimatedPartTransform('fin', baseTransform);
 	return (
 		<AnimatedAccessory fallbackPart="fin">
-			<g transform={transform}>
+			<g transform={PART_BASE_TRANSFORMS.fin}>
 				<g transform="matrix(1, 0, 0, 1, 0, 0)">
 					<path
 						{...props}

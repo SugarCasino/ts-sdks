@@ -148,14 +148,32 @@ for (const source of sources) {
 				return `${key}: "data:image/svg+xml;base64,${svg.toString('base64')}"`;
 			}),
 		);
+		// External-asset rendering imports URLs separately so it does not bundle the data URLs.
+		const urlImports = files.map(
+			(file, index) => `import crown${index} from '../../accessories/${dir}/${file}?url';`,
+		);
+		const urlEntries = files.map(
+			(file, index) => `${JSON.stringify(file.replace(SVG_EXTENSION_PATTERN, ''))}: crown${index}`,
+		);
 		// oxlint-disable-next-line no-await-in-loop -- Finish this source before starting the next so errors stop later writes.
-		await writeFile(
-			join(GENERATED_DIR, 'crown-data-urls.ts'),
-			`${GENERATED_HEADER}export const CROWN_DATA_URLS: Readonly<Record<string, string>> = {
+		await Promise.all([
+			writeFile(
+				join(GENERATED_DIR, 'crown-data-urls.ts'),
+				`${GENERATED_HEADER}export const CROWN_DATA_URLS: Readonly<Record<string, string>> = {
 ${entries.join(',\n')}
 };
 `,
-		);
+			),
+			writeFile(
+				join(GENERATED_DIR, 'crown-urls.ts'),
+				`${GENERATED_HEADER}${urlImports.join('\n')}
+
+export const CROWN_URLS: Readonly<Record<string, string>> = {
+${urlEntries.join(',\n')}
+};
+`,
+			),
+		]);
 		continue;
 	}
 	if (dir === 'patterns') {

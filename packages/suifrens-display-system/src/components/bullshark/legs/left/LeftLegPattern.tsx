@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ComponentType, SVGProps } from 'react';
-import { useAnimatedPartTransform } from '../../../../hooks/use-animated-part-transform.js';
 import type { SuiFrenSkin } from '../../../../types/appearance.type.js';
 import { DalmationLeftLegPattern } from '../../../shared/legs/left/patterns/DalmationLeftLegPattern.js';
 
@@ -24,11 +23,9 @@ const LEFT_LEG_PATTERN_COMPONENTS: Record<SuiFrenSkin, ComponentType | null> = {
 
 export function LeftLegPattern({ skin, ...svgProps }: LeftLegPatternProps) {
 	const LeftLegPatternContent = LEFT_LEG_PATTERN_COMPONENTS[skin];
-	const baseTransform = 'matrix( 2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9) ';
-	const transform = useAnimatedPartTransform('leftLeg', baseTransform);
 
 	return (
-		<g transform={transform}>
+		<g transform="matrix( 2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9) ">
 			<g transform="matrix( 1, 0, 0, 1, 0,0) ">
 				{LeftLegPatternContent && (
 					<g {...svgProps}>

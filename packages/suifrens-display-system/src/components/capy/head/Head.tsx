@@ -3,15 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SVGProps } from 'react';
-import { useAnimatedPartTransform } from '../../../hooks/use-animated-part-transform.js';
+import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 
 type HeadProps = SVGProps<SVGPathElement>;
 
 export function Head(props: HeadProps) {
-	const baseTransform = 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 848.15,585.65)';
-	const transform = useAnimatedPartTransform('head', baseTransform);
 	return (
-		<g transform={transform}>
+		<g transform={PART_BASE_TRANSFORMS.head}>
 			<g transform="matrix(1, 0, 0, 1, 0, 0)">
 				<path
 					{...props}

@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AnimationPart, PartPose } from '../../types/animation.type.js';
+import type { AnimationPart, Matrix, PartPose } from '../../types/animation.type.js';
 import {
 	IDENTITY_MATRIX,
 	matrixToString,
@@ -13,8 +13,27 @@ import {
 } from '../../utils/matrix.js';
 import { getPartDefinition } from './parts.js';
 
-const ZERO_POSE: PartPose = {};
 const TRANSLATE_SCALE = 4;
+
+function applyPose(matrix: Matrix, pose: PartPose, pivot: { x: number; y: number }): Matrix {
+	let composed = matrix;
+	if (pose.scale) {
+		composed = multiplyMatrix(
+			scaleMatrix(pose.scale.x ?? 1, pose.scale.y ?? 1, pivot.x, pivot.y),
+			composed,
+		);
+	}
+	if (pose.rotate != null) {
+		composed = multiplyMatrix(rotateMatrix(pose.rotate, pivot.x, pivot.y), composed);
+	}
+	if (pose.translate) {
+		composed = multiplyMatrix(
+			translateMatrix(pose.translate.x * TRANSLATE_SCALE, pose.translate.y * TRANSLATE_SCALE),
+			composed,
+		);
+	}
+	return composed;
+}
 
 export function composePartTransform(
 	part: AnimationPart,
@@ -22,58 +41,20 @@ export function composePartTransform(
 	poses: ReadonlyMap<AnimationPart, PartPose>,
 	pivotOverride?: { x: number; y: number },
 ): string {
-	const baseMatrix = parseMatrix(baseTransform) ?? IDENTITY_MATRIX;
-	let composed = baseMatrix;
-	const pose = poses.get(part) ?? ZERO_POSE;
-
-	const pivotSource = pivotOverride ?? getPartDefinition(part).pivot;
-
-	if (pose.scale) {
-		const scale = scaleMatrix(pose.scale.x ?? 1, pose.scale.y ?? 1, pivotSource.x, pivotSource.y);
-		composed = multiplyMatrix(scale, composed);
+	const definition = getPartDefinition(part);
+	let composed = parseMatrix(baseTransform) ?? IDENTITY_MATRIX;
+	const pose = poses.get(part);
+	if (pose) {
+		composed = applyPose(composed, pose, pivotOverride ?? definition.pivot);
 	}
-
-	if (pose.rotate != null) {
-		const rotate = rotateMatrix(pose.rotate, pivotSource.x, pivotSource.y);
-		composed = multiplyMatrix(rotate, composed);
-	}
-
-	if (pose.translate) {
-		const translate = translateMatrix(
-			pose.translate.x * TRANSLATE_SCALE,
-			pose.translate.y * TRANSLATE_SCALE,
-		);
-		composed = multiplyMatrix(translate, composed);
-	}
-
-	let parent = getPartDefinition(part).parent;
+	let parent = definition.parent;
 	while (parent) {
+		const parentDefinition = getPartDefinition(parent);
 		const parentPose = poses.get(parent);
 		if (parentPose) {
-			const parentPivot = getPartDefinition(parent).pivot;
-			if (parentPose.scale) {
-				const scale = scaleMatrix(
-					parentPose.scale.x ?? 1,
-					parentPose.scale.y ?? 1,
-					parentPivot.x,
-					parentPivot.y,
-				);
-				composed = multiplyMatrix(scale, composed);
-			}
-			if (parentPose.rotate != null) {
-				const rotate = rotateMatrix(parentPose.rotate, parentPivot.x, parentPivot.y);
-				composed = multiplyMatrix(rotate, composed);
-			}
-			if (parentPose.translate) {
-				const translate = translateMatrix(
-					parentPose.translate.x * TRANSLATE_SCALE,
-					parentPose.translate.y * TRANSLATE_SCALE,
-				);
-				composed = multiplyMatrix(translate, composed);
-			}
+			composed = applyPose(composed, parentPose, parentDefinition.pivot);
 		}
-		parent = getPartDefinition(parent).parent;
+		parent = parentDefinition.parent;
 	}
-
 	return matrixToString(composed);
 }

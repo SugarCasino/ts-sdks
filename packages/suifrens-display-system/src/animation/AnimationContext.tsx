@@ -26,7 +26,6 @@ import { startWaapiAnimation } from './waapi-backend.js';
 type AnimationContextValue = {
 	shadow: AnimationShadow;
 	store: AnimationStore;
-	controller: AnimationController;
 };
 
 type AnimationProviderProps = {
@@ -195,10 +194,7 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 	}, [controller, resolvedAnimation, store]);
 
 	const shadow = resolvedAnimation?.sequence?.shadow ?? 'static';
-	const value = useMemo<AnimationContextValue>(
-		() => ({ store, controller, shadow }),
-		[store, controller, shadow],
-	);
+	const value = useMemo<AnimationContextValue>(() => ({ store, shadow }), [store, shadow]);
 
 	return (
 		<AnimationContext.Provider value={value}>
@@ -209,11 +205,6 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 
 export function useAnimationStore(): AnimationStore | null {
 	return useContext(AnimationContext)?.store ?? null;
-}
-
-export function useAnimationController(): AnimationController | null {
-	const context = useContext(AnimationContext);
-	return context?.controller ?? null;
 }
 
 export function useAnimationShadow(): AnimationShadow {

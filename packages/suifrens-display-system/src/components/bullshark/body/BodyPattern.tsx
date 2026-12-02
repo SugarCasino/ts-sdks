@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ComponentType, SVGProps } from 'react';
-import { useAnimatedPartTransform } from '../../../hooks/use-animated-part-transform.js';
+import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 import type { SuiFrenSkin } from '../../../types/appearance.type.js';
 import { CheetahBodyPattern } from '../../shared/body/patterns/CheetahBodyPattern.js';
 import { DalmationBodyPattern } from '../../shared/body/patterns/DalmationBodyPattern.js';
@@ -31,10 +31,8 @@ const BODY_PATTERN_COMPONENTS: Record<SuiFrenSkin, ComponentType> = {
 
 export function BodyPattern({ skin, ...svgProps }: BodyPatternProps) {
 	const BodyPatternContent = BODY_PATTERN_COMPONENTS[skin];
-	const baseTransform = 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 956.5,1516.1)';
-	const transform = useAnimatedPartTransform('body', baseTransform);
 	return (
-		<g transform={transform}>
+		<g transform={PART_BASE_TRANSFORMS.body}>
 			<g transform="matrix(1, 0, 0, 1, 0, 0)">
 				<g {...svgProps}>
 					<BodyPatternContent />

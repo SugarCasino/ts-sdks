@@ -30,7 +30,7 @@ type ExpressionProps = {
 	expression: SuiFrenExpression;
 };
 
-export const EXPRESSION_COMPONENTS: Record<SuiFrenExpression, ComponentType> = {
+const EXPRESSION_COMPONENTS: Record<SuiFrenExpression, ComponentType> = {
 	angry: AngryExpression,
 	annoyed: AnnoyedExpression,
 	bigSmile: BigSmileExpression,

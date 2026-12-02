@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ComponentType, SVGProps } from 'react';
-import { useAnimatedPartTransform } from '../../../../hooks/use-animated-part-transform.js';
+import { PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 import type { SuiFrenSkin } from '../../../../types/appearance.type.js';
 import { DalmationLeftArmPattern } from '../../../shared/arms/left/patterns/DalmationLeftArmPattern.js';
 import { SnakeLeftArmPattern } from '../../../shared/arms/left/patterns/SnakeLeftArmPattern.js';
@@ -25,11 +25,9 @@ const LEFT_ARM_PATTERN_COMPONENTS: Record<SuiFrenSkin, ComponentType | null> = {
 
 export function LeftArmPattern({ skin, ...svgProps }: LeftArmPatternProps) {
 	const LeftArmPatternContent = LEFT_ARM_PATTERN_COMPONENTS[skin];
-	const baseTransform = 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1002.9,1719.3)';
-	const transform = useAnimatedPartTransform('leftArm', baseTransform);
 
 	return (
-		<g transform={transform}>
+		<g transform={PART_BASE_TRANSFORMS.leftArm}>
 			<g transform="matrix( 1, 0, 0, 1, 0,0) ">
 				{LeftArmPatternContent && (
 					<g {...svgProps}>

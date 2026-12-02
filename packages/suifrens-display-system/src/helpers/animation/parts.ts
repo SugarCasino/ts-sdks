@@ -29,26 +29,36 @@ function createTransformLookup<TPart extends AnimationPart>(
 	return lookup;
 }
 
+// Native placement of each animated part; components render these and detection matches them.
+export const PART_BASE_TRANSFORMS = {
+	body: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 956.5,1516.1)',
+	head: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 848.15,585.65)',
+	nostrils: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 2037.2,948.05)',
+	leftArm: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1002.9,1719.3)',
+	rightArm: 'matrix(-2.9166107177734375, 0, 0, 2.9166107177734375, 1880.95,1719.3)',
+	leftLeg: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9)',
+	rightLeg: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1463.45,1961.9)',
+	tail: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 468.15,1761.65)',
+	fin: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1181.8,460.1)',
+} as const;
+
 const PART_DEFINITIONS: Record<AnimationPart, PartDefinition> = {
 	body: {
 		pivot: { x: 1100, y: 1720 },
-		autoDetectTransforms: ['matrix(2.9166107177734375,0,0,2.9166107177734375,956.5,1516.1)'],
+		autoDetectTransforms: [PART_BASE_TRANSFORMS.body],
 	},
 	head: {
 		// Shared neck joint: lower-left within both head silhouettes, just above the torso.
 		pivot: { x: 1180, y: 1580 },
 		parent: 'body',
-		autoDetectTransforms: [
-			'matrix(2.9166107177734375,0,0,2.9166107177734375,848.15,585.65)',
-			'matrix(2.9166107177734375,0,0,2.9166107177734375,2037.2,948.05)',
-		],
+		autoDetectTransforms: [PART_BASE_TRANSFORMS.head, PART_BASE_TRANSFORMS.nostrils],
 	},
 	leftArm: {
 		// Midpoint of the native shoulder seam (local 76.45, 13.65), not the SVG origin.
 		pivot: { x: 1225.87489, y: 1759.11174 },
 		parent: 'body',
 		autoDetectTransforms: [
-			'matrix(2.9166107177734375,0,0,2.9166107177734375,1002.9,1719.3)',
+			PART_BASE_TRANSFORMS.leftArm,
 			'matrix(2.9166107177734375,0,0,-2.9166107177734375,1002.9,2019.3)',
 		],
 	},
@@ -57,30 +67,30 @@ const PART_DEFINITIONS: Record<AnimationPart, PartDefinition> = {
 		pivot: { x: 1657.97511, y: 1759.11174 },
 		parent: 'body',
 		autoDetectTransforms: [
-			'matrix(-2.9166107177734375,0,0,2.9166107177734375,1880.95,1719.3)',
+			PART_BASE_TRANSFORMS.rightArm,
 			'matrix(-2.9166107177734375,0,0,-2.9166107177734375,1780.95,2069.3)',
 		],
 	},
 	leftLeg: {
 		pivot: { x: 1042.6, y: 1961.9 },
 		parent: 'body',
-		autoDetectTransforms: ['matrix(2.9166107177734375,0,0,2.9166107177734375,1042.6,1961.9)'],
+		autoDetectTransforms: [PART_BASE_TRANSFORMS.leftLeg],
 	},
 	rightLeg: {
 		pivot: { x: 1463.45, y: 1961.9 },
 		parent: 'body',
-		autoDetectTransforms: ['matrix(2.9166107177734375,0,0,2.9166107177734375,1463.45,1961.9)'],
+		autoDetectTransforms: [PART_BASE_TRANSFORMS.rightLeg],
 	},
 	tail: {
 		// Native tail root (240, 150) overlaps the torso on the right edge of the tail.
 		pivot: { x: 1168.13657, y: 2199.14161 },
 		parent: 'body',
-		autoDetectTransforms: ['matrix(2.9166107177734375,0,0,2.9166107177734375,468.15,1761.65)'],
+		autoDetectTransforms: [PART_BASE_TRANSFORMS.tail],
 	},
 	fin: {
 		pivot: { x: 1008, y: 1486 },
 		parent: 'head',
-		autoDetectTransforms: ['matrix(2.9166107177734375,0,0,2.9166107177734375,1181.8,460.1)'],
+		autoDetectTransforms: [PART_BASE_TRANSFORMS.fin],
 	},
 };
 
