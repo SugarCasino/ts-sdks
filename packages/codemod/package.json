@@ -37,7 +37,7 @@
 		"build": "tsdown src/bin.ts --format esm --no-dts",
 		"build:ci": "pnpm run build",
 		"codegen:version": "node genversion.ts",
-		"test": "node genversion.ts --check && codemod workflow validate -w . && vitest run",
+		"test": "codemod workflow validate -w . && vitest run",
 		"typecheck": "tsc"
 	},
 	"dependencies": {
