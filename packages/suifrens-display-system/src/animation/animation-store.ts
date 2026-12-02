@@ -21,7 +21,6 @@ type TargetListener = (target: AnimationTarget, change: 'add' | 'remove') => voi
 const ZERO_POSE: PartPose = {};
 
 export class AnimationStore {
-	public readonly usesDirectDomTransforms = true;
 	private registrations = new Map<AnimationPart, Set<AnimationRegistration>>();
 	private targetListeners = new Set<TargetListener>();
 	private poses = new Map<AnimationPart, PartPose>();
@@ -159,10 +158,6 @@ export class AnimationStore {
 		}
 	}
 
-	getRegisteredParts(): Array<AnimationPart> {
-		return Array.from(this.registrations.keys());
-	}
-
 	getAnimationTargets(): Array<AnimationTarget> {
 		return Array.from(this.registrations.entries()).flatMap(([part, registrations]) =>
 			Array.from(registrations, (registration) => ({
@@ -179,10 +174,6 @@ export class AnimationStore {
 		return () => {
 			this.targetListeners.delete(listener);
 		};
-	}
-
-	refresh(part: AnimationPart): void {
-		this.notify(part);
 	}
 
 	private notify(part: AnimationPart): void {

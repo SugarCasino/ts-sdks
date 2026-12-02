@@ -98,18 +98,6 @@ export class SequencePlayer {
 		return this.sequence?.duration ?? 0;
 	}
 
-	getTime(): number {
-		return this.time;
-	}
-
-	setTime(time: number): void {
-		if (!this.sequence) {
-			return;
-		}
-		this.time = Math.min(Math.max(time, 0), this.sequence.duration);
-		this.recalculate();
-	}
-
 	hasActivePose(): boolean {
 		return this.currentPoses.size > 0;
 	}

@@ -7,7 +7,7 @@ import { ACCESSORIES } from '../../../../src/constants/accessories.js';
 import {
 	ANIMATION_PART_ATTRIBUTE,
 	GESTURE_ATTRIBUTE,
-} from '../../../../src/constants/animation-attributes.js';
+} from '../../../../src/constants/data-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../../src/embed.js';
 import { getPartDefinition } from '../../../../src/helpers/animation/parts.js';
 import { SuiFrenImage } from '../../../../src/index.js';

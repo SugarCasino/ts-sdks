@@ -10,10 +10,7 @@ import * as animationContext from '../../../src/animation/AnimationContext.js';
 import { AccessoryRendererProvider } from '../../../src/components/accessories/AccessorySlot.js';
 import { BullsharkImage } from '../../../src/components/bullshark/BullsharkImage.js';
 import { CapyImage } from '../../../src/components/capy/CapyImage.js';
-import {
-	ANIMATION_PART_ATTRIBUTE,
-	TRANSFORMED_GROUP_SELECTOR,
-} from '../../../src/constants/animation-attributes.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/data-attributes.js';
 import type { AccessoryMetadata } from '../../../src/types/accessory.type.js';
 import { parseMatrix } from '../../../src/utils/matrix.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
@@ -73,7 +70,7 @@ describe('Foreground grip', () => {
 				const arm = view.container
 					.querySelectorAll(`[${ANIMATION_PART_ATTRIBUTE}="leftArm"]`)
 					.item(1)
-					.querySelector(TRANSFORMED_GROUP_SELECTOR)!;
+					.querySelector('g[transform]')!;
 				const object = view.container.querySelector('[data-cup]')!;
 				expect(arm).not.toBeNull();
 				const base = arm.getAttribute('transform');

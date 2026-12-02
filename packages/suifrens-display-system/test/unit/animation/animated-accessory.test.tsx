@@ -2,13 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // @vitest-environment happy-dom
-import { act, createRef, forwardRef, memo, type ReactElement, type Ref } from 'react';
+import { createRef, forwardRef, memo, type ReactElement, type Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
 import * as animationContext from '../../../src/animation/AnimationContext.js';
-import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/animation-attributes.js';
-import { useAnimatedPartTransform } from '../../../src/hooks/use-animated-part-transform.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/data-attributes.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
 
 let view: ReturnType<typeof createTestRoot>;
@@ -20,85 +19,11 @@ afterEach(async () => {
 	await view.unmount();
 });
 
-function Part({ base }: { base: string }) {
-	const transform = useAnimatedPartTransform('head', base);
-	return <g data-part transform={transform} />;
-}
-
 function RefPropShape({ ref: elementRef }: { ref: Ref<SVGGElement> }) {
 	return <g ref={elementRef} data-inner />;
 }
 
 describe('AnimatedAccessory', () => {
-	it('base transforms update without a provider and after leaving a legacy animation store', async () => {
-		const store = new AnimationStore();
-		Object.defineProperty(store, 'usesDirectDomTransforms', { value: false });
-		await view.render(
-			<svg>
-				<Part base="matrix(1,0,0,1,10,20)" />
-			</svg>,
-		);
-		expect(view.container.querySelector('[data-part]')?.getAttribute('transform')).toBe(
-			'matrix(1,0,0,1,10,20)',
-		);
-		vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
-		await view.render(
-			<svg>
-				<Part base="matrix(1,0,0,1,10,20)" />
-			</svg>,
-		);
-		await act(async () => {
-			store.setPose('head', { translate: { x: 1, y: 2 } });
-
-			await Promise.resolve();
-		});
-		const animated = view.container.querySelector('[data-part]')?.getAttribute('transform');
-		expect(animated).not.toBe('matrix(1,0,0,1,10,20)');
-		await view.render(
-			<svg>
-				<Part base="matrix(1,0,0,1,30,40)" />
-			</svg>,
-		);
-		expect(view.container.querySelector('[data-part]')?.getAttribute('transform')).not.toBe(
-			animated,
-		);
-		vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(null);
-		await view.render(
-			<svg>
-				<Part base="matrix(1,0,0,1,50,60)" />
-			</svg>,
-		);
-		expect(view.container.querySelector('[data-part]')?.getAttribute('transform')).toBe(
-			'matrix(1,0,0,1,50,60)',
-		);
-		await act(async () => {
-			store.setPose('head', { rotate: 90 });
-
-			await Promise.resolve();
-		});
-		expect(view.container.querySelector('[data-part]')?.getAttribute('transform')).toBe(
-			'matrix(1,0,0,1,50,60)',
-		);
-	});
-
-	it('direct DOM mode returns the current base transform', async () => {
-		const store = new AnimationStore();
-		vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
-		await view.render(
-			<svg>
-				<Part base="translate(10,20)" />
-			</svg>,
-		);
-		await view.render(
-			<svg>
-				<Part base="translate(30,40)" />
-			</svg>,
-		);
-		expect(view.container.querySelector('[data-part]')?.getAttribute('transform')).toBe(
-			'translate(30,40)',
-		);
-	});
-
 	it('React 19 callback refs are preserved on rerender and cleared on detach', async () => {
 		const ref = vi.fn<(element: SVGGElement | null) => void>();
 		const errors = vi.spyOn(console, 'error');
@@ -213,16 +138,16 @@ describe('AnimatedAccessory', () => {
 		expect(ref.current).toBeNull();
 	});
 
-	it('a transformed accessory root is detected without falling back to the wrong part', async () => {
+	it('a named group animates as its own part instead of the fallback', async () => {
 		const store = new AnimationStore();
 		vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
 		await view.render(
 			<svg>
 				<AnimatedAccessory fallbackPart="head">
-					<g
-						data-fin
-						transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1181.8,460.1)"
-					/>
+					<g>
+						<g data-fin {...{ [ANIMATION_PART_ATTRIBUTE]: 'fin' }} />
+						<g {...{ [ANIMATION_PART_ATTRIBUTE]: 'unknown' }} />
+					</g>
 				</AnimatedAccessory>
 			</svg>,
 		);

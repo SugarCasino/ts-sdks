@@ -9,11 +9,8 @@ import {
 	useImperativeHandle,
 	useRef,
 } from 'react';
-import {
-	ANIMATION_PART_ATTRIBUTE,
-	TRANSFORMED_GROUP_SELECTOR,
-} from '../constants/animation-attributes.js';
-import { matchPartByTransform } from '../helpers/animation/parts.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../constants/data-attributes.js';
+import { isAnimationPart } from '../helpers/animation/parts.js';
 import type { AnimationPart } from '../types/animation.type.js';
 import { useAnimationStore } from './AnimationContext.js';
 
@@ -82,26 +79,22 @@ export function AnimatedAccessory({ children, fallbackPart }: AnimatedAccessoryP
 			// Forwarded components can expose an SVG ref without forwarding data attributes.
 			svgElement.setAttribute(ANIMATION_PART_ATTRIBUTE, fallbackPart ?? '');
 
+			// Named groups directly inside this subtree animate as their own part; nested
+			// subtrees register themselves. Otherwise the whole subtree follows its fallback part.
 			const registrations: Array<() => void> = [];
-			const targets = [
-				...(svgElement.matches(TRANSFORMED_GROUP_SELECTOR) ? [svgElement] : []),
-				...svgElement.querySelectorAll<SVGGraphicsElement>(TRANSFORMED_GROUP_SELECTOR),
-			];
-			let matchedTarget = false;
-
-			targets.forEach((target) => {
-				if (target.closest(`[${ANIMATION_PART_ATTRIBUTE}]`) !== svgElement) {
-					return;
+			for (const target of svgElement.querySelectorAll<SVGGraphicsElement>(
+				`[${ANIMATION_PART_ATTRIBUTE}]`,
+			)) {
+				const part = target.getAttribute(ANIMATION_PART_ATTRIBUTE);
+				if (
+					isAnimationPart(part) &&
+					target.parentElement?.closest(`[${ANIMATION_PART_ATTRIBUTE}]`) === svgElement
+				) {
+					registrations.push(store.registerElement(part, target));
 				}
-				const part = matchPartByTransform(target.getAttribute('transform'));
-				if (!part) {
-					return;
-				}
-				matchedTarget = true;
-				registrations.push(store.registerElement(part, target));
-			});
+			}
 
-			if (!matchedTarget && fallbackPart) {
+			if (registrations.length === 0 && fallbackPart) {
 				registrations.push(store.registerElement(fallbackPart, svgElement));
 			}
 

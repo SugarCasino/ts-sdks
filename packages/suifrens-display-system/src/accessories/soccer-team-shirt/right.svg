@@ -1,5 +1,5 @@
-<svg version="1.1" id="shirt_x5F_soccerteam" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
-  <g id="shirt_x5F_soccerteam_x5F_frontarm" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1002.9,1719.3)">
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
+  <g data-suifren-animation-part="leftArm" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1002.9,1719.3)">
     <g>
       <clipPath id="soccer-team-shirt-{{id}}-shirt-sleeve-{{code}}">
         <path d="M15.6,43.5c-.7,1.9-1.4,3.7-2,5.6c25.3,1.4,47.2,7.3,65.9,17.8c4.5-12.3,12.4-25.5,23.6-39.7L49.7,0C33.7,10.8,22.4,25.3,15.6,43.5z">

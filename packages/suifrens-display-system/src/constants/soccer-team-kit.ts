@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SoccerTeamCountryCode, SoccerTeamKit } from '../types/soccer-kit.type.js';
+import type { SoccerTeamKit } from '../types/soccer-kit.type.js';
 
 export const SOCCER_TEAM_KITS = {
 	GLOBAL: {
@@ -257,7 +257,7 @@ export const SOCCER_TEAM_KITS = {
 		accent: '#2563eb',
 		pattern: 'quarters',
 	},
-} as const satisfies Record<SoccerTeamCountryCode, SoccerTeamKit>;
+} as const satisfies Record<string, SoccerTeamKit>;
 
 export const SOCCER_TEAM_ACCESSORY_NAMES = new Set([
 	'soccer team shirt',

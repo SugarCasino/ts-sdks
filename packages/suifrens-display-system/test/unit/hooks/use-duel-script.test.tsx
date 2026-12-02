@@ -26,6 +26,14 @@ function Duel({
 	);
 }
 
+function InlineDuel() {
+	const { state } = useDuelScript({
+		script: { name: 'Inline', steps: [{ type: 'wait', ms: 100, label: 'Waiting' }] },
+		baseExpression,
+	});
+	return <output>{`${state.running ? 'Running' : 'Stopped'}: ${state.phase}`}</output>;
+}
+
 describe('useDuelScript', () => {
 	it.each([
 		{ autoStart: true, disabled: true },
@@ -87,6 +95,19 @@ describe('useDuelScript', () => {
 			expect(button.textContent).toBe('Running: Waiting');
 			await act(async () => vi.advanceTimersByTimeAsync(50));
 			expect(button.textContent).toBe('Stopped: Complete');
+		} finally {
+			await view.unmount();
+			vi.useRealTimers();
+		}
+	});
+
+	it('an inline script with unchanged steps runs once to completion', async () => {
+		vi.useFakeTimers();
+		const view = createTestRoot();
+		try {
+			await view.render(<InlineDuel />);
+			await act(async () => vi.advanceTimersByTimeAsync(100));
+			expect(view.container.textContent).toBe('Stopped: Complete');
 		} finally {
 			await view.unmount();
 			vi.useRealTimers();

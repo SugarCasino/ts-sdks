@@ -10,11 +10,6 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import {
-	ANIMATION_PART_ATTRIBUTE,
-	TRANSFORMED_GROUP_SELECTOR,
-} from '../constants/animation-attributes.js';
-import { matchPartByTransform } from '../helpers/animation/parts.js';
 import { observePlaybackVisibility } from '../helpers/animation/playback-visibility.js';
 import type { AnimationConfig, AnimationShadow } from '../types/animation.type.js';
 import { AnimationController } from './animation-controller.js';
@@ -26,7 +21,6 @@ import { startWaapiAnimation } from './waapi-backend.js';
 type AnimationContextValue = {
 	shadow: AnimationShadow;
 	store: AnimationStore;
-	controller: AnimationController;
 };
 
 type AnimationProviderProps = {
@@ -112,42 +106,6 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 
 	useEffect(() => {
 		const root = rootRef.current;
-		if (!root) {
-			return;
-		}
-
-		const registrations = new Map<SVGGraphicsElement, () => void>();
-		const syncTargets = (): void => {
-			for (const [target, release] of registrations) {
-				if (!root.contains(target)) {
-					release();
-					registrations.delete(target);
-				}
-			}
-			for (const target of root.querySelectorAll<SVGGraphicsElement>(TRANSFORMED_GROUP_SELECTOR)) {
-				if (registrations.has(target) || target.closest(`[${ANIMATION_PART_ATTRIBUTE}]`)) {
-					continue;
-				}
-				const part = matchPartByTransform(target.getAttribute('transform'));
-				if (part) {
-					registrations.set(target, store.registerElement(part, target));
-				}
-			}
-		};
-		syncTargets();
-		const observer = new MutationObserver(syncTargets);
-		observer.observe(root, { childList: true, subtree: true });
-
-		return () => {
-			observer.disconnect();
-			for (const release of registrations.values()) {
-				release();
-			}
-		};
-	}, [store]);
-
-	useEffect(() => {
-		const root = rootRef.current;
 		const waapi = startWaapiAnimation(store, resolvedAnimation, root);
 		if (waapi.handled) {
 			controller.stop();
@@ -195,10 +153,7 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 	}, [controller, resolvedAnimation, store]);
 
 	const shadow = resolvedAnimation?.sequence?.shadow ?? 'static';
-	const value = useMemo<AnimationContextValue>(
-		() => ({ store, controller, shadow }),
-		[store, controller, shadow],
-	);
+	const value = useMemo<AnimationContextValue>(() => ({ store, shadow }), [store, shadow]);
 
 	return (
 		<AnimationContext.Provider value={value}>
@@ -209,11 +164,6 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 
 export function useAnimationStore(): AnimationStore | null {
 	return useContext(AnimationContext)?.store ?? null;
-}
-
-export function useAnimationController(): AnimationController | null {
-	const context = useContext(AnimationContext);
-	return context?.controller ?? null;
 }
 
 export function useAnimationShadow(): AnimationShadow {

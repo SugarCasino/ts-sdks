@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ACCESSORIES } from '../../../src/constants/accessories.js';
-import { VIP_CROWN_ACCESSORIES } from '../../../src/constants/vip-crowns.js';
+import {
+	VIP_CROWN_ACCESSORIES,
+	VIP_CROWN_ACCESSORY_NAMES,
+} from '../../../src/constants/vip-crowns.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../src/embed.js';
 import { getVipCrownAssetSrc } from '../../../src/helpers/accessories/vip-crown-assets.js';
 import { SuiFrenImage } from '../../../src/index.js';
@@ -23,6 +26,13 @@ const species = [
 ] as const;
 
 describe('VIP crown assets', () => {
+	it('the crown artwork matches the VIP crown catalogue', () => {
+		const artwork = readdirSync('src/accessories/crowns').map((file) =>
+			file.replace(/\.svg$/u, ''),
+		);
+		expect(artwork.toSorted()).toEqual(VIP_CROWN_ACCESSORY_NAMES.toSorted());
+	});
+
 	it.each(VIP_CROWN_ACCESSORIES)(
 		'$name artwork has room for its tips and ornaments',
 		(accessory) => {
