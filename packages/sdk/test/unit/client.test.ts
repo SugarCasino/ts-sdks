@@ -760,16 +760,28 @@ describe('SugarClient', () => {
 		).resolves.toBe(0n);
 	});
 
-	it('returns zero without simulating when a referral claim transaction fails to build', async () => {
+	it('rejects without simulating when a referral claim transaction fails to build', async () => {
 		const client = createSugarTestClient();
 		const owner = 'invalid-address';
 
 		await expect(
 			client.sugar.view.referral.getCommission({ owner, coinType: '0x2::sui::SUI' }),
-		).resolves.toBe(0n);
-		await expect(client.sugar.view.referral.getLevelUpUsdRewards({ owner })).resolves.toBe(0n);
+		).rejects.toThrow('Invalid Sui address');
+		await expect(client.sugar.view.referral.getLevelUpUsdRewards({ owner })).rejects.toThrow(
+			'Invalid Sui address',
+		);
 
 		expect(client.simulateTransactionCalls).toHaveLength(0);
+	});
+
+	it('rejects referral claim reads when the provider fails', async () => {
+		const client = createSugarTestClient();
+		const error = new Error('provider unavailable');
+		vi.spyOn(client.core, 'simulateTransaction').mockRejectedValueOnce(error);
+
+		await expect(
+			client.sugar.view.referral.getCommission({ owner: '0x123', coinType: '0x2::sui::SUI' }),
+		).rejects.toBe(error);
 	});
 
 	it('injects the configured partner into standard-game metadata', async () => {
