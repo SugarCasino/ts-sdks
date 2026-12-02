@@ -290,7 +290,7 @@ Coin metadata overrides accept integer `decimals` from 0 through 255, matching S
 
 Game, referral, and core calls use the `@suigar/*` MVR package names by default. Optional `packageIds` entries override those package names when needed; `nftV1` remains configured by network because it is not resolved from MVR.
 
-Pass the partner wallet address as the top-level `partner` option of a transaction tool. The server forwards it through `sugar({ partner })`.
+Pass the partner wallet address as the top-level `partner` option of a game, SweetHouse or NFT transaction tool; the SDK records it on game bets and PvP Coinflip create and join transactions. Referral claim tools do not accept it. The server forwards it through `sugar({ partner })`.
 
 ## Usage analytics
 

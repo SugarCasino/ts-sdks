@@ -68,7 +68,10 @@ export const configInputSchema = z
 	})
 	.strict();
 
-/** Read tools use the provider and SDK config but build no transaction, so they take no partner. */
+/**
+ * Tools whose SDK calls never use the partner: reads and referral claims. The SDK adds the partner
+ * only to game bets and PvP Coinflip create and join transactions.
+ */
 export const readInputSchema = configInputSchema.omit({ partner: true }).strict();
 
 /** Wallet connection, session and execution status tools only select a network. */
