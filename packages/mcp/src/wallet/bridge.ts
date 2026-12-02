@@ -27,11 +27,10 @@ import { openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
 	getLoopbackServerPort,
-	LOCALHOST_HOST,
 	LOOPBACK_HOST,
 	loopbackOrigin,
 } from './loopback.js';
-import { resolvePositiveInteger } from './utils.js';
+import { MAX_TIMEOUT_MS, resolvePositiveInteger } from './utils.js';
 
 export const DEFAULT_TIMEOUT_MS: number = 5 * 60_000;
 export const DEFAULT_MAX_BODY_BYTES: number = 16 * 1024;
@@ -70,7 +69,7 @@ function walletError(value: unknown): string {
 	if (typeof value !== 'string') {
 		return 'Wallet approval failed';
 	}
-	const text = value.replaceAll(/\p{Cc}+/gu, ' ').trim();
+	const text = value.replaceAll(/[\p{Cc}\p{Cf}]+/gu, ' ').trim();
 	if (text === '') {
 		return 'Wallet approval failed';
 	}
@@ -137,6 +136,7 @@ function resolveBridgeOptions(options: BridgeOptions = {}): {
 			value: options.timeoutMs ?? process.env[BRIDGE_TIMEOUT_MS_ENV],
 			name: 'Bridge timeout',
 			defaultValue: DEFAULT_TIMEOUT_MS,
+			max: MAX_TIMEOUT_MS,
 		}),
 		maxBodyBytes: resolvePositiveInteger({
 			value: options.maxBodyBytes ?? process.env[BRIDGE_MAX_BODY_BYTES_ENV],
@@ -229,7 +229,7 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 		server.listen(0, LOOPBACK_HOST, resolve);
 	});
 	const port = getLoopbackServerPort(server);
-	const allowedHosts = new Set([`${LOOPBACK_HOST}:${port}`, `${LOCALHOST_HOST}:${port}`]);
+	const allowedHost = `${LOOPBACK_HOST}:${port}`;
 	const authorize = ({
 		request,
 		response,
@@ -242,7 +242,7 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 		response.setHeader('access-control-allow-headers', 'content-type');
 		response.setHeader('vary', 'origin');
 		if (
-			!allowedHosts.has((request.headers.host ?? '').toLowerCase()) ||
+			(request.headers.host ?? '').toLowerCase() !== allowedHost ||
 			request.headers.origin !== webOrigin
 		) {
 			respond({ response, status: 403, body: { error: 'Forbidden' } });
@@ -280,6 +280,7 @@ export async function createLoginBridge({
 	const loopback = await createLoopbackServer(webOrigin);
 	const { server, port, close } = loopback;
 	let preflight = false;
+	let completed = false;
 	const { promise: done, resolve, reject } = Promise.withResolvers<WalletProfile>();
 	const timeout = setTimeout(() => {
 		close();
@@ -290,6 +291,10 @@ export async function createLoginBridge({
 		'request',
 		asyncRequestListener(async (request, response) => {
 			if (!loopback.authorize({ request, response })) {
+				return;
+			}
+			if (completed) {
+				respond({ response, status: 410, body: { error: 'Login already completed' } });
 				return;
 			}
 			const url = new URL(request.url ?? '/', loopbackOrigin(port));
@@ -326,6 +331,8 @@ export async function createLoginBridge({
 					return;
 				}
 				preflight = false;
+				// Claim the login before saving so a concurrent handshake cannot save a second profile.
+				completed = true;
 				const profile: WalletProfile = {
 					address,
 					walletType: payload['walletType'],
@@ -338,6 +345,7 @@ export async function createLoginBridge({
 				resolve(profile);
 				setTimeout(close, BRIDGE_CLOSE_DELAY_MS).unref();
 			} catch {
+				completed = false;
 				respond({ response, status: 400, body: { error: 'Invalid request' } });
 			}
 		}),

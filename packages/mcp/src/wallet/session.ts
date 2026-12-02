@@ -23,7 +23,7 @@ import {
 	type SessionWallet,
 	signerFromPrivateKey,
 } from './session-storage.js';
-import { resolvePositiveInteger } from './utils.js';
+import { MAX_TIMEOUT_MS, resolvePositiveInteger } from './utils.js';
 
 export {
 	listSessionWallets,
@@ -153,6 +153,7 @@ export async function createSessionWalletSetup({
 		value: process.env[SESSION_SETUP_TIMEOUT_MS_ENV],
 		name: 'Session wallet setup timeout',
 		defaultValue: DEFAULT_SESSION_SETUP_TIMEOUT_MS,
+		max: MAX_TIMEOUT_MS,
 	});
 	const state = randomHex(WALLET_STATE_TOKEN_BYTES);
 	const launchToken = randomHex(WALLET_STATE_TOKEN_BYTES);

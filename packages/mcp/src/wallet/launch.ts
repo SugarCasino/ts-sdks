@@ -12,8 +12,8 @@ export type BrowserLaunch = {
 };
 
 function launcherPage(url: string): string {
-	// Escape `<` so the URL cannot close the script element.
-	const target = JSON.stringify(url).replaceAll('<', String.raw`<`);
+	// Escape `<` as a JSON unicode escape so the URL cannot close the script element.
+	const target = JSON.stringify(url).replaceAll('<', String.raw`\u003c`);
 	return [
 		'<!doctype html>',
 		'<meta charset="utf-8">',

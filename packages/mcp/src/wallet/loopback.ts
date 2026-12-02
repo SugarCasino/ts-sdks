@@ -5,7 +5,6 @@ import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http
 import type { Server } from 'node:net';
 
 export const LOOPBACK_HOST: string = '127.0.0.1';
-export const LOCALHOST_HOST: string = 'localhost';
 export const LOOPBACK_ORIGIN: string = `http://${LOOPBACK_HOST}`;
 
 export function loopbackOrigin(port: number | string): string {

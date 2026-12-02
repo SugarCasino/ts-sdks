@@ -7,7 +7,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	asyncRequestListener,
 	getLoopbackServerPort,
-	LOCALHOST_HOST,
 	LOOPBACK_HOST,
 	LOOPBACK_ORIGIN,
 	loopbackOrigin,
@@ -40,7 +39,6 @@ describe('wallet loopback helpers', () => {
 
 	it('centralizes loopback host values', () => {
 		expect(LOOPBACK_HOST).toBe('127.0.0.1');
-		expect(LOCALHOST_HOST).toBe('localhost');
 		expect(LOOPBACK_ORIGIN).toBe('http://127.0.0.1');
 	});
 
