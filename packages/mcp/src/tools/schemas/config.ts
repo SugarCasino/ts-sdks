@@ -69,8 +69,8 @@ export const configInputSchema = z
 	.strict();
 
 /**
- * Tools whose SDK calls never use the partner: reads and referral claims. The SDK adds the partner
- * only to game bets and PvP Coinflip create and join transactions.
+ * Tools whose SDK calls never use the partner: reads, referral claims, NFT mints and SweetHouse
+ * transactions. The SDK adds the partner only to game bets and PvP Coinflip create and join.
  */
 export const readInputSchema = configInputSchema.omit({ partner: true }).strict();
 

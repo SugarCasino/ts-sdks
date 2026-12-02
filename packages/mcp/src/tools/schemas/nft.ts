@@ -3,7 +3,7 @@
 
 import { z } from 'zod/v4';
 import { BASE_UNIT_AMOUNT_PATTERN } from '../../utils/amount.js';
-import { configInputSchema } from './config.js';
+import { readInputSchema } from './config.js';
 import {
 	ADDRESS_DESCRIPTION,
 	BUILDER_MODES,
@@ -11,7 +11,7 @@ import {
 	suiObjectIdSchema,
 } from './shared.js';
 
-export const buildNftV1MintTransactionInputSchema = configInputSchema
+export const buildNftV1MintTransactionInputSchema = readInputSchema
 	.extend({
 		mode: z
 			.enum(BUILDER_MODES)

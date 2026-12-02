@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from 'zod/v4';
-import { configInputSchema } from './config.js';
+import { readInputSchema } from './config.js';
 import {
 	ADDRESS_DESCRIPTION,
 	BUILDER_MODES,
@@ -14,7 +14,7 @@ import {
 	suiObjectIdSchema,
 } from './shared.js';
 
-const sweethouseBuildInputSchema = configInputSchema
+const sweethouseBuildInputSchema = readInputSchema
 	.extend({
 		mode: z
 			.enum(BUILDER_MODES)

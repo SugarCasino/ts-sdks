@@ -7,6 +7,7 @@ import { coinflipInputSchema } from '../../../src/tools/schemas/games.js';
 import {
 	buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema,
 	buildSweetHouseDepositTransactionInputSchema,
+	buildSweetHouseRedeemRequestTransactionInputSchema,
 } from '../../../src/tools/schemas/sweethouse.js';
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
@@ -54,5 +55,15 @@ describe('SweetHouse input schemas', () => {
 		expect(() =>
 			buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema.parse({ owner }),
 		).toThrow(/requestId is required/u);
+	});
+
+	it.each([
+		['deposits', buildSweetHouseDepositTransactionInputSchema],
+		['redeem requests', buildSweetHouseRedeemRequestTransactionInputSchema],
+		['delayed redeem claims', buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema],
+	] as const)('rejects partner on SweetHouse %s', (_name, schema) => {
+		expect(schema.safeParse({ partner: `0x${'1'.repeat(64)}` }).error?.issues).toContainEqual(
+			expect.objectContaining({ code: 'unrecognized_keys', keys: ['partner'] }),
+		);
 	});
 });

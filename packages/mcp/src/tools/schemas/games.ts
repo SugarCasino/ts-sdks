@@ -41,6 +41,8 @@ const commonBuildInputSchema = configInputSchema
 const cancelBuildInputSchema = commonBuildInputSchema.omit({
 	metadata: true,
 	useGasCoin: true,
+	// The SDK does not record a partner on cancellations.
+	partner: true,
 });
 
 const stakeBuildInputSchema = commonBuildInputSchema
