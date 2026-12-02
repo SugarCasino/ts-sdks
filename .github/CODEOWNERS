@@ -1,0 +1,2 @@
+# Default reviewers for every path; GitHub does not inherit CODEOWNERS from the organization .github repository.
+* @FakieSui @Furbor @BlockFelt
