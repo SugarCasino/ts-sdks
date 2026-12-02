@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ComponentType, SVGProps } from 'react';
+import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
 import { PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 import type { SuiFrenSkin } from '../../../../types/appearance.type.js';
 import { DalmationLeftLegPattern } from '../../../shared/legs/left/patterns/DalmationLeftLegPattern.js';
@@ -26,8 +27,8 @@ const LEFT_LEG_PATTERN_COMPONENTS: Record<SuiFrenSkin, ComponentType | null> = {
 export function LeftLegPattern({ skin, ...svgProps }: LeftLegPatternProps) {
 	const LeftLegPatternContent = LEFT_LEG_PATTERN_COMPONENTS[skin];
 	return (
-		<g transform={PART_BASE_TRANSFORMS.leftLeg}>
-			<g transform="matrix( 1, 0, 0, 1, 0,0) ">
+		<AnimatedAccessory fallbackPart="leftLeg">
+			<g transform={PART_BASE_TRANSFORMS.leftLeg}>
 				{LeftLegPatternContent && (
 					<g {...svgProps}>
 						<LeftLegPatternContent />
@@ -46,6 +47,6 @@ export function LeftLegPattern({ skin, ...svgProps }: LeftLegPatternProps) {
 				c-5,3.1-10.6,5-16.6,5.8C84.9,239.8,82.9,240,80.8,240C80.9,240,80.9,240,80.8,240z"
 				/>
 			</g>
-		</g>
+		</AnimatedAccessory>
 	);
 }

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SVGProps } from 'react';
+import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
 import { PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 
 type LeftArmProps = {
@@ -11,8 +12,8 @@ type LeftArmProps = {
 
 export function LeftArm({ handProps, ...armProps }: LeftArmProps) {
 	return (
-		<g transform={PART_BASE_TRANSFORMS.leftArm}>
-			<g transform="matrix(1, 0, 0, 1, 0, 0)">
+		<AnimatedAccessory fallbackPart="leftArm">
+			<g transform={PART_BASE_TRANSFORMS.leftArm}>
 				<path
 					{...armProps}
 					d="M15.6,43.5c-6,16-10,32.3-12.1,49.1c-0.7,5.4-1.3,10.8-1.9,16.1c22.8-2.2,45.5,0.3,68,7.7
@@ -38,6 +39,6 @@ export function LeftArm({ handProps, ...armProps }: LeftArmProps) {
   C34.5,172.4,34.1,172.4,33.7,172.4z"
 				/>
 			</g>
-		</g>
+		</AnimatedAccessory>
 	);
 }

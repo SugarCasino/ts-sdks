@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ComponentType, SVGProps } from 'react';
+import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
 import { PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 import type { SuiFrenSkin } from '../../../../types/appearance.type.js';
 import { DalmationLeftArmPattern } from '../../../shared/arms/left/patterns/DalmationLeftArmPattern.js';
@@ -26,8 +27,8 @@ const LEFT_ARM_PATTERN_COMPONENTS: Record<SuiFrenSkin, ComponentType | null> = {
 export function LeftArmPattern({ skin, ...svgProps }: LeftArmPatternProps) {
 	const LeftArmPatternContent = LEFT_ARM_PATTERN_COMPONENTS[skin];
 	return (
-		<g transform={PART_BASE_TRANSFORMS.leftArm}>
-			<g transform="matrix( 1, 0, 0, 1, 0,0) ">
+		<AnimatedAccessory fallbackPart="leftArm">
+			<g transform={PART_BASE_TRANSFORMS.leftArm}>
 				{LeftArmPatternContent && (
 					<g {...svgProps}>
 						<LeftArmPatternContent />
@@ -47,6 +48,6 @@ export function LeftArmPattern({ skin, ...svgProps }: LeftArmPatternProps) {
   C34.5,172.4,34.1,172.4,33.7,172.4z"
 				/>
 			</g>
-		</g>
+		</AnimatedAccessory>
 	);
 }

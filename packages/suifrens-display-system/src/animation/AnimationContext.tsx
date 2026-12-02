@@ -10,11 +10,6 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import {
-	ANIMATION_PART_ATTRIBUTE,
-	TRANSFORMED_GROUP_SELECTOR,
-} from '../constants/animation-attributes.js';
-import { matchPartByTransform } from '../helpers/animation/parts.js';
 import { observePlaybackVisibility } from '../helpers/animation/playback-visibility.js';
 import type { AnimationConfig, AnimationShadow } from '../types/animation.type.js';
 import { AnimationController } from './animation-controller.js';
@@ -108,42 +103,6 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 		},
 		[controller],
 	);
-
-	useEffect(() => {
-		const root = rootRef.current;
-		if (!root) {
-			return;
-		}
-
-		const registrations = new Map<SVGGraphicsElement, () => void>();
-		const syncTargets = (): void => {
-			for (const [target, release] of registrations) {
-				if (!root.contains(target)) {
-					release();
-					registrations.delete(target);
-				}
-			}
-			for (const target of root.querySelectorAll<SVGGraphicsElement>(TRANSFORMED_GROUP_SELECTOR)) {
-				if (registrations.has(target) || target.closest(`[${ANIMATION_PART_ATTRIBUTE}]`)) {
-					continue;
-				}
-				const part = matchPartByTransform(target.getAttribute('transform'));
-				if (part) {
-					registrations.set(target, store.registerElement(part, target));
-				}
-			}
-		};
-		syncTargets();
-		const observer = new MutationObserver(syncTargets);
-		observer.observe(root, { childList: true, subtree: true });
-
-		return () => {
-			observer.disconnect();
-			for (const release of registrations.values()) {
-				release();
-			}
-		};
-	}, [store]);
 
 	useEffect(() => {
 		const root = rootRef.current;

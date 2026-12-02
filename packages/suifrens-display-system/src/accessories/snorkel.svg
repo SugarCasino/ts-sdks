@@ -1,7 +1,6 @@
 <svg version="1.1" id="hat_x5F_snorkel" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
   <!-- Adapted by Sugar from the SuiFrens Display System by Mysten Labs. -->
   <g transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 698.6,402.35)">
-    <g transform="matrix(1, 0, 0, 1, 0, 0)">
       <g>
         <g id="HATS_3_Layer0_0_FILL">
           <path fill="#aee0f5" d="M151.9,323c-2.9,4.2-3.9,8.9-3,13.9v0c0.9,5,3.5,9,7.7,11.9c4.2,3,8.8,4,13.9,3.1l7.9-1.5
@@ -259,6 +258,5 @@
 				C187.6,152.1,150.7,161.1,113.5,172.5z M209,247.4L209,247.4L209,247.4z">
         </path>
       </g>
-    </g>
   </g>
 </svg>

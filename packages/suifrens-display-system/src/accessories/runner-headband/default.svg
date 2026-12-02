@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3000 3000" data-runner-kit="runner headband">
-  <g id="runner-headband-head" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 848.15,585.65)" fill="{{color}}" stroke="#000000" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+  <g data-suifren-animation-part="head" id="runner-headband-head" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 848.15,585.65)" fill="{{color}}" stroke="#000000" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
     <path d="M-6 103C35 73 90 43 143 35C176 30 200 15 216 2L236 2C217 27 184 45 147 52C95 60 42 88 1 120Z">
     </path>
     <g transform="translate(-12 24)">

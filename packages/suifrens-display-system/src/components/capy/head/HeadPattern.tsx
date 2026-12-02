@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ComponentType, SVGProps } from 'react';
+import { AnimatedAccessory } from '../../../animation/AnimatedAccessory.js';
 import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 import type { SuiFrenSkin } from '../../../types/appearance.type.js';
 import { DalmationHeadPattern } from '../../shared/head/patterns/DalmationHeadPattern.js';
@@ -33,8 +34,8 @@ const HEAD_PATTERN_COMPONENTS: Record<SuiFrenSkin, ComponentType> = {
 export function HeadPattern({ skin, noseProps, ...headPatternProps }: HeadPatternProps) {
 	const HeadPatternContent = HEAD_PATTERN_COMPONENTS[skin];
 	return (
-		<g transform={PART_BASE_TRANSFORMS.head}>
-			<g transform="matrix(1, 0, 0, 1, 0, 0)">
+		<AnimatedAccessory fallbackPart="head">
+			<g transform={PART_BASE_TRANSFORMS.head}>
 				<g {...headPatternProps}>
 					<HeadPatternContent />
 				</g>
@@ -62,6 +63,6 @@ export function HeadPattern({ skin, noseProps, ...headPatternProps }: HeadPatter
 				C21.2,90,12.7,111,8.3,133.8c-4.6,23.8-4.4,48.4,0.6,73.1C10.9,216.3,12.9,225.8,15,235.1z"
 				/>
 			</g>
-		</g>
+		</AnimatedAccessory>
 	);
 }

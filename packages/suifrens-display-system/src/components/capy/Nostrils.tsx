@@ -2,12 +2,13 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
+import { AnimatedAccessory } from '../../animation/AnimatedAccessory.js';
 import { PART_BASE_TRANSFORMS } from '../../helpers/animation/parts.js';
 
 export function Nostrils() {
 	return (
-		<g transform={PART_BASE_TRANSFORMS.nostrils}>
-			<g transform="matrix(1, 0, 0, 1, 0, 0)">
+		<AnimatedAccessory fallbackPart="head">
+			<g transform={PART_BASE_TRANSFORMS.nostrils}>
 				<path
 					d="M16.3,17.8c-0.4-2.2-1.6-4-3.5-5.2c-1.9-1.3-3.9-1.7-6.1-1.2c-2.2,0.4-4,1.6-5.2,3.4s-1.7,3.9-1.2,6.1s1.6,4,3.4,5.2
             c1.9,1.3,3.9,1.7,6.1,1.3s4-1.6,5.2-3.5C16.3,22.1,16.7,20,16.3,17.8 M73.7,6.7c-0.4-2.2-1.6-4-3.5-5.2
@@ -26,6 +27,6 @@ export function Nostrils() {
         l0,0c-0.2-0.9-0.6-1.5-1.4-2c0,0,0,0,0,0C66.9,5.2,66.4,5,65.8,5z"
 				/>
 			</g>
-		</g>
+		</AnimatedAccessory>
 	);
 }

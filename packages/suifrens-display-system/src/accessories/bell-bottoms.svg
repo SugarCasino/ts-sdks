@@ -1,8 +1,7 @@
 <svg version="1.1" id="pants_x5F_bellbottoms" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
   <!-- Adapted by Sugar from the SuiFrens Display System by Mysten Labs. -->
   <g>
-    <g id="pants_x5F_bellbottoms_x5F_backleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1463.45,1961.9)">
-      <g transform="matrix(1, 0, 0, 1, 0, 0)">
+    <g data-suifren-animation-part="rightLeg" id="pants_x5F_bellbottoms_x5F_backleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1463.45,1961.9)">
         <g>
           <g id="LEG_OUTFIT_1_Layer0_0_FILL">
             <path fill="#7b7b7b" d="M82.6,171.4c-0.5,0-1.1,0-1.7,0c-0.9,0.2-1.7,0.4-2.6,0.6C79.8,171.8,81.2,171.6,82.6,171.4z">
@@ -23,10 +22,8 @@
 				c-1.4,0.2-2.8,0.4-4.2,0.5C62.5,178.9,47.5,179.9,34.3,179.9z">
           </path>
         </g>
-      </g>
     </g>
     <g id="pants_x5F_bellbottoms_x5F_body" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 956.65,1516.1)">
-      <g transform="matrix(1, 0, 0, 1, 0, 0)">
         <g>
           <g id="pants_1_Layer1_0_FILL">
             <path fill="#5f455d" d="M134.8,292.7c0.5,0,1.1,0,1.6,0l5.5,0.1c0.3,0,0.7,0,1,0h0.9c0.1,0,0.1,0,0.1,0h1.1c0.3,0,0.5,0,0.8,0h2.9
@@ -70,10 +67,8 @@
 				c-3.4,23.6-5.6,46.9-6.3,69.4C4.9,192.4,5.2,198.3,5.8,203.9z">
           </path>
         </g>
-      </g>
     </g>
-    <g id="pants_x5F_bellbottoms_x5F_frontleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9)">
-      <g transform="matrix(1, 0, 0, 1, 0, 0)">
+    <g data-suifren-animation-part="leftLeg" id="pants_x5F_bellbottoms_x5F_frontleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9)">
         <g>
           <g id="LEG_OUTFIT_1_Layer0_0_FILL_00000148645385300396695020000001167739754741847956_">
             <path fill="#7b7b7b" d="M82.6,171.4c-0.5,0-1.1,0-1.7,0c-0.9,0.2-1.7,0.4-2.6,0.6C79.8,171.8,81.2,171.6,82.6,171.4z">
@@ -94,7 +89,6 @@
 				c-1.4,0.2-2.8,0.4-4.2,0.5C62.5,178.9,47.5,179.9,34.3,179.9z">
           </path>
         </g>
-      </g>
     </g>
   </g>
 </svg>

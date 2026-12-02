@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SVGProps } from 'react';
+import { AnimatedAccessory } from '../../../animation/AnimatedAccessory.js';
 import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 
 type HeadProps = SVGProps<SVGPathElement>;
 
 export function Head(props: HeadProps) {
 	return (
-		<g transform={PART_BASE_TRANSFORMS.head}>
-			<g transform="matrix(1, 0, 0, 1, 0, 0)">
+		<AnimatedAccessory fallbackPart="head">
+			<g transform={PART_BASE_TRANSFORMS.head}>
 				<path
 					{...props}
 					d="M540.4,89c-9.1-15.7-20-29.5-32.9-41.5c-13-12-27.1-21.6-42.5-28.7c-15.8-7.2-32.1-11.5-48.9-12.7
@@ -20,6 +21,6 @@ export function Head(props: HeadProps) {
 					c120.1-34.7,175.9-94.1,167.6-178.3c-1.6-7.9-3.3-15.9-5.2-23.9C556.4,122.3,549.7,105.1,540.4,89z"
 				/>
 			</g>
-		</g>
+		</AnimatedAccessory>
 	);
 }

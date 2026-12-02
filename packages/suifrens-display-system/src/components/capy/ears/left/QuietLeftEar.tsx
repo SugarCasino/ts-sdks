@@ -7,7 +7,7 @@ import type { SVGProps } from 'react';
 export function QuietLeftEar(props: SVGProps<SVGPathElement>) {
 	return (
 		<g transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 746.1,619.15)">
-			<g transform="matrix(1, 0, 0, 1, 0, 0)" {...props}>
+			<g {...props}>
 				<path
 					d="M44.4,89.1c2.2,1.4,4.5,2.8,6.8,4.2c2.2,1.3,4.4,2.2,6.6,2.7L67,84.1C60.5,92.1,52.9,93.8,44.4,89.1
                                          M98.8,43.5c-1.4-2.4-3.2-4.7-5.4-6.8c-0.6-0.6-1.2-1.1-1.8-1.7c4.9,5.2,4.3,11.9-1.8,20.1L98.8,43.5z"

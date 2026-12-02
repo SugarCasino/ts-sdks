@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SVGProps } from 'react';
+import { AnimatedAccessory } from '../../../animation/AnimatedAccessory.js';
 import { PART_BASE_TRANSFORMS } from '../../../helpers/animation/parts.js';
 
 type BodyProps = SVGProps<SVGPathElement>;
 
 export function Body(props: BodyProps) {
 	return (
-		<g transform={PART_BASE_TRANSFORMS.body}>
-			<g transform="matrix(1, 0, 0, 1, 0, 0)">
+		<AnimatedAccessory fallbackPart="body">
+			<g transform={PART_BASE_TRANSFORMS.body}>
 				<g>
 					<path
 						{...props}
@@ -22,10 +23,9 @@ export function Body(props: BodyProps) {
 					c0.2,0,0.4,0,0.5,0c0,0,0.1,0,0.2,0c0.6,0,1.3,0,1.9,0l5.4-0.1c0.5,0,1.1,0,1.6,0C249.6,290.6,294.5,255.1,293.3,186.1z"
 					/>
 				</g>
-			</g>
-			<g>
-				<path
-					d="M151.4,297.8h-9.5c0,0-0.1,0-0.1,0l-5.4-0.1h-1.6c0,0-0.1,0-0.1,0c-23.1-0.5-43.6-3.2-60.9-8
+				<g>
+					<path
+						d="M151.4,297.8h-9.5c0,0-0.1,0-0.1,0l-5.4-0.1h-1.6c0,0-0.1,0-0.1,0c-23.1-0.5-43.6-3.2-60.9-8
 				c-17.6-4.9-32.4-12-44.1-21.3C6,249.7-5.6,222-4.9,186c0,0,0-0.1,0-0.1c0.8-22.9,2.9-46.7,6.4-70.7c0-0.1,0-0.2,0.1-0.4
 				C7,90.7,16.8,69.6,30.9,52C45,34.5,63.6,20.1,86.2,9.2c15.7-7.6,32.7-12.3,50.4-14c0,0,0.1,0,0.1,0c0.4,0,0.8-0.1,1.1-0.1
 				c0.1,0,0.2,0,0.3,0l3-0.1c0.4,0,0.9-0.1,1.4-0.1h8.2c0.3,0,0.7,0,1,0.1l2.4,0.1c0.1,0,0.1,0,0.2,0c0.3,0,0.6,0,1,0
@@ -38,8 +38,9 @@ export function Body(props: BodyProps) {
 				L151.2,5c-0.2,0-0.4,0-0.6,0h-8c-0.2,0-0.4,0-0.6,0c-0.1,0-0.2,0-0.3,0l-3.1,0.1c-0.3,0-0.7,0.1-1.1,0.1c-16.5,1.6-32.4,6-47,13
 				c-21.3,10.2-38.7,23.7-51.8,40c-13.1,16.3-22.3,36-27.3,58.6c-3.4,23.6-5.6,46.9-6.3,69.4c-0.3,16.4,2.2,31.1,7.3,43.4
 				c5.1,12.2,13,22.6,23.5,30.9c21.5,17,54.8,26.1,99,27.1h1.5c0,0,0.1,0,0.1,0L141.9,287.8z"
-				/>
+					/>
+				</g>
 			</g>
-		</g>
+		</AnimatedAccessory>
 	);
 }

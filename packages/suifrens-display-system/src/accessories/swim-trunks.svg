@@ -1,8 +1,7 @@
 <svg version="1.1" id="pants_x5F_swimtrunks" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
   <!-- Adapted by Sugar from the SuiFrens Display System by Mysten Labs. -->
   <g>
-    <g id="pants_x5F_swimtrunks_x5F_backleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1463.45,1961.9)">
-      <g transform="matrix(1, 0, 0, 1, 0, 0)">
+    <g data-suifren-animation-part="rightLeg" id="pants_x5F_swimtrunks_x5F_backleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1463.45,1961.9)">
         <g>
           <g id="LEG_OUTFIT_3_Layer0_0_FILL">
             <path fill="#fce370" d="M79.1,128.9H24.8H-5.5v19.4l15.8,0.6l73.9,0.9l13-0.2v-20.7H79.1 M77.6,105.9c-2.6,0-4.8,1-6.8,3.1
@@ -29,10 +28,8 @@
 				l8-0.1V134H-0.6v9.6L10.4,143.9z">
           </path>
         </g>
-      </g>
     </g>
     <g id="pants_x5F_swimtrunks_x5F_body" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 956.65,1516.1)">
-      <g transform="matrix(1, 0, 0, 1, 0, 0)">
         <g>
           <g id="pants_3_Layer1_0_FILL">
             <path fill="#fce370" d="M252.5,270c0.3-1.8,0.5-3.7,0.5-5.8c0-2.5-0.8-5.1-2.4-7.6c-1.9-3-4.1-4.5-6.7-4.4c-2.5,0-5,1.4-7.4,4.2
@@ -117,7 +114,6 @@
 				c-10.7,2.2-21.1,5.8-31,10.5c-21.3,10.2-38.7,23.7-51.8,40s-22.3,36-27.3,58.6C8,139.5,5.9,162,5.1,183.6z">
           </path>
         </g>
-      </g>
       <g transform="matrix(1, 0, 0, 1, 27.25, 0)">
         <g>
           <path fill="#ffffff" d="M170.9,254.4c2.7,0,5-2,5.3-4.7c0.1-2.1,0.3-4.3,0.4-6.5c0.7-14.8-2.5-29-10-42.1c-1.4-2.4-4.5-3.4-7.1-2.1
@@ -135,8 +131,7 @@
         </g>
       </g>
     </g>
-    <g id="pants_x5F_swimtrunks_x5F_frontleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9)">
-      <g transform="matrix(1, 0, 0, 1, 0, 0)">
+    <g data-suifren-animation-part="leftLeg" id="pants_x5F_swimtrunks_x5F_frontleg" transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9)">
         <g>
           <g id="LEG_OUTFIT_3_Layer0_0_FILL_00000070805322384119374260000008665073614690141082_">
             <path fill="#fce370" d="M79.1,128.9H24.8H-5.5v19.4l15.8,0.6l73.9,0.9l13-0.2v-20.7H79.1 M77.6,105.9c-2.6,0-4.8,1-6.8,3.1
@@ -163,7 +158,6 @@
 				l8-0.1V134H-0.6v9.6L10.4,143.9z">
           </path>
         </g>
-      </g>
     </g>
   </g>
 </svg>

@@ -1,7 +1,6 @@
 <svg version="1.1" id="hat_x5F_beret" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 3000 3000" xml:space="preserve">
   <!-- Adapted by Sugar from the SuiFrens Display System by Mysten Labs. -->
   <g transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 698.6,402.35)">
-    <g transform="matrix(1, 0, 0, 1, 0, 0)">
       <g>
         <g id="HATS_6_Layer0_0_FILL">
           <path fill="#4e4943" d="M138.6,24.9c-4.5,0.9-9,1.8-13.6,2.7c-17.2,3.1-35.4,5.4-54.7,6.8c-24.5,1.7-45.6,11.7-63.1,30
@@ -32,6 +31,5 @@
 				c-0.9-0.7-1.8-1.1-2.7-1.3C139-19,138.6-19,138.2-18.8z">
         </path>
       </g>
-    </g>
   </g>
 </svg>

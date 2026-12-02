@@ -8,6 +8,7 @@ import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationController } from '../../../src/animation/animation-controller.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
 import { AnimationProvider } from '../../../src/animation/AnimationContext.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/animation-attributes.js';
 import { SuiFrenImage } from '../../../src/index.js';
 import type { AnimationConfig } from '../../../src/types/animation.type.js';
 import type { SuiFrenAttributes } from '../../../src/types/suifren.type.js';
@@ -35,11 +36,13 @@ function Outfit({ outfit }: { outfit?: string }) {
 	return (
 		<svg>
 			<AnimationProvider animation={animation}>
-				<g data-body transform={bodyTransform} />
+				<AnimatedAccessory fallbackPart="body">
+					<g data-body transform={bodyTransform} />
+				</AnimatedAccessory>
 				{outfit != null && (
 					<AnimatedAccessory>
 						<g key={outfit}>
-							<g data-limb transform={finTransform} />
+							<g data-limb transform={finTransform} {...{ [ANIMATION_PART_ATTRIBUTE]: 'fin' }} />
 						</g>
 					</AnimatedAccessory>
 				)}

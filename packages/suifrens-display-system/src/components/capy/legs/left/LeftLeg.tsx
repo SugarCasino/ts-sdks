@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SVGProps } from 'react';
+import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
 import { PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 
 type LeftLegProps = {
@@ -11,8 +12,8 @@ type LeftLegProps = {
 
 export function LeftLeg({ footProps, ...legProps }: LeftLegProps) {
 	return (
-		<g transform={PART_BASE_TRANSFORMS.leftLeg}>
-			<g transform="matrix(1, 0, 0, 1, 0, 0)">
+		<AnimatedAccessory fallbackPart="leftLeg">
+			<g transform={PART_BASE_TRANSFORMS.leftLeg}>
 				<path
 					{...legProps}
 					d="M6,171.3L6,171.3c23.5,6.5,48.4,6.5,74.9,0c3.3-18,5.3-35.2,6.1-51.5c0.2-5.5,0.3-9,0.3-10.5l-73.1-5
@@ -37,6 +38,6 @@ export function LeftLeg({ footProps, ...legProps }: LeftLegProps) {
 				c-5,3.1-10.6,5-16.6,5.8C84.9,239.8,82.9,240,80.8,240C80.9,240,80.9,240,80.8,240z"
 				/>
 			</g>
-		</g>
+		</AnimatedAccessory>
 	);
 }

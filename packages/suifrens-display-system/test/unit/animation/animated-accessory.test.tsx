@@ -138,16 +138,16 @@ describe('AnimatedAccessory', () => {
 		expect(ref.current).toBeNull();
 	});
 
-	it('a transformed accessory root is detected without falling back to the wrong part', async () => {
+	it('a named group animates as its own part instead of the fallback', async () => {
 		const store = new AnimationStore();
 		vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
 		await view.render(
 			<svg>
 				<AnimatedAccessory fallbackPart="head">
-					<g
-						data-fin
-						transform="matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1181.8,460.1)"
-					/>
+					<g>
+						<g data-fin {...{ [ANIMATION_PART_ATTRIBUTE]: 'fin' }} />
+						<g {...{ [ANIMATION_PART_ATTRIBUTE]: 'unknown' }} />
+					</g>
 				</AnimatedAccessory>
 			</svg>,
 		);
