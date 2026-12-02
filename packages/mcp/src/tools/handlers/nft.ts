@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-	buildTransactionResult,
 	createSugarClient,
 	type NftV1MintReadOnlyPlan,
 	resolveOwnerAddress,
@@ -14,10 +13,10 @@ import type { BuildNftV1MintTransactionInput } from '../schemas/index.js';
 import {
 	assertTrustedExecutionConfig,
 	asTextResponse,
+	finishTransaction,
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
-	requestBrowserExecution,
 } from './shared.js';
 
 export async function buildNftV1MintTransactionTool(
@@ -71,17 +70,5 @@ export async function buildNftV1MintTransactionTool(
 		coinDecimals: coin.decimals,
 		gameInputs: { nftSpecId: specId },
 	};
-
-	const built = await buildTransactionResult({
-		mode: mode === 'execute' ? 'build' : mode,
-		transaction,
-		config: bundle.config,
-		client: bundle.client,
-		context,
-	});
-	if (mode !== 'execute') {
-		return asTextResponse(built);
-	}
-
-	return requestBrowserExecution(built);
+	return finishTransaction({ mode, transaction, bundle, context });
 }

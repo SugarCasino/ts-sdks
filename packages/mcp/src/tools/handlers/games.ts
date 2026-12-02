@@ -9,9 +9,7 @@ import {
 	type StandardGame,
 } from '@sugarcasino/sdk/games';
 import {
-	buildTransactionResult,
 	createSugarClient,
-	executeSessionTransaction,
 	type ReadOnlyPlan,
 	resolveDefaultCoinType,
 	type SugarClientBundle,
@@ -26,8 +24,6 @@ import {
 	toCurrencyAmountText,
 } from '../../utils/index.js';
 import { requireChoice, requireString } from '../../utils/validation.js';
-import { loadSessionSigner } from '../../wallet/index.js';
-import { verifiedSessionBytes } from '../../wallet/session-transaction.js';
 import type {
 	CoinflipInput,
 	ConfigIdInput,
@@ -45,11 +41,11 @@ import {
 	assertTrustedExecutionConfig,
 	asTextResponse,
 	coinMetadataForAmount,
+	finishTransaction,
 	GAME_LABELS,
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
-	requestBrowserExecution,
 	resolveCoinMetadata,
 	resolveTransactionOwner,
 } from './shared.js';
@@ -654,41 +650,20 @@ async function buildTransactionTool({
 			);
 		}
 	}
-	const transaction = await createTransaction(bundle, context);
-	const useSession = mode === 'execute' && input.executionWallet === 'session';
-	const built = await buildTransactionResult({
-		mode: mode === 'execute' ? 'build' : mode,
-		transaction,
-		config: bundle.config,
-		client: bundle.client,
+	return finishTransaction({
+		mode,
+		transaction: await createTransaction(bundle, context),
+		bundle,
 		context,
+		session:
+			mode === 'execute' && input.executionWallet === 'session'
+				? {
+						walletId: input.sessionWalletId,
+						packageName: getSugarPackageId({ config: bundle.config, pkg: game }),
+						...gameMoveAction(game, action),
+						houseArgument: game === 'pvp-coinflip' && action !== 'create' ? 1 : 0,
+						transferResult: game !== 'pvp-coinflip',
+					}
+				: undefined,
 	});
-	if (mode !== 'execute') {
-		return asTextResponse(built);
-	}
-	if (useSession) {
-		const signer = await loadSessionSigner(input.sessionWalletId);
-		const bytes = await verifiedSessionBytes({
-			encoded: built.transactionBytesBase64,
-			bundle,
-			sender: signer.toSuiAddress(),
-			packageName: getSugarPackageId({ config: bundle.config, pkg: game }),
-			...gameMoveAction(game, action),
-			houseArgument: game === 'pvp-coinflip' && action !== 'create' ? 1 : 0,
-			transferResult: game !== 'pvp-coinflip',
-		});
-		const execution = await executeSessionTransaction({
-			transaction: bytes,
-			client: bundle.client,
-			signer,
-		});
-		return asTextResponse({
-			mode: 'execute',
-			network: bundle.config.network,
-			config: bundle.config,
-			summary: built.summary,
-			execution: { wallet: 'session', ...execution },
-		});
-	}
-	return requestBrowserExecution(built);
 }

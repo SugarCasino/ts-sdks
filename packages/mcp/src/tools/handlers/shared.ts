@@ -1,11 +1,14 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { Transaction } from '@mysten/sui/transactions';
 import { isValidStructTag, normalizeStructTag, parseStructTag } from '@mysten/sui/utils';
 import { type Game, GAMES } from '@sugarcasino/sdk/games';
 import {
 	type BuilderMode,
+	buildTransactionResult,
 	type BuildTransactionResult,
+	executeSessionTransaction,
 	type McpConfig,
 	type ReadConfigResult,
 	resolveDefaultCoinType,
@@ -13,6 +16,7 @@ import {
 	type SugarClientBundle,
 	type SugarMcpConfigInput,
 	type ToolTextResult,
+	type TransactionSummaryContext,
 } from '../../runtime/index.js';
 import { formatBaseUnitAmount, isAmountFieldName, isRecord } from '../../utils/index.js';
 import { optionalOptions } from '../../utils/options.js';
@@ -24,6 +28,7 @@ import {
 	loadSessionWallet,
 	resolveWebOrigin,
 } from '../../wallet/index.js';
+import { verifiedSessionBytes } from '../../wallet/session-transaction.js';
 import { TOOL_NAMES } from '../names.js';
 import type { ReadConfigInput, TransactionToolInput } from '../schemas/index.js';
 
@@ -102,9 +107,7 @@ export function asTextResponse(
 	};
 }
 
-export async function requestBrowserExecution(
-	built: BuildTransactionResult,
-): Promise<ToolTextResult> {
+async function requestBrowserExecution(built: BuildTransactionResult): Promise<ToolTextResult> {
 	const { config } = built;
 	const execution = await createExecutionBridge({
 		network: config.network,
@@ -118,6 +121,64 @@ export async function requestBrowserExecution(
 		config,
 		summary: built.summary,
 		execution: { ...execution, status: 'pending' },
+	});
+}
+
+/** The Move call a session-wallet transaction must contain before MCP signs it. */
+type SessionAction = Omit<
+	Parameters<typeof verifiedSessionBytes>[0],
+	'encoded' | 'bundle' | 'sender'
+>;
+
+/**
+ * Returns a built or dry-run transaction, or executes it: with the session wallet when `session` is
+ * given, otherwise through a paired-wallet approval request.
+ */
+export async function finishTransaction({
+	mode,
+	transaction,
+	bundle,
+	context,
+	session,
+}: {
+	mode: Exclude<BuilderMode, 'read-only'>;
+	transaction: Transaction;
+	bundle: SugarClientBundle;
+	context: TransactionSummaryContext;
+	session?: (SessionAction & { walletId: string | undefined }) | undefined;
+}): Promise<ToolTextResult> {
+	const built = await buildTransactionResult({
+		mode: mode === 'execute' ? 'build' : mode,
+		transaction,
+		config: bundle.config,
+		client: bundle.client,
+		context,
+	});
+	if (mode !== 'execute') {
+		return asTextResponse(built);
+	}
+	if (session == null) {
+		return requestBrowserExecution(built);
+	}
+	const { walletId, ...action } = session;
+	const signer = await loadSessionSigner(walletId);
+	const bytes = await verifiedSessionBytes({
+		encoded: built.transactionBytesBase64,
+		bundle,
+		sender: signer.toSuiAddress(),
+		...action,
+	});
+	const execution = await executeSessionTransaction({
+		transaction: bytes,
+		client: bundle.client,
+		signer,
+	});
+	return asTextResponse({
+		mode: 'execute',
+		network: bundle.config.network,
+		config: bundle.config,
+		summary: built.summary,
+		execution: { wallet: 'session', ...execution },
 	});
 }
 
