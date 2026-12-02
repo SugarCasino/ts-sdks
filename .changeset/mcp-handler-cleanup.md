@@ -5,3 +5,8 @@
 - Use the saved default network, set by the server `--network` option or the latest `login`, when a tool call omits `network`. Tool calls previously fell back to testnet regardless of the saved default.
 - Report a missing `maxStake` for a session-wallet PvP Coinflip join as a tool error with structured `errors`, like other handler checks, instead of an input-validation error.
 - Remove the `contextFileName` entry from `plugin/plugin.json`. It named an `AGENTS.md` file that the plugin never included.
+- `sugar login` without `--network` pairs the saved default network, and uses testnet only when none is saved. It previously always paired testnet.
+- A corrupt `credentials.json` now gives the "Restore the file" message for every read, including `get_connection_status`, `status` and `logout`, instead of a raw JSON parse error.
+- Ignore the saved default network in a `credentials.json` with an unrecognized format, as profile reads already do. Tool calls then use testnet, matching `status`.
+- Tag `get_execution_status` usage events with the network of the approval request, which the tool uses, instead of the `network` argument.
+- Ship `plugin/mcp_config.json` so Antigravity registers the Sugar MCP server; Antigravity reads plugin servers from that file, not from `plugin.json`.
