@@ -254,7 +254,7 @@ SweetHouse session execution uses the default provider and SDK configuration. Th
 
 `network` defaults to `testnet`. Only `mainnet` and `testnet` are supported.
 
-Before forwarding config overrides to the SDK, the server skips nested fields set to `undefined` and keeps concrete values, including zero. `execute` requests, paired or session, always use the default provider and SDK configuration and reject `config` and `providerUrl`; use `build` or `dry-run` to inspect a custom configuration. `providerUrl` must use HTTPS.
+Before forwarding config overrides to the SDK, the server skips nested fields set to `undefined` and keeps concrete values, including zero. `execute` requests, paired or session, always use the default provider and SDK configuration and reject `config` and `providerUrl`; use `build` or `dry-run` to inspect a custom configuration. `providerUrl` must use HTTPS and cannot name a localhost, loopback, private or link-local IP address.
 
 Optional `config` input follows the public SDK extension override shape:
 

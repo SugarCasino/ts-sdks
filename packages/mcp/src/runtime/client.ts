@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { BlockList, isIP } from 'node:net';
 import type { ClientWithExtensions } from '@mysten/sui/client';
 import type { Signer } from '@mysten/sui/cryptography';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
@@ -40,6 +41,28 @@ const DEFAULT_PROVIDER_URLS: Record<SugarNetwork, string> = {
 	testnet: 'https://fullnode.testnet.sui.io:443',
 };
 
+// IPv4 subnets also match IPv4-mapped IPv6 addresses such as ::ffff:127.0.0.1.
+const PRIVATE_PROVIDER_ADDRESSES = new BlockList();
+for (const [address, prefix] of [
+	['0.0.0.0', 8],
+	['10.0.0.0', 8],
+	['100.64.0.0', 10],
+	['127.0.0.0', 8],
+	['169.254.0.0', 16],
+	['172.16.0.0', 12],
+	['192.168.0.0', 16],
+] as const) {
+	PRIVATE_PROVIDER_ADDRESSES.addSubnet(address, prefix, 'ipv4');
+}
+for (const [address, prefix] of [
+	['::', 128],
+	['::1', 128],
+	['fc00::', 7],
+	['fe80::', 10],
+] as const) {
+	PRIVATE_PROVIDER_ADDRESSES.addSubnet(address, prefix, 'ipv6');
+}
+
 export function normalizeNetwork(network?: string): SugarNetwork {
 	const resolvedNetwork = network ?? readPersistedDefaultNetwork();
 	return requireChoice({
@@ -60,6 +83,20 @@ export function getProviderUrl({
 	network: SugarNetwork;
 	providerUrl?: string | undefined;
 }): string {
+	if (providerUrl != null) {
+		// shortcut: checks the literal host only (no DNS), so a public name resolving privately passes; resolve first if that matters.
+		const host = new URL(providerUrl).hostname.replaceAll(/^\[|\]$/gu, '').replace(/\.$/u, '');
+		const ipVersion = isIP(host);
+		if (
+			host === 'localhost' ||
+			host.endsWith('.localhost') ||
+			(ipVersion !== 0 && PRIVATE_PROVIDER_ADDRESSES.check(host, ipVersion === 4 ? 'ipv4' : 'ipv6'))
+		) {
+			throw new RangeError(
+				`Invalid providerUrl: ${host} is a loopback, private or link-local address. Use a public HTTPS Sui gRPC endpoint or omit providerUrl.`,
+			);
+		}
+	}
 	return providerUrl ?? DEFAULT_PROVIDER_URLS[network];
 }
 

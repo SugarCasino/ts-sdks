@@ -24,6 +24,9 @@ const LIST_ITEM_CLASS_NAMES: Record<'errors' | 'notes' | 'targets', string> = {
 		'min-w-0 overflow-x-auto overflow-y-hidden whitespace-nowrap rounded-lg border border-border/70 bg-background/75 px-3 py-2 font-mono text-xs leading-5 text-foreground',
 };
 
+// The wallet bridge web app may be served over HTTP on loopback during local development.
+const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
 export function Header({
 	coinBadge,
 	status,
@@ -78,7 +81,18 @@ export function ExecutionApproval({ url }: { url: string | null }) {
 	);
 }
 
+function isSafeActionUrl(href: string): boolean {
+	const url = URL.parse(href);
+	return (
+		url?.protocol === 'https:' ||
+		(url?.protocol === 'http:' && LOOPBACK_HOSTNAMES.has(url.hostname))
+	);
+}
+
 export function ActionLink({ children, href }: { children: ReactNode; href: string }) {
+	if (!isSafeActionUrl(href)) {
+		return null;
+	}
 	return (
 		<a className={actionLinkClassName} href={href} rel="noreferrer" target="_blank">
 			{children}
