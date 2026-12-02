@@ -45,6 +45,5 @@
 		"unsigned-transactions",
 		"transaction-builder",
 		"transactions"
-	],
-	"contextFileName": "AGENTS.md"
+	]
 }
