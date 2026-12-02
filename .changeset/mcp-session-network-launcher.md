@@ -8,3 +8,4 @@
 - Unconfirmed approval statuses and their pending receipt lookups are dropped one hour after their last update, like finished statuses, instead of being kept for the life of the process.
 - `sugar_login` and `sugar_logout` start their `npx` subprocess without inherited `npm_*` variables, so npm settings exported by a parent `npx` (such as a project registry) no longer apply to it.
 - Read tools that query the Sui network (balances, coins, NFTs, game metadata, referral values, session wallet and execution status) now declare `openWorldHint: true`, because their results include third-party on-chain data. `read_config` and `get_connection_status` stay closed-world.
+- Wallet bridges and the session setup server accept at most 16 connections at once and drop a client that has not sent its headers within 10 seconds or its whole request within 15 seconds, so another local process cannot hold unlimited unverified request bodies.

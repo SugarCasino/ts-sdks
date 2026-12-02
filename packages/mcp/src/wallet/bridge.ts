@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { TransactionDataBuilder } from '@mysten/sui/transactions';
 import { fromBase64, normalizeSuiAddress } from '@mysten/sui/utils';
@@ -26,10 +26,10 @@ import {
 import { type BrowserLaunch, openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
+	createLoopbackHttpServer,
 	getLoopbackServerPort,
 	LOOPBACK_HOST,
 	loopbackOrigin,
-	reserveLoopbackServer,
 } from './loopback.js';
 import { MAX_TIMEOUT_MS, resolvePositiveInteger } from './utils.js';
 
@@ -248,8 +248,7 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 	disposeLauncher: () => void;
 	open: (input: { url: string; shouldOpen: boolean }) => Promise<void>;
 }> {
-	const server = createServer();
-	reserveLoopbackServer(server);
+	const server = createLoopbackHttpServer();
 	let launch: BrowserLaunch | undefined;
 	await new Promise<void>((resolve) => {
 		server.listen(0, LOOPBACK_HOST, resolve);

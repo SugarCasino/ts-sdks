@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { createServer, type IncomingMessage } from 'node:http';
+import type { IncomingMessage } from 'node:http';
 import { homedir } from 'node:os';
 import { relative } from 'node:path';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
@@ -11,11 +11,11 @@ import { randomHex, sameState, WALLET_STATE_TOKEN_BYTES } from '../utils/crypto.
 import { type BrowserLaunch, openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
+	createLoopbackHttpServer,
 	getLoopbackServerPort,
 	LOOPBACK_HOST,
 	LOOPBACK_ORIGIN,
 	loopbackOrigin,
-	reserveLoopbackServer,
 } from './loopback.js';
 import {
 	loadSessionWallet,
@@ -164,7 +164,7 @@ export async function createSessionWalletSetup({
 	const deadline = Date.now() + resolvedTimeoutMs;
 	const currentWallet = await loadSessionWallet();
 	let launch: BrowserLaunch | undefined;
-	const server = createServer(
+	const server = createLoopbackHttpServer(
 		asyncRequestListener(async (request, response) => {
 			const origin = loopbackOrigin(getLoopbackServerPort(server));
 			response.setHeader('cache-control', 'no-store');
@@ -267,7 +267,6 @@ export async function createSessionWalletSetup({
 			}
 		}),
 	);
-	reserveLoopbackServer(server);
 	await new Promise<void>((resolve, reject) => {
 		server.once('error', reject);
 		server.listen(0, LOOPBACK_HOST, resolve);
