@@ -6,6 +6,6 @@ import { COINS as MAINNET_COINS } from './mainnet/coins.js';
 import { COINS as TESTNET_COINS } from './testnet/coins.js';
 
 export const COINS: SugarNetworkRegistry<SugarCoinRegistry> = {
-	mainnet: { ...MAINNET_COINS },
-	testnet: { ...TESTNET_COINS },
+	mainnet: MAINNET_COINS,
+	testnet: TESTNET_COINS,
 };
