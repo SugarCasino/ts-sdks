@@ -12,9 +12,11 @@ targets:
     - tsx
     - javascript
 keywords:
+  - codemod
+  - migration
+  - sugar
   - sui
   - typescript
-  - migration
 registry:
   access: public
   visibility: public

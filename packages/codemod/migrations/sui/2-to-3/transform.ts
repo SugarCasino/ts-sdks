@@ -11,6 +11,8 @@ import {
 	isCommonJsRequire,
 	memberOf,
 	referencesInFile,
+	sourceName,
+	stringValue,
 } from '../../ast.ts';
 import { endpoints } from '../endpoints.ts';
 
@@ -37,13 +39,13 @@ function replaceUrl(callee: Node) {
 		return null;
 	}
 	const literal = network.text();
-	const url = endpoints.get(literal.slice(1, -1));
+	const url = endpoints.get(stringValue(network));
 	return url == null ? null : call.replace(literal.charAt(0) + url + literal.charAt(0));
 }
 
 const decoders = new Set(['parse', 'fromBase64', 'fromBase58', 'fromHex']);
 
-function renameDecodedFields(reference: Node): Array<Edit> {
+function renameDecodedFields(reference: Node, indirect: Array<Node>): Array<Edit> {
 	const schema = memberOf(reference);
 	if (schema == null) {
 		return [];
@@ -54,11 +56,16 @@ function renameDecodedFields(reference: Node): Array<Edit> {
 	}
 	const call = callOf(method);
 	let field = call == null ? null : memberOf(call);
+	const schemaName = schema.field('property').text();
 	if (field == null) {
+		// Destructured or stored results keep the v2 field names; only direct reads are renamed.
+		if (call != null && (schemaName === 'MultiSig' || schemaName === 'MultiSigPublicKey')) {
+			indirect.push(call);
+		}
 		return [];
 	}
 	const edits: Array<Edit> = [];
-	switch (schema.field('property').text()) {
+	switch (schemaName) {
 		case 'MultiSig': {
 			const key = field.field('property');
 			if (key.text() === 'multisig_pk') {
@@ -86,6 +93,7 @@ function migrateBinding(
 	source: string,
 	symbol: string,
 	edits: Array<Edit>,
+	indirect: Array<Node>,
 ) {
 	const references = referencesInFile(binding);
 	let converted = 0;
@@ -95,7 +103,7 @@ function migrateBinding(
 			continue;
 		}
 		if (source === bcs) {
-			const fields = renameDecodedFields(use);
+			const fields = renameDecodedFields(use, indirect);
 			if (fields.length > 0) {
 				edits.push(...fields);
 				metric.increment({ change: 'multisig-field' }, fields.length);
@@ -112,7 +120,7 @@ function migrateBinding(
 	return converted > 0 && converted === references.length;
 }
 
-function migrateImport(statement: Node, source: string, edits: Array<Edit>) {
+function migrateImport(statement: Node, source: string, edits: Array<Edit>, indirect: Array<Node>) {
 	const symbol = source === jsonRpc ? urlHelper : 'bcs';
 	const specs = statement.findAll<'import_specifier'>({ rule: { kind: 'import_specifier' } });
 	const namespace = statement.find({ rule: { kind: 'namespace_import' } });
@@ -125,7 +133,8 @@ function migrateImport(statement: Node, source: string, edits: Array<Edit>) {
 	let converted = false;
 	for (const binding of bindings) {
 		converted =
-			binding != null && migrateBinding(binding, namespace != null, source, symbol, edits);
+			binding != null &&
+			migrateBinding(binding, namespace != null, source, symbol, edits, indirect);
 	}
 	// Remove only a dedicated helper import. A mixed declaration may still bind a live client or type.
 	return (
@@ -153,14 +162,18 @@ const codemod: Codemod<TSX> = async (root, options) => {
 	const program = root.root();
 	const edits: Array<Edit> = [];
 	const removals: Array<Node> = [];
+	const indirect: Array<Node> = [];
 	const modules: Array<Node> = program
 		.children()
 		.filter((node) => node.is('import_statement') || node.is('export_statement'));
-	const filename = root.relativeFilename() || root.filename();
+	const filename = sourceName(root);
+	function warn(node: Node, message: string) {
+		console.warn(`${filename}:${node.range().start.line + 1} ${message}`);
+	}
 	function report(node: Node, source: string) {
 		const message = manualReview.get(source);
 		if (message != null) {
-			console.warn(`${filename}:${node.range().start.line + 1} ${message}`);
+			warn(node, message);
 		}
 	}
 	for (const literal of program.findAll({
@@ -173,20 +186,31 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		const call = literal.parent()?.parent();
 		const callee = call?.field('function');
 		if (isCommonJsRequire(callee) || callee?.text() === 'import') {
-			report(literal, literal.text().slice(1, -1));
+			report(literal, stringValue(literal));
 		}
 	}
 	for (const statement of modules) {
-		const source = statement.field('source')?.text().slice(1, -1);
+		const sourceNode = statement.field('source');
+		const source = sourceNode == null ? undefined : stringValue(sourceNode);
 		if (source !== jsonRpc && source !== bcs && source !== '@mysten/dapp-kit') {
 			continue;
 		}
 		const valueImport = statement.is('import_statement') && !hasTypeModifier(statement);
-		if (valueImport && source !== '@mysten/dapp-kit' && migrateImport(statement, source, edits)) {
+		if (
+			valueImport &&
+			source !== '@mysten/dapp-kit' &&
+			migrateImport(statement, source, edits, indirect)
+		) {
 			removals.push(statement);
 		} else {
 			report(statement, source);
 		}
+	}
+	for (const call of indirect) {
+		warn(
+			call,
+			'Rename multisig_pk and pk_map to multisigPk and pkMap where this decoded value is read.',
+		);
 	}
 	for (const [index, statement] of removals.entries()) {
 		// An import between expressions is also a statement boundary in semicolon-free code.
@@ -197,7 +221,7 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		}
 		edits.push(statement.replace(replacement));
 	}
-	return finishEdits(program, edits, filename, options.params['output'] === 'source');
+	return finishEdits(root, edits, options);
 };
 
 export default codemod;

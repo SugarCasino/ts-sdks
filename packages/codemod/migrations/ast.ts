@@ -1,10 +1,19 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Edit, SgNode } from 'codemod:ast-grep';
+import type { Codemod, Edit, SgNode, SgRoot } from 'codemod:ast-grep';
 import type TSX from 'codemod:ast-grep/langs/tsx';
 
 type Node = SgNode<TSX>;
+
+/** Returns the contents of a string literal without its quotes. */
+export function stringValue(node: Node) {
+	return node.text().slice(1, -1);
+}
+
+export function sourceName(root: SgRoot<TSX>) {
+	return root.relativeFilename() || root.filename();
+}
 
 export function hasTypeModifier(node: Node) {
 	return node.children().some((part) => part.kind() === 'type');
@@ -49,20 +58,11 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 	}
 	if (parent?.kind() === 'variable_declarator') {
 		const initializer = parent.field('value')?.kind();
-		if (initializer === 'arrow_function' || initializer === 'function_expression') {
-			const kind = parent.parent()?.field('kind')?.text();
-			if (kind === 'const') {
-				return false;
-			}
-			const isVar = parent.parent()?.kind() === 'variable_declaration';
-			if (kind === 'let' || isVar) {
-				if (isVar && callee.range().start.index < parent.range().end.index) {
-					return true;
-				}
-				const uses = referencesInFile(binding);
-				// Direct calls cannot reassign the loader. Keep the diagnostic for uncertain uses.
-				return uses.length === 0 || !uses.every((use) => callOf(use) != null);
-			}
+		if (
+			(initializer === 'arrow_function' || initializer === 'function_expression') &&
+			parent.parent()?.field('kind')?.text() === 'const'
+		) {
+			return false;
 		}
 	}
 	// JS exposes the binding inside the pattern. TypeScript can resolve the whole parameter.
@@ -81,17 +81,16 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 }
 
 export function finishEdits(
-	program: Node,
+	root: SgRoot<TSX>,
 	edits: Array<Edit>,
-	filename: string,
-	printSource: boolean,
+	options: Parameters<Codemod<TSX>>[1],
 ) {
 	if (edits.length === 0) {
 		return null;
 	}
-	const result = program.commitEdits(edits);
-	if (printSource) {
-		console.log(`${filename}\n${result}`);
+	const result = root.root().commitEdits(edits);
+	if (options.params['output'] === 'source') {
+		console.log(`${sourceName(root)}\n${result}`);
 	}
 	return result;
 }

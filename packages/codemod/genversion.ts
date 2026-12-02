@@ -13,9 +13,9 @@ const definition = {
 	description: manifest.description,
 	author: manifest.author,
 	license: manifest.license,
-	repository: 'https://github.com/SugarCasino/ts-sdks',
+	repository: manifest.repository.url.replace(/^git\+/u, '').replace(/\.git$/u, ''),
 	targets: { languages: ['typescript', 'tsx', 'javascript'] },
-	keywords: ['sui', 'typescript', 'migration'],
+	keywords: manifest.keywords,
 	registry: { access: manifest.publishConfig.access, visibility: 'public' },
 	capabilities: [],
 	workflows: [

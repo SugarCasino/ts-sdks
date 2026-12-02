@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawnSync } from 'node:child_process';
-import { readdirSync, realpathSync, statSync } from 'node:fs';
-import { extname, isAbsolute, join, relative, resolve } from 'node:path';
+import { statSync } from 'node:fs';
+import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yargs from 'yargs';
 import { hideBin, Parser } from 'yargs/helpers';
@@ -23,42 +23,6 @@ const languages: Record<string, string> = {
 	'.cjs': 'javascript',
 };
 
-// Keep in sync with the `exclude` lists in migrations/*/*/workflow.yaml.
-const excludedDirectories = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.next']);
-
-/** Lists symlinked sources or directories under the target that resolve outside it. */
-function externalLinks(root: string) {
-	const realRoot = realpathSync(root);
-	const found: Array<string> = [];
-	const visit = (directory: string) => {
-		for (const entry of readdirSync(directory, { withFileTypes: true })) {
-			const path = join(directory, entry.name);
-			if (entry.isDirectory()) {
-				if (!excludedDirectories.has(entry.name)) {
-					visit(path);
-				}
-				continue;
-			}
-			if (!entry.isSymbolicLink() || excludedDirectories.has(entry.name)) {
-				continue;
-			}
-			let real: string;
-			try {
-				real = realpathSync(path);
-			} catch {
-				continue;
-			}
-			const inside = relative(realRoot, real);
-			const escapes = inside.startsWith('..') || isAbsolute(inside);
-			if (escapes && (languages[extname(entry.name)] != null || statSync(real).isDirectory())) {
-				found.push(relative(root, path));
-			}
-		}
-	};
-	visit(root);
-	return found;
-}
-
 /** Stops repository configuration such as `core.fsmonitor` from running commands during Git checks. */
 function engineEnvironment() {
 	const env: NodeJS.ProcessEnv = { ...process.env, DISABLE_ANALYTICS: '1' };
@@ -67,6 +31,20 @@ function engineEnvironment() {
 	env[`GIT_CONFIG_VALUE_${index}`] = 'false';
 	env['GIT_CONFIG_COUNT'] = String(index + 1);
 	return env;
+}
+
+/** Rejects a file that Git does not track or that has uncommitted changes. */
+function assertCleanFile(target: string) {
+	const status = spawnSync('git', ['status', '--porcelain', '--ignored', '--', basename(target)], {
+		cwd: dirname(target),
+		encoding: 'utf8',
+		env: engineEnvironment(),
+	});
+	if (status.error != null || status.status !== 0 || status.stdout !== '') {
+		throw new Error(
+			`${target} is untracked, ignored, modified or outside a Git repository. Commit it first or pass --allow-dirty.`,
+		);
+	}
 }
 
 function runMigration(
@@ -78,13 +56,9 @@ function runMigration(
 	const target = resolve(path);
 	const stat = statSync(target);
 	let args: Array<string>;
+	// A dry run writes nothing, so it skips the Git working tree check.
+	let allowDirty = options['allow-dirty'] || options.dry;
 	if (stat.isDirectory()) {
-		const links = externalLinks(target);
-		if (links.length > 0) {
-			throw new Error(
-				`Refusing to migrate symlinks that point outside ${target}:\n${links.join('\n')}\nRemove them or migrate their targets directly.`,
-			);
-		}
 		args = ['workflow', 'run', '-w', fileURLToPath(new URL('workflow.yaml', migration))];
 	} else {
 		const ext = extname(target);
@@ -99,16 +73,20 @@ function runMigration(
 			'--language',
 			language,
 		];
+		if (!allowDirty) {
+			// The engine's Git check always rejects a file target, so check the file here instead.
+			assertCleanFile(target);
+			allowDirty = true;
+		}
 	}
-	args.push('--target', target, '--no-interactive', '--disable-analytics');
+	args.push('--target', target, '--no-interactive');
 	if (options.dry) {
 		args.push('--dry-run');
 	}
 	if (options.print) {
 		args.push('--param', 'output=source');
 	}
-	// A dry run writes nothing, so it skips the Git working tree check.
-	if (options['allow-dirty'] || options.dry) {
+	if (allowDirty) {
 		args.push('--allow-dirty');
 	}
 	const cli = fileURLToPath(import.meta.resolve('codemod/codemod'));

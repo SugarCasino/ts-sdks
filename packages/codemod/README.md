@@ -11,9 +11,9 @@ npx @sugarcasino/codemod@beta --list
 npx @sugarcasino/codemod@beta sui-1-to-2 ./src --dry --print
 ```
 
-Choose the migration explicitly. `--dry` previews changes and `--print` shows the rewritten source. Omit `--dry` to apply the changes. Applying a migration requires a clean Git working tree unless you pass `--allow-dirty`. Run `npx @sugarcasino/codemod@beta sui-1-to-2 --help` for all options.
+Choose the migration explicitly. `--dry` previews changes and `--print` shows the rewritten source. Omit `--dry` to apply the changes. Applying a migration requires a clean Git working tree, or a tracked and unchanged file for a single-file target, unless you pass `--allow-dirty`. Run `npx @sugarcasino/codemod@beta sui-1-to-2 --help` for all options.
 
-The CLI runs the Codemod engine with Codemod telemetry disabled. It refuses a directory that contains source or directory symlinks pointing outside it. Like any Git command, the working tree check reads the target repository's configuration. Only migrate repositories you trust.
+The CLI runs the Codemod engine with Codemod telemetry disabled. The engine does not follow symlinks out of the target. The CLI disables the repository `core.fsmonitor` during the Git check, but other repository configuration, such as filters, still runs as with any Git command. Only migrate repositories you trust.
 
 ## Sui migrations
 

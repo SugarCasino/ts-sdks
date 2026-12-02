@@ -11,6 +11,8 @@ import {
 	isCommonJsRequire,
 	memberOf,
 	referencesInFile,
+	sourceName,
+	stringValue,
 } from '../../ast.ts';
 import { endpoints } from '../endpoints.ts';
 import { jsonRpcExports } from './json-rpc-exports.ts';
@@ -24,12 +26,20 @@ const stableExports = new Map([
 	['Experimental_CoreClient', 'CoreClient'],
 	['Experimental_SuiClientTypes', 'SuiClientTypes'],
 	['Experimental_CoreClientOptions', 'CoreClientOptions'],
+	// v2 keeps these under the same name in @mysten/sui/client.
+	...[
+		'ClientCache',
+		'ClientCacheOptions',
+		'ClientWithCoreApi',
+		'ClientWithExtensions',
+		'SuiClientRegistration',
+		'parseTransactionBcs',
+		'parseTransactionEffectsBcs',
+	].map((name) => [name, name] as const),
 ]);
+// Client exports that v2 removed without a JSON-RPC equivalent.
+const removedClientExports = new Set(['SuiTransportSubscribeOptions', 'Unsubscribe']);
 const versionedSchema = /^@mysten\/sui\/graphql\/schemas\/(?:2024\.[14]|latest)$/u;
-
-function stringValue(node: Node) {
-	return node.text().slice(1, -1);
-}
 
 function moduleEdit(literal: Node, replacement: string) {
 	const quote = literal.text().charAt(0);
@@ -184,7 +194,7 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		return null;
 	}
 	const program = root.root();
-	const filename = root.relativeFilename() || root.filename();
+	const filename = sourceName(root);
 	const report = (node: Node, message: string) => {
 		console.warn(`${filename}:${node.range().start.line + 1} ${message}`);
 	};
@@ -220,7 +230,7 @@ const codemod: Codemod<TSX> = async (root, options) => {
 							const name = spec.field('name')?.text() ?? '';
 							return (
 								jsonRpcExports.has(name) ||
-								name === 'SuiTransportSubscribeOptions' ||
+								removedClientExports.has(name) ||
 								name.endsWith('Response')
 							);
 						}))
@@ -299,6 +309,6 @@ const codemod: Codemod<TSX> = async (root, options) => {
 			}
 		}
 	}
-	return finishEdits(program, edits, filename, options.params['output'] === 'source');
+	return finishEdits(root, edits, options);
 };
 export default codemod;

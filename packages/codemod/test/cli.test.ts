@@ -154,21 +154,50 @@ describe('codemod CLI', () => {
 		}
 	});
 
-	it('refuses a directory with source symlinks that point outside it', ({ directory }) => {
+	it('leaves symlink targets outside a directory unchanged', ({ directory }) => {
 		const project = join(directory, 'project');
 		const outside = join(directory, 'outside');
 		mkdirSync(project);
 		mkdirSync(outside);
 		const input = "import { Commands } from '@mysten/sui/transactions';";
 		writeFileSync(join(outside, 'victim.ts'), input);
+		writeFileSync(join(project, 'own.ts'), input);
 		symlinkSync(join(outside, 'victim.ts'), join(project, 'link.ts'));
 		symlinkSync(outside, join(project, 'linked'), 'dir');
+		// Codemod is pinned because this relies on the engine not following symlinks.
 		const result = run(cli, 'sui-1-to-2', project, '--allow-dirty');
-		expect(result.status).toBe(1);
-		expect(result.stderr).toContain('Refusing to migrate symlinks');
-		expect(result.stderr).toContain('link.ts');
-		expect(result.stderr).toContain('linked');
+		expect(result.status).toBe(0);
+		expect(readFileSync(join(project, 'own.ts'), 'utf8')).toContain(
+			'TransactionCommands as Commands',
+		);
 		expect(readFileSync(join(outside, 'victim.ts'), 'utf8')).toBe(input);
+	});
+
+	it('applies to a clean committed file and refuses a modified one', ({ directory }) => {
+		const file = join(directory, 'example.ts');
+		const input = "import { Commands } from '@mysten/sui/transactions';\n";
+		writeFileSync(file, input);
+		const git = (...args: Array<string>) =>
+			execFileSync('git', [
+				'-C',
+				directory,
+				'-c',
+				'user.name=t',
+				'-c',
+				'user.email=t@example.invalid',
+				...args,
+			]);
+		git('init', '-q');
+		git('add', '.');
+		git('commit', '-qm', 'init');
+		const clean = run(cli, 'sui-1-to-2', file);
+		expect(clean.status).toBe(0);
+		expect(readFileSync(file, 'utf8')).toContain('TransactionCommands as Commands');
+		const modified = readFileSync(file, 'utf8');
+		const refused = run(cli, 'sui-1-to-2', file);
+		expect(refused.status).toBe(1);
+		expect(refused.stderr).toContain('--allow-dirty');
+		expect(readFileSync(file, 'utf8')).toBe(modified);
 	});
 
 	it('previews outside Git without --allow-dirty', ({ directory }) => {
@@ -255,15 +284,39 @@ describe('codemod CLI', () => {
 				expect(result.status).toBe(0);
 				expect(output).toContain(`load.${ext}:2 `);
 				expect(output).toContain(`load.${ext}:6 `);
-				expect(output).toContain(`load.${ext}:11 `);
-				expect(output).toContain(`load.${ext}:13 `);
-				expect(output).toContain(`load.${ext}:14 `);
-				for (const line of [3, 4, 5, 7, 8, 9, 10, 12]) {
+				// Only `const` function loaders are trusted; `let` and `var` loaders keep the diagnostic.
+				for (const line of [10, 11, 12, 13, 14]) {
+					expect(output).toContain(`load.${ext}:${line} `);
+				}
+				for (const line of [3, 4, 5, 7, 8, 9]) {
 					expect(output).not.toContain(`load.${ext}:${line} `);
 				}
 			}
 		},
 	);
+
+	it('reports removed client subscriptions and indirect multisig reads', ({ directory }) => {
+		const client = join(directory, 'client.ts');
+		writeFileSync(client, "import type { Unsubscribe } from '@mysten/sui/client';\n");
+		const legacy = run(cli, 'sui-1-to-2', client, '--dry', '--allow-dirty');
+		expect(legacy.status).toBe(0);
+		expect(legacy.stdout + legacy.stderr).toContain('client.ts:1 Check these client exports');
+		const multisig = join(directory, 'multisig.ts');
+		writeFileSync(
+			multisig,
+			[
+				"import { bcs } from '@mysten/sui/bcs';",
+				'export const direct = bcs.MultiSig.parse(bytes).multisig_pk;',
+				'export const { multisig_pk } = bcs.MultiSig.parse(bytes);',
+			].join('\n'),
+		);
+		const result = run(cli, 'sui-2-to-3', multisig, '--dry', '--print', '--allow-dirty');
+		const output = result.stdout + result.stderr;
+		expect(result.status).toBe(0);
+		expect(output).toContain('bcs.MultiSig.parse(bytes).multisigPk');
+		expect(output).toContain('multisig.ts:3 Rename multisig_pk and pk_map');
+		expect(output).not.toContain('multisig.ts:2 Rename');
+	});
 
 	it('reports ambiguous networks and direct reads of legacy dynamic imports', ({ directory }) => {
 		const fixture = join(fixtures, 'sui-1-to-2', 'client-diagnostics');
