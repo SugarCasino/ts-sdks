@@ -5,3 +5,8 @@ export function parseError(error: unknown) {
 
 	return 'Unknown error';
 }
+
+/** Unlike `parseError`, keeps the text of non-Error rejections. */
+export function getErrorMessage(error: unknown) {
+	return error instanceof Error ? error.message : String(error);
+}

@@ -8,6 +8,7 @@ import * as React from 'react';
 import type { SugarClient } from '@sugarcasino/sdk';
 import { AppHeader } from '@/components/app-header';
 import { CodeBlock } from '@/components/code-block';
+import { getErrorMessage } from '@/components/integration-shell/helpers/errors';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -172,7 +173,7 @@ const ownedNfts = page.objects.map(({ content }) =>
 				}
 			} catch (loadError) {
 				if (!cancelled) {
-					setError(loadError instanceof Error ? loadError.message : String(loadError));
+					setError(getErrorMessage(loadError));
 				}
 			} finally {
 				if (!cancelled) {

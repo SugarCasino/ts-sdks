@@ -1,8 +1,8 @@
 'use client';
 
 import { DAppKitProvider } from '@mysten/dapp-kit-react';
+import { ThemeProvider } from 'next-themes';
 import { EventLogProvider } from '@/components/providers/event-log-provider';
-import { ThemeProvider } from '@/components/providers/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { dAppKit } from '@/lib/dapp-kit';
 

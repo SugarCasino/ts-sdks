@@ -637,7 +637,6 @@ function IntegrationControls({
 	cancelLobbyGames,
 	pvpLobbyError,
 	isPvPLobbyLoading,
-	pvpForms,
 	needsLobbyReview,
 	coinTypes,
 	coinDecimals,
@@ -670,7 +669,6 @@ function IntegrationControls({
 	cancelLobbyGames: Array<PvPCoinflipLobbyGame>;
 	pvpLobbyError: string | null;
 	isPvPLobbyLoading: boolean;
-	pvpForms: PvPCoinflipForms;
 	needsLobbyReview: boolean;
 	coinTypes: Record<SupportedCoinKey, string>;
 	coinDecimals: Record<SupportedCoinKey, number>;
@@ -793,7 +791,7 @@ function IntegrationControls({
 	const pvpActionControls: Record<PvPAction, React.ReactNode> = {
 		create: (
 			<PvPCoinflipCreateForm
-				value={pvpForms.create}
+				value={effectivePvpForms.create}
 				onChange={(patch) => {
 					updatePvPForm('create', patch);
 				}}
@@ -1971,7 +1969,6 @@ function useIntegrationState({
 		cancelLobbyGames,
 		pvpLobbyError,
 		isPvPLobbyLoading,
-		pvpForms,
 		coinTypes,
 		coinDecimals,
 		currentCode,
@@ -2163,7 +2160,6 @@ function IntegrationContent({ mode }: { mode: Mode }) {
 					cancelLobbyGames={integration.cancelLobbyGames}
 					pvpLobbyError={integration.pvpLobbyError}
 					isPvPLobbyLoading={integration.isPvPLobbyLoading}
-					pvpForms={integration.pvpForms}
 					needsLobbyReview={integration.needsLobbyReview}
 					coinTypes={integration.coinTypes}
 					coinDecimals={integration.coinDecimals}
