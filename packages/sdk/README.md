@@ -311,7 +311,7 @@ if (first.hasNextPage && first.cursor != null) {
 }
 ```
 
-## `tx`
+## Transaction builders
 
 Transaction builders live under `client.sugar.tx`.
 
@@ -569,7 +569,7 @@ const transaction = client.sugar.tx.nftV1.mint({
 });
 ```
 
-## `bcs`
+## BCS decoders
 
 `client.sugar.bcs` has generated Move decoders for the PvP Coinflip game object and Sugar event payloads:
 
