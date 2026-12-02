@@ -516,12 +516,14 @@ async function enforceBetCountLimit({
 	game,
 	input,
 	bundle,
+	betCount,
 }: {
 	game: Game;
 	input: TransactionToolInput;
 	bundle: SugarClientBundle;
+	betCount: number | bigint | undefined;
 }): Promise<void> {
-	if (!('betCount' in input) || input.betCount == null) {
+	if (betCount == null) {
 		return;
 	}
 
@@ -530,7 +532,7 @@ async function enforceBetCountLimit({
 		return;
 	}
 
-	const requested = BigInt(toPositiveInteger({ value: input.betCount, fieldName: 'betCount' }));
+	const requested = BigInt(betCount);
 	const coinType = resolveDefaultCoinType({ config: bundle.config, coinType: input.coinType });
 	let max: unknown;
 	if (game === 'keno') {
@@ -594,9 +596,8 @@ async function stakeOptions({
 		...options,
 		stake,
 		...(input.cashStake == null ? {} : { cashStake: BigInt(context.cashStake ?? stake) }),
-		...(input.betCount == null
-			? {}
-			: { betCount: toPositiveInteger({ value: input.betCount, fieldName: 'betCount' }) }),
+		// BuildTransactionTool validates betCount once and records it in the summary context.
+		...(input.betCount == null ? {} : { betCount: BigInt(context.betCount ?? 1) }),
 	};
 }
 
@@ -624,7 +625,11 @@ async function buildTransactionTool({
 
 	assertTrustedExecutionConfig({ mode, input });
 	const bundle = createSugarClient(getConfigInput(input));
-	await enforceBetCountLimit({ game, input, bundle });
+	const betCount =
+		'betCount' in input && input.betCount != null
+			? toPositiveInteger({ value: input.betCount, fieldName: 'betCount' })
+			: undefined;
+	await enforceBetCountLimit({ game, input, bundle, betCount });
 	const coinInput = { config: bundle.config, coinType: input.coinType };
 	const coin =
 		action === 'cancel' ? resolveCoinMetadata(coinInput) : coinMetadataForAmount(coinInput);
@@ -653,11 +658,7 @@ async function buildTransactionTool({
 				value: cashStake,
 				decimals: coin.decimals,
 			});
-			context.betCount = String(
-				'betCount' in input && input.betCount != null
-					? toPositiveInteger({ value: input.betCount, fieldName: 'betCount' })
-					: 1,
-			);
+			context.betCount = String(betCount ?? 1);
 		}
 	}
 	return finishTransaction({

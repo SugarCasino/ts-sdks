@@ -11,6 +11,7 @@ import {
 	executeSessionTransaction,
 	type McpConfig,
 	type ReadConfigResult,
+	type ReadOnlyPlan,
 	resolveDefaultCoinType,
 	resolveOwnerAddress,
 	type SugarClientBundle,
@@ -251,6 +252,14 @@ export function formatGameParameters({
 		formatted[key] = formatGameParameterValue({ key, value: parameters[key], decimals });
 	}
 	return formatted;
+}
+
+/** The fields every read-only transaction plan starts with, in their output order. */
+export function readOnlyPlanBase(
+	config: McpConfig,
+	plan: ReadOnlyPlan['plan'],
+): Pick<ReadOnlyPlan, 'mode' | 'network' | 'config' | 'plan'> {
+	return { mode: 'read-only', network: config.network, config, plan };
 }
 
 export function getMode(mode: BuilderMode | undefined): BuilderMode {

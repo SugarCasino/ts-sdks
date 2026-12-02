@@ -6,6 +6,7 @@ import {
 	createSugarClient,
 	resolveDefaultCoinType,
 	type SugarClientBundle,
+	type SweetHouseReadOnlyPlan,
 	type ToolTextResult,
 	type TransactionSummaryContext,
 } from '../../runtime/index.js';
@@ -27,6 +28,7 @@ import {
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
+	readOnlyPlanBase,
 	resolveCoinMetadata,
 	resolveTransactionOwner,
 } from './shared.js';
@@ -58,22 +60,19 @@ function sweetHousePlan({
 	const coinType = resolveDefaultCoinType({ config, coinType: input.coinType });
 	const packageId = getSugarPackageId({ config, pkg: 'core' });
 	return asTextResponse({
-		mode: 'read-only',
-		network: config.network,
-		config,
-		plan: {
+		...readOnlyPlanBase(config, {
 			target: `${packageId}::sweethouse::${SWEETHOUSE_FUNCTIONS[action]}`,
 			typeArguments: [coinType],
 			requiredInputs,
 			notes,
-		},
+		}),
 		sweethouse: {
 			action,
 			coinType,
 			packageId,
 			sweetHouseId: config.sdk.objectIds.sweetHouse,
 		},
-	});
+	} satisfies SweetHouseReadOnlyPlan);
 }
 
 async function buildSweetHouseTransactionTool({

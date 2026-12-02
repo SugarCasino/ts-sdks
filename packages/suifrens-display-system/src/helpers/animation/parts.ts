@@ -63,6 +63,15 @@ export function getPartDefinition(part: AnimationPart): PartDefinition {
 	return PART_DEFINITIONS[part];
 }
 
+/** Yields the parents of a part, nearest first. */
+export function* partAncestors(part: AnimationPart): Generator<AnimationPart> {
+	let parent = PART_DEFINITIONS[part].parent;
+	while (parent) {
+		yield parent;
+		parent = PART_DEFINITIONS[parent].parent;
+	}
+}
+
 export function isAnimationPart(value: string | null): value is AnimationPart {
 	return value != null && Object.hasOwn(PART_DEFINITIONS, value);
 }

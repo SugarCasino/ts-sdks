@@ -28,6 +28,7 @@ import {
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
+	readOnlyPlanBase,
 } from './shared.js';
 
 function referralCoin(config: McpConfig, kind: ReferralClaimKind, coinType: string | undefined) {
@@ -99,17 +100,13 @@ function referralReadOnlyPlan({
 	const packageId = getSugarPackageId({ config, pkg: 'referral' });
 	const claimFunction =
 		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards_v2';
-	const plan = {
-		target: `${packageId}::referral::${claimFunction}`,
-		typeArguments: [coin.coinType],
-		requiredInputs: [...REFERRAL_CLAIM_REQUIRED_FIELDS],
-		notes: ['The SDK transfers the coin returned by the referral claim to the owner.'],
-	};
 	return asTextResponse({
-		mode: 'read-only',
-		network: config.network,
-		config,
-		plan,
+		...readOnlyPlanBase(config, {
+			target: `${packageId}::referral::${claimFunction}`,
+			typeArguments: [coin.coinType],
+			requiredInputs: [...REFERRAL_CLAIM_REQUIRED_FIELDS],
+			notes: ['The SDK transfers the coin returned by the referral claim to the owner.'],
+		}),
 		referral: {
 			kind,
 			coinType: coin.coinType,

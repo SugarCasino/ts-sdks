@@ -3,7 +3,7 @@
 
 import { airborneShadowStyle } from '../helpers/animation/airborne-shadow.js';
 import { composePartTransform } from '../helpers/animation/compose-part-transform.js';
-import { getPartDefinition } from '../helpers/animation/parts.js';
+import { partAncestors } from '../helpers/animation/parts.js';
 import type {
 	AnimationPart,
 	AnimationRegistration,
@@ -188,14 +188,7 @@ export class AnimationStore {
 	}
 
 	private isDependentOn(part: AnimationPart, ancestor: AnimationPart): boolean {
-		let current = getPartDefinition(part).parent;
-		while (current) {
-			if (current === ancestor) {
-				return true;
-			}
-			current = getPartDefinition(current).parent;
-		}
-		return false;
+		return [...partAncestors(part)].includes(ancestor);
 	}
 
 	private compose(

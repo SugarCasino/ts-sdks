@@ -4,7 +4,7 @@
 import { airborneShadowStyle } from '../helpers/animation/airborne-shadow.js';
 import { composePartTransform } from '../helpers/animation/compose-part-transform.js';
 import { normalizePlayback } from '../helpers/animation/normalize-playback.js';
-import { getPartDefinition } from '../helpers/animation/parts.js';
+import { partAncestors } from '../helpers/animation/parts.js';
 import {
 	interpolatePose,
 	interpolateSequencePoses,
@@ -57,11 +57,7 @@ function supportsSvgWaapi(): boolean {
 }
 
 function matchesTrack(target: AnimationTarget, parts: ReadonlySet<AnimationPart>): boolean {
-	let part: AnimationPart | undefined = target.part;
-	while (part && !parts.has(part)) {
-		part = getPartDefinition(part).parent;
-	}
-	return part != null;
+	return [target.part, ...partAncestors(target.part)].some((part) => parts.has(part));
 }
 
 function playbackDirection(

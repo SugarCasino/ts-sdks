@@ -11,7 +11,7 @@ import {
 	scaleMatrix,
 	translateMatrix,
 } from '../../utils/matrix.js';
-import { getPartDefinition } from './parts.js';
+import { getPartDefinition, partAncestors } from './parts.js';
 
 const TRANSLATE_SCALE = 4;
 
@@ -40,20 +40,12 @@ export function composePartTransform(
 	baseTransform: string | undefined,
 	poses: ReadonlyMap<AnimationPart, PartPose>,
 ): string {
-	const definition = getPartDefinition(part);
 	let composed = parseMatrix(baseTransform) ?? IDENTITY_MATRIX;
-	const pose = poses.get(part);
-	if (pose) {
-		composed = applyPose(composed, pose, definition.pivot);
-	}
-	let parent = definition.parent;
-	while (parent) {
-		const parentDefinition = getPartDefinition(parent);
-		const parentPose = poses.get(parent);
-		if (parentPose) {
-			composed = applyPose(composed, parentPose, parentDefinition.pivot);
+	for (const current of [part, ...partAncestors(part)]) {
+		const pose = poses.get(current);
+		if (pose) {
+			composed = applyPose(composed, pose, getPartDefinition(current).pivot);
 		}
-		parent = parentDefinition.parent;
 	}
 	return matrixToString(composed);
 }
