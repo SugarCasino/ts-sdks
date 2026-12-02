@@ -10,12 +10,6 @@ export function getToolResultPayload(result: unknown): AnyRecord {
 		return direct;
 	}
 
-	const wrapped = asRecord(envelope['result']);
-	const wrappedPayload = asRecord(wrapped['structuredContent']);
-	if (Object.keys(wrappedPayload).length > 0) {
-		return wrappedPayload;
-	}
-
 	const content = envelope['content'];
 	const textItem: unknown = Array.isArray(content)
 		? content.find((item) => asRecord(item)['type'] === 'text')

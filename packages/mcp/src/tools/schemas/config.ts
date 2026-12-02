@@ -68,7 +68,4 @@ export const configInputSchema = z
 	})
 	.strict();
 
-export const readConfigInputSchema = configInputSchema;
-
-export type ConfigInput = z.input<typeof configInputSchema>;
-export type ReadConfigInput = z.input<typeof readConfigInputSchema>;
+export type ReadConfigInput = z.input<typeof configInputSchema>;

@@ -4,6 +4,7 @@
 import type { SuiClientTypes } from '@mysten/sui/client';
 import type { sugar, SugarClient, SugarNetwork } from '@sugarcasino/sdk';
 import type { Game, PvPCoinflipAction } from '@sugarcasino/sdk/games';
+import type { BUILDER_MODES } from '../tools/schemas/shared.js';
 import type { FormattedAmount } from '../utils/index.js';
 
 export type SugarConfig = ReturnType<SugarClient['getConfig']>;
@@ -24,8 +25,7 @@ export type JsonValue =
 
 export type DryRunResult = Record<string, JsonValue>;
 
-export type BuilderMode = 'build' | 'dry-run' | 'read-only' | 'execute';
-export type ExecutionWallet = 'connected' | 'session';
+export type BuilderMode = (typeof BUILDER_MODES)[number];
 
 export type SugarMcpConfigInput = {
 	network?: SugarNetwork | undefined;

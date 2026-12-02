@@ -173,7 +173,6 @@ export const pvpCoinflipCancelInputSchema = cancelBuildInputSchema
 		requireTransactionFields({ input, context, fields: ['owner', 'gameId'] });
 	});
 
-export type CommonBuildInput = z.input<typeof commonBuildInputSchema>;
 export type CoinflipInput = z.input<typeof coinflipInputSchema>;
 export type KenoInput = z.input<typeof kenoInputSchema>;
 export type LimboInput = z.input<typeof limboInputSchema>;
