@@ -99,7 +99,7 @@ Disabling a duel or turning off automatic playback during an automatic run stops
 - [Rendering and accessories skill](https://github.com/SugarCasino/agent-skills/tree/main/skills/suifrens-display)
 - [Animation and duels skill](https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/suifrens-animation/SKILL.md)
 
-The included [agent skill](skills/suifrens-display-system/SKILL.md) loads its instructions from the `main` branch of [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills). To install the full skills, run `npx skills add SugarCasino/agent-skills`.
+The included [agent skill](skills/suifrens-display-system/SKILL.md) loads its instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. To install the full skills, run `npx skills add SugarCasino/agent-skills`.
 
 ## Development
 

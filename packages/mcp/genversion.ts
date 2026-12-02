@@ -7,6 +7,10 @@ const packageJsonPath = new URL('./package.json', import.meta.url);
 const mcpConfigPath = new URL('./plugin/.mcp.json', import.meta.url);
 const serverManifestPath = new URL('./server.json', import.meta.url);
 const sourceVersionPath = new URL('./src/version.ts', import.meta.url);
+const readmePaths = [
+	new URL('./README.md', import.meta.url),
+	new URL('../../README.md', import.meta.url),
+];
 const pluginManifestPaths = [
 	new URL('./plugin/plugin.json', import.meta.url),
 	new URL('./plugin/.claude-plugin/plugin.json', import.meta.url),
@@ -25,6 +29,7 @@ if (
 }
 const versionPattern = /^(\s*"version"\s*:\s*")[^"]+(")/mu;
 const mcpPackagePattern = /("@sugarcasino\/mcp)(?:@[^"]+)?(")/u;
+const readmePackagePattern = /(@sugarcasino\/mcp@)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]*[0-9A-Za-z])?/gu;
 const serverPackageVersionPattern =
 	/("identifier"\s*:\s*"@sugarcasino\/mcp"\s*,\s*"version"\s*:\s*")[^"]+(")/u;
 
@@ -51,6 +56,19 @@ const versionReplacement = `$1${packageJson.version}$2`;
 await Promise.all(
 	pluginManifestPaths.map((manifestPath) =>
 		replaceInFile(manifestPath, versionPattern, versionReplacement, 'the "version" field'),
+	),
+);
+
+const readmeReplacement = `$1${packageJson.version}`;
+
+await Promise.all(
+	readmePaths.map((readmePath) =>
+		replaceInFile(
+			readmePath,
+			readmePackagePattern,
+			readmeReplacement,
+			'an exact "@sugarcasino/mcp" version',
+		),
 	),
 );
 

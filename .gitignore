@@ -12,3 +12,7 @@ tmp-generated/
 .vitest/
 storybook-static/
 coverage/
+
+.env*
+*.pem
+*.key

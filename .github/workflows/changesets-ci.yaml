@@ -19,8 +19,8 @@ jobs:
       - name: Setup pnpm
         uses: ./.github/actions/setup-pnpm
 
-      - name: Test per-package changesets checker
-        run: node --test scripts/check-pr-changesets.test.mjs
+      - name: Test release scripts
+        run: node --test scripts/check-pr-changesets.test.mjs scripts/pin-agent-skills.test.mjs
 
       - name: Check per-package changesets
         id: policy
