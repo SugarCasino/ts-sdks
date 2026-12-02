@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { bcs } from '@mysten/sui/bcs';
+import { bcs, type BcsType } from '@mysten/sui/bcs';
 import type { SuiClientTypes } from '@mysten/sui/client';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { BetResultEvent } from '../contracts/core/core.js';
@@ -197,8 +197,8 @@ export function parseSugarEvent(
 }
 
 /** Parses BCS bytes and rejects unread trailing bytes or a non-canonical encoding. */
-function parseExactBcs<T>(
-	schema: { parse(bytes: Uint8Array): T; serialize(value: NoInfer<T>): { toBytes(): Uint8Array } },
+function parseExactBcs<T extends Input, Input>(
+	schema: BcsType<T, Input>,
 	bytes: Uint8Array,
 	valueType: string,
 ): T {
