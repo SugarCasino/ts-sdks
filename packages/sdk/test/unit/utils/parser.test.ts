@@ -492,6 +492,27 @@ describe('parseGameDetails', () => {
 		).toThrow('Invalid BCS vector<u8> game detail value.');
 	});
 
+	it('rejects scalar detail values with trailing bytes', () => {
+		expect(() =>
+			parseGameDetails({
+				game: 'soccer',
+				gameDetails: gameDetails([{ key: 'soccer_config', value: [1, 2] }]),
+			}),
+		).toThrow('Invalid BCS u8 game detail value.');
+	});
+
+	it('decodes string details with unread BCS bytes as raw UTF-8', () => {
+		expect(
+			parseGameDetails({
+				game: 'coinflip',
+				gameDetails: gameDetails([
+					{ key: 'player_bet', value: [1, 65, 66] },
+					{ key: 'coin_outcome', value: encodeString('AB') },
+				]),
+			}),
+		).toEqual({ player_bet: '\u0001AB', coin_outcome: 'AB' });
+	});
+
 	it('narrows parsed detail keys and value types by game id', () => {
 		const details = parseGameDetails({
 			game: 'coinflip',
