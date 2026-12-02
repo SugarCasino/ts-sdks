@@ -168,6 +168,7 @@ describe('game transaction tools', () => {
 			const result = await buildKenoTransactionTool({ ...input, betCount: '3' });
 			expect(lookup).toHaveBeenCalledExactlyOnceWith({ game: 'keno', coinType });
 			expect(getBuildResult(result.structuredContent).mode).toBe('build');
+			expect(getBuildResult(result.structuredContent).summary.betCount).toBe('3');
 		});
 
 		it.each(['build', 'dry-run', 'execute'] as const)(
@@ -221,6 +222,7 @@ describe('game transaction tools', () => {
 		expect(content.summary.stakeDisplay).toBe('1000');
 		expect(content.summary.cashStake).toBe('1200000000000');
 		expect(content.summary.cashStakeDisplay).toBe('1200');
+		expect(content.summary.betCount).toBe('1');
 		expect(content.summary.coinDecimals).toBe(9);
 		expect(content.summary.gameInputs).toEqual({ side: 'heads' });
 		expect(content.summary).not.toHaveProperty('action');
