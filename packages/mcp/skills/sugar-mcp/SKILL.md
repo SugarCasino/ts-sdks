@@ -31,4 +31,4 @@ Use the paired address on the transaction network as `owner`. The server checks 
 
 ## More
 
-- Documentation: https://github.com/SugarCasino/ts-sdks/blob/main/packages/mcp/README.md
+- Documentation: https://sugar.win/docs/mcp

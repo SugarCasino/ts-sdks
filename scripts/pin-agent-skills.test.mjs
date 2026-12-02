@@ -3,7 +3,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { parseRemoteHead, pinSkillUrls, pinStubs } from './pin-agent-skills.mjs';
+import {
+	parseRemoteHead,
+	pinSkillUrls,
+	pinStubs,
+	setDocumentationUrl,
+} from './pin-agent-skills.mjs';
 
 const sha = 'a'.repeat(40);
 const nextSha = 'b'.repeat(40);
@@ -13,6 +18,7 @@ const stub = [
 	'https://github.com/SugarCasino/ts-sdks/tree/main/packages/suifrens-display-system',
 	'https://github.com/SugarCasino/ts-sdks/blob/main/packages/mcp/README.md',
 ].join('\n');
+const documented = `${stub}\n- Documentation: https://github.com/SugarCasino/ts-sdks\n`;
 
 describe('parseRemoteHead', () => {
 	it('returns the HEAD commit from git ls-remote output', () => {
@@ -52,6 +58,20 @@ describe('pinSkillUrls', () => {
 	});
 });
 
+describe('setDocumentationUrl', () => {
+	it('points the documentation line at the homepage', () => {
+		assert.equal(
+			setDocumentationUrl('- Documentation: https://example.com/old\n', 'https://sugar.win/docs/a'),
+			'- Documentation: https://sugar.win/docs/a\n',
+		);
+	});
+
+	it('rejects a missing line or a non-https homepage', () => {
+		assert.throws(() => setDocumentationUrl('No links.', 'https://a.test'), /Documentation/u);
+		assert.throws(() => setDocumentationUrl(documented, undefined), /https package homepage/u);
+	});
+});
+
 describe('pinStubs', () => {
 	it('rewrites every package SKILL.md stub', (t) => {
 		const root = mkdtempSync(path.join(tmpdir(), 'pin-agent-skills-test-'));
@@ -59,12 +79,20 @@ describe('pinStubs', () => {
 		const files = ['packages/a/skills/one/SKILL.md', 'packages/b/skills/two/SKILL.md'];
 		for (const file of files) {
 			mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-			writeFileSync(path.join(root, file), stub);
+			writeFileSync(path.join(root, file), documented);
+			const homepage = `https://sugar.win/docs/${file.split('/')[1]}`;
+			writeFileSync(path.join(root, file, '../../../package.json'), JSON.stringify({ homepage }));
 		}
 
 		assert.deepEqual(pinStubs(root, sha).toSorted(), files);
 		for (const file of files) {
-			assert.equal(readFileSync(path.join(root, file), 'utf8'), pinSkillUrls(stub, sha));
+			assert.equal(
+				readFileSync(path.join(root, file), 'utf8'),
+				setDocumentationUrl(
+					pinSkillUrls(documented, sha),
+					`https://sugar.win/docs/${file.split('/')[1]}`,
+				),
+			);
 		}
 	});
 

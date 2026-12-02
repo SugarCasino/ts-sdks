@@ -28,4 +28,4 @@ To browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skill
 ## More
 
 - Animation playback, custom sequences and scripted duels: https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/suifrens-animation/SKILL.md
-- Documentation: https://github.com/SugarCasino/ts-sdks/tree/main/packages/suifrens-display-system
+- Documentation: https://sugar.win/docs/suifrens

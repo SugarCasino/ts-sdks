@@ -359,7 +359,7 @@ const floatingActionNode = (
 	<div className="fixed right-4 bottom-4 z-50 md:right-6 md:bottom-6">
 		<Button asChild className="h-12 rounded-full px-4 shadow-lg md:h-14 md:px-5">
 			<a
-				href="https://github.com/SugarCasino/ts-sdks/blob/main/packages/sdk/README.md"
+				href="https://sugar.win/docs/sdk"
 				target="_blank"
 				rel="noreferrer"
 				aria-label="Open SDK Docs in a new tab"

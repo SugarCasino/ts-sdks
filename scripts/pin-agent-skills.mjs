@@ -1,4 +1,5 @@
-// Pins the agent-skills URLs in published SKILL.md stubs to the current agent-skills commit.
+// Pins the agent-skills URLs in published SKILL.md stubs to the current agent-skills commit
+// and points each stub's documentation link at its package homepage.
 import { execFileSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -27,6 +28,18 @@ export function pinSkillUrls(source, sha) {
 	return source.replaceAll(refPattern, `$1${sha}/`);
 }
 
+const documentationPattern = /^- Documentation: \S+$/mu;
+
+export function setDocumentationUrl(source, homepage) {
+	if (typeof homepage !== 'string' || !homepage.startsWith('https://')) {
+		throw new Error('Expected an https package homepage.');
+	}
+	if (!documentationPattern.test(source)) {
+		throw new Error('Missing "- Documentation:" line.');
+	}
+	return source.replace(documentationPattern, `- Documentation: ${homepage}`);
+}
+
 export function pinStubs(root, sha) {
 	const stubs = globSync(stubPattern, { cwd: root });
 	if (stubs.length === 0) {
@@ -35,9 +48,12 @@ export function pinStubs(root, sha) {
 	for (const stub of stubs) {
 		const file = path.join(root, stub);
 		const source = readFileSync(file, 'utf8');
+		// packages/<package>/skills/<skill>/SKILL.md
+		const manifest = path.join(root, stub, '..', '..', '..', 'package.json');
 		let pinned;
 		try {
-			pinned = pinSkillUrls(source, sha);
+			const { homepage } = JSON.parse(readFileSync(manifest, 'utf8'));
+			pinned = setDocumentationUrl(pinSkillUrls(source, sha), homepage);
 		} catch (error) {
 			throw new Error(`${stub}: ${error.message}`, { cause: error });
 		}
