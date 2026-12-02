@@ -3,6 +3,8 @@
 
 // @vitest-environment happy-dom
 import { act, useEffect } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SuiFrenBattleSprite } from '../../../../src/components/battle/SuiFrenBattleSprite.js';
 import { createTestRoot } from '../../../helpers/react-dom.js';
@@ -53,6 +55,9 @@ function renderHit(trigger?: string | number | null) {
 function filter() {
 	return view.container.querySelector('[data-character]')?.parentElement?.style.filter;
 }
+function flashFilterIds(container: ParentNode) {
+	return Array.from(container.querySelectorAll('filter'), (element) => element.id);
+}
 async function advance(ms: number) {
 	await act(async () => {
 		vi.advanceTimersByTime(ms);
@@ -66,7 +71,9 @@ describe('SuiFrenBattleSprite', () => {
 		await renderHit();
 		expect(filter()).toBe('blur(2px)');
 		await renderHit(1);
-		expect(filter()).toBe('blur(2px) url(#hit-flash-red)');
+		const [id] = flashFilterIds(view.container);
+		expect(id).toMatch(/^hit-flash-red./u);
+		expect(filter()).toBe(`blur(2px) url("#${id}")`);
 		await advance(159);
 		expect(filter()).toContain('hit-flash-red');
 		await advance(1);
@@ -97,5 +104,44 @@ describe('SuiFrenBattleSprite', () => {
 		await view.render(null);
 		expect(vi.getTimerCount()).toBe(0);
 		expect(image.unmounted).toHaveBeenCalledTimes(1);
+	});
+
+	it('each sprite references its own hit-flash filter', async () => {
+		const sprite = (
+			<SuiFrenBattleSprite attributes={attributes} health={10} maxHealth={10} hitFlashTrigger={1} />
+		);
+		await view.render(
+			<>
+				{sprite}
+				{sprite}
+			</>,
+		);
+		const ids = flashFilterIds(view.container);
+		expect(new Set(ids).size).toBe(2);
+		const filters = Array.from(
+			view.container.querySelectorAll<HTMLElement>('[data-character]'),
+			(element) => element.parentElement?.style.filter,
+		);
+		expect(filters).toEqual(ids.map((id) => `url("#${id}")`));
+	});
+
+	it('server-rendered filter ids hydrate without a mismatch', async () => {
+		const errors = vi.spyOn(console, 'error');
+		const sprite = (
+			<SuiFrenBattleSprite attributes={attributes} health={10} maxHealth={10} hitFlashTrigger={1} />
+		);
+		const container = document.createElement('div');
+		container.innerHTML = renderToString(sprite);
+		const serverIds = flashFilterIds(container);
+		const root = await act(async () => {
+			const hydrated = hydrateRoot(container, sprite);
+			await Promise.resolve();
+			return hydrated;
+		});
+		expect(flashFilterIds(container)).toEqual(serverIds);
+		expect(errors).not.toHaveBeenCalled();
+		act(() => {
+			root.unmount();
+		});
 	});
 });

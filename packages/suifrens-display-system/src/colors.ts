@@ -21,7 +21,6 @@ export const COLORS = {
 	fec0c2: 'Your Pink',
 	d3d2ed: 'Periwinkle Gray',
 	ffffff: 'White',
-	_d5cbb1: 'Chino',
 	e6fbff: 'Lily White',
 	e2e2e2: 'Mercury',
 	e0f2da: 'Peppermint',

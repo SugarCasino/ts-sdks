@@ -69,6 +69,12 @@ export function useDuelScript<TExpression extends string = string>({
 		[baseExpression.left, baseExpression.right],
 	);
 
+	// Keep inline scripts with unchanged steps from restarting the duel on every render.
+	const [steps, setSteps] = useState(script.steps);
+	if (steps !== script.steps && JSON.stringify(steps) !== JSON.stringify(script.steps)) {
+		setSteps(script.steps);
+	}
+
 	const triggerRef = useRef<DuelHealth>({ left: 0, right: 0 });
 	const controllerRef = useRef<AbortController | null>(null);
 
@@ -202,7 +208,7 @@ export function useDuelScript<TExpression extends string = string>({
 		commit((prev) => ({ ...prev, running: true }));
 
 		try {
-			for (const step of script.steps) {
+			for (const step of steps) {
 				if (signal.aborted) {
 					break;
 				}
@@ -373,7 +379,7 @@ export function useDuelScript<TExpression extends string = string>({
 		markDead,
 		playPreset,
 		reset,
-		script.steps,
+		steps,
 		setExpression,
 		setPhase,
 	]);

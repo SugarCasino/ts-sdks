@@ -1,12 +1,12 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { SuiFrenImage } from '../../embed.js';
 import type { SuiFrenBattleSpriteProps } from '../../types/battle.type.js';
 import { MinecraftHealthBar } from './MinecraftHealthBar.js';
 
-const HIT_FLASH_FILTER_ID = 'hit-flash-red';
+const HIT_FLASH_FILTER_ID_PREFIX = 'hit-flash-red';
 const HIT_FLASH_DURATION_MS = 160;
 const DEFAULT_SPRITE_SIZE_PX = 220;
 const MIN_SPRITE_SIZE_PX = 120;
@@ -26,6 +26,8 @@ export function SuiFrenBattleSprite({
 	hitFlashTrigger,
 	style,
 }: SuiFrenBattleSpriteProps) {
+	// Each sprite owns its filter so several sprites on one page do not share a DOM id.
+	const hitFlashFilterId = `${HIT_FLASH_FILTER_ID_PREFIX}${useId()}`;
 	const spriteSize = Math.max(MIN_SPRITE_SIZE_PX, size);
 	const healthBarOffset = spriteSize * HEALTH_BAR_OFFSET_RATIO;
 	const [flash, setFlash] = useState({
@@ -42,7 +44,8 @@ export function SuiFrenBattleSprite({
 	const flashTimeoutRef = useRef<number | null>(null);
 	const filter = imageStyle?.filter;
 	const baseFilter = typeof filter === 'string' && filter !== 'none' ? filter : '';
-	const hitFlashFilter = `url(#${HIT_FLASH_FILTER_ID})`;
+	// Quoted because React's generated ids may contain characters such as ':' or '«'.
+	const hitFlashFilter = `url("#${hitFlashFilterId}")`;
 	const combinedFilter = flash.active
 		? [baseFilter, hitFlashFilter].filter(Boolean).join(' ')
 		: (filter ?? '');
@@ -89,7 +92,7 @@ export function SuiFrenBattleSprite({
 				style={{ position: 'absolute', width: 0, height: 0, pointerEvents: 'none' }}
 			>
 				<defs>
-					<filter id={HIT_FLASH_FILTER_ID} colorInterpolationFilters="sRGB">
+					<filter id={hitFlashFilterId} colorInterpolationFilters="sRGB">
 						<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" />
 					</filter>
 				</defs>
