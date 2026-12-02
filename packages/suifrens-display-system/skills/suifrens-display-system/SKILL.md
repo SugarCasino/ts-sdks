@@ -9,7 +9,7 @@ This package ships only a pointer to the full Sugar skills, which live on GitHub
 
 ## Read the full skill
 
-Fetch the full skill from `main`:
+Fetch the full skill:
 
 ```
 https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/suifrens-display/SKILL.md
@@ -21,7 +21,7 @@ Read it completely before writing Suifrens rendering or animation code. Its link
 https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/suifrens-display/references/<file>.md
 ```
 
-Sugar agent skills are not versioned with the packages. Always use `main` for skills and references. Resolve links to other skills relative to the fetched document URL.
+Each package release pins these URLs to the `SugarCasino/agent-skills` commit that was current when the release was versioned. Fetch skills, references and linked skills from the same commit as the URLs in this file, and resolve links to other skills relative to the fetched document URL.
 
 To browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skills/suifrens-display
 

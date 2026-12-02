@@ -36,7 +36,7 @@ Sugar MCP is published under the npm `beta` tag: `@latest` does not point to a r
 
 ## Agent skills
 
-Each public npm package includes an entry under `skills/`: `sugar-sdk`, `sugar-mcp`, or `suifrens-display-system`. Compatible agents discover these entries and fetch the full instructions and references they need from `main` in the skills repository. Agent skills are not versioned with the packages. Packing the entries needs no install hook or network access.
+Each public npm package includes an entry under `skills/`: `sugar-sdk`, `sugar-mcp`, or `suifrens-display-system`. Compatible agents discover these entries and fetch the full instructions and references they need from the skills repository. `pnpm run changeset:version` pins the entry URLs to the current `SugarCasino/agent-skills` commit, so each release points at fixed skill content. Packing the entries needs no install hook or network access.
 
 Sugar agent skills live in `SugarCasino/agent-skills`. The MCP skill explains how to install and configure `@sugarcasino/mcp`, read Sugar config, game metadata, NFTs and claimable referral amounts, and build and simulate unsigned transactions, including SweetHouse transactions.
 
