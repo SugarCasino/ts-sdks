@@ -198,12 +198,35 @@ function readBody({
 	});
 }
 
-async function readCallback(request: IncomingMessage, maxBodyBytes: number) {
+function isCallback(request: IncomingMessage, url: URL): boolean {
+	return request.method === 'POST' && url.pathname === '/callback';
+}
+
+function isJson(request: IncomingMessage): boolean {
+	return request.headers['content-type']?.startsWith('application/json') === true;
+}
+
+function hasQueryState(url: URL, state: string): Promise<boolean> {
+	return sameState(url.searchParams.get('state') ?? '', state);
+}
+
+/** Reads a JSON object callback, or returns null when its `state` does not match the bridge. */
+async function readCallback({
+	request,
+	maxBodyBytes,
+	state,
+}: {
+	request: IncomingMessage;
+	maxBodyBytes: number;
+	state: string;
+}): Promise<Record<string, unknown> | null> {
 	const payload: unknown = JSON.parse(await readBody({ request, maxBodyBytes }));
 	if (!isNonArrayRecord(payload)) {
 		throw new TypeError('Expected a JSON object.');
 	}
-	return payload;
+	return typeof payload['state'] === 'string' && (await sameState(payload['state'], state))
+		? payload
+		: null;
 }
 
 function respond({
@@ -319,7 +342,7 @@ export async function createLoginBridge({
 			}
 			const url = new URL(request.url ?? '/', loopbackOrigin(port));
 			if (request.method === 'GET' && url.pathname === '/handshake') {
-				if (!(await sameState(url.searchParams.get('state') ?? '', state))) {
+				if (!(await hasQueryState(url, state))) {
 					respond({ response, status: 403, body: { ok: false, error: 'Invalid pairing state' } });
 					return;
 				}
@@ -327,17 +350,17 @@ export async function createLoginBridge({
 				respond({ response, status: 200, body: { ok: true, network } });
 				return;
 			}
-			if (request.method !== 'POST' || url.pathname !== '/callback') {
+			if (!isCallback(request, url)) {
 				respond({ response, status: 404, body: { error: 'Not found' } });
 				return;
 			}
-			if (request.headers['content-type']?.startsWith('application/json') !== true) {
+			if (!isJson(request)) {
 				respond({ response, status: 415, body: { error: 'Expected JSON' } });
 				return;
 			}
 			try {
-				const payload = await readCallback(request, options.maxBodyBytes);
-				if (typeof payload['state'] !== 'string' || !(await sameState(payload['state'], state))) {
+				const payload = await readCallback({ request, maxBodyBytes: options.maxBodyBytes, state });
+				if (payload == null) {
 					respond({ response, status: 403, body: { error: 'Invalid pairing state' } });
 					return;
 				}
@@ -430,10 +453,7 @@ export async function createExecutionBridge({
 			if (!loopback.authorize({ request, response })) {
 				return;
 			}
-			if (
-				!(await sameState(url.searchParams.get('state') ?? '', state)) &&
-				request.method === 'GET'
-			) {
+			if (!(await hasQueryState(url, state)) && request.method === 'GET') {
 				respond({ response, status: 403, body: { error: 'Invalid approval state' } });
 				return;
 			}
@@ -451,21 +471,13 @@ export async function createExecutionBridge({
 				});
 				return;
 			}
-			if (
-				request.method !== 'POST' ||
-				url.pathname !== '/callback' ||
-				request.headers['content-type']?.startsWith('application/json') !== true
-			) {
+			if (!isCallback(request, url) || !isJson(request)) {
 				respond({ response, status: 404, body: { error: 'Not found' } });
 				return;
 			}
 			try {
-				const payload = await readCallback(request, options.maxBodyBytes);
-				if (
-					typeof payload['state'] !== 'string' ||
-					!(await sameState(payload['state'], state)) ||
-					normalizeWalletAddress(payload['address']) !== profile.address
-				) {
+				const payload = await readCallback({ request, maxBodyBytes: options.maxBodyBytes, state });
+				if (payload == null || normalizeWalletAddress(payload['address']) !== profile.address) {
 					respond({ response, status: 403, body: { error: 'Invalid approval callback' } });
 					return;
 				}
@@ -563,24 +575,20 @@ export async function createLogoutBridge({
 			}
 			const url = new URL(request.url ?? '/', loopbackOrigin(port));
 			if (request.method === 'GET' && url.pathname === '/request') {
-				if (!(await sameState(url.searchParams.get('state') ?? '', state))) {
+				if (!(await hasQueryState(url, state))) {
 					respond({ response, status: 403, body: { error: 'Invalid logout state' } });
 					return;
 				}
 				respond({ response, status: 200, body: { network, all } });
 				return;
 			}
-			if (
-				request.method !== 'POST' ||
-				url.pathname !== '/callback' ||
-				request.headers['content-type']?.startsWith('application/json') !== true
-			) {
+			if (!isCallback(request, url) || !isJson(request)) {
 				respond({ response, status: 404, body: { error: 'Not found' } });
 				return;
 			}
 			try {
-				const payload = await readCallback(request, options.maxBodyBytes);
-				if (typeof payload['state'] !== 'string' || !(await sameState(payload['state'], state))) {
+				const payload = await readCallback({ request, maxBodyBytes: options.maxBodyBytes, state });
+				if (payload == null) {
 					respond({ response, status: 403, body: { error: 'Invalid logout callback' } });
 					return;
 				}
