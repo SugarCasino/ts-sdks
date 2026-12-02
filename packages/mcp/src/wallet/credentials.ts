@@ -133,13 +133,6 @@ async function withCredentialsLock<T>(operation: () => Promise<T>): Promise<T> {
 	return credentialsMutex.runExclusive(operation);
 }
 
-export function saveCredentials(credentials: Credentials): Promise<void> {
-	return withCredentialsLock(async () => {
-		await readCredentials({ forUpdate: true });
-		await writeWalletJson(CREDENTIALS_FILE, credentials);
-	});
-}
-
 function updateCredentials(mutate: (credentials: StoredCredentials) => void): Promise<Credentials> {
 	return withCredentialsLock(async () => {
 		const credentials = await readCredentials({ forUpdate: true });

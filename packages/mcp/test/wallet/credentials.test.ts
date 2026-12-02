@@ -31,11 +31,7 @@ describe('wallet credentials', () => {
 	});
 
 	it('reads a valid persisted default network synchronously', async () => {
-		await credentials.saveCredentials({
-			version: 1,
-			defaultNetwork: 'mainnet',
-			profiles: {},
-		});
+		await credentials.setDefaultNetwork('mainnet');
 
 		expect(credentials.readPersistedDefaultNetwork()).toBe('mainnet');
 	});
@@ -141,7 +137,9 @@ describe('wallet credentials', () => {
 		await expect(credentials.loadCredentials()).resolves.toEqual(defaults);
 		expect(credentials.readPersistedDefaultNetwork()).toBe('testnet');
 		await expect(credentials.removeProfile('testnet')).rejects.toThrow('Restore credentials.json');
-		await expect(credentials.saveCredentials(defaults)).rejects.toThrow('Restore credentials.json');
+		await expect(credentials.setDefaultNetwork('testnet')).rejects.toThrow(
+			'Restore credentials.json',
+		);
 		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(stored);
 	});
 
