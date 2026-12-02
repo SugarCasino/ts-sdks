@@ -23,7 +23,7 @@ export const executionWalletFields = {
 		.enum(['connected', 'session'])
 		.default('connected')
 		.describe(
-			'For execute mode, use connected for browser approval or session to sign and submit with the local session wallet.',
+			'For execute mode, use connected for browser approval or session to sign and submit with the local session wallet. Session execution requires an explicit network.',
 		),
 	sessionWalletId: z
 		.uuid()
@@ -65,5 +65,14 @@ export function requireTransactionFields({
 				message: `${field} is required unless mode is "read-only".`,
 			});
 		}
+	}
+
+	// The session wallet signs without approval, so it never falls back to a network saved by an earlier login.
+	if (input.mode === 'execute' && input.executionWallet === 'session' && input['network'] == null) {
+		context.addIssue({
+			code: 'custom',
+			path: ['network'],
+			message: 'network is required when mode is "execute" and executionWallet is "session".',
+		});
 	}
 }

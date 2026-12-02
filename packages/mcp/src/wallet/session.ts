@@ -180,8 +180,6 @@ export async function createSessionWalletSetup({
 				response.writeHead(403).end();
 				return;
 			}
-			// The setup page has loaded, so the launcher holding its token is no longer needed.
-			launch?.dispose();
 			const url = new URL(request.url ?? '/', LOOPBACK_ORIGIN);
 			if (request.method === 'GET' && url.pathname === '/') {
 				response.writeHead(200, {
@@ -212,6 +210,8 @@ export async function createSessionWalletSetup({
 						return;
 					}
 					phase = 'form';
+					// The page proved it holds the launch token, so the launcher is no longer needed.
+					launch?.dispose();
 					mnemonic = generateMnemonic(wordlist, SESSION_MNEMONIC_ENTROPY_BITS);
 					response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
 					response.end(page({ state, mnemonic, currentWallet }));

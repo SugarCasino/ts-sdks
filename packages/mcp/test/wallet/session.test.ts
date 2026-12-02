@@ -223,11 +223,13 @@ describe('session wallet setup', () => {
 		);
 	});
 
-	it('removes the launcher page once the setup page loads', async () => {
+	it('removes the launcher page only after the setup page presents the launch token', async () => {
 		const setup = await startSetup();
 		const launcher = openBrowser.mock.lastCall![0];
 		expect(existsSync(launcher)).toBe(true);
 		await (await fetch(setup.setupUrl)).text();
+		expect(existsSync(launcher)).toBe(true);
+		await (await beginSetup(setup)).text();
 		await vi.waitFor(() => {
 			expect(existsSync(launcher)).toBe(false);
 		});

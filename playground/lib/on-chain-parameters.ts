@@ -298,12 +298,7 @@ export function summarizeStandardGameParameters(
 			};
 		}
 		default:
-			return {
-				stakeRange: {
-					min: '0',
-					max: '0',
-				},
-			};
+			throw new RangeError('Unsupported standard game.', { cause: game satisfies never });
 	}
 }
 
@@ -329,13 +324,7 @@ export function summarizePvPGameParameters(
 			};
 		}
 		default:
-			return {
-				stakeRange: {
-					min: '0',
-					max: '0',
-					kind: 'range',
-				},
-			};
+			throw new RangeError('Unsupported PvP game.', { cause: game satisfies never });
 	}
 }
 

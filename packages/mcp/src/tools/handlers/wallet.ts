@@ -23,6 +23,7 @@ import { TOOL_NAMES } from '../names.js';
 import type {
 	ConnectionInput,
 	GetExecutionStatusInput,
+	GetSessionWalletInput,
 	GetWalletBalancesInput,
 	ListWalletCoinsInput,
 	SessionWalletInput,
@@ -231,7 +232,7 @@ function sessionFundingUrl(network: SugarNetwork, destination: string, owner: st
 	return url.toString();
 }
 
-export async function getSessionWalletTool(input: SessionWalletInput): Promise<ToolTextResult> {
+export async function getSessionWalletTool(input: GetSessionWalletInput): Promise<ToolTextResult> {
 	const bundle = createSugarClient(getConfigInput(input));
 	const [wallets, credentials] = await Promise.all([listSessionWallets(), loadCredentials()]);
 	const wallet = selectSessionWallet(wallets, input.sessionWalletId);

@@ -1,5 +1,5 @@
 import { formatAddress, parseToUnits } from '@mysten/sui/utils';
-import { DEFAULT_RANGE_SCALE, RANGE_POINT_LIMIT } from '@sugarcasino/sdk/utils';
+import { RANGE_POINT_LIMIT } from '@sugarcasino/sdk/utils';
 import type {
 	PvPCoinflipForms,
 	SharedFields,
@@ -78,8 +78,8 @@ export function resolveGameScale(scale: number | undefined, fallback: number) {
 	return scale != null && Number.isFinite(scale) && scale > 0 ? scale : fallback;
 }
 
-export function getRangePointMax(scale?: number) {
-	return RANGE_POINT_LIMIT / resolveGameScale(scale, DEFAULT_RANGE_SCALE);
+export function getRangePointMax(scale: number) {
+	return RANGE_POINT_LIMIT / scale;
 }
 
 export function toAtomicAmount(value: string | undefined, decimals: number) {
@@ -142,8 +142,4 @@ export function compactAddress(value?: string) {
 	}
 
 	return formatAddress(value);
-}
-
-export function bigintToString(value: unknown) {
-	return typeof value === 'bigint' ? value.toString() : String(value);
 }

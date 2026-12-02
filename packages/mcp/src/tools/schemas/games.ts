@@ -16,6 +16,21 @@ import {
 	suiObjectIdSchema,
 } from './shared.js';
 
+export const COINFLIP_REQUIRED_FIELDS = ['owner', 'stake', 'side'] as const;
+export const KENO_REQUIRED_FIELDS = ['owner', 'stake', 'configId', 'picks'] as const;
+export const LIMBO_REQUIRED_FIELDS = ['owner', 'stake', 'targetMultiplier'] as const;
+export const CONFIG_ID_REQUIRED_FIELDS = ['owner', 'stake', 'configId'] as const;
+export const RANGE_REQUIRED_FIELDS = ['owner', 'stake', 'leftPoint', 'rightPoint'] as const;
+export const SOCCER_REQUIRED_FIELDS = [
+	'owner',
+	'stake',
+	'configId',
+	'countryId',
+	'shotZoneId',
+] as const;
+export const PVP_COINFLIP_CREATE_REQUIRED_FIELDS = ['owner', 'stake', 'creatorSide'] as const;
+export const PVP_COINFLIP_GAME_REQUIRED_FIELDS = ['owner', 'gameId'] as const;
+
 const metadataSchema = z.record(z.string(), z.union([z.string(), z.number(), z.boolean()]));
 const MOVE_U8_MAX = 255;
 const moveU8Schema = z.number().int().min(0).max(MOVE_U8_MAX);
@@ -66,7 +81,7 @@ export const coinflipInputSchema = stakeBuildInputSchema
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'stake', 'side'] });
+		requireTransactionFields({ input, context, fields: COINFLIP_REQUIRED_FIELDS });
 	});
 
 export const kenoInputSchema = stakeBuildInputSchema
@@ -79,7 +94,7 @@ export const kenoInputSchema = stakeBuildInputSchema
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'stake', 'configId', 'picks'] });
+		requireTransactionFields({ input, context, fields: KENO_REQUIRED_FIELDS });
 	});
 
 export const limboInputSchema = stakeBuildInputSchema
@@ -88,7 +103,7 @@ export const limboInputSchema = stakeBuildInputSchema
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'stake', 'targetMultiplier'] });
+		requireTransactionFields({ input, context, fields: LIMBO_REQUIRED_FIELDS });
 	});
 
 export const configIdInputSchema = stakeBuildInputSchema
@@ -97,7 +112,7 @@ export const configIdInputSchema = stakeBuildInputSchema
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'stake', 'configId'] });
+		requireTransactionFields({ input, context, fields: CONFIG_ID_REQUIRED_FIELDS });
 	});
 
 export const rangeInputSchema = stakeBuildInputSchema
@@ -114,7 +129,7 @@ export const rangeInputSchema = stakeBuildInputSchema
 		requireTransactionFields({
 			input,
 			context,
-			fields: ['owner', 'stake', 'leftPoint', 'rightPoint'],
+			fields: RANGE_REQUIRED_FIELDS,
 		});
 	});
 
@@ -135,7 +150,7 @@ export const soccerInputSchema = stakeBuildInputSchema
 		requireTransactionFields({
 			input,
 			context,
-			fields: ['owner', 'stake', 'configId', 'countryId', 'shotZoneId'],
+			fields: SOCCER_REQUIRED_FIELDS,
 		});
 	});
 
@@ -149,7 +164,7 @@ export const pvpCoinflipCreateInputSchema = commonBuildInputSchema
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'stake', 'creatorSide'] });
+		requireTransactionFields({ input, context, fields: PVP_COINFLIP_CREATE_REQUIRED_FIELDS });
 	});
 
 export const pvpCoinflipJoinInputSchema = commonBuildInputSchema
@@ -162,7 +177,7 @@ export const pvpCoinflipJoinInputSchema = commonBuildInputSchema
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'gameId'] });
+		requireTransactionFields({ input, context, fields: PVP_COINFLIP_GAME_REQUIRED_FIELDS });
 	});
 
 export const pvpCoinflipCancelInputSchema = cancelBuildInputSchema
@@ -172,7 +187,7 @@ export const pvpCoinflipCancelInputSchema = cancelBuildInputSchema
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'gameId'] });
+		requireTransactionFields({ input, context, fields: PVP_COINFLIP_GAME_REQUIRED_FIELDS });
 	});
 
 export type CoinflipInput = z.input<typeof coinflipInputSchema>;

@@ -10,6 +10,8 @@ import {
 	requireTransactionFields,
 } from './shared.js';
 
+export const REFERRAL_CLAIM_REQUIRED_FIELDS = ['owner'] as const;
+
 const referralClaimInputSchema = readInputSchema
 	.extend({
 		mode: z
@@ -40,13 +42,13 @@ export const buildReferralCommissionClaimTransactionInputSchema = referralClaimI
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner'] });
+		requireTransactionFields({ input, context, fields: REFERRAL_CLAIM_REQUIRED_FIELDS });
 	});
 
 export const buildReferralLevelUpUsdRewardsClaimTransactionInputSchema = referralClaimInputSchema
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner'] });
+		requireTransactionFields({ input, context, fields: REFERRAL_CLAIM_REQUIRED_FIELDS });
 	});
 
 export type GetReferralCommissionInput = z.input<typeof getReferralCommissionInputSchema>;

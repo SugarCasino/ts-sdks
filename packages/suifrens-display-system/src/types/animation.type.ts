@@ -2,11 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export type AnimationRegistration = {
-	getBaseTransform: () => string | undefined;
-	setTransform: (value: string) => void;
-	pivotOverride?: { x: number; y: number } | undefined;
+	element: SVGGraphicsElement;
+	baseTransform: string | undefined;
 	lastTransform?: string;
-	element?: SVGGraphicsElement;
 };
 
 export type NormalizedPlayback = {
@@ -99,7 +97,6 @@ export type AnimationConfig =
 
 export type AnimationTarget = {
 	part: AnimationPart;
-	element: SVGGraphicsElement | undefined;
+	element: SVGGraphicsElement;
 	baseTransform: string | undefined;
-	pivotOverride: { x: number; y: number } | undefined;
 };

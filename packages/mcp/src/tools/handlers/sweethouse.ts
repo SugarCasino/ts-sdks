@@ -12,10 +12,12 @@ import {
 import { toBaseUnits, toCurrencyAmountText } from '../../utils/index.js';
 import { requireString } from '../../utils/validation.js';
 import { assertHostedApprovalSupport } from '../../wallet/index.js';
-import type {
-	BuildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInput,
-	BuildSweetHouseDepositTransactionInput,
-	BuildSweetHouseRedeemRequestTransactionInput,
+import {
+	type BuildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInput,
+	type BuildSweetHouseDepositTransactionInput,
+	type BuildSweetHouseRedeemRequestTransactionInput,
+	SWEETHOUSE_AMOUNT_REQUIRED_FIELDS,
+	SWEETHOUSE_CLAIM_REQUIRED_FIELDS,
 } from '../schemas/index.js';
 import {
 	assertTrustedExecutionConfig,
@@ -164,7 +166,7 @@ export async function buildSweetHouseDepositTransactionTool(
 		return sweetHousePlan({
 			input,
 			action: 'deposit',
-			requiredInputs: ['owner', 'amount'],
+			requiredInputs: [...SWEETHOUSE_AMOUNT_REQUIRED_FIELDS],
 			notes: ['Deposits into the SweetHouse public pool and returns staked coins to owner.'],
 		});
 	}
@@ -179,7 +181,7 @@ export async function buildSweetHouseRedeemRequestTransactionTool(
 		return sweetHousePlan({
 			input,
 			action: 'redeem-request',
-			requiredInputs: ['owner', 'amount'],
+			requiredInputs: [...SWEETHOUSE_AMOUNT_REQUIRED_FIELDS],
 			notes: ['Creates a SweetHouse redeem request by spending staked coins from owner.'],
 		});
 	}
@@ -194,7 +196,7 @@ export async function buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionT
 		return sweetHousePlan({
 			input,
 			action: 'claim-own-redeem-request-after-delay',
-			requiredInputs: ['owner', 'requestId'],
+			requiredInputs: [...SWEETHOUSE_CLAIM_REQUIRED_FIELDS],
 			notes: [
 				'Claims a delayed redeem request. The signer must be the address that created the request.',
 			],

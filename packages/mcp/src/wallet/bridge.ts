@@ -250,6 +250,7 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 	port: number;
 	close: () => void;
 	authorize: (input: { request: IncomingMessage; response: ServerResponse }) => boolean;
+	disposeLauncher: () => void;
 	open: (input: { url: string; shouldOpen: boolean }) => Promise<void>;
 }> {
 	const server = createServer();
@@ -278,8 +279,6 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 			respond({ response, status: 403, body: { error: 'Forbidden' } });
 			return false;
 		}
-		// The page has loaded, so the launcher holding its URL is no longer needed.
-		launch?.dispose();
 		if (request.method === 'OPTIONS') {
 			if (request.headers['access-control-request-private-network'] === 'true') {
 				response.setHeader('access-control-allow-private-network', 'true');
@@ -296,6 +295,10 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 			server.close();
 		},
 		authorize,
+		// Called only after the page proves it holds the state, so another local process cannot remove the launcher first.
+		disposeLauncher: () => {
+			launch?.dispose();
+		},
 		open: async ({ url, shouldOpen }) => {
 			if (!shouldOpen) {
 				return;
@@ -347,6 +350,7 @@ export async function createLoginBridge({
 					return;
 				}
 				preflight = true;
+				loopback.disposeLauncher();
 				respond({ response, status: 200, body: { ok: true, network } });
 				return;
 			}
@@ -458,6 +462,7 @@ export async function createExecutionBridge({
 				return;
 			}
 			if (request.method === 'GET' && url.pathname === '/request') {
+				loopback.disposeLauncher();
 				respond({
 					response,
 					status: 200,
@@ -579,6 +584,7 @@ export async function createLogoutBridge({
 					respond({ response, status: 403, body: { error: 'Invalid logout state' } });
 					return;
 				}
+				loopback.disposeLauncher();
 				respond({ response, status: 200, body: { network, all } });
 				return;
 			}

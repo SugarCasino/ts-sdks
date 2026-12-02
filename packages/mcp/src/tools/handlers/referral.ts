@@ -13,11 +13,12 @@ import {
 import { formatBaseUnitAmount } from '../../utils/index.js';
 import { requireString } from '../../utils/validation.js';
 import { assertHostedApprovalSupport } from '../../wallet/index.js';
-import type {
-	BuildReferralCommissionClaimTransactionInput,
-	BuildReferralLevelUpUsdRewardsClaimTransactionInput,
-	GetReferralCommissionInput,
-	GetReferralLevelUpUsdRewardsInput,
+import {
+	type BuildReferralCommissionClaimTransactionInput,
+	type BuildReferralLevelUpUsdRewardsClaimTransactionInput,
+	type GetReferralCommissionInput,
+	type GetReferralLevelUpUsdRewardsInput,
+	REFERRAL_CLAIM_REQUIRED_FIELDS,
 } from '../schemas/index.js';
 import {
 	assertTrustedExecutionConfig,
@@ -101,7 +102,7 @@ function referralReadOnlyPlan({
 	const plan = {
 		target: `${packageId}::referral::${claimFunction}`,
 		typeArguments: [coin.coinType],
-		requiredInputs: ['owner'],
+		requiredInputs: [...REFERRAL_CLAIM_REQUIRED_FIELDS],
 		notes: ['The SDK transfers the coin returned by the referral claim to the owner.'],
 	};
 	return asTextResponse({

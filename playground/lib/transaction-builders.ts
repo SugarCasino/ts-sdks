@@ -78,7 +78,7 @@ function buildStandardSharedOptions(
 }
 
 function toCodeBlock(factoryLine: string, codeLines: Array<string>) {
-	const objectPrefix = factoryLine.endsWith('{') ? '' : factoryLine.endsWith(',') ? ' {' : '{';
+	const objectPrefix = factoryLine.endsWith('{') ? '' : '{';
 	return `${factoryLine}${objectPrefix}\n${codeLines.map((line) => `\t${line}`).join('\n')}\n});`;
 }
 

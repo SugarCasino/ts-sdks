@@ -24,18 +24,26 @@ import {
 	toCurrencyAmountText,
 } from '../../utils/index.js';
 import { requireChoice, requireString } from '../../utils/validation.js';
-import type {
-	CoinflipInput,
-	ConfigIdInput,
-	KenoInput,
-	LimboInput,
-	PvpCoinflipCancelInput,
-	PvpCoinflipCreateInput,
-	PvpCoinflipJoinInput,
-	RangeInput,
-	SoccerInput,
-	StandardTransactionToolInput,
-	TransactionToolInput,
+import {
+	COINFLIP_REQUIRED_FIELDS,
+	type CoinflipInput,
+	CONFIG_ID_REQUIRED_FIELDS,
+	type ConfigIdInput,
+	KENO_REQUIRED_FIELDS,
+	type KenoInput,
+	LIMBO_REQUIRED_FIELDS,
+	type LimboInput,
+	PVP_COINFLIP_CREATE_REQUIRED_FIELDS,
+	PVP_COINFLIP_GAME_REQUIRED_FIELDS,
+	type PvpCoinflipCancelInput,
+	type PvpCoinflipCreateInput,
+	type PvpCoinflipJoinInput,
+	RANGE_REQUIRED_FIELDS,
+	type RangeInput,
+	SOCCER_REQUIRED_FIELDS,
+	type SoccerInput,
+	type StandardTransactionToolInput,
+	type TransactionToolInput,
 } from '../schemas/index.js';
 import {
 	assertTrustedExecutionConfig,
@@ -63,7 +71,7 @@ export async function buildCoinflipTransactionTool(
 			readOnlyPlan({
 				input,
 				game: 'coinflip',
-				requiredInputs: ['owner', 'stake', 'side'],
+				requiredInputs: [...COINFLIP_REQUIRED_FIELDS],
 				notes: [
 					'Uses the configured SweetHouse object, Pyth price info, clock, and randomness objects.',
 				],
@@ -92,7 +100,7 @@ export async function buildLimboTransactionTool(input: LimboInput = {}): Promise
 			readOnlyPlan({
 				input,
 				game: 'limbo',
-				requiredInputs: ['owner', 'stake', 'targetMultiplier'],
+				requiredInputs: [...LIMBO_REQUIRED_FIELDS],
 				notes: [
 					'Target multiplier is encoded by @sugarcasino/sdk using the public fixed-point utility defaults.',
 				],
@@ -124,7 +132,7 @@ export async function buildKenoTransactionTool(input: KenoInput = {}): Promise<T
 			readOnlyPlan({
 				input,
 				game: 'keno',
-				requiredInputs: ['owner', 'stake', 'configId', 'picks'],
+				requiredInputs: [...KENO_REQUIRED_FIELDS],
 				notes: ['Config id and picks select the on-chain Keno board configuration and numbers.'],
 			}),
 		);
@@ -159,7 +167,7 @@ async function buildConfigIdTransactionTool({
 			readOnlyPlan({
 				input,
 				game,
-				requiredInputs: ['owner', 'stake', 'configId'],
+				requiredInputs: [...CONFIG_ID_REQUIRED_FIELDS],
 				notes: ['Config id selects the on-chain game configuration.'],
 			}),
 		);
@@ -194,7 +202,7 @@ export async function buildRangeTransactionTool(input: RangeInput = {}): Promise
 			readOnlyPlan({
 				input,
 				game: 'range',
-				requiredInputs: ['owner', 'stake', 'leftPoint', 'rightPoint'],
+				requiredInputs: [...RANGE_REQUIRED_FIELDS],
 				notes: ['Range points are normalized by @sugarcasino/sdk before Move call construction.'],
 			}),
 		);
@@ -225,7 +233,7 @@ export async function buildSoccerTransactionTool(input: SoccerInput = {}): Promi
 			readOnlyPlan({
 				input,
 				game: 'soccer',
-				requiredInputs: ['owner', 'stake', 'configId', 'countryId', 'shotZoneId'],
+				requiredInputs: [...SOCCER_REQUIRED_FIELDS],
 				notes: ['Config, country, and shot zone ids select the on-chain Soccer game settings.'],
 			}),
 		);
@@ -259,7 +267,7 @@ export async function buildPvpCoinflipCreateTransactionTool(
 				input,
 				game: 'pvp-coinflip',
 				action: 'create',
-				requiredInputs: ['owner', 'stake', 'creatorSide'],
+				requiredInputs: [...PVP_COINFLIP_CREATE_REQUIRED_FIELDS],
 				notes: [
 					'Creates an unresolved PvP Coinflip lobby without signing or executing the transaction.',
 				],
@@ -300,7 +308,7 @@ export async function buildPvpCoinflipJoinTransactionTool(
 				input,
 				game: 'pvp-coinflip',
 				action: 'join',
-				requiredInputs: ['owner', 'gameId'],
+				requiredInputs: [...PVP_COINFLIP_GAME_REQUIRED_FIELDS],
 				notes: [
 					'Join resolves the live game object during transaction build so the SDK can source the matching stake.',
 				],
@@ -354,7 +362,7 @@ export async function buildPvpCoinflipCancelTransactionTool(
 				input,
 				game: 'pvp-coinflip',
 				action: 'cancel',
-				requiredInputs: ['owner', 'gameId'],
+				requiredInputs: [...PVP_COINFLIP_GAME_REQUIRED_FIELDS],
 				notes: ['The game creator is the sender of the cancellation transaction.'],
 			}),
 		);

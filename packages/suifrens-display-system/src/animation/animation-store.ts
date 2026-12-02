@@ -54,11 +54,7 @@ export class AnimationStore {
 		}
 	}
 
-	registerElement(
-		part: AnimationPart,
-		element: SVGGraphicsElement,
-		pivotOverride?: { x: number; y: number },
-	): () => void {
+	registerElement(part: AnimationPart, element: SVGGraphicsElement): () => void {
 		let partRegistrations = this.elementRegistrations.get(element);
 		if (!partRegistrations) {
 			partRegistrations = new Map();
@@ -67,15 +63,8 @@ export class AnimationStore {
 		let registration = partRegistrations.get(part);
 		if (!registration) {
 			const baseTransform = element.getAttribute('transform') ?? undefined;
-			const unregister = this.register(part, {
-				getBaseTransform: () => baseTransform,
-				setTransform: (value) => {
-					element.setAttribute('transform', value);
-				},
-				pivotOverride,
-				element,
-			});
-			const target = { part, element, baseTransform, pivotOverride };
+			const unregister = this.register(part, { element, baseTransform });
+			const target = { part, element, baseTransform };
 			for (const listener of this.targetListeners) {
 				listener(target, 'add');
 			}
@@ -106,7 +95,7 @@ export class AnimationStore {
 		};
 	}
 
-	register(part: AnimationPart, registration: AnimationRegistration): () => void {
+	private register(part: AnimationPart, registration: AnimationRegistration): () => void {
 		const existing = this.registrations.get(part);
 		if (existing) {
 			existing.add(registration);
@@ -160,12 +149,7 @@ export class AnimationStore {
 
 	getAnimationTargets(): Array<AnimationTarget> {
 		return Array.from(this.registrations.entries()).flatMap(([part, registrations]) =>
-			Array.from(registrations, (registration) => ({
-				part,
-				element: registration.element,
-				baseTransform: registration.getBaseTransform(),
-				pivotOverride: registration.pivotOverride,
-			})),
+			Array.from(registrations, ({ element, baseTransform }) => ({ part, element, baseTransform })),
 		);
 	}
 
@@ -192,7 +176,7 @@ export class AnimationStore {
 			return;
 		}
 		registration.lastTransform = value;
-		registration.setTransform(value);
+		registration.element.setAttribute('transform', value);
 	}
 
 	private notifyWithDependents(part: AnimationPart): void {
@@ -220,11 +204,6 @@ export class AnimationStore {
 		pose: PartPose,
 	): string {
 		const poses = new Map(this.poses).set(part, pose);
-		return composePartTransform(
-			part,
-			registration.getBaseTransform(),
-			poses,
-			registration.pivotOverride,
-		);
+		return composePartTransform(part, registration.baseTransform, poses);
 	}
 }

@@ -446,7 +446,7 @@ describe('wallet loopback bridges', () => {
 		).rejects.toThrow(`Maximum bridge request body size must be at most ${bridge.MAX_BODY_BYTES}.`);
 	});
 
-	it('removes the launcher page once the paired page reaches the bridge', async () => {
+	it('removes the launcher page only after the paired page proves the bridge state', async () => {
 		const login = await bridge.createLoginBridge({ network: 'testnet', webOrigin });
 		const launcher = openBrowser.mock.lastCall![0];
 		const origin = bridgeOrigin(login.url, 'port');
@@ -455,6 +455,10 @@ describe('wallet loopback bridges', () => {
 			await expect(fetch(`${origin}/handshake?state=${state}`)).resolves.toMatchObject({
 				status: 403,
 			});
+			expect(existsSync(launcher)).toBe(true);
+			await expect(
+				fetch(`${origin}/handshake?state=${'0'.repeat(64)}`, { headers: { origin: webOrigin } }),
+			).resolves.toMatchObject({ status: 403 });
 			expect(existsSync(launcher)).toBe(true);
 			await expect(
 				fetch(`${origin}/handshake?state=${state}`, { headers: { origin: webOrigin } }),

@@ -39,13 +39,12 @@ export function composePartTransform(
 	part: AnimationPart,
 	baseTransform: string | undefined,
 	poses: ReadonlyMap<AnimationPart, PartPose>,
-	pivotOverride?: { x: number; y: number },
 ): string {
 	const definition = getPartDefinition(part);
 	let composed = parseMatrix(baseTransform) ?? IDENTITY_MATRIX;
 	const pose = poses.get(part);
 	if (pose) {
-		composed = applyPose(composed, pose, pivotOverride ?? definition.pivot);
+		composed = applyPose(composed, pose, definition.pivot);
 	}
 	let parent = definition.parent;
 	while (parent) {
