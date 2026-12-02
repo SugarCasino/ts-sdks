@@ -29,6 +29,17 @@ describe('package exports', () => {
 		expect(source).not.toContain("export type * from './runtime/");
 	});
 
+	it.each(['../README.md', '../../../README.md'])(
+		'pins install examples in %s to the package version',
+		async (readmePath) => {
+			const readme = await readFile(new URL(readmePath, import.meta.url), 'utf8');
+			const specifiers = readme.match(/@sugarcasino\/mcp@[^\s"`<]+/gu);
+
+			expect(specifiers).not.toBeNull();
+			expect(new Set(specifiers)).toEqual(new Set([`@sugarcasino/mcp@${packageJson.version}`]));
+		},
+	);
+
 	it('ships synchronized plugin manifests and MCP server config', async () => {
 		expect(packageJson.files).toContain('plugin');
 		expect(packageJson.files).not.toContain('server.json');

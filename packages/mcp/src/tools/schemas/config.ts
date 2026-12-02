@@ -54,7 +54,10 @@ export const configInputSchema = z
 			.enum(SUPPORTED_SUI_NETWORKS)
 			.default(DEFAULT_NETWORK)
 			.describe('Sui network. Only mainnet and testnet are supported.'),
-		providerUrl: z.url().optional().describe('Optional Sui gRPC endpoint URL.'),
+		providerUrl: z
+			.url({ protocol: /^https$/u })
+			.optional()
+			.describe('Optional HTTPS Sui gRPC endpoint URL for build, dry-run and read requests.'),
 		config: configOverridesSchema.optional().describe('SDK-style SugarConfigOverrides.'),
 		partner: z
 			.string()

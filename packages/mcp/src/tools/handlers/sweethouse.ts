@@ -21,6 +21,7 @@ import type {
 	BuildSweetHouseRedeemRequestTransactionInput,
 } from '../schemas/index.js';
 import {
+	assertTrustedExecutionConfig,
 	asTextResponse,
 	coinMetadataForAmount,
 	getConfigInput,
@@ -93,15 +94,7 @@ async function buildSweetHouseTransactionTool({
 		throw new Error('Handle "read-only" mode before transaction execution.');
 	}
 
-	if (
-		mode === 'execute' &&
-		input.executionWallet === 'session' &&
-		(input.config != null || input.providerUrl != null)
-	) {
-		throw new Error(
-			'SweetHouse session execution requires the default SDK configuration and network provider.',
-		);
-	}
+	assertTrustedExecutionConfig({ mode, input });
 	const bundle = createSugarClient(getConfigInput(input));
 	if (mode === 'execute' && input.executionWallet !== 'session') {
 		assertHostedApprovalSupport(bundle.config.network);

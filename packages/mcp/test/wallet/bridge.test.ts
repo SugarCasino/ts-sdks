@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { existsSync, statSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -13,7 +14,7 @@ import * as crypto from '../../src/utils/crypto.js';
 import * as bridge from '../../src/wallet/bridge.js';
 import * as credentials from '../../src/wallet/credentials.js';
 import * as loopback from '../../src/wallet/loopback.js';
-import { openBrowser, testHome } from '../system-mocks.js';
+import { launchedUrl, openBrowser, testHome } from '../system-mocks.js';
 
 const webOrigin = 'http://localhost:5173';
 const address = `0x${'a'.repeat(64)}`;
@@ -330,6 +331,15 @@ describe('wallet loopback bridges', () => {
 		});
 	});
 
+	it('bounds and flattens the wallet failure text returned to the client', async () => {
+		const { url, state, requestId } = await setupApproval();
+		await postJson(url, { state, address, error: `line\n\u001B[31m${'x'.repeat(500)}` });
+		const { error } = bridge.getExecutionStatus(requestId)!;
+		expect(error).not.toMatch(/\p{Cc}/u);
+		expect(error!.length).toBeLessThanOrEqual(bridge.MAX_WALLET_ERROR_LENGTH + 1);
+		expect(error).toMatch(/^line \[31mx+…$/u);
+	});
+
 	it('retains the request network when approval expires without a submission', async () => {
 		const { requestId } = await setupApproval(20);
 		await vi.waitFor(() => {
@@ -383,8 +393,14 @@ describe('wallet loopback bridges', () => {
 			network: 'testnet',
 			webOrigin,
 		});
-		expect(openBrowser).toHaveBeenCalledWith(login.url);
+		const launcher = openBrowser.mock.lastCall![0];
+		expect(launcher).not.toContain('state=');
+		expect(statSync(launcher).mode & 0o777).toBe(0o600);
+		expect(launchedUrl(launcher)).toBe(login.url);
 		login.close();
+		await vi.waitFor(() => {
+			expect(existsSync(launcher)).toBe(false);
+		});
 
 		openBrowser.mockClear();
 		const logout = await bridge.createLogoutBridge({

@@ -21,6 +21,7 @@ import type {
 	GetReferralLevelUpUsdRewardsInput,
 } from '../schemas/index.js';
 import {
+	assertTrustedExecutionConfig,
 	asTextResponse,
 	coinMetadataForAmount,
 	getConfigInput,
@@ -129,6 +130,7 @@ async function buildReferralClaimTransactionTool({
 		return referralReadOnlyPlan({ input, kind });
 	}
 
+	assertTrustedExecutionConfig({ mode, input });
 	const bundle = createSugarClient(getConfigInput(input));
 	if (mode === 'execute') {
 		assertHostedApprovalSupport(bundle.config.network);

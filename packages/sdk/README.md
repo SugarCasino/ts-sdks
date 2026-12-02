@@ -4,7 +4,7 @@ Use this TypeScript SDK to build transactions for Sugar's provably fair casino g
 
 ## Agent skills
 
-The package includes [an agent skill](skills/sugar-sdk/SKILL.md) that loads full instructions from `main` in [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills). It fetches references as needed.
+The package includes [an agent skill](skills/sugar-sdk/SKILL.md) that loads full instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. It fetches references as needed.
 
 Install the full skills with `npx skills add SugarCasino/agent-skills`.
 
@@ -20,7 +20,7 @@ Install Sugar SDK from npm.
 npm install @sugarcasino/sdk@latest
 ```
 
-For beta use, replace `@latest` with `@beta`.
+To use a prerelease, install its exact version, for example `npm install @sugarcasino/sdk@<version>`.
 
 ### Requirements
 
@@ -733,7 +733,9 @@ if (sugarEvent?.event.type === 'BetResultEvent') {
 
 - `{ game: 'coinflip' | 'keno' | 'limbo' | 'plinko' | 'range' | 'soccer' | 'wheel', event: 'BetResultEvent' }` for standard bet result events
 - `{ game: 'pvp-coinflip', event: 'BetResultEvent' | 'GameCreatedEvent' | 'GameResolvedEvent' | 'GameCancelledEvent' }` for PvP Coinflip events
-- `null` for unsupported event names or non-Sugar event payloads
+- `null` for unsupported event names, unresolved games, or events outside `options.packageIds`
+
+Both parsers identify Sugar events by module and event name. Any Move package can reuse those names, so pass `{ packageIds }` with the Sugar package addresses that define your events (the core package and each game package) when you parse events from transactions your application did not build, such as an event or transaction query. With `packageIds`, events from other packages return `null`.
 
 When the extension is configured with `partner`, decoded event `metadata` will contain that partner wallet address under the `partner` entry.
 

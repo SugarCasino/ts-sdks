@@ -34,6 +34,7 @@ import {
 	resolveCoinDisplayMetadata,
 	resolveWalletOwner,
 } from './shared.js';
+const COIN_METADATA_BATCH_SIZE = 8;
 
 function connectionBridgeArgs(input: ConnectionInput): Array<string> {
 	const args: Array<string> = [];
@@ -67,22 +68,27 @@ async function readWalletBalances(bundle: SugarClientBundle, owner: string) {
 		);
 	}
 
-	const metadata = new Map<string, ReturnType<typeof resolveCoinDisplayMetadata>>();
-	return Promise.all(
-		balances.map(async (balance) => {
-			let pending = metadata.get(balance.coinType);
-			if (!pending) {
-				pending = resolveCoinDisplayMetadata({ coinType: balance.coinType, bundle });
-				metadata.set(balance.coinType, pending);
-			}
-			const coin = await pending;
-			return {
-				...balance,
-				balanceDisplay: formatCoinBalance(balance.balance, coin.decimals),
-				symbol: coin.symbol,
-			};
-		}),
-	);
+	// Resolve metadata in small batches, since anyone can send the wallet many coin types.
+	const coinTypes = [...new Set(balances.map((balance) => balance.coinType))];
+	const metadata = new Map<string, Awaited<ReturnType<typeof resolveCoinDisplayMetadata>>>();
+	for (let index = 0; index < coinTypes.length; index += COIN_METADATA_BATCH_SIZE) {
+		const batch = coinTypes.slice(index, index + COIN_METADATA_BATCH_SIZE);
+		// oxlint-disable-next-line no-await-in-loop -- Batches bound concurrent provider requests.
+		const results = await Promise.all(
+			batch.map((coinType) => resolveCoinDisplayMetadata({ coinType, bundle })),
+		);
+		for (const [offset, coinType] of batch.entries()) {
+			metadata.set(coinType, results[offset]!);
+		}
+	}
+	return balances.map((balance) => {
+		const coin = metadata.get(balance.coinType)!;
+		return {
+			...balance,
+			balanceDisplay: formatCoinBalance(balance.balance, coin.decimals),
+			symbol: coin.symbol,
+		};
+	});
 }
 
 export async function getWalletBalancesTool(

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type Game, GAMES } from '@sugarcasino/sdk/games';
+/** Upper bound on provider pages read by one tool call, so a provider cannot paginate forever. */
+export const MAX_PROVIDER_PAGES: number = 100;
 
 export function requireChoice<T extends string>({
 	value,
@@ -37,6 +39,11 @@ export function requireNextCursor(
 ): string {
 	if (cursor == null || cursor === '' || seenCursors.has(cursor)) {
 		throw new Error(errorMessage);
+	}
+	if (seenCursors.size + 1 >= MAX_PROVIDER_PAGES) {
+		throw new Error(
+			`The provider returned more than ${MAX_PROVIDER_PAGES} pages. Narrow the request and retry.`,
+		);
 	}
 	seenCursors.add(cursor);
 	return cursor;

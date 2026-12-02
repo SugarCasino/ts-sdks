@@ -7,8 +7,8 @@ import { relative } from 'node:path';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { generateMnemonic, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import open from 'open';
 import { randomHex, sameState, WALLET_STATE_TOKEN_BYTES } from '../utils/crypto.js';
+import { openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
 	getLoopbackServerPort,
@@ -136,6 +136,7 @@ function readForm(request: IncomingMessage): Promise<URLSearchParams> {
 			body += chunk;
 			if (body.length > SESSION_FORM_MAX_CODE_UNITS) {
 				request.destroy();
+				reject(new RangeError('The setup form is too large.'));
 			}
 		});
 		request.on('end', () => {
@@ -244,6 +245,7 @@ export async function createSessionWalletSetup({
 					'content-type': 'text/html; charset=utf-8',
 					'cache-control': 'no-store',
 				});
+				mnemonic = '';
 				response.end(success({ wallet, accountUrl }));
 				setTimeout(() => {
 					server.close();
@@ -270,9 +272,11 @@ export async function createSessionWalletSetup({
 	}, resolvedTimeoutMs).unref();
 	server.once('close', () => {
 		clearTimeout(timeout);
+		mnemonic = '';
 	});
 	try {
-		await open(`${loopbackOrigin(port)}/#${launchToken}`);
+		const launch = await openPrivateUrl(`${loopbackOrigin(port)}/#${launchToken}`);
+		server.once('close', launch.dispose);
 	} catch {
 		phase = 'closed';
 		server.close();

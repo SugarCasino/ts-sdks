@@ -10,8 +10,39 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  release:
+  # Builds without secrets, OIDC or the shared dependency cache; the release job only publishes this output.
+  build:
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: ./.github/actions/setup-pnpm
+        with:
+          cache: 'false'
+
+      - name: Build publishable packages
+        run: pnpm exec turbo run build:ci --filter='./packages/*'
+
+      - name: Upload package builds
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-dist
+          path: packages/*/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    environment: release
     permissions:
       contents: read
       id-token: write
@@ -29,6 +60,14 @@ jobs:
 
       - name: Setup pnpm
         uses: ./.github/actions/setup-pnpm
+        with:
+          cache: 'false'
+
+      - name: Download package builds
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-dist
+          path: packages
 
       - name: Set up mise for release versioning
         uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
@@ -40,7 +79,7 @@ jobs:
         id: changesets-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ secrets.CHANGESETS_APP_CLIENT_ID }}
+          client-id: ${{ vars.CHANGESETS_APP_CLIENT_ID }}
           private-key: ${{ secrets.CHANGESETS_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
@@ -51,7 +90,7 @@ jobs:
         with:
           github-token: ${{ steps.changesets-token.outputs.token }}
           version-script: pnpm run changeset:version:release
-          publish-script: pnpm run release
+          publish-script: pnpm exec changeset publish
           commit-message: 'ci: version packages'
           pr-title: 'chore(release): version packages'
 
