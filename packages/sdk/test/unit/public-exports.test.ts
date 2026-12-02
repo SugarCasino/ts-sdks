@@ -3,6 +3,7 @@
 
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import packageJson from '../../package.json' with { type: 'json' };
+import type { SugarClient } from '../../src/client.js';
 import type {
 	CancelPvPCoinflipTransactionOptions,
 	CoinflipTransactionOptions,
@@ -142,5 +143,19 @@ describe('public source subpath modules', () => {
 		expectTypeOf<CreatePvPCoinflipTransactionOptions>().toEqualTypeOf<InternalCreatePvPCoinflipTransactionOptions>();
 		expectTypeOf<JoinPvPCoinflipTransactionOptions>().toEqualTypeOf<InternalJoinPvPCoinflipTransactionOptions>();
 		expectTypeOf<CancelPvPCoinflipTransactionOptions>().toEqualTypeOf<InternalCancelPvPCoinflipTransactionOptions>();
+	});
+
+	it('describes public game options without the internal config', () => {
+		const join: JoinPvPCoinflipTransactionOptions = {
+			owner: '0x1',
+			coinType: '0x2::sui::SUI',
+			gameId: '0x3',
+		};
+
+		expectTypeOf(join).toExtend<Parameters<SugarClient['tx']['pvpCoinflip']['joinGame']>[0]>();
+		expectTypeOf<CoinflipTransactionOptions>().not.toHaveProperty('config');
+		expectTypeOf<CreatePvPCoinflipTransactionOptions>().not.toHaveProperty('config');
+		expectTypeOf<CancelPvPCoinflipTransactionOptions>().not.toHaveProperty('config');
+		expectTypeOf<CreateGameBetOptions>().not.toHaveProperty('config');
 	});
 });

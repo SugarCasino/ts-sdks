@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { fromHex } from '@mysten/sui/utils';
+import { fromHex, isValidSuiAddress } from '@mysten/sui/utils';
 import type {
 	BetMetadataInput,
 	BetMetadataValue,
@@ -15,12 +15,9 @@ const RESERVED_METADATA_KEYS: Set<string> = new Set([PARTNER_METADATA_KEY, 'refe
 
 const TEXT_ENCODER: TextEncoder = new TextEncoder();
 
+// Only full Sui addresses are hex-decoded; numbers and other hex-like text stay UTF-8.
 function encodeString(value: string): Uint8Array<ArrayBuffer> {
-	try {
-		return fromHex(value);
-	} catch {
-		return TEXT_ENCODER.encode(value);
-	}
+	return isValidSuiAddress(value) ? fromHex(value) : TEXT_ENCODER.encode(value);
 }
 
 function encodeMetadataValue(value: BetMetadataValue): Array<number> {

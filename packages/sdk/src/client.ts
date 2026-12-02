@@ -36,16 +36,18 @@ import {
 } from './helpers/index.js';
 import { optionalOptions } from './helpers/options.js';
 import {
+	buildCancelPvPCoinflipTransaction,
 	buildClaimOwnSweetHouseRedeemRequestAfterDelayTransaction,
 	buildClaimReferralCommissionTransaction,
 	buildClaimReferralLevelUpUsdRewardsTransaction,
 	buildCoinflipTransaction,
+	buildCreatePvPCoinflipTransaction,
 	buildDepositSweetHouseTransaction,
+	buildJoinPvPCoinflipTransaction,
 	buildKenoTransaction,
 	buildLimboTransaction,
 	buildMintNftV1Transaction,
 	buildPlinkoTransaction,
-	buildPvPCoinflipTransaction,
 	buildRangeTransaction,
 	buildRedeemSweetHouseRequestTransaction,
 	buildSoccerTransaction,
@@ -64,8 +66,13 @@ import type {
 	MintNftV1Options,
 	PvPCoinflipGameOptions,
 	RedeemSweetHouseRequestOptions,
+	StandardGame,
+	StandardGameTransactionOptionsRegistry,
 	SugarConfig,
 	SugarExtensionOptions,
+	WithConfig,
+	WithGame,
+	WithPartner,
 	WithThrowOnError,
 } from './types/index.js';
 import { SUPPORTED_SUI_NETWORKS } from './types/network.type.js';
@@ -396,77 +403,28 @@ export class SugarClient {
 		 * @param options Supported standard game with transaction builder options.
 		 * @returns Prepared transaction for the selected game.
 		 */
-		createGameBet: (options: CreateGameBetOptions): Transaction => {
-			switch (options.game) {
-				case 'coinflip':
-					return buildCoinflipTransaction({
-						...options,
-						config: this.#config,
-						partner: this.#partner,
-					});
-				case 'keno':
-					return buildKenoTransaction({
-						...options,
-						config: this.#config,
-						partner: this.#partner,
-					});
-				case 'limbo':
-					return buildLimboTransaction({
-						...options,
-						config: this.#config,
-						partner: this.#partner,
-					});
-				case 'plinko':
-					return buildPlinkoTransaction({
-						...options,
-						config: this.#config,
-						partner: this.#partner,
-					});
-				case 'range':
-					return buildRangeTransaction({
-						...options,
-						config: this.#config,
-						partner: this.#partner,
-					});
-				case 'soccer':
-					return buildSoccerTransaction({
-						...options,
-						config: this.#config,
-						partner: this.#partner,
-					});
-				case 'wheel':
-					return buildWheelTransaction({
-						...options,
-						config: this.#config,
-						partner: this.#partner,
-					});
-				default:
-					throw new RangeError(`Unsupported game: ${(options as { game?: string })?.game}`);
-			}
-		},
+		createGameBet: (options: CreateGameBetOptions): Transaction =>
+			buildStandardGameBet({ ...options, config: this.#config, partner: this.#partner }),
 		/** PvP Coinflip transaction builders, grouped by game action. */
 		pvpCoinflip: {
 			createGame: (options: PvPCoinflipGameOptions<'create'>): Transaction => {
-				return buildPvPCoinflipTransaction({
+				return buildCreatePvPCoinflipTransaction({
 					...options,
-					action: 'create',
 					config: this.#config,
 					partner: this.#partner,
 				});
 			},
 			joinGame: (options: PvPCoinflipGameOptions<'join'>): Transaction => {
-				return buildPvPCoinflipTransaction({
+				return buildJoinPvPCoinflipTransaction({
 					...options,
-					action: 'join',
 					client: this.#client,
 					config: this.#config,
 					partner: this.#partner,
 				});
 			},
 			cancelGame: (options: PvPCoinflipGameOptions<'cancel'>): Transaction => {
-				return buildPvPCoinflipTransaction({
+				return buildCancelPvPCoinflipTransaction({
 					...options,
-					action: 'cancel',
 					config: this.#config,
 				});
 			},
@@ -582,6 +540,29 @@ export class SugarClient {
 		/** Event emitted when a SweetHouse redemption request is created. */
 		RedeemRequestCreatedEvent,
 	};
+}
+
+const STANDARD_GAME_BET_BUILDERS: {
+	[TGame in StandardGame]: (
+		options: WithConfig<WithPartner<StandardGameTransactionOptionsRegistry[TGame]>>,
+	) => Transaction;
+} = {
+	coinflip: buildCoinflipTransaction,
+	keno: buildKenoTransaction,
+	limbo: buildLimboTransaction,
+	plinko: buildPlinkoTransaction,
+	range: buildRangeTransaction,
+	soccer: buildSoccerTransaction,
+	wheel: buildWheelTransaction,
+};
+
+function buildStandardGameBet<TGame extends StandardGame>(
+	options: WithConfig<WithPartner<WithGame<StandardGameTransactionOptionsRegistry[TGame], TGame>>>,
+): Transaction {
+	if (!Object.hasOwn(STANDARD_GAME_BET_BUILDERS, options.game)) {
+		throw new RangeError(`Unsupported game: ${(options as { game?: string })?.game}`);
+	}
+	return STANDARD_GAME_BET_BUILDERS[options.game](options);
 }
 
 async function waitForRead<T>(result: T | Promise<T>, signal?: AbortSignal): Promise<T> {

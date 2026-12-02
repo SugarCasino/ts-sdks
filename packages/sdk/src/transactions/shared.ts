@@ -12,38 +12,30 @@ import { resolvePriceInfoObjectId } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
 import type {
-	BaseTransactionOptions,
-	EncodedBetMetadata,
 	SharedBetTransactionOptions,
-	StakeTransactionOptions,
 	TransactionSenderOptions,
-	WithCoinType,
+	WithConfig,
 	WithPartner,
 } from '../types/index.js';
 import { DEFAULT_GAS_BUDGET_MIST } from '../utils/constants.js';
 
 const MAX_U64 = 2n ** 64n - 1n;
 
-type StrictStakeTransactionOptions = {
-	[K in keyof StakeTransactionOptions]-?: Exclude<StakeTransactionOptions[K], number | undefined>;
-};
-
-type SharedBetTransactionContext = WithCoinType<
-	Pick<BaseTransactionOptions, 'config' | 'owner'> &
-		StrictStakeTransactionOptions & {
-			betCoin: TransactionArgument;
-			metadata: EncodedBetMetadata;
-			priceInfoObjectId: string;
-		}
->;
-
-type StandardGameBetTransactionOptions = WithPartner<
-	SharedBetTransactionOptions & {
-		buildRewardCoin: (
-			context: SharedBetTransactionContext,
-		) => (tx: Transaction) => TransactionResult;
-	}
->;
+/** Generated `play_v2` helper: shared bet arguments, then the game's own arguments. */
+type StandardGamePlay<TGameArgs extends ReadonlyArray<unknown>> = (options: {
+	package?: string;
+	arguments: [
+		string,
+		bigint,
+		TransactionArgument,
+		bigint,
+		...TGameArgs,
+		Array<string>,
+		Array<Array<number>>,
+		string,
+	];
+	typeArguments: [string];
+}) => (tx: Transaction) => TransactionResult;
 
 /** Convert a transaction amount in base units without rounding JavaScript numbers. */
 export function transactionAmount(value: number | bigint): bigint {
@@ -68,11 +60,15 @@ export function createBaseTransaction({ owner, gasBudget }: TransactionSenderOpt
 	return tx;
 }
 
-export function buildSharedStandardGameBetTransaction(
-	options: StandardGameBetTransactionOptions,
+export function buildSharedStandardGameBetTransaction<
+	const TGameArgs extends ReadonlyArray<unknown>,
+>(
+	options: WithConfig<WithPartner<SharedBetTransactionOptions>>,
+	play: StandardGamePlay<TGameArgs>,
+	packageId: string | undefined,
+	gameArgs: TGameArgs,
 ): Transaction {
-	const { config, owner, coinType, stake, cashStake, betCount, useGasCoin, buildRewardCoin } =
-		options;
+	const { config, owner, coinType, stake, cashStake, betCount, useGasCoin } = options;
 	const tx = createBaseTransaction(options);
 	const normalizedOwner = normalizeSuiAddress(owner);
 	const normalizedCoinType = normalizeStructTag(coinType);
@@ -86,20 +82,23 @@ export function buildSharedStandardGameBetTransaction(
 	});
 
 	const rewardCoin = tx.add(
-		buildRewardCoin({
-			config,
-			owner: normalizedOwner,
-			coinType: normalizedCoinType,
-			stake: resolvedStake,
-			cashStake: resolvedCashStake,
-			betCount: resolvedBetCount,
-			metadata: encodedMetadata,
-			priceInfoObjectId,
-			betCoin: coinWithBalance({
-				type: normalizedCoinType,
-				balance: resolvedCashStake,
-				...optionalOptions({ useGasCoin }),
-			}),
+		play({
+			...optionalOptions({ package: packageId }),
+			typeArguments: [normalizedCoinType],
+			arguments: [
+				config.objectIds.sweetHouse,
+				resolvedStake,
+				coinWithBalance({
+					type: normalizedCoinType,
+					balance: resolvedCashStake,
+					...optionalOptions({ useGasCoin }),
+				}),
+				resolvedBetCount,
+				...gameArgs,
+				encodedMetadata.keys,
+				encodedMetadata.values,
+				priceInfoObjectId,
+			],
 		}),
 	);
 

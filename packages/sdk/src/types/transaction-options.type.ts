@@ -37,11 +37,9 @@ export type TransactionSenderOptions = {
 	gasBudget?: Parameters<Transaction['setGasBudgetIfNotSet']>[0] | undefined;
 };
 
-export type BaseTransactionOptions = WithConfig<
-	TransactionSenderOptions & {
-		metadata?: BetMetadataInput | undefined;
-	}
->;
+export type BaseTransactionOptions = TransactionSenderOptions & {
+	metadata?: BetMetadataInput | undefined;
+};
 
 export type CoinTransactionOptions = WithCoinType<{
 	useGasCoin?: boolean | undefined;
@@ -106,11 +104,9 @@ export type JoinPvPCoinflipTransactionOptions = SharedPvPCoinflipBetTransactionO
 	gameId: string;
 };
 
-export type CancelPvPCoinflipTransactionOptions = WithConfig<
-	WithCoinType<TransactionSenderOptions> & {
-		gameId: string;
-	}
->;
+export type CancelPvPCoinflipTransactionOptions = WithCoinType<TransactionSenderOptions> & {
+	gameId: string;
+};
 
 export type PvPCoinflipTransactionOptions<Action extends PvPCoinflipAction = PvPCoinflipAction> =
 	Action extends 'create'

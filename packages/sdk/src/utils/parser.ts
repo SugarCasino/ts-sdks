@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { bcs } from '@mysten/sui/bcs';
+import { bcs, type BcsType } from '@mysten/sui/bcs';
 import type { SuiClientTypes } from '@mysten/sui/client';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { BetResultEvent } from '../contracts/core/core.js';
@@ -196,12 +196,30 @@ export function parseSugarEvent(
 	}
 }
 
+/** Parses BCS bytes and rejects unread trailing bytes or a non-canonical encoding. */
+function parseExactBcs<T extends Input, Input>(
+	schema: BcsType<T, Input>,
+	bytes: Uint8Array,
+	valueType: string,
+): T {
+	const parsed = schema.parse(bytes);
+	const serialized = schema.serialize(parsed).toBytes();
+	if (
+		serialized.length !== bytes.length ||
+		serialized.some((byte, index) => byte !== bytes[index])
+	) {
+		throw new TypeError(`Invalid BCS ${valueType} game detail value.`);
+	}
+	return parsed;
+}
+
 function parseStringGameDetail(value: Array<number>): string {
 	const bytes = Uint8Array.from(value);
 
 	try {
-		return bcs.String.parse(bytes);
+		return parseExactBcs(bcs.String, bytes, 'string');
 	} catch {
+		// Some details are raw UTF-8 bytes rather than BCS strings.
 		return textDecoder.decode(bytes);
 	}
 }
@@ -249,25 +267,24 @@ function parseGameDetail({
 	}
 	const elementType = parseVectorValueType(valueType);
 	if (elementType) {
-		const bytes = Uint8Array.from(value);
-		const vectorBcs = bcs.vector(GAME_DETAIL_BCS[elementType]);
-		const parsed = vectorBcs.parse(bytes);
-		const serialized = vectorBcs.serialize(parsed).toBytes();
-		if (
-			serialized.length !== bytes.length ||
-			serialized.some((byte, index) => byte !== bytes[index])
-		) {
-			throw new TypeError(`Invalid BCS ${valueType} game detail value.`);
-		}
+		const parsed = parseExactBcs(
+			bcs.vector(GAME_DETAIL_BCS[elementType]),
+			Uint8Array.from(value),
+			valueType,
+		);
 		return parsed.map((item) =>
 			normalizeBcsGameDetailValue({ valueType: elementType, value: item }),
 		);
 	}
 	if (isGameDetailValueType(valueType)) {
-		return normalizeBcsGameDetailValue({
+		// A length prefix of 1 turns the item into a one-item vector, which gives the schema union one
+		// BCS type and still checks every byte.
+		const [item] = parseExactBcs(
+			bcs.vector(GAME_DETAIL_BCS[valueType]),
+			Uint8Array.from([1, ...value]),
 			valueType,
-			value: GAME_DETAIL_BCS[valueType].parse(Uint8Array.from(value)),
-		});
+		);
+		return normalizeBcsGameDetailValue({ valueType, value: item! });
 	}
 	throw new TypeError(`Unsupported game detail type: ${valueType}`);
 }
