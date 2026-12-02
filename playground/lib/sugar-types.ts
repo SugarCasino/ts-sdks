@@ -1,4 +1,3 @@
-import type { Transaction } from '@mysten/sui/transactions';
 import type { SugarClient, SugarCoin } from '@sugarcasino/sdk';
 import type { CoinSide, PvPCoinflipAction, PvPGame, StandardGame } from '@sugarcasino/sdk/games';
 
@@ -168,9 +167,4 @@ export type EventLogRow = {
 	actor?: string | undefined;
 	details: string;
 	raw: unknown;
-};
-
-export type BuildResult = {
-	transaction: Transaction;
-	code: string;
 };

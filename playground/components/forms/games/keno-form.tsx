@@ -12,15 +12,6 @@ import { Field, FieldCode, FieldDescription, FieldLabel } from '@/components/ui/
 import type { GameConfigOption, KenoFormValues } from '@/lib/sugar-types';
 import { cn } from '@/lib/utils';
 
-function toPickValues(value: KenoFormValues['picks'] | string): Array<string> {
-	return Array.isArray(value)
-		? value
-		: value
-				.split(',')
-				.map((pick) => pick.trim())
-				.filter(Boolean);
-}
-
 const KENO_CONFIG_FIELD: ConfigIdFieldText = {
 	id: 'kenoConfigId',
 	label: 'Keno config ID',
@@ -47,7 +38,7 @@ export function KenoForm({
 	stakeDescription?: React.ReactNode | undefined;
 }) {
 	const selectedConfig = configOptions?.find((option) => option.id === value.configId) ?? null;
-	const selectedPicks = toPickValues(value.picks);
+	const selectedPicks = value.picks;
 	const boardSize = selectedConfig?.keno?.boardSize ?? 40;
 	const minPicks = selectedConfig?.keno?.minPicks ?? 1;
 	const maxPicks = selectedConfig?.keno?.maxPicks ?? 10;
