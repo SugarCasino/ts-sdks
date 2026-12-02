@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type BeforeSendFn, instrument, PostHog, PostHogMCPAnalyticsEvent } from '@posthog/mcp';
-import type { SugarNetwork } from '@sugarcasino/sdk';
+import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { normalizeNetwork } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
 
@@ -81,7 +81,8 @@ export function resultNetworkProperty(result: unknown): { network: SugarNetwork 
 			: null;
 	const network =
 		typeof content === 'object' && content != null && 'network' in content ? content.network : null;
-	return network === 'mainnet' || network === 'testnet' ? { network } : null;
+	const supported = SUPPORTED_SUI_NETWORKS.find((candidate) => candidate === network);
+	return supported == null ? null : { network: supported };
 }
 
 /** Sends pending events, waiting at most two seconds so the process still exits promptly. */
@@ -111,11 +112,12 @@ export function buildUsageEvent(event: CaptureEvent): CaptureEvent | null {
 		return null;
 	}
 	const {
-		network,
+		network: reported,
 		$mcp_tool_name: tool,
 		$mcp_duration_ms: duration,
 		$mcp_is_error: isError,
 	} = event.properties;
+	const network = SUPPORTED_SUI_NETWORKS.find((candidate) => candidate === reported);
 	return {
 		type: 'capture',
 		event: event.event,
@@ -124,7 +126,7 @@ export function buildUsageEvent(event: CaptureEvent): CaptureEvent | null {
 		properties: {
 			$process_person_profile: false,
 			$mcp_server_name: 'sugar',
-			...(network === 'mainnet' || network === 'testnet' ? { network } : {}),
+			...(network == null ? {} : { network }),
 			...(typeof tool === 'string' && toolNames.has(tool) ? { $mcp_tool_name: tool } : {}),
 			...(typeof duration === 'number' && Number.isFinite(duration) && duration >= 0
 				? { $mcp_duration_ms: duration }
