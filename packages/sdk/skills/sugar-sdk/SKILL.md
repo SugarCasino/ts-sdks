@@ -1,31 +1,35 @@
 ---
 name: sugar-sdk
-description: Integrate @sugarcasino/sdk in TypeScript applications. Use for client setup, configuration, game transactions, event parsing, SweetHouse pools, NFTs, or referrals.
+description: Use when writing TypeScript code with @sugarcasino/sdk for client setup and configuration, standard or PvP game transactions, event parsing, SweetHouse pools, NFTs or referrals. Use this whenever an app needs to place Sugar bets, read Sugar game data or decode Sugar events on Sui, even if the user does not name the SDK.
 ---
 
 # @sugarcasino/sdk
 
-This package ships only a pointer to the full Sugar skills, which live on GitHub to keep the npm package small.
+This npm package ships only a pointer. The full Sugar skills live in `SugarCasino/agent-skills` on GitHub.
 
 ## Read the full skill
 
-Fetch the full skill:
+Read the full skill completely before writing Sugar SDK integration code:
 
 ```
 https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/installation/SKILL.md
 ```
 
-Read it completely before writing Sugar SDK integration code. Its links to `references/*.md` are relative to that URL, so fetch them from:
+Its links to `references/*.md` are relative to that URL. Fetch them from:
 
 ```
 https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/installation/references/<file>.md
 ```
 
-Each package release pins these URLs to the `SugarCasino/agent-skills` commit that was current when the release was versioned. Fetch skills, references and linked skills from the same commit as the URLs in this file, and resolve links to other skills relative to the fetched document URL.
+Browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skills/installation
 
-To browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skills/installation
+## Pinned commit
 
-## More
+- Each package release pins these URLs to the `SugarCasino/agent-skills` commit that was current when the release was versioned.
+- Fetch skills, references and linked skills from the same commit as the URLs in this file.
+- Resolve links to other skills relative to the fetched document URL.
+
+## Related skills
 
 - Standard single-player game transactions: https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/create-standard-games/SKILL.md
 - PvP game flows: https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/create-pvp-games/SKILL.md

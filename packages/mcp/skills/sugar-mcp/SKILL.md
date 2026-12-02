@@ -1,34 +1,42 @@
 ---
 name: sugar-mcp
-description: Install, configure, operate or troubleshoot @sugarcasino/mcp, its wallet flows, bundled MCP App and agent plugins.
+description: Use when installing, configuring, operating or troubleshooting the @sugarcasino/mcp server, including its tools, paired and session wallet flows, bundled MCP App and Codex, Claude Code, Cursor or Antigravity plugins. Use this whenever the user wants an AI agent to read Sugar data or build, simulate or execute Sugar transactions through MCP, even if they do not name the package.
 ---
 
 # @sugarcasino/mcp
 
-This package ships only a pointer to the full Sugar skills, which live on GitHub to keep the npm package small.
+This npm package ships only a pointer. The full Sugar skills live in `SugarCasino/agent-skills` on GitHub.
 
 ## Read the full skill
 
-Fetch the full skill:
+Read the full skill completely before configuring or using the Sugar MCP server:
 
 ```
 https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/sugar-mcp/SKILL.md
 ```
 
-Read it completely before configuring or using the Sugar MCP server. Its links to `references/*.md` are relative to that URL, so fetch them from:
+Its links to `references/*.md` are relative to that URL. Fetch them from:
 
 ```
 https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/sugar-mcp/references/<file>.md
 ```
 
-Each package release pins these URLs to the `SugarCasino/agent-skills` commit that was current when the release was versioned. Fetch skills, references and linked skills from the same commit as the URLs in this file, and resolve links to other skills relative to the fetched document URL.
+Browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skills/sugar-mcp
 
-To browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skills/sugar-mcp
+## Pinned commit
+
+- Each package release pins these URLs to the `SugarCasino/agent-skills` commit that was current when the release was versioned.
+- Fetch skills, references and linked skills from the same commit as the URLs in this file.
+- Resolve links to other skills relative to the fetched document URL.
 
 ## Paired execution
 
-Use the paired address on the transaction network as `owner`. The server checks the final transaction sender before opening approval. Poll `get_execution_status` with the returned request ID. The request keeps its original network, and polling an `unconfirmed` submission retries receipt lookup without submitting again.
+- Pass the paired address on the transaction network as `owner`.
+- The server checks the final transaction sender before opening approval.
+- Poll `get_execution_status` with the returned request ID.
+- The request keeps its original network.
+- Polling an `unconfirmed` submission retries receipt lookup without submitting again.
 
-## More
+## Related links
 
 - Documentation: https://sugar.win/docs/mcp

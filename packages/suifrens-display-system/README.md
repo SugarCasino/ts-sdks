@@ -37,7 +37,7 @@ Colors are lowercase palette keys without a leading `#`. For a bullshark, use `B
 
 ## Rendering and animation
 
-The root `SuiFrenImage` loads accessory SVGs as separate files the browser can cache. For an SVG that includes the catalogue artwork, import the same component from `/embed`. That includes VIP crowns, so an app using only this renderer ships no separate crown SVG files.
+The root `SuiFrenImage` loads accessory SVGs as separate files the browser can cache. To embed the catalogue artwork, VIP crowns included, in the SVG itself, import the same component from `/embed`. An app that uses only this renderer ships no separate crown SVG files.
 
 ```tsx
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
@@ -45,17 +45,19 @@ import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 <SuiFrenImage attributes={attributes} renderSize={240} />;
 ```
 
-You can reuse the object returned by `resolveSoccerTeamKit('GLOBAL')` as a soccer kit. Custom team codes use one to four uppercase letters or digits. Kit objects must also have valid colors and a supported pattern. Both renderers accept the same props. Set `detail="head"` for a portrait and pass catalogue entries or custom `SuiFrenAccessory` objects through `accessories`. The `gesture` prop accepts `thumbs_up`, `thumbs_down` or `point`. Held objects take precedence over gestures, and gestures don't affect portraits.
+Both renderers accept the same props. Set `detail="head"` for a portrait and pass catalogue entries or custom `SuiFrenAccessory` objects through `accessories`. The `gesture` prop accepts `thumbs_up`, `thumbs_down` or `point`. Held objects take precedence over gestures, and gestures don't affect portraits.
 
-Use `renderOptions.placement` to position an accessory for each species in either renderer. For example, `{ bullshark: { x: 40, y: -20 } }` shifts the artwork only on bullsharks. Placement also supports rotation in degrees and uniform scale around `originX` and `originY`, which default to the center of the character canvas.
+The object returned by `resolveSoccerTeamKit('GLOBAL')` can be reused as a soccer kit. Custom team codes use one to four uppercase letters or digits, and kit objects need valid colors and a supported pattern.
 
-For ordinary accessories, set `renderOptions.assetSrc` to replace the catalogue artwork. The embedded renderer uses that source directly, so use an SVG data URL when the export needs to stand alone. The renderer loads any URL you pass, so don't build `assetSrc` from untrusted input: allow only URLs and data URLs you control.
+`renderOptions.placement` positions an accessory per species in either renderer. For example, `{ bullshark: { x: 40, y: -20 } }` shifts the artwork only on bullsharks. Placement also supports rotation in degrees and uniform scale around `originX` and `originY`, which default to the center of the character canvas.
 
-To adjust the framing in either renderer, set `renderOptions.viewport` in the character's SVG coordinates, for example `{ x: -100, y: 0, width: 3200, height: 3000 }`. Leave it unset to use the accessory's default framing. For a crown in the `crowns` category with a VIP catalogue name, that includes the padding around the artwork, even if you supply your own `assetSrc`.
+For ordinary accessories, set `renderOptions.assetSrc` to replace the catalogue artwork. The embedded renderer uses that source directly, so pass an SVG data URL when the export must stand alone. The renderer loads any URL you pass, so build `assetSrc` only from URLs and data URLs you control.
 
-Core presets are ready to play immediately. The renderer loads other catalogues the first time you use one of their presets. To check a preset name in TypeScript, import `AnimationPresetName` from `/animation` and write `const preset = 'walk' satisfies AnimationPresetName`. Both the type and the synchronous helpers in `/animation` cover the full catalogue.
+To adjust the framing in either renderer, set `renderOptions.viewport` in the character's SVG coordinates, for example `{ x: -100, y: 0, width: 3200, height: 3000 }`. Leave it unset to use the accessory's default framing. For a crown in the `crowns` category with a VIP catalogue name, the default framing includes the padding around the artwork, even with your own `assetSrc`.
 
-Pass either a built-in `preset` or your own `sequence`. This capy walks on a loop.
+Pass either a built-in `preset` or your own `sequence`. Core presets play immediately; other catalogues load the first time you use one of their presets. To check a preset name in TypeScript, import `AnimationPresetName` from `/animation` and write `const preset = 'walk' satisfies AnimationPresetName`. The type and the synchronous helpers in `/animation` cover the full catalogue.
+
+This capy walks on a loop:
 
 ```tsx
 <SuiFrenImage
@@ -65,7 +67,7 @@ Pass either a built-in `preset` or your own `sequence`. This capy walks on a loo
 />
 ```
 
-Enable `shadow` on the image to display its ground shadow. On an `AnimationSequence`, the optional `shadow` field controls its behavior:
+The image's `shadow` prop shows a ground shadow. The optional `shadow` field of an `AnimationSequence` sets its behavior:
 
 | Sequence `shadow` | Behavior |
 | --- | --- |
@@ -91,7 +93,7 @@ Omit `animation` or pass `null` for a static image. Animations play once at thei
 | `@sugarcasino/suifrens-display-system/attributes` | Ear gene mappings and skin values |
 | `@sugarcasino/suifrens-display-system/expressions` | Shared expression lists |
 
-Disabling a duel or turning off automatic playback during an automatic run stops playback and clears the running flag. Unmounting the hook cancels pending duel timers, including timers started by a manual restart.
+In the `/battle` duel script hook, disabling a duel or turning off automatic playback during an automatic run stops playback and clears the running flag. Unmounting the hook cancels pending duel timers, including timers started by a manual restart.
 
 ## Documentation and agent skills
 
