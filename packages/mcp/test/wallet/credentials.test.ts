@@ -112,6 +112,7 @@ describe('wallet credentials', () => {
 		await writeFile(credentials.credentialsPath(), invalid);
 
 		await expect(credentials.loadCredentials()).rejects.toThrow('Restore the file');
+		expect(() => credentials.readPersistedDefaultNetwork()).toThrow('Restore the file');
 		await expect(credentials.setDefaultNetwork('mainnet')).rejects.toThrow('Restore the file');
 		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(invalid);
 	});
@@ -120,6 +121,9 @@ describe('wallet credentials', () => {
 		await mkdir(credentials.credentialsPath(), { recursive: true });
 
 		await expect(credentials.loadCredentials()).rejects.toMatchObject({ code: 'EISDIR' });
+		expect(() => credentials.readPersistedDefaultNetwork()).toThrow(
+			expect.objectContaining({ code: 'EISDIR' }),
+		);
 		await expect(credentials.setDefaultNetwork('mainnet')).rejects.toMatchObject({
 			code: 'EISDIR',
 		});

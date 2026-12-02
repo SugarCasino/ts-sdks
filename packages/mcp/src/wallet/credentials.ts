@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
@@ -12,6 +11,7 @@ import { FileMutex } from './file-mutex.js';
 import {
 	ensureSugarMcpDataDirectory,
 	readWalletJson,
+	readWalletJsonSync,
 	SUGAR_MCP_DATA_DIRECTORY,
 	writeWalletJson,
 } from './storage.js';
@@ -89,16 +89,13 @@ export function credentialsPath(): string {
 
 /**
  * Reads the configured network without requiring callers to load full credentials. This is
- * intentionally synchronous because runtime client creation is synchronous.
+ * intentionally synchronous because runtime client creation is synchronous. A corrupt or unreadable
+ * file throws, like other credential reads, instead of silently selecting the default network.
  */
 export function readPersistedDefaultNetwork(): SugarNetwork {
-	try {
-		const value: unknown = JSON.parse(readFileSync(CREDENTIALS_FILE, 'utf8'));
-		const network = isRecognizedCredentials(value) ? value['defaultNetwork'] : undefined;
-		return isValidSugarNetwork(network) ? network : DEFAULT_NETWORK;
-	} catch {
-		return DEFAULT_NETWORK;
-	}
+	const value = readWalletJsonSync(CREDENTIALS_FILE);
+	const network = isRecognizedCredentials(value) ? value['defaultNetwork'] : undefined;
+	return isValidSugarNetwork(network) ? network : DEFAULT_NETWORK;
 }
 
 function emptyCredentials(): StoredCredentials {
