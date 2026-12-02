@@ -1,5 +1,11 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.4
+
+### Minor Changes
+
+- [#87](https://github.com/SugarCasino/ts-sdks/pull/87) [`e2bfb52`](https://github.com/SugarCasino/ts-sdks/commit/e2bfb52218b36bd3e443de612b5aaf5f7522457a) - - Add an optional `packageIds` option to `parseGameEvent` and `parseSugarEvent`. When it is set, events whose type or `Game` type argument comes from another package return `null`.
+
 ## 1.0.0-beta.3
 
 ### Major Changes
