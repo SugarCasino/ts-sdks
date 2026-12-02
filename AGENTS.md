@@ -4,8 +4,9 @@ Read the scoped instructions before editing a package. Run commands from the rep
 
 ## Workspace and instruction map
 
-This private pnpm workspace has three ESM-only publishable packages, an integration app, Storybook and a Fastify example:
+This private pnpm workspace has four ESM-only publishable packages, an integration app, Storybook and a Fastify example:
 
+- [`packages/codemod/AGENTS.md`](packages/codemod/AGENTS.md) covers the migration CLI, workflow registration and fixture tests for `@sugarcasino/codemod`.
 - [`packages/sdk/AGENTS.md`](packages/sdk/AGENTS.md): `@sugarcasino/sdk`, public SDK APIs, transaction builders, generated Move bindings, configuration, and SDK tests.
 - [`packages/mcp/AGENTS.md`](packages/mcp/AGENTS.md): `@sugarcasino/mcp`, stdio protocol, tools, wallet bridges, inspector App, and MCP tests.
 - [`packages/suifrens-display-system/AGENTS.md`](packages/suifrens-display-system/AGENTS.md): display rendering, compatibility and release validation.

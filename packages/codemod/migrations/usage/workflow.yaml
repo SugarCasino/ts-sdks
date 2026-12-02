@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/codemod/codemod/refs/heads/main/schemas/workflow.json
+version: '1'
+nodes:
+  - id: usage
+    name: Select a migration
+    type: automatic
+    steps:
+      - name: Specify a migration with --workflow-name <migration>
+        run: exit 1

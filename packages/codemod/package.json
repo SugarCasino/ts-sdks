@@ -1,0 +1,64 @@
+{
+	"name": "@sugarcasino/codemod",
+	"version": "0.0.0",
+	"description": "Source migrations for the Sugar TypeScript SDK workspace and Sui.",
+	"keywords": [
+		"codemod",
+		"migration",
+		"sugar",
+		"sui",
+		"typescript"
+	],
+	"homepage": "https://github.com/SugarCasino/ts-sdks/tree/main/packages/codemod#readme",
+	"bugs": {
+		"url": "https://github.com/SugarCasino/ts-sdks/issues/new"
+	},
+	"license": "Apache-2.0",
+	"author": "Sugar <contact@sugar.win>",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/SugarCasino/ts-sdks.git",
+		"directory": "packages/codemod"
+	},
+	"bin": {
+		"sugar-codemod": "./dist/bin.mjs"
+	},
+	"files": [
+		"dist",
+		"migrations",
+		"codemod.yaml",
+		"README.md"
+	],
+	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "tsdown src/bin.ts --format esm --no-dts",
+		"build:ci": "pnpm run build",
+		"codegen:version": "node genversion.ts",
+		"prepack": "pnpm run build",
+		"test": "node genversion.ts --check && codemod workflow validate -w . && vitest run",
+		"typecheck": "tsc"
+	},
+	"dependencies": {
+		"codemod": "1.18.7",
+		"yargs": "catalog:tooling"
+	},
+	"devDependencies": {
+		"@codemod.com/jssg-types": "1.6.3",
+		"@types/node": "catalog:typescript",
+		"@types/yargs": "catalog:typescript",
+		"tsdown": "catalog:tooling",
+		"typescript": "catalog:typescript",
+		"vitest": "catalog:tooling",
+		"yaml": "^2.9.1"
+	},
+	"engines": {
+		"node": "^24.0.0 || ^26.0.0"
+	},
+	"codemods": {
+		"sui-2-to-3": "migrations/sui/2-to-3",
+		"sui-1-to-2": "migrations/sui/1-to-2"
+	}
+}

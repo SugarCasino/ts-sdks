@@ -1,0 +1,96 @@
+// Copyright (c) Sugar
+// SPDX-License-Identifier: Apache-2.0
+
+import type { Codemod, Edit, SgNode, SgRoot } from 'codemod:ast-grep';
+import type TSX from 'codemod:ast-grep/langs/tsx';
+
+type Node = SgNode<TSX>;
+
+/** Returns the contents of a string literal without its quotes. */
+export function stringValue(node: Node) {
+	return node.text().slice(1, -1);
+}
+
+export function sourceName(root: SgRoot<TSX>) {
+	return root.relativeFilename() || root.filename();
+}
+
+export function hasTypeModifier(node: Node) {
+	return node.children().some((part) => part.kind() === 'type');
+}
+
+export function referencesInFile(binding: Node | null) {
+	if (binding == null) {
+		return [];
+	}
+	const filename = binding.getRoot().filename();
+	return binding.references().find((file) => file.root.filename() === filename)?.nodes ?? [];
+}
+
+export function callOf(callee: Node) {
+	const call = callee.parent();
+	return call != null && call.is('call_expression') && call.field('function').id() === callee.id()
+		? call
+		: null;
+}
+
+export function memberOf(object: Node) {
+	const member = object.parent();
+	return member != null &&
+		member.is('member_expression') &&
+		member.field('object').id() === object.id()
+		? member
+		: null;
+}
+
+export function isCommonJsRequire(callee: Node | null | undefined) {
+	if (callee?.text() !== 'require') {
+		return false;
+	}
+	const definition = callee.definition({ resolveExternal: false });
+	if (definition?.kind !== 'local') {
+		return true;
+	}
+	let binding = definition.node;
+	let parent = binding.parent();
+	if (parent?.kind() === 'function_declaration' && parent.field('name')?.id() === binding.id()) {
+		return false;
+	}
+	if (parent?.kind() === 'variable_declarator') {
+		const initializer = parent.field('value')?.kind();
+		if (
+			(initializer === 'arrow_function' || initializer === 'function_expression') &&
+			parent.parent()?.field('kind')?.text() === 'const'
+		) {
+			return false;
+		}
+	}
+	// JS exposes the binding inside the pattern. TypeScript can resolve the whole parameter.
+	while (
+		parent != null &&
+		(parent.kind().endsWith('_pattern') ||
+			parent.is('required_parameter') ||
+			parent.is('optional_parameter'))
+	) {
+		binding = parent;
+		parent = binding.parent();
+	}
+	return (
+		parent?.is('formal_parameters') !== true && parent?.field('parameter')?.id() !== binding.id()
+	);
+}
+
+export function finishEdits(
+	root: SgRoot<TSX>,
+	edits: Array<Edit>,
+	options: Parameters<Codemod<TSX>>[1],
+) {
+	if (edits.length === 0) {
+		return null;
+	}
+	const result = root.root().commitEdits(edits);
+	if (options.params['output'] === 'source') {
+		console.log(`${sourceName(root)}\n${result}`);
+	}
+	return result;
+}
