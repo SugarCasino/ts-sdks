@@ -12,6 +12,14 @@ export function buildLimboTransaction(
 ): Transaction {
 	const scale = options.scale ?? DEFAULT_LIMBO_MULTIPLIER_SCALE;
 	const numerator = Math.round(options.targetMultiplier * scale);
+	if (!Number.isSafeInteger(scale) || scale <= 0) {
+		throw new RangeError('Limbo scale must be a positive safe integer.');
+	}
+	if (!Number.isSafeInteger(numerator) || numerator <= 0) {
+		throw new RangeError(
+			'Limbo target multiplier must be a finite number above 0 at the given scale.',
+		);
+	}
 
 	return buildSharedStandardGameBetTransaction(options, playV2, options.config.packageIds.limbo, [
 		BigInt(numerator),

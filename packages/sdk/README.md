@@ -440,8 +440,9 @@ Scaling and selection limits:
 
 - `limbo` converts `targetMultiplier` with `Math.round(targetMultiplier * scale)`
 - With the default `limbo` scale `100`, exposed as `DEFAULT_LIMBO_MULTIPLIER_SCALE`, a target multiplier of `2.5` becomes `250` on-chain
+- `limbo` throws `RangeError` unless `scale` is a positive safe integer and the converted target multiplier is a positive safe integer
 - `range` converts each point with `Math.round(value * scale)`
-- `range` points are bounded by the contract limit exposed as `RANGE_POINT_LIMIT`
+- `range` points are bounded by the contract limit exposed as `RANGE_POINT_LIMIT`. Converted points must satisfy `0 <= leftPoint < rightPoint <= RANGE_POINT_LIMIT`, or the builder throws `RangeError`
 - With the default `range` scale `1_000_000`, exposed as `DEFAULT_RANGE_SCALE`, valid UI values are `0` to `100`
 - `keno`, `plinko`, `soccer`, and `wheel` `configId` values must fit in `u8`; Keno `picks` values must fit in `u8`; `soccer` `countryId` must fit in `u16`, and `shotZoneId` must fit in `u8`
 - If you set `scale` to `10_000_000`, valid UI values become `0` to `10`
@@ -628,7 +629,7 @@ These are generated Move event decoders. Use them to parse Sugar event payloads 
 - `fromMoveI64(float.exp)` converts a generated Move `i64` exponent to a JavaScript number
 - `fromMoveFloat(float)` converts a generated Move `Float` struct to a JavaScript number
 - `parseCoinType(type)` extracts the normalized coin type from generic Move object type strings such as PvP Coinflip `Game<T>` and throws `TypeError` when the type string does not include a first generic coin type
-- `parseGameDetails({ game, gameDetails })` decodes `BetResultEvent.game_details` entries into the expected string, number, bigint, boolean, and address values
+- `parseGameDetails({ game, gameDetails })` decodes `BetResultEvent.game_details` entries into the expected string, number, bigint, boolean, and address values. Typed values with unread or non-canonical BCS bytes throw `TypeError`. A string value that is not exactly one BCS string is decoded as raw UTF-8
 
 ### Parse PvP Coinflip game objects
 
