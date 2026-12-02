@@ -96,7 +96,9 @@ export function toAtomicAmount(value: string | undefined, decimals: number) {
 		return parseToUnits(trimmed, decimals);
 	} catch (error) {
 		if (error instanceof Error && error.message.startsWith('Too many decimal')) {
-			throw new RangeError(`Stake supports up to ${decimals} decimal places for this coin.`);
+			throw new RangeError(`Stake supports up to ${decimals} decimal places for this coin.`, {
+				cause: error,
+			});
 		}
 		throw error;
 	}

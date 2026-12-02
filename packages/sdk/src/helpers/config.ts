@@ -27,7 +27,7 @@ export function resolvePartnerAddress(partner: string | undefined): string | und
 		return undefined;
 	}
 
-	if (typeof partner !== 'string' || partner.trim().length <= 0) {
+	if (typeof partner !== 'string' || partner.trim().length === 0) {
 		throw new TypeError('Partner must be a non-empty string');
 	}
 
