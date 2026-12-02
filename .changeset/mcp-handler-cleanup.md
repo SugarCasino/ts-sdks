@@ -17,3 +17,4 @@
   - `get_connection_status`: `config`, `providerUrl`, `partner` and `noOpen`.
   - `setup_session_wallet`, `fund_session_wallet`, `get_execution_status`: `config`, `providerUrl` and `partner`.
   - `read_config`, `read_game_metadata`, `list_nfts`, `get_wallet_balances`, `list_wallet_coins`, `get_session_wallet`: `partner`.
+- Decode dry-run Sugar events only from Sugar packages. The original event type addresses are resolved through MVR once per network and cached for the process; look-alike events from other packages are dropped. If resolution fails, those events are left out, `errors` explains why, and the next dry-run retries.

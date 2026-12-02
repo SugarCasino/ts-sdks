@@ -2,9 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { assert, describe, expect, it } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSugarClient } from '../../src/runtime/client.js';
-import { extractDryRunErrors, summarizeDryRun, toJsonValue } from '../../src/runtime/dry-run.js';
+import {
+	clearSugarEventPackages,
+	extractDryRunErrors,
+	resolveSugarEventPackages,
+	summarizeDryRun,
+	toJsonValue,
+} from '../../src/runtime/dry-run.js';
 import type { RawDryRunResult } from '../../src/runtime/types.js';
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
@@ -416,5 +422,94 @@ describe('dry-run summaries', () => {
 			},
 		]);
 		assert.deepEqual(summary.gasUsed.computation, { raw: '1000000', display: '0.001' });
+	});
+});
+
+function summarizeEvent(eventType: string, packageIds: ReadonlyArray<string>) {
+	return summarizeDryRun({
+		dryRun: {
+			$kind: 'Transaction',
+			commandResults: undefined,
+			gasPaymentMocked: false,
+			Transaction: {
+				...transactionDefaults,
+				events: [{ ...eventDefaults, eventType, json: { stake_amount: '1' } }],
+			},
+		},
+		packageIds,
+	}).events;
+}
+
+describe('Sugar event package verification', () => {
+	const otherPackageId = testAddress('d');
+	const resolveType = vi.fn<(input: { type: string }) => Promise<{ type: string }>>();
+	const mvr = { resolveType };
+
+	function mockResolution() {
+		resolveType.mockImplementation(({ type }) =>
+			Promise.resolve({
+				type: type.replace('@suigar/core', packageId).replace(/^@suigar\/[^:]+/u, gamePackageId),
+			}),
+		);
+	}
+
+	beforeEach(() => {
+		clearSugarEventPackages();
+		resolveType.mockReset();
+	});
+
+	it('keeps genuine events and drops look-alikes from other packages', async () => {
+		mockResolution();
+		const { packageIds, unresolved } = await resolveSugarEventPackages({
+			network: 'testnet',
+			mvr,
+		});
+		expect(unresolved).toEqual([]);
+		expect(packageIds).toEqual(expect.arrayContaining([packageId, gamePackageId]));
+
+		expect(
+			summarizeEvent(
+				`${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+				packageIds,
+			),
+		).toEqual([expect.objectContaining({ game: 'coinflip', event: 'BetResultEvent' })]);
+		expect(
+			summarizeEvent(
+				`${otherPackageId}::core::BetResultEvent<${otherPackageId}::coinflip::Game>`,
+				packageIds,
+			),
+		).toEqual([]);
+		expect(
+			summarizeEvent(
+				`${packageId}::core::BetResultEvent<${otherPackageId}::coinflip::Game>`,
+				packageIds,
+			),
+		).toEqual([]);
+	});
+
+	it('reuses a complete resolution for the network', async () => {
+		mockResolution();
+		const first = await resolveSugarEventPackages({ network: 'mainnet', mvr });
+		const calls = resolveType.mock.calls.length;
+		await expect(resolveSugarEventPackages({ network: 'mainnet', mvr })).resolves.toBe(first);
+		expect(resolveType).toHaveBeenCalledTimes(calls);
+	});
+
+	it('reports a failed resolution and retries it on the next call', async () => {
+		resolveType.mockRejectedValue(new Error('MVR request failed'));
+		const failed = await resolveSugarEventPackages({ network: 'testnet', mvr });
+		expect(failed.packageIds).toEqual([]);
+		expect(failed.unresolved).toContain('@suigar/core::core::BetResultEvent');
+		expect(
+			summarizeEvent(
+				`${packageId}::core::BetResultEvent<${gamePackageId}::coinflip::Game>`,
+				failed.packageIds,
+			),
+		).toEqual([]);
+
+		mockResolution();
+		const retried = await resolveSugarEventPackages({ network: 'testnet', mvr });
+		expect(retried.unresolved).toEqual([]);
+		expect(retried.packageIds).toContain(packageId);
 	});
 });

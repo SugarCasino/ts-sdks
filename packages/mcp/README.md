@@ -212,6 +212,7 @@ Dry-run summaries include:
 - Balance changes as raw base units with a display value for each asset
 - Event amounts retain their raw values. Their display fields use the transaction coin’s precision when known and show labeled base units otherwise.
 - Decoded event fields when available, including standard `BetResultEvent` game details such as `player_bet`, `coin_outcome`, `stake_amount`, and `outcome_amount`; the MCP App renders all parsed result fields it receives, so non-coinflip games expose their own parsed result keys as well
+- Only Sugar events from Sugar packages: the server resolves the original Sugar event type addresses through MVR once per network and process, and also accepts package IDs set in `config.packageIds`. It drops look-alike Sugar events from other packages. If MVR resolution fails, Sugar events of the affected types are left out, `errors` says so, and the next dry-run retries.
 
 ### Shared transaction inputs
 
