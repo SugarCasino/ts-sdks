@@ -2,39 +2,7 @@
 
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-
-function FieldSet({ className, ...props }: React.ComponentProps<'fieldset'>) {
-	return (
-		<fieldset
-			data-slot="field-set"
-			className={cn(
-				'flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3',
-				className,
-			)}
-			{...props}
-		/>
-	);
-}
-
-function FieldLegend({
-	className,
-	variant = 'legend',
-	...props
-}: React.ComponentProps<'legend'> & { variant?: 'legend' | 'label' | undefined }) {
-	return (
-		<legend
-			data-slot="field-legend"
-			data-variant={variant}
-			className={cn(
-				'font-medium data-[variant=label]:text-sm data-[variant=legend]:text-base mb-1.5',
-				className,
-			)}
-			{...props}
-		/>
-	);
-}
 
 function FieldGroup({ className, ...props }: React.ComponentProps<'div'>) {
 	return (
@@ -74,16 +42,6 @@ function Field({
 			data-slot="field"
 			data-orientation={orientation}
 			className={cn(fieldVariants({ orientation }), className)}
-			{...props}
-		/>
-	);
-}
-
-function FieldContent({ className, ...props }: React.ComponentProps<'div'>) {
-	return (
-		<div
-			data-slot="field-content"
-			className={cn('flex flex-1 flex-col leading-snug gap-0.5 group/field-content', className)}
 			{...props}
 		/>
 	);
@@ -147,103 +105,4 @@ function FieldCode({ className, ...props }: React.ComponentProps<'code'>) {
 	);
 }
 
-function FieldSeparator({
-	children,
-	className,
-	...props
-}: React.ComponentProps<'div'> & {
-	children?: React.ReactNode | undefined;
-}) {
-	return (
-		<div
-			data-slot="field-separator"
-			data-content={Boolean(children)}
-			className={cn(
-				'relative h-5 text-sm -my-2 group-data-[variant=outline]/field-group:-mb-2',
-				className,
-			)}
-			{...props}
-		>
-			<Separator className="absolute inset-0 top-1/2" />
-			{Boolean(children) && (
-				<span
-					className="bg-background text-muted-foreground relative mx-auto block w-fit px-2"
-					data-slot="field-separator-content"
-				>
-					{children}
-				</span>
-			)}
-		</div>
-	);
-}
-
-function FieldError({
-	className,
-	children,
-	errors,
-	...props
-}: React.ComponentProps<'div'> & {
-	errors?: Array<{ message?: string | undefined } | undefined>;
-}) {
-	const hasChildren = Boolean(children);
-	if (hasChildren) {
-		return (
-			<div
-				role="alert"
-				data-slot="field-error"
-				className={cn('text-sm font-normal text-destructive', className)}
-				{...props}
-			>
-				{children}
-			</div>
-		);
-	}
-
-	if (!errors || errors.length === 0) {
-		return null;
-	}
-
-	const uniqueErrors = [...new Map(errors.map((error) => [error?.message, error])).values()];
-
-	const content =
-		uniqueErrors.length === 1 ? (
-			uniqueErrors[0]?.message
-		) : (
-			<ul className="ml-4 flex list-disc flex-col gap-1">
-				{uniqueErrors.map(
-					(error) =>
-						error?.message != null &&
-						error?.message !== '' && <li key={error.message}>{error.message}</li>,
-				)}
-			</ul>
-		);
-
-	const hasContent = Boolean(content);
-	if (!hasContent) {
-		return null;
-	}
-
-	return (
-		<div
-			role="alert"
-			data-slot="field-error"
-			className={cn('text-sm font-normal text-destructive', className)}
-			{...props}
-		>
-			{content}
-		</div>
-	);
-}
-
-export {
-	Field,
-	FieldCode,
-	FieldLabel,
-	FieldDescription,
-	FieldError,
-	FieldGroup,
-	FieldLegend,
-	FieldSeparator,
-	FieldSet,
-	FieldContent,
-};
+export { Field, FieldCode, FieldLabel, FieldDescription, FieldGroup };

@@ -60,14 +60,4 @@ function CardAction({ className, ...props }: React.ComponentProps<'div'>) {
 	return <div data-slot="card-action" className={cn(className)} {...props} />;
 }
 
-function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
-	return (
-		<div
-			data-slot="card-footer"
-			className={cn('flex items-center p-6 pt-0', className)}
-			{...props}
-		/>
-	);
-}
-
-export { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle };
+export { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle };
