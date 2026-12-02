@@ -262,7 +262,8 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.readConfig,
 		title: 'Read Sugar Config',
-		description: 'Resolve Sugar SDK config for mainnet or testnet. Defaults to testnet.',
+		description:
+			'Resolve Sugar SDK config for mainnet or testnet. Defaults to the saved default network.',
 		inputSchema: readConfigInputSchema,
 		annotations: readOnlyToolAnnotations,
 		handler: readConfigTool,

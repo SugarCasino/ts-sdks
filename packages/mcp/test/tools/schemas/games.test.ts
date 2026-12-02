@@ -23,7 +23,7 @@ describe('game input schemas', () => {
 		});
 
 		expect(input.stake).toBe('1.25');
-		expect(input.network).toBe('testnet');
+		expect(input.network).toBeUndefined();
 		expect(() => coinflipInputSchema.parse({ stake: -1 })).toThrow(/Too small/u);
 	});
 

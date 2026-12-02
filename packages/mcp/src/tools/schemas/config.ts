@@ -3,7 +3,6 @@
 
 import { z } from 'zod/v4';
 import { SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
-import { DEFAULT_NETWORK } from '../../runtime/defaults.js';
 
 const coinMetadataSchema = z
 	.object({
@@ -52,8 +51,10 @@ export const configInputSchema = z
 	.object({
 		network: z
 			.enum(SUPPORTED_SUI_NETWORKS)
-			.default(DEFAULT_NETWORK)
-			.describe('Sui network. Only mainnet and testnet are supported.'),
+			.optional()
+			.describe(
+				'Sui network: mainnet or testnet. Defaults to the network saved by the server --network option or the latest login, else testnet.',
+			),
 		providerUrl: z
 			.url({ protocol: /^https$/u })
 			.optional()
