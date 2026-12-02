@@ -4,7 +4,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 const packageJsonPath = new URL('./package.json', import.meta.url);
-const mcpConfigPath = new URL('./plugin/.mcp.json', import.meta.url);
+const mcpConfigPaths = [
+	new URL('./plugin/.mcp.json', import.meta.url),
+	// Antigravity loads plugin MCP servers from mcp_config.json.
+	new URL('./plugin/mcp_config.json', import.meta.url),
+];
 const serverManifestPath = new URL('./server.json', import.meta.url);
 const sourceVersionPath = new URL('./src/version.ts', import.meta.url);
 const pluginManifestPaths = [
@@ -54,11 +58,16 @@ await Promise.all(
 	),
 );
 
-await replaceInFile(
-	mcpConfigPath,
-	mcpPackagePattern,
-	`$1@${packageJson.version}$2`,
-	'the "@sugarcasino/mcp" package specifier',
+const mcpPackageReplacement = `$1@${packageJson.version}$2`;
+await Promise.all(
+	mcpConfigPaths.map((mcpConfigPath) =>
+		replaceInFile(
+			mcpConfigPath,
+			mcpPackagePattern,
+			mcpPackageReplacement,
+			'the "@sugarcasino/mcp" package specifier',
+		),
+	),
 );
 
 await replaceInFile(

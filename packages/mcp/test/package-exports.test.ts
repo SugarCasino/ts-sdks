@@ -103,6 +103,10 @@ describe('package exports', () => {
 		const mcpConfig: unknown = JSON.parse(
 			await readFile(new URL('../plugin/.mcp.json', import.meta.url), 'utf8'),
 		);
+		const antigravityMcpConfig: unknown = JSON.parse(
+			await readFile(new URL('../plugin/mcp_config.json', import.meta.url), 'utf8'),
+		);
+		expect(antigravityMcpConfig).toEqual(mcpConfig);
 		await expect(
 			readFile(new URL('../plugin/assets/logo.svg', import.meta.url), 'utf8'),
 		).resolves.toContain('<svg');

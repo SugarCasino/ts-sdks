@@ -67,9 +67,9 @@ The package also ships `plugin/` manifests for plugin-capable hosts:
 - `plugin/.codex-plugin/plugin.json` for Codex
 - `plugin/.claude-plugin/plugin.json` for Claude Code
 - `plugin/.cursor-plugin/plugin.json` for Cursor
-- `plugin/plugin.json` for Antigravity-style plugin discovery
+- `plugin/plugin.json` for Antigravity
 
-The Codex, Claude, and Cursor manifests use the bundled `.mcp.json` MCP config, which registers the `npx -y @sugarcasino/mcp@<package-version>` stdio server. `packages/mcp/package.json` supplies the version for plugin manifests, the MCP config package specifier. Run `pnpm run codegen:version` to sync them; `pnpm run changeset:version` also runs it.
+The Codex, Claude, and Cursor manifests use the bundled `.mcp.json` MCP config. Antigravity reads the same server from `plugin/mcp_config.json`. Both register the `npx -y @sugarcasino/mcp@<package-version>` stdio server. `packages/mcp/package.json` supplies the version for plugin manifests, the MCP config package specifier. Run `pnpm run codegen:version` to sync them; `pnpm run changeset:version` also runs it.
 
 Repository marketplace catalogs support GitHub installation and local plugin testing:
 
