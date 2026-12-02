@@ -1,7 +1,11 @@
 'use client';
 
 import type * as React from 'react';
-import { StandardGameFields } from '@/components/forms/shared-game-fields';
+import {
+	ConfigIdField,
+	type ConfigIdFieldText,
+	StandardGameFields,
+} from '@/components/forms/shared-game-fields';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -11,8 +15,15 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
 import type { GameConfigOption, GameSelectionOption, SoccerFormValues } from '@/lib/sugar-types';
+
+const SOCCER_CONFIG_FIELD: ConfigIdFieldText = {
+	id: 'soccerConfigId',
+	label: 'Soccer config ID',
+	selectLabel: 'Select Soccer config',
+	gameLabel: 'Soccer',
+	manualHint: 'Enter a Soccer config id manually if on-chain configs are unavailable',
+};
 
 export function SoccerForm({
 	value,
@@ -34,64 +45,22 @@ export function SoccerForm({
 	stakeDescription?: React.ReactNode | undefined;
 }) {
 	const selectedConfig = configOptions?.find((option) => option.id === value.configId) ?? null;
-	const playableConfigOptions = configOptions?.filter((option) => option.isPlayable) ?? [];
 	const shotZoneOptions = selectedConfig?.multiplierValues ?? [];
 
 	return (
 		<div className="space-y-6">
-			<Field>
-				<FieldLabel htmlFor="soccerConfigId">Soccer config ID</FieldLabel>
-				{playableConfigOptions.length > 0 ? (
-					<Select
-						value={value.configId}
-						onValueChange={(configId: string) => {
-							onChange({ configId });
-						}}
-					>
-						<SelectTrigger
-							id="soccerConfigId"
-							aria-label="Select Soccer config"
-							className="bg-background/55 h-11 rounded-2xl px-4"
-						>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent className="max-h-[min(22rem,calc(100vh-6rem))]">
-							{playableConfigOptions.map((option) => (
-								<SelectItem key={option.id} value={option.id}>
-									{option.label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				) : (
-					<Input
-						id="soccerConfigId"
-						type="number"
-						min="0"
-						max="255"
-						step="1"
-						className="bg-background/55 h-11 rounded-2xl px-4"
-						value={value.configId}
-						onChange={(event) => {
-							onChange({ configId: event.target.value });
-						}}
-					/>
-				)}
-				<FieldDescription size="sm">
-					{selectedConfig ? (
-						selectedConfig.description
-					) : isConfigLoading === true ? (
-						<span className="inline-flex items-center gap-1.5">
-							<Spinner className="size-3.5" />
-							Loading Soccer configs from on-chain parameters
-						</span>
-					) : configError != null && configError !== '' ? (
-						`Unable to load on-chain Soccer configs: ${configError}`
-					) : (
-						'Enter a Soccer config id manually if on-chain configs are unavailable'
-					)}
-				</FieldDescription>
-			</Field>
+			<ConfigIdField
+				text={SOCCER_CONFIG_FIELD}
+				value={value.configId}
+				onChange={(configId) => {
+					onChange({ configId });
+				}}
+				configOptions={configOptions}
+				isConfigLoading={isConfigLoading}
+				configError={configError}
+				min="0"
+				max="255"
+			/>
 
 			<div className="grid gap-6 sm:grid-cols-2">
 				<Field>

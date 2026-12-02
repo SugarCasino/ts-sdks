@@ -3,8 +3,15 @@
 import * as React from 'react';
 import { Field, FieldCode, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import type { BetCountLimitSummary, SharedFields } from '@/lib/sugar-types';
+import type { BetCountLimitSummary, GameConfigOption, SharedFields } from '@/lib/sugar-types';
 
 type SharedGameFieldsProps = {
 	value: SharedFields;
@@ -159,6 +166,88 @@ function StakeField({
 				placeholder="1"
 			/>
 			{description}
+		</Field>
+	);
+}
+
+export type ConfigIdFieldText = {
+	id: string;
+	label: string;
+	selectLabel: string;
+	gameLabel: string;
+	manualHint: string;
+};
+
+export function ConfigIdField({
+	text,
+	value,
+	onChange,
+	configOptions,
+	isConfigLoading,
+	configError,
+	min,
+	max,
+}: {
+	text: ConfigIdFieldText;
+	value: string;
+	onChange: (configId: string) => void;
+	configOptions?: Array<GameConfigOption> | undefined;
+	isConfigLoading?: boolean | undefined;
+	configError?: string | null | undefined;
+	min?: string | undefined;
+	max?: string | undefined;
+}) {
+	const selectedDescription = configOptions?.find((option) => option.id === value)?.description;
+	const playableConfigOptions = configOptions?.filter((option) => option.isPlayable) ?? [];
+
+	return (
+		<Field>
+			<FieldLabel htmlFor={text.id}>{text.label}</FieldLabel>
+			{playableConfigOptions.length > 0 ? (
+				<Select value={value} onValueChange={onChange}>
+					<SelectTrigger
+						id={text.id}
+						aria-label={text.selectLabel}
+						className="bg-background/55 h-11 rounded-2xl px-4"
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent className="max-h-[min(22rem,calc(100vh-6rem))]">
+						{playableConfigOptions.map((option) => (
+							<SelectItem key={option.id} value={option.id}>
+								{option.label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			) : (
+				<Input
+					id={text.id}
+					type="number"
+					min={min}
+					max={max}
+					step="1"
+					className="bg-background/55 h-11 rounded-2xl px-4"
+					value={value}
+					onChange={(event) => {
+						onChange(event.target.value);
+					}}
+				/>
+			)}
+			<FieldDescription size="sm">
+				{selectedDescription != null && selectedDescription !== '' ? (
+					selectedDescription
+				) : isConfigLoading === true ? (
+					<span className="inline-flex items-center gap-1.5">
+						<Spinner className="size-3.5" />
+						Loading {text.gameLabel} configs from on-chain parameters
+					</span>
+				) : configError != null && configError !== '' ? (
+					`Unable to load on-chain ${text.gameLabel} configs: ${configError}`
+				) : (
+					text.manualHint
+				)}
+			</FieldDescription>
 		</Field>
 	);
 }
