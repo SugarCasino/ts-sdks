@@ -15,7 +15,7 @@ Malformed wallet entries are skipped when listing wallets. If a wallet metadata 
 
 ## Agent skills
 
-The package includes [an agent skill](skills/sugar-mcp/SKILL.md) that loads full instructions from `main` in [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills). It fetches references as needed.
+The package includes [an agent skill](skills/sugar-mcp/SKILL.md) that loads full instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. It fetches references as needed.
 
 Install the full skills with `npx skills add SugarCasino/agent-skills`.
 
