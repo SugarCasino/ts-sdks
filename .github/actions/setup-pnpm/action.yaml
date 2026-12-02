@@ -6,6 +6,10 @@ inputs:
     description: Enable pnpm dependency caching.
     required: false
     default: 'true'
+  doctor:
+    description: Run pnpm diagnostics after pnpm setup.
+    required: false
+    default: 'true'
   install:
     description: Install workspace dependencies from the repository root.
     required: false
@@ -22,6 +26,7 @@ runs:
         node-version-file: .node-version
 
     - name: Run pnpm installation diagnostics
+      if: inputs.doctor == 'true'
       shell: bash
       run: pnpm doctor
 
