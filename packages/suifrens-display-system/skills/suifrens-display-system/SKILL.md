@@ -12,16 +12,16 @@ This npm package ships only a pointer. The full Sugar skills live in `SugarCasin
 Read the full skill completely before writing Suifrens rendering or animation code:
 
 ```
-https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/suifrens-display/SKILL.md
+https://raw.githubusercontent.com/SugarCasino/agent-skills/6a471a3eaddd7d470a346b3d159eef2fb90f0254/skills/suifrens-display/SKILL.md
 ```
 
 Its links to `references/*.md` are relative to that URL. Fetch them from:
 
 ```
-https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/suifrens-display/references/<file>.md
+https://raw.githubusercontent.com/SugarCasino/agent-skills/6a471a3eaddd7d470a346b3d159eef2fb90f0254/skills/suifrens-display/references/<file>.md
 ```
 
-Browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skills/suifrens-display
+Browse the skill: https://github.com/SugarCasino/agent-skills/tree/6a471a3eaddd7d470a346b3d159eef2fb90f0254/skills/suifrens-display
 
 ## Pinned commit
 
@@ -31,5 +31,5 @@ Browse the skill: https://github.com/SugarCasino/agent-skills/tree/main/skills/s
 
 ## Related skills
 
-- Animation playback, custom sequences and scripted duels: https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/suifrens-animation/SKILL.md
+- Animation playback, custom sequences and scripted duels: https://raw.githubusercontent.com/SugarCasino/agent-skills/6a471a3eaddd7d470a346b3d159eef2fb90f0254/skills/suifrens-animation/SKILL.md
 - Documentation: https://sugar.win/docs/suifrens
