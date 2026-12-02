@@ -1286,7 +1286,7 @@ function useGameParameters({
 	const pvpRequest = React.useRef<symbol | null>(null);
 	const refreshStandardGameParameters = React.useCallback(
 		async (ignoreCache = false) => {
-			if (!isRouteReady) {
+			if (!isRouteReady || mode !== 'standard') {
 				return;
 			}
 
@@ -1323,7 +1323,7 @@ function useGameParameters({
 				});
 			}
 		},
-		[coinType, coinDecimal, currentClient, isRouteReady, standardGame],
+		[coinType, coinDecimal, currentClient, isRouteReady, mode, standardGame],
 	);
 
 	React.useEffect(() => {
@@ -1646,15 +1646,14 @@ function useIntegrationState({
 			</FieldDescription>
 		);
 	}, [standardGame, standardGameParameters]);
+	const effectiveScale = resolveGameScale(
+		parseOptionalNumber({ ...DEFAULT_STANDARD_FORMS.range, ...standardForms.range }.scale),
+		DEFAULT_RANGE_SCALE,
+	);
 	const rangeBoundsDescription = React.useMemo(() => {
 		if (standardGame !== 'range' || !standardGameParameters?.rangeBounds) {
 			return null;
 		}
-
-		const effectiveScale = resolveGameScale(
-			parseOptionalNumber(standardForms.range.scale),
-			DEFAULT_RANGE_SCALE,
-		);
 
 		return (
 			<FieldDescription size="sm">
@@ -1671,7 +1670,7 @@ function useIntegrationState({
 				<FieldCode>{formatInputNumber(standardGameParameters.rangeBounds.maxRtp)}</FieldCode>
 			</FieldDescription>
 		);
-	}, [standardGame, standardGameParameters, standardForms.range.scale]);
+	}, [effectiveScale, standardGame, standardGameParameters]);
 	const effectiveStandardForms = React.useMemo<StandardForms>(() => {
 		const nextForms: StandardForms = {
 			coinflip: {
@@ -1701,7 +1700,7 @@ function useIntegrationState({
 		}
 
 		if (standardGameParameters?.targetMultiplierRange) {
-			const targetMultiplier = parseOptionalNumber(standardForms.limbo.targetMultiplier);
+			const targetMultiplier = parseOptionalNumber(nextForms.limbo.targetMultiplier);
 			if (targetMultiplier != null) {
 				const clampedTargetMultiplier = clampNumber(
 					targetMultiplier,
@@ -1713,15 +1712,11 @@ function useIntegrationState({
 		}
 
 		if (standardGameParameters?.rangeBounds) {
-			const effectiveScale = resolveGameScale(
-				parseOptionalNumber(standardForms.range.scale),
-				DEFAULT_RANGE_SCALE,
-			);
 			const maxPoint = getRangePointMax(effectiveScale);
 			const minZoneSize = standardGameParameters.rangeBounds.minZoneSize / effectiveScale;
 			const maxZoneSize = standardGameParameters.rangeBounds.maxZoneSize / effectiveScale;
-			const leftPoint = parseOptionalNumber(standardForms.range.leftPoint);
-			const rightPoint = parseOptionalNumber(standardForms.range.rightPoint);
+			const leftPoint = parseOptionalNumber(nextForms.range.leftPoint);
+			const rightPoint = parseOptionalNumber(nextForms.range.rightPoint);
 
 			if (leftPoint != null && rightPoint != null) {
 				let nextLeftPoint = clampNumber(leftPoint, 0, maxPoint);
@@ -1754,6 +1749,7 @@ function useIntegrationState({
 		activeConfigId,
 		activeConfigOption,
 		betCountLimit,
+		effectiveScale,
 		standardForms,
 		standardGame,
 		standardGameParameters,
@@ -1831,14 +1827,15 @@ function useIntegrationState({
 	function handleStandardStakeBlur(game: StandardGameId) {
 		if (
 			!activeStakeRange ||
-			standardSource?.game !== game ||
+			standardSource?.client !== currentClient ||
+			standardSource.game !== game ||
 			standardSource.coinType !== coinType
 		) {
 			return;
 		}
 
 		setStandardForms((current) => {
-			const currentGameForm = current[game];
+			const currentGameForm = { ...DEFAULT_STANDARD_FORMS[game], ...current[game] };
 			const nextStake = clampStakeValue(currentGameForm.stake, activeStakeRange, coinDecimal);
 
 			if (nextStake === currentGameForm.stake) {
