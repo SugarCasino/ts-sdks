@@ -1,8 +1,6 @@
 # Playground agent instructions
 
-`@sugarcasino/sdk-playground` is a private Next.js app that demonstrates the public SDK.
-
-See also the [workspace instructions](../AGENTS.md).
+`@sugarcasino/sdk-playground` is a private Next.js app that demonstrates the public SDK. Follow the [workspace instructions](../AGENTS.md).
 
 ## Development
 

@@ -12,9 +12,9 @@ pnpm --dir packages/suifrens-display-system run build
 pnpm --filter @sugarcasino/suifrens-storybook dev
 ```
 
-Open [http://localhost:6006](http://localhost:6006). If you already have Storybook running on that port, you can use it directly.
+Open [http://localhost:6006](http://localhost:6006). If Storybook is already running on that port, use that instance.
 
-Storybook imports the built library. After editing the library source, rerun the build command above to see your changes in the preview.
+Storybook imports the built library, so rerun the build command after editing library source.
 
 ## Static build
 
@@ -26,14 +26,12 @@ The build writes the static site to `packages/suifrens-display-system/storybook/
 
 ## Checks
 
-Run the typecheck and unit tests:
-
 ```bash
 pnpm --filter @sugarcasino/suifrens-storybook typecheck
 pnpm --filter @sugarcasino/suifrens-storybook test
 ```
 
-Install Chromium before running browser tests:
+Browser tests need Chromium:
 
 ```bash
 pnpm --filter @sugarcasino/suifrens-storybook exec playwright install --only-shell chromium

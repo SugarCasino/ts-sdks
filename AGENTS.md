@@ -6,15 +6,15 @@ Read the scoped instructions before editing a package. Run commands from the rep
 
 This private pnpm workspace has four ESM-only publishable packages, an integration app, Storybook and a Fastify example:
 
-- [`packages/codemod/AGENTS.md`](packages/codemod/AGENTS.md) covers the migration CLI, workflow registration and fixture tests for `@sugarcasino/codemod`.
+- [`packages/codemod/AGENTS.md`](packages/codemod/AGENTS.md): `@sugarcasino/codemod`, migration CLI, workflow registration and fixture tests.
 - [`packages/sdk/AGENTS.md`](packages/sdk/AGENTS.md): `@sugarcasino/sdk`, public SDK APIs, transaction builders, generated Move bindings, configuration, and SDK tests.
 - [`packages/mcp/AGENTS.md`](packages/mcp/AGENTS.md): `@sugarcasino/mcp`, stdio protocol, tools, wallet bridges, inspector App, and MCP tests.
 - [`packages/suifrens-display-system/AGENTS.md`](packages/suifrens-display-system/AGENTS.md): display rendering, compatibility and release validation.
 - [`playground/AGENTS.md`](playground/AGENTS.md): private `@sugarcasino/sdk-playground` Next.js integration app.
 
-Shared dependencies and catalogs are in `pnpm-workspace.yaml`, and shared compiler options are in `tsconfig.shared.json`. Each workspace has its own source, scripts and tests. Build output goes in `dist/`. Keep package-specific instructions in that package's file.
+Shared dependencies and catalogs are in `pnpm-workspace.yaml`, and shared compiler options are in `tsconfig.shared.json`. Each workspace has its own source, scripts, tests and `dist/` build output. Keep package-specific instructions in that package's file.
 
-Each instruction directory has a relative `CLAUDE.md -> AGENTS.md` symlink. Edit the corresponding `AGENTS.md`; do not create a separate copy of its instructions.
+Each instruction directory has a relative `CLAUDE.md -> AGENTS.md` symlink. Edit the `AGENTS.md` and never create a separate copy of its instructions.
 
 ## Workspace commands
 
@@ -55,7 +55,7 @@ Use each package's scoped instructions for build, code generation, tests, and ty
 - Mock external services and generated contract boundaries where needed, but exercise the package's own behavior. Keep tests independent of live networks and real wallet credentials; wallet bridge tests may use local loopback servers and temporary storage.
 - Vitest clears mock call history before each test by default. If a test changes mock implementations, module state, environment variables, timers or resources, reset them explicitly. Clearing call history does not reset them. Keep `vi.mock`, `vi.unmock`, and `vi.hoisted` at module scope, and use `vi.doMock` for runtime mocking. Await asynchronous assertions.
 - Run tests through the package scripts or from the package root so its Vitest config is loaded. For `-t` filters, match an individual test name or use `.*` between suite and test names.
-- Run tests and typechecks for every affected package. Package-specific test typechecks and fixtures are documented in the scoped instructions.
+- Package-specific test typechecks and fixtures are in the scoped instructions.
 
 ## Releases and contributions
 
@@ -74,34 +74,30 @@ Use each package's scoped instructions for build, code generation, tests, and ty
 - Edit the relevant package under `packages/*/src/`.
 - Before opening or updating a PR, check its diff against the base branch for exactly one changeset per affected publishable package.
 - Regenerate SDK bindings with `pnpm --dir packages/sdk run codegen` when contract bindings or generated SDK sources change. Run other generation required by the affected package.
-- Run tests and typechecks for every changed package using its scoped instructions.
 
 Update documentation with the code:
 
 - When publishable-package behavior, public types, generated bindings, examples, or integration guidance change, update the relevant documentation in the same task without waiting for an extra prompt.
-- At minimum, review root `README.md`, the changed package's README where present, `AGENTS.md`, the relevant Sugar skills in `SugarCasino/agent-skills`, and any other user-facing markdown that describes the changed behavior.
-- Update skills that cover the changed SDK behavior in the same task.
+- At minimum, review root `README.md`, the changed package's README where present, `AGENTS.md`, the Sugar skills in `SugarCasino/agent-skills` that cover the changed behavior, and any other user-facing markdown that describes it. Update the skills in the same task.
 - If constants, helper locations, or public utility exports move, update docs and examples to use the public import path instead of internal file paths or copied values.
 - When generated bindings or public runtime usage change, update examples and event-decoding guidance to match the generated API.
 - If installation or client setup guidance changes, keep examples aligned with the current APIs such as `@mysten/sui/grpc`, explicit `network`, and ESM-only package requirements.
 
 ## AI skills
 
-Sugar agent skills live in the separate `SugarCasino/agent-skills` repository.
-
-Install the skills for an agent with the skills CLI:
+Sugar agent skills live in the separate `SugarCasino/agent-skills` repository. Install them for an agent with the skills CLI:
 
 ```bash
 npx skills add SugarCasino/agent-skills
 ```
 
-Install a single skill when only one workflow is needed:
+Install a single skill:
 
 ```bash
 npx skills add SugarCasino/agent-skills --skill sugar-mcp
 ```
 
-For Codex-specific installs, add the Codex agent flag without replacing the generic install commands above:
+For Codex, add the Codex agent flag and keep the generic commands above:
 
 ```bash
 npx skills add SugarCasino/agent-skills --agent codex --global --yes
@@ -121,15 +117,11 @@ Use these Sugar skills when building a product with this SDK:
 
 ## Pull requests
 
-Every PR title must use `type(scope): summary`. Choose the type that best describes the change, such as `feat`, `fix`, `refactor`, `chore`, or `docs`. Use the affected package, workspace, or other relevant area as the scope. State what the PR does in the summary.
-
-Add `!` immediately before the colon only for breaking changes. For example, use `fix(playground): restore wallet selection` for a bug fix or `refactor(sdk)!: remove the legacy client constructor` for a breaking change.
+Every PR title uses `type(scope): summary`. The type describes the change, such as `feat`, `fix`, `refactor`, `chore`, or `docs`; the scope is the affected package, workspace or area; the summary states what the PR does. Add `!` immediately before the colon only for breaking changes. Examples: `fix(playground): restore wallet selection` for a bug fix and `refactor(sdk)!: remove the legacy client constructor` for a breaking change.
 
 Describe the package behavior change and include the required branch changesets. PRs with publishable-package source changes but no changeset are expected to fail merge checks and receive a PR comment.
 
-Use this format for PR descriptions:
-
-Under Notes, check the boxes that apply. The boxes are enough to report AI involvement or unchanged bindings. If bindings changed, explain the impact and include the regeneration command. Add details that help the reviewer assess the change.
+Use this format for PR descriptions. Under Notes, check the boxes that apply; they are enough to report AI involvement or unchanged bindings. If bindings changed, explain the impact and include the regeneration command. Add details that help the reviewer assess the change.
 
 ```markdown
 ## Summary

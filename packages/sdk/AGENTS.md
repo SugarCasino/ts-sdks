@@ -21,26 +21,22 @@ pnpm --dir packages/sdk exec tsc -p test/tsconfig.json
 
 ## Public API and implementation patterns
 
+Read the client extension and affected transaction builder before changing behavior.
+
 1. Integrate through `sugar()` on an existing `SuiGrpcClient` or another `ClientWithCoreApi` implementation.
-2. Import the extension, client, and network and coin types from `@sugarcasino/sdk`. Use `@sugarcasino/sdk/games` for game types and choices, and `@sugarcasino/sdk/utils` for parsers, numeric helpers, and defaults. Reuse `SUGAR_COINS`, `SUPPORTED_SUI_NETWORKS`, `COIN_SIDES`, and `PVP_COINFLIP_ACTIONS` for validation and iteration. `DEFAULT_QUERY_LIMIT` is `50` and is the default for `getPvPCoinflipGames()`. Utility function behavior:
+2. Import the extension, client, and network and coin types from `@sugarcasino/sdk`. Use `@sugarcasino/sdk/games` for game types and choices, and `@sugarcasino/sdk/utils` for parsers, numeric helpers, and defaults. Reuse `SUGAR_COINS`, `SUPPORTED_SUI_NETWORKS`, `COIN_SIDES`, and `PVP_COINFLIP_ACTIONS` for validation and iteration. Downstream apps should import public constants and numeric helpers from `@sugarcasino/sdk/utils` instead of duplicating SDK defaults. Utility function behavior:
    - `toBigInt()` accepts `bigint`, finite numbers, strings parsed by native `BigInt()`, and booleans. It truncates numbers toward zero and throws `TypeError` for invalid inputs or `RangeError` for negative converted values.
    - `toU8()`, `toU16()`, and `toU32()` use `Number()` coercion and enforce the inclusive ranges `0..255`, `0..65535`, and `0..4294967295`. Blank strings, failed coercions, and non-finite results throw `TypeError`. Booleans, `null`, fractional results, and out-of-range results throw `RangeError`.
    - `parseCoinType()` throws `TypeError` when the first generic coin type cannot be parsed from the Move type string.
-3. Standard games use `createGameBet`; PvP games use dedicated game properties such as `pvpCoinflip`, each with its own action builders. Raise `RangeError`s for unsupported game ids or unsupported configured coin types.
-4. `packages/sdk/src/transactions/` converts app-facing options into generated Move calls from `packages/sdk/src/contracts/`.
-5. Keep all game flows typed through `CreateGameBetOptions`, action-specific PvP options, and normalized config helpers.
+3. Keep all game flows typed through `CreateGameBetOptions`, action-specific PvP options, and normalized config helpers.
 
 ## Client architecture
 
-Read the client extension and affected transaction builder before changing behavior.
-
 ### Layers
 
-1. Public SDK API: `sugar()` and `SugarClient` exposed from the package root, with additional public subpaths for `games` and `utils`.
-2. Client extension: `packages/sdk/src/client.ts` registers the extension on top of a `ClientWithCoreApi` and exposes serialization, BCS helpers, and transaction builders.
-3. Transactions and contracts: `packages/sdk/src/transactions/` consumes network-resolved config, normalizes user input, and invokes generated Move wrappers from `packages/sdk/src/contracts/`.
-
-Source files:
+1. Public SDK API: `sugar()` and `SugarClient` from the package root, plus the public `games` and `utils` subpaths.
+2. Client extension: `packages/sdk/src/client.ts` registers the extension on a `ClientWithCoreApi` and exposes serialization, BCS helpers, and transaction builders.
+3. Transactions and contracts: `packages/sdk/src/transactions/` consumes network-resolved config, normalizes app-facing input, and invokes the generated Move wrappers in `packages/sdk/src/contracts/`.
 
 | Layer                       | File                                 |
 | --------------------------- | ------------------------------------ |
@@ -53,19 +49,16 @@ Source files:
 
 ### Standard and PvP flows
 
-Keep the two transaction families separate:
+Keep the two transaction families, their option shapes and their game rules separate. Do not route PvP Coinflip through the standard game builder. Raise `RangeError`s for unsupported game ids.
 
 - Standard games use `client.sugar.tx.createGameBet({ game, ...options })` for `coinflip`, `keno`, `limbo`, `plinko`, `range`, `soccer`, and `wheel`.
-- PvP games use dedicated per-game transaction properties, such as `client.sugar.tx.pvpCoinflip`, and should keep PvP game rules separate from standard game flows.
+- PvP games use dedicated per-game transaction properties, such as `client.sugar.tx.pvpCoinflip`, each with its own action builders.
 - For unresolved PvP Coinflip lobbies, use `client.sugar.getPvPCoinflipGames(options?)`:
   - Omitting `limit` uses `DEFAULT_QUERY_LIMIT` (`50`), including when passing a cursor or abort signal.
   - Read lobby objects inline with `client.core.listDynamicFields()`. If that request fails and the signal is still active, retry the page without values and bulk-load the referenced objects with `client.core.getObjects()`.
-  - Skip per-object fetch or parse failures by default.
-  - Reject on per-object fetch or parse failures only when `throwOnError: true` is passed.
+  - Skip per-object fetch or parse failures by default; reject on them only when `throwOnError: true` is passed.
   - Return each parsed game with a derived `coin_type` string from the Move object type.
-- For one specific PvP Coinflip game object, use the exported generated helper, `client.sugar.bcs.PvPCoinflipGame.get({ client, objectId })`, when a product needs one live game object outside the registry list.
-
-Keep standard and PvP option shapes separate. Do not route PvP Coinflip through the standard game builder.
+- When a product needs one live PvP Coinflip game object outside the registry list, use the exported generated helper `client.sugar.bcs.PvPCoinflipGame.get({ client, objectId })`.
 
 ### Config resolution
 
@@ -77,9 +70,7 @@ Keep standard and PvP option shapes separate. Do not route PvP Coinflip through 
 - Throwing explicit errors when a required coin mapping is missing
 - Providing the price info object id used by PvP Coinflip join
 
-Treat unsupported network resolution and unsupported configured coin types as `RangeError` cases when documenting or testing these flows.
-
-Invalid configuration or missing price-info object IDs throw `TypeError`. Operational failures retain `Error`. Keep generated error classes aligned with `@mysten/codegen`.
+Unsupported network resolution and unsupported configured coin types are `RangeError` cases; document and test them that way. Invalid configuration or missing price-info object IDs throw `TypeError`. Operational failures retain `Error`. Keep generated error classes aligned with `@mysten/codegen`.
 
 ### Game parameters
 
@@ -104,9 +95,8 @@ Standard game transactions must fail clearly if the chosen coin type has no requ
 - Use `cashStake` only when the withdrawn balance should differ from the logical stake.
 - Prefer `bigint` for all non-UI amount handling.
 - Pass plain application values to supported bet transaction `metadata` and let the SDK encode them into byte arrays.
-- The extension-level `partner` option must be a partner wallet address. Labels and slugs are invalid.
+- The extension-level `partner` option must be a partner wallet address, not a label or slug.
 - When partner attribution is required, configure `sugar({ partner: '<wallet-address>' })` once during extension setup instead of passing partner data through transaction metadata.
-- Prefer importing public constants and numeric helpers from `@sugarcasino/sdk/utils` instead of duplicating SDK defaults in downstream apps.
 
 ## TypeScript and tests
 

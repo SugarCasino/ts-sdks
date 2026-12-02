@@ -36,9 +36,9 @@ These examples pin the current Sugar MCP release. Each release updates the versi
 
 ## Agent skills
 
-The SDK, MCP server and display library each include an entry under `skills/`: `sugar-sdk`, `sugar-mcp`, or `suifrens-display-system`. Compatible agents discover these entries and fetch the full instructions and references they need from the skills repository. `pnpm run changeset:version` pins the entry URLs to the current `SugarCasino/agent-skills` commit, so each release points at fixed skill content. Packing the entries needs no install hook or network access.
+The SDK, MCP server and display library each include an entry under `skills/`: `sugar-sdk`, `sugar-mcp`, or `suifrens-display-system`. Compatible agents discover these entries and fetch the full instructions and references from the `SugarCasino/agent-skills` repository. `pnpm run changeset:version` pins the entry URLs to the current `SugarCasino/agent-skills` commit, so each release points at fixed skill content. Packing the entries needs no install hook or network access.
 
-Sugar agent skills live in `SugarCasino/agent-skills`. The MCP skill explains how to install and configure `@sugarcasino/mcp`, read Sugar config, game metadata, NFTs and claimable referral amounts, and build and simulate unsigned transactions, including SweetHouse transactions.
+The MCP skill explains how to install and configure `@sugarcasino/mcp`, read Sugar config, game metadata, NFTs and claimable referral amounts, and build and simulate unsigned transactions, including SweetHouse transactions.
 
 Install all Sugar skills with:
 
@@ -63,17 +63,14 @@ The npm scope is `@sugarcasino`. Use it for package installation and all public 
 
 ## Development
 
-Run these commands from the repository root.
-
-Use `turbo` when a task needs generated files or build output. It runs the prerequisite tasks first.
+Run these commands from the repository root. Use `turbo` when a task needs generated files or build output, since it runs the prerequisite tasks first.
 
 ### Setup
 
-Use the Node.js version specified in [`.node-version`](.node-version). GitHub Actions reads the same file through the shared pnpm setup action.
+Use the Node.js version in [`.node-version`](.node-version), which GitHub Actions also reads through the shared pnpm setup action.
 
 ```bash
 pnpm install
-pnpm run build
 ```
 
 Dependency install scripts are disabled by default in `pnpm-workspace.yaml`. Review any new dependency's install or build script before approving it with `pnpm approve-builds`. Transitive dependencies cannot resolve untrusted git or tarball URLs.
@@ -106,19 +103,14 @@ pnpm turbo run typecheck
 
 ### Linting
 
-This repo uses Oxlint and Oxfmt for linting and formatting.
+Oxlint lints and Oxfmt formats. `lint:fix` applies automatic fixes.
 
 ```bash
 pnpm run lint
-```
-
-Apply automatic fixes with:
-
-```bash
 pnpm run lint:fix
 ```
 
-To run Oxlint and Oxfmt individually, use:
+To run Oxlint and Oxfmt individually:
 
 ```bash
 pnpm run oxlint
