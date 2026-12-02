@@ -1,9 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { openPrivateUrl } from '../../src/wallet/launch.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { LAUNCHER_LIFETIME_MS, openPrivateUrl } from '../../src/wallet/launch.js';
 import { launchedUrl, openBrowser } from '../system-mocks.js';
 
 describe('openPrivateUrl', () => {
@@ -18,6 +18,22 @@ describe('openPrivateUrl', () => {
 			expect(launchedUrl(path)).toBe(url);
 		} finally {
 			launch.dispose();
+		}
+	});
+
+	it('removes the launcher page after its lifetime without an explicit dispose', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			await openPrivateUrl('https://sugar.test/connection');
+			const path = openBrowser.mock.lastCall![0];
+			vi.advanceTimersByTime(LAUNCHER_LIFETIME_MS - 1);
+			expect(existsSync(path)).toBe(true);
+			vi.advanceTimersByTime(1);
+			await vi.waitFor(() => {
+				expect(existsSync(path)).toBe(false);
+			});
+		} finally {
+			vi.useRealTimers();
 		}
 	});
 });

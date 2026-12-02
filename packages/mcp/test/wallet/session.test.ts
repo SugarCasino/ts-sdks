@@ -1,12 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { existsSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as crypto from '../../src/utils/crypto.js';
 import * as session from '../../src/wallet/session.js';
-import { launchedUrl, testHome } from '../system-mocks.js';
+import { launchedUrl, openBrowser, testHome } from '../system-mocks.js';
 
 const keychainEntries = vi.hoisted(() => new Map<string, string>());
 const keychainUnavailable = vi.hoisted(() => ({ value: false }));
@@ -220,6 +221,37 @@ describe('session wallet setup', () => {
 		expect((await session.loadSessionSigner(wallets[1].id)).toSuiAddress()).toBe(
 			secondSigner.toSuiAddress(),
 		);
+	});
+
+	it('removes the launcher page once the setup page loads', async () => {
+		const setup = await startSetup();
+		const launcher = openBrowser.mock.lastCall![0];
+		expect(existsSync(launcher)).toBe(true);
+		await (await fetch(setup.setupUrl)).text();
+		await vi.waitFor(() => {
+			expect(existsSync(launcher)).toBe(false);
+		});
+	});
+
+	it('rejects a session wallet name longer than the form limit', async () => {
+		const setup = await startSetup();
+		const page = await (await beginSetup(setup)).text();
+		const state = page.match(/name="state" value="([0-9a-f]+)"/u)?.[1];
+		expect(page).toContain('maxlength="80"');
+
+		const response = await fetch(`${setup.setupUrl}import-private-key`, {
+			method: 'POST',
+			headers: { origin: new URL(setup.setupUrl).origin },
+			body: new URLSearchParams({
+				state: state!,
+				privateKey: Ed25519Keypair.generate().getSecretKey(),
+				name: 'x'.repeat(81),
+			}),
+		});
+
+		expect(response.status).toBe(400);
+		expect(await response.text()).toContain('Session wallet name must be at most 80 characters.');
+		expect(await session.listSessionWallets()).toEqual([]);
 	});
 
 	it('uses the setup timeout environment value', async () => {

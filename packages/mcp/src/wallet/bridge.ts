@@ -23,17 +23,19 @@ import {
 	saveProfile,
 	type WalletProfile,
 } from './credentials.js';
-import { openPrivateUrl } from './launch.js';
+import { type BrowserLaunch, openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
 	getLoopbackServerPort,
 	LOOPBACK_HOST,
 	loopbackOrigin,
+	reserveLoopbackServer,
 } from './loopback.js';
 import { MAX_TIMEOUT_MS, resolvePositiveInteger } from './utils.js';
 
 export const DEFAULT_TIMEOUT_MS: number = 5 * 60_000;
 export const DEFAULT_MAX_BODY_BYTES: number = 16 * 1024;
+export const MAX_BODY_BYTES: number = 1024 * 1024;
 export const BRIDGE_TIMEOUT_MS_ENV: string = 'SUGAR_MCP_BRIDGE_TIMEOUT_MS';
 export const BRIDGE_MAX_BODY_BYTES_ENV: string = 'SUGAR_MCP_BRIDGE_MAX_BODY_BYTES';
 const BRIDGE_CLOSE_DELAY_MS = 100;
@@ -62,7 +64,29 @@ export type ExecutionStatus = {
 	digest?: string | undefined;
 	error?: string | undefined;
 };
-const EXECUTIONS: Map<string, ExecutionStatus> = new Map();
+/** How long finished execution statuses stay available to `get_execution_status`. */
+export const EXECUTION_RETENTION_MS: number = 60 * 60_000;
+const TERMINAL_EXECUTION_STATUSES: ReadonlySet<ExecutionStatus['status']> = new Set([
+	'approved',
+	'rejected',
+	'failed',
+	'expired',
+]);
+const EXECUTIONS: Map<string, { execution: ExecutionStatus; updatedAt: number }> = new Map();
+
+/** Records a status and drops finished requests older than the retention window. */
+function setExecution(execution: ExecutionStatus): void {
+	const now = Date.now();
+	for (const [requestId, entry] of EXECUTIONS) {
+		if (
+			TERMINAL_EXECUTION_STATUSES.has(entry.execution.status) &&
+			now - entry.updatedAt > EXECUTION_RETENTION_MS
+		) {
+			EXECUTIONS.delete(requestId);
+		}
+	}
+	EXECUTIONS.set(execution.requestId, { execution, updatedAt: now });
+}
 
 /** Bounds the wallet-reported failure text, which reaches the MCP client through execution status. */
 function walletError(value: unknown): string {
@@ -79,7 +103,7 @@ function walletError(value: unknown): string {
 }
 
 export function getExecutionStatus(requestId: string): ExecutionStatus | null {
-	return EXECUTIONS.get(requestId) ?? null;
+	return EXECUTIONS.get(requestId)?.execution ?? null;
 }
 
 type ReceiptLookup = { network: SugarNetwork; sender: string; digest: string; checking: boolean };
@@ -101,8 +125,7 @@ async function checkReceipt(
 		const client = new SuiGrpcClient({ network, baseUrl: getProviderUrl({ network }) });
 		const result = await client.core.waitForTransaction({ digest, timeout });
 		const tx = result.Transaction ?? result.FailedTransaction;
-		EXECUTIONS.set(
-			requestId,
+		setExecution(
 			tx.digest === digest && tx.sender === sender && tx.status.success
 				? { requestId, network, status: 'approved', digest }
 				: {
@@ -142,29 +165,10 @@ function resolveBridgeOptions(options: BridgeOptions = {}): {
 			value: options.maxBodyBytes ?? process.env[BRIDGE_MAX_BODY_BYTES_ENV],
 			name: 'Maximum bridge request body size',
 			defaultValue: DEFAULT_MAX_BODY_BYTES,
+			max: MAX_BODY_BYTES,
 		}),
 		open: options.open ?? true,
 	};
-}
-
-async function openBridgeUrl({
-	url,
-	shouldOpen,
-	server,
-}: {
-	url: string;
-	shouldOpen: boolean;
-	server: Server;
-}): Promise<void> {
-	if (!shouldOpen) {
-		return;
-	}
-	try {
-		const launch = await openPrivateUrl(url);
-		server.once('close', launch.dispose);
-	} catch {
-		// The URL is also returned to the caller, which can open it manually.
-	}
 }
 
 function readBody({
@@ -223,8 +227,11 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 	port: number;
 	close: () => void;
 	authorize: (input: { request: IncomingMessage; response: ServerResponse }) => boolean;
+	open: (input: { url: string; shouldOpen: boolean }) => Promise<void>;
 }> {
 	const server = createServer();
+	reserveLoopbackServer(server);
+	let launch: BrowserLaunch | undefined;
 	await new Promise<void>((resolve) => {
 		server.listen(0, LOOPBACK_HOST, resolve);
 	});
@@ -248,6 +255,8 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 			respond({ response, status: 403, body: { error: 'Forbidden' } });
 			return false;
 		}
+		// The page has loaded, so the launcher holding its URL is no longer needed.
+		launch?.dispose();
 		if (request.method === 'OPTIONS') {
 			if (request.headers['access-control-request-private-network'] === 'true') {
 				response.setHeader('access-control-allow-private-network', 'true');
@@ -264,6 +273,17 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 			server.close();
 		},
 		authorize,
+		open: async ({ url, shouldOpen }) => {
+			if (!shouldOpen) {
+				return;
+			}
+			try {
+				launch = await openPrivateUrl(url);
+				server.once('close', launch.dispose);
+			} catch {
+				// The URL is also returned to the caller, which can open it manually.
+			}
+		},
 	};
 }
 
@@ -356,7 +376,7 @@ export async function createLoginBridge({
 	url.searchParams.set('state', state);
 	url.searchParams.set('action', 'login');
 	const bridgeUrl = url.toString();
-	await openBridgeUrl({ url: bridgeUrl, shouldOpen: options.open, server });
+	await loopback.open({ url: bridgeUrl, shouldOpen: options.open });
 	return { url: bridgeUrl, done, close };
 }
 
@@ -394,12 +414,12 @@ export async function createExecutionBridge({
 	const identity = { requestId, network };
 	const loopback = await createLoopbackServer(webOrigin);
 	const { server, port, close } = loopback;
-	EXECUTIONS.set(requestId, { ...identity, status: 'pending' });
+	setExecution({ ...identity, status: 'pending' });
 
 	const deadline = Date.now() + options.timeoutMs;
 	const expire = setTimeout(() => {
 		if (getExecutionStatus(requestId)?.status === 'pending') {
-			EXECUTIONS.set(requestId, { ...identity, status: 'expired' });
+			setExecution({ ...identity, status: 'expired' });
 		}
 		close();
 	}, options.timeoutMs).unref();
@@ -469,7 +489,7 @@ export async function createExecutionBridge({
 						respond({ response, status: 400, body: { error: 'Transaction digest mismatch' } });
 						return;
 					}
-					EXECUTIONS.set(requestId, { ...identity, status: 'unconfirmed', digest: expectedDigest });
+					setExecution({ ...identity, status: 'unconfirmed', digest: expectedDigest });
 					unconfirmedReceipts.set(requestId, {
 						network,
 						sender: normalizedSender,
@@ -491,7 +511,7 @@ export async function createExecutionBridge({
 							status: 'failed',
 							error: walletError(payload['error']),
 						};
-				EXECUTIONS.set(requestId, status);
+				setExecution(status);
 				clearTimeout(expire);
 				respond({ response, status: 200, body: { ok: true } });
 				setTimeout(close, BRIDGE_CLOSE_DELAY_MS).unref();
@@ -504,7 +524,7 @@ export async function createExecutionBridge({
 	url.searchParams.set('port', String(port));
 	url.searchParams.set('state', state);
 	const approvalUrl = url.toString();
-	await openBridgeUrl({ url: approvalUrl, shouldOpen: options.open, server });
+	await loopback.open({ url: approvalUrl, shouldOpen: options.open });
 	return { requestId, approvalUrl };
 }
 
@@ -587,6 +607,6 @@ export async function createLogoutBridge({
 		url.searchParams.set('all', 'true');
 	}
 	const bridgeUrl = url.toString();
-	await openBridgeUrl({ url: bridgeUrl, shouldOpen: options.open, server });
+	await loopback.open({ url: bridgeUrl, shouldOpen: options.open });
 	return { url: bridgeUrl, done, close };
 }

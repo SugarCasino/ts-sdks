@@ -6,8 +6,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import open from 'open';
 
+/**
+ * Browsers read the launcher page within moments; removing it early limits what a killed process
+ * leaves behind.
+ */
+export const LAUNCHER_LIFETIME_MS: number = 60_000;
+
 export type BrowserLaunch = {
-	/** Removes the launcher page once the flow no longer needs it. */
+	/**
+	 * Removes the launcher page once the flow no longer needs it. It also runs after
+	 * {@link LAUNCHER_LIFETIME_MS}.
+	 */
 	dispose: () => void;
 };
 
@@ -33,7 +42,9 @@ function launcherPage(url: string): string {
  */
 export async function openPrivateUrl(url: string): Promise<BrowserLaunch> {
 	const directory = await mkdtemp(join(tmpdir(), 'sugar-mcp-'));
+	let expiry: NodeJS.Timeout | undefined;
 	const dispose = () => {
+		clearTimeout(expiry);
 		void rm(directory, { recursive: true, force: true }).catch(() => {});
 	};
 	try {
@@ -49,5 +60,6 @@ export async function openPrivateUrl(url: string): Promise<BrowserLaunch> {
 		dispose();
 		throw error;
 	}
+	expiry = setTimeout(dispose, LAUNCHER_LIFETIME_MS).unref();
 	return { dispose };
 }

@@ -16,6 +16,7 @@ import {
 	clearCredentials,
 	createLoginBridge,
 	createLogoutBridge,
+	credentialsPath,
 	DEFAULT_MAX_BODY_BYTES,
 	DEFAULT_TIMEOUT_MS,
 	loadCredentials,
@@ -171,7 +172,7 @@ export async function runSugarCli(argv: Array<string> = hideBin(process.argv)): 
 				process.stdout.write(
 					args.json
 						? `${JSON.stringify({ cleaned: true })}\n`
-						: 'Removed all local Sugar MCP credentials.\n',
+						: `Removed the paired wallet credentials (${credentialsPath()}).\nSession wallets were kept: their details stay in session-wallets.json in the same folder, and their signing keys stay in the operating-system keychain.\n`,
 				);
 			},
 		)

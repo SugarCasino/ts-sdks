@@ -20,6 +20,7 @@ import {
 } from './storage.js';
 
 const KEYCHAIN_SERVICE: string = 'com.sugar.mcp';
+export const SESSION_WALLET_NAME_MAX_LENGTH: number = 80;
 export const SESSION_WALLETS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'session-wallets.json');
 const PENDING_SESSION_WALLET_FILE = join(SUGAR_MCP_DATA_DIRECTORY, 'session-wallet-pending.json');
 const sessionWalletMutex = new FileMutex(
@@ -177,6 +178,11 @@ export async function persistSessionWallet({
 	source: SessionWallet['source'];
 	name: string;
 }): Promise<SessionWallet> {
+	if (name.trim().length > SESSION_WALLET_NAME_MAX_LENGTH) {
+		throw new RangeError(
+			`Session wallet name must be at most ${SESSION_WALLET_NAME_MAX_LENGTH} characters.`,
+		);
+	}
 	const id = randomUuid();
 	const wallet: SessionWallet = {
 		id,

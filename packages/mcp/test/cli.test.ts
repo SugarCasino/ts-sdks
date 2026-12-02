@@ -142,3 +142,24 @@ describe('sugar cli bridge options', () => {
 		stderr.mockRestore();
 	});
 });
+
+describe('sugar cli clean', () => {
+	it('reports that session wallets were kept', async () => {
+		const clear = vi.spyOn(wallet, 'clearCredentials').mockResolvedValue();
+		const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+		try {
+			await runSugarCli(['clean']);
+			expect(clear).toHaveBeenCalledOnce();
+			const output = String(stdout.mock.calls[0]?.[0]);
+			expect(output).toContain(
+				`Removed the paired wallet credentials (${wallet.credentialsPath()}).`,
+			);
+			expect(output).toContain('Session wallets were kept');
+			expect(output).toContain('operating-system keychain');
+			expect(output).not.toContain('Removed all');
+		} finally {
+			stdout.mockRestore();
+			clear.mockRestore();
+		}
+	});
+});
