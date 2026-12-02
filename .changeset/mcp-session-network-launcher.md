@@ -16,3 +16,5 @@
 - `providerUrl` also rejects IPv4-compatible and NAT64/6to4 IPv6 addresses, benchmarking, multicast and reserved ranges, and host names that resolve to a private address.
 - Wallet balance reads stop after 30 seconds and look up on-chain metadata for at most 50 unknown coin types; the others show their type name.
 - NFT names, descriptions and URLs, and fallback coin symbols, are returned without control characters and with bounded length.
+- The session wallet setup page shows input errors, such as a missing confirmation or an invalid name, and lets you correct them on the same page instead of ending the setup. The recovery phrase is cleared once the wallet is saved or the page closes.
+- The cross-process lock files in `~/.sugar-mcp` are created owner-only (0600), like the other wallet files.

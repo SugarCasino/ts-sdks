@@ -6,6 +6,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { EventLogRow } from '@/lib/sugar-types';
 
 const STORAGE_KEY = 'sugar-playground:event:logs';
+/** Newest rows kept in the log and in localStorage. */
+const MAX_EVENT_LOG_ROWS = 200;
 
 type EventLogStore = {
 	rows: Array<EventLogRow>;
@@ -19,7 +21,7 @@ export const useEventLogStore = create<EventLogStore>()(
 			rows: [],
 			addRows: (incomingRows) => {
 				set((state) => ({
-					rows: [...incomingRows, ...state.rows],
+					rows: [...incomingRows, ...state.rows].slice(0, MAX_EVENT_LOG_ROWS),
 				}));
 			},
 			clearRows: () => {

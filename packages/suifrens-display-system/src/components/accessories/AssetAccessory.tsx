@@ -25,7 +25,8 @@ function resolveAssetSrc({
 	}
 
 	const assets: Readonly<Record<string, string>> = ACCESSORY_ASSET_MANIFEST;
-	const assetSrc = assets[name];
+	// Accessory names come from callers, so inherited keys such as `constructor` must not match.
+	const assetSrc = Object.hasOwn(assets, name) ? assets[name] : undefined;
 	return assetSrc != null && assetSrc !== ''
 		? { assetSrc, symbolId: layer ?? 'default' }
 		: undefined;

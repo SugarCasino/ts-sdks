@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { open } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const SQLITE_BUSY = 5;
@@ -20,6 +21,13 @@ export class FileMutex {
 
 	async runExclusive<T>(operation: () => Promise<T>): Promise<T> {
 		const { DatabaseSync } = await import('node:sqlite');
+		// SQLite would create the file with the process umask; make it owner-only like the other wallet files.
+		const file = await open(this.#path, 'a', 0o600);
+		try {
+			await file.chmod(0o600);
+		} finally {
+			await file.close();
+		}
 		const db = new DatabaseSync(this.#path);
 		try {
 			const deadline = performance.now() + LOCK_TIMEOUT_MS;

@@ -77,17 +77,19 @@ function page({
 	state,
 	mnemonic,
 	currentWallet,
+	error,
 }: {
 	state: string;
 	mnemonic: string;
 	currentWallet: SessionWallet | null;
+	error?: string | undefined;
 }): string {
 	const existingWallets = currentWallet
 		? `<p class="lead">You already have a local session wallet at <code class="inline">${escapeHtml(currentWallet.address)}</code>. Creating or importing another wallet adds it to your local wallet list.</p>`
 		: '';
 	return layout({
 		title: 'Sugar session wallet',
-		children: `<p class="eyebrow">SUGAR MCP</p><h1 class="heading">Session wallet</h1>
+		children: `<p class="eyebrow">SUGAR MCP</p><h1 class="heading">Session wallet</h1>${error == null ? '' : `<p class="notice" role="alert">${escapeHtml(error)}</p>`}
 <p class="notice">Keep this recovery phrase private. Do not paste it into an AI chat, MCP tool, or website.</p>
 <p class="lead">Each wallet is shared by Sugar mainnet and testnet. Save the phrase offline, then confirm it. You can later import it into a compatible Sui wallet to recover the session-wallet funds.</p>${existingWallets}
 <code class="recovery">${escapeHtml(mnemonic)}</code>
@@ -159,7 +161,7 @@ export async function createSessionWalletSetup({
 	});
 	const state = randomHex(WALLET_STATE_TOKEN_BYTES);
 	const launchToken = randomHex(WALLET_STATE_TOKEN_BYTES);
-	let phase: 'launch' | 'form' | 'closed' = 'launch';
+	let phase: 'launch' | 'form' | 'saving' | 'closed' = 'launch';
 	let mnemonic = '';
 	const deadline = Date.now() + resolvedTimeoutMs;
 	const currentWallet = await loadSessionWallet();
@@ -201,6 +203,8 @@ export async function createSessionWalletSetup({
 				response.writeHead(404).end();
 				return;
 			}
+			// Set once this request owns the form, so its own errors reopen the form for another try.
+			let saving = false;
 			try {
 				const form = await readForm(request);
 				if (url.pathname === '/begin') {
@@ -222,7 +226,8 @@ export async function createSessionWalletSetup({
 					response.writeHead(403).end();
 					return;
 				}
-				phase = 'closed';
+				phase = 'saving';
+				saving = true;
 				const wallet =
 					url.pathname === '/import-private-key'
 						? await persistSessionWallet({
@@ -251,19 +256,24 @@ export async function createSessionWalletSetup({
 					'content-type': 'text/html; charset=utf-8',
 					'cache-control': 'no-store',
 				});
+				phase = 'closed';
 				mnemonic = '';
 				response.end(success({ wallet, accountUrl }));
 				setTimeout(() => {
 					server.close();
 				}, SESSION_SETUP_CLOSE_DELAY_MS).unref();
 			} catch (error) {
+				const message = error instanceof Error ? error.message : 'Unable to save session wallet.';
 				response.writeHead(400, {
 					'content-type': 'text/html; charset=utf-8',
 					'cache-control': 'no-store',
 				});
-				response.end(
-					failure(error instanceof Error ? error.message : 'Unable to save session wallet.'),
-				);
+				if (saving && phase === 'saving') {
+					phase = 'form';
+					response.end(page({ state, mnemonic, currentWallet, error: message }));
+					return;
+				}
+				response.end(failure(message));
 			}
 		}),
 	);
