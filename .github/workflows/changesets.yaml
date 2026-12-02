@@ -39,9 +39,56 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  release:
-    needs: build
+  # Opens or updates the version PR. It runs repository scripts, formatting and `mise lock`, so it gets no OIDC token.
+  version:
     if: github.ref == 'refs/heads/main'
+    environment: release
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      has_changesets: ${{ steps.changesets.outputs.hasChangesets }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: ./.github/actions/setup-pnpm
+        with:
+          cache: 'false'
+
+      - name: Set up mise for release versioning
+        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          minimum_release_age: 48h
+          install: false
+
+      - name: Create Changesets GitHub App token
+        id: changesets-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.CHANGESETS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CHANGESETS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create or update the version PR
+        id: changesets
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          github-token: ${{ steps.changesets-token.outputs.token }}
+          version-script: pnpm run changeset:version:release
+          commit-message: 'ci: version packages'
+          pr-title: 'chore(release): version packages'
+
+  # Publishes the build output once the version PR is merged. Only this job can request an OIDC token.
+  release:
+    needs: [build, version]
+    if: github.ref == 'refs/heads/main' && needs.version.outputs.has_changesets == 'false'
     environment: release
     permissions:
       contents: read
@@ -69,12 +116,6 @@ jobs:
           name: package-dist
           path: packages
 
-      - name: Set up mise for release versioning
-        uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
-        with:
-          minimum_release_age: 48h
-          install: false
-
       - name: Create Changesets GitHub App token
         id: changesets-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -84,15 +125,12 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Create release PR or publish packages
+      - name: Publish packages
         id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           github-token: ${{ steps.changesets-token.outputs.token }}
-          version-script: pnpm run changeset:version:release
           publish-script: pnpm exec changeset publish
-          commit-message: 'ci: version packages'
-          pr-title: 'chore(release): version packages'
 
   publish-mcp-registry:
     needs: release

@@ -1,18 +1,6 @@
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { fromBase64 } from '@mysten/sui/utils';
-import type { SugarClient } from '@sugarcasino/sdk';
 import { fromMoveFloat, isMoveFloat, parseSugarEvent } from '@sugarcasino/sdk/utils';
-import { bigintToString } from '@/lib/sugar-app';
 import type { EventLogRow } from '@/lib/sugar-types';
-
-type EventWithBcsPayload = {
-	bcs?: string | Uint8Array | undefined;
-	contents?:
-		| {
-				value?: string | Uint8Array | Array<number> | undefined;
-		  }
-		| undefined;
-};
 
 const textDecoder = new TextDecoder();
 
@@ -23,24 +11,6 @@ function formatCoinType(value: unknown): string {
 		typeof value.name === 'string'
 		? value.name
 		: 'unknown';
-}
-
-function bytesFromEvent(event: unknown) {
-	if (typeof event !== 'object' || event == null) {
-		return;
-	}
-
-	const eventWithBcsPayload = event as EventWithBcsPayload;
-	const value = eventWithBcsPayload.bcs ?? eventWithBcsPayload.contents?.value;
-	if (value == null || value === '') {
-		return;
-	}
-
-	if (typeof value === 'string') {
-		return fromBase64(value);
-	}
-
-	return value instanceof Uint8Array ? value : new Uint8Array(value);
 }
 
 function decodeByteArray(value: unknown) {
@@ -114,12 +84,7 @@ function createRow(
 }
 
 function createEventRow(digest: string, event: SuiClientTypes.Event): EventLogRow | null {
-	const bytes = bytesFromEvent(event);
-	if (!bytes) {
-		return null;
-	}
-
-	const sugarEvent = parseSugarEvent({ ...event, bcs: bytes });
+	const sugarEvent = parseSugarEvent(event);
 	if (!sugarEvent) {
 		return null;
 	}
@@ -133,8 +98,8 @@ function createEventRow(digest: string, event: SuiClientTypes.Event): EventLogRo
 		...(eventType === 'BetResultEvent'
 			? [
 					`coin: ${formatCoinType(payload['coin_type'])}`,
-					`stake: ${bigintToString(payload['stake_amount'])}`,
-					`outcome: ${bigintToString(payload['outcome_amount'])}`,
+					`stake: ${String(payload['stake_amount'])}`,
+					`outcome: ${String(payload['outcome_amount'])}`,
 					`unsafe oracle price: ${formatOraclePrice(payload['unsafe_oracle_usd_coin_price'])}`,
 					`adjusted oracle price: ${formatOraclePrice(payload['adjusted_oracle_usd_coin_price'])}`,
 					gameDetails ? formatGameDetails(gameDetails) : '',
@@ -143,17 +108,17 @@ function createEventRow(digest: string, event: SuiClientTypes.Event): EventLogRo
 			: eventType === 'GameCreatedEvent'
 				? [
 						`creator side: ${creatorIsTails ? 'tails' : 'heads'}`,
-						`stake: ${bigintToString(payload['stake_per_player'])}`,
+						`stake: ${String(payload['stake_per_player'])}`,
 						`private: ${String(payload['is_private'])}`,
 					]
 				: eventType === 'GameResolvedEvent'
 					? [
 							`winner: ${String(payload['winner'])}`,
-							`pot: ${bigintToString(payload['total_pot'])}`,
-							`payout: ${bigintToString(payload['payout_amount'])}`,
+							`pot: ${String(payload['total_pot'])}`,
+							`payout: ${String(payload['payout_amount'])}`,
 						]
 					: [
-							`stake: ${bigintToString(payload['stake_per_player'])}`,
+							`stake: ${String(payload['stake_per_player'])}`,
 							`private: ${String(payload['is_private'])}`,
 						]),
 	]
@@ -167,11 +132,7 @@ function createEventRow(digest: string, event: SuiClientTypes.Event): EventLogRo
 	});
 }
 
-export function parseSugarEvents(
-	_client: { sugar: SugarClient },
-	digest: string,
-	events: Array<SuiClientTypes.Event> | undefined,
-) {
+export function parseSugarEvents(digest: string, events: Array<SuiClientTypes.Event> | undefined) {
 	return (events ?? [])
 		.map((event) => createEventRow(digest, event))
 		.filter((row): row is EventLogRow => row != null);

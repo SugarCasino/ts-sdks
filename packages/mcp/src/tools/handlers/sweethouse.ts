@@ -6,16 +6,19 @@ import {
 	createSugarClient,
 	resolveDefaultCoinType,
 	type SugarClientBundle,
+	type SweetHouseReadOnlyPlan,
 	type ToolTextResult,
 	type TransactionSummaryContext,
 } from '../../runtime/index.js';
 import { toBaseUnits, toCurrencyAmountText } from '../../utils/index.js';
 import { requireString } from '../../utils/validation.js';
 import { assertHostedApprovalSupport } from '../../wallet/index.js';
-import type {
-	BuildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInput,
-	BuildSweetHouseDepositTransactionInput,
-	BuildSweetHouseRedeemRequestTransactionInput,
+import {
+	type BuildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInput,
+	type BuildSweetHouseDepositTransactionInput,
+	type BuildSweetHouseRedeemRequestTransactionInput,
+	SWEETHOUSE_AMOUNT_REQUIRED_FIELDS,
+	SWEETHOUSE_CLAIM_REQUIRED_FIELDS,
 } from '../schemas/index.js';
 import {
 	assertTrustedExecutionConfig,
@@ -25,6 +28,7 @@ import {
 	getConfigInput,
 	getMode,
 	getSugarPackageId,
+	readOnlyPlanBase,
 	resolveCoinMetadata,
 	resolveTransactionOwner,
 } from './shared.js';
@@ -56,22 +60,19 @@ function sweetHousePlan({
 	const coinType = resolveDefaultCoinType({ config, coinType: input.coinType });
 	const packageId = getSugarPackageId({ config, pkg: 'core' });
 	return asTextResponse({
-		mode: 'read-only',
-		network: config.network,
-		config,
-		plan: {
+		...readOnlyPlanBase(config, {
 			target: `${packageId}::sweethouse::${SWEETHOUSE_FUNCTIONS[action]}`,
 			typeArguments: [coinType],
 			requiredInputs,
 			notes,
-		},
+		}),
 		sweethouse: {
 			action,
 			coinType,
 			packageId,
 			sweetHouseId: config.sdk.objectIds.sweetHouse,
 		},
-	});
+	} satisfies SweetHouseReadOnlyPlan);
 }
 
 async function buildSweetHouseTransactionTool({
@@ -164,7 +165,7 @@ export async function buildSweetHouseDepositTransactionTool(
 		return sweetHousePlan({
 			input,
 			action: 'deposit',
-			requiredInputs: ['owner', 'amount'],
+			requiredInputs: [...SWEETHOUSE_AMOUNT_REQUIRED_FIELDS],
 			notes: ['Deposits into the SweetHouse public pool and returns staked coins to owner.'],
 		});
 	}
@@ -179,7 +180,7 @@ export async function buildSweetHouseRedeemRequestTransactionTool(
 		return sweetHousePlan({
 			input,
 			action: 'redeem-request',
-			requiredInputs: ['owner', 'amount'],
+			requiredInputs: [...SWEETHOUSE_AMOUNT_REQUIRED_FIELDS],
 			notes: ['Creates a SweetHouse redeem request by spending staked coins from owner.'],
 		});
 	}
@@ -194,7 +195,7 @@ export async function buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionT
 		return sweetHousePlan({
 			input,
 			action: 'claim-own-redeem-request-after-delay',
-			requiredInputs: ['owner', 'requestId'],
+			requiredInputs: [...SWEETHOUSE_CLAIM_REQUIRED_FIELDS],
 			notes: [
 				'Claims a delayed redeem request. The signer must be the address that created the request.',
 			],

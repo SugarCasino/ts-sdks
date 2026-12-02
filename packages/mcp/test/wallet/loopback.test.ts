@@ -6,10 +6,14 @@ import { Socket } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	asyncRequestListener,
+	createLoopbackHttpServer,
 	getLoopbackServerPort,
+	LOOPBACK_HEADERS_TIMEOUT_MS,
 	LOOPBACK_HOST,
 	LOOPBACK_ORIGIN,
+	LOOPBACK_REQUEST_TIMEOUT_MS,
 	loopbackOrigin,
+	MAX_LOOPBACK_CONNECTIONS,
 	MAX_OPEN_LOOPBACK_SERVERS,
 	reserveLoopbackServer,
 } from '../../src/wallet/loopback.js';
@@ -85,6 +89,57 @@ describe('reserveLoopbackServer', () => {
 			for (const server of [...servers.slice(1), next]) {
 				server.emit('close');
 			}
+		}
+	});
+});
+
+describe('createLoopbackHttpServer', () => {
+	it('bounds connections and request time on every wallet loopback server', () => {
+		const server = createLoopbackHttpServer();
+		try {
+			expect(server.maxConnections).toBe(MAX_LOOPBACK_CONNECTIONS);
+			expect(server.headersTimeout).toBe(LOOPBACK_HEADERS_TIMEOUT_MS);
+			expect(server.requestTimeout).toBe(LOOPBACK_REQUEST_TIMEOUT_MS);
+		} finally {
+			server.emit('close');
+		}
+	});
+
+	it('drops connections past the limit while the earlier ones stay open', async () => {
+		const server = createLoopbackHttpServer();
+		await new Promise<void>((resolve) => {
+			server.listen(0, LOOPBACK_HOST, resolve);
+		});
+		const port = getLoopbackServerPort(server);
+		const connect = () =>
+			new Promise<Socket>((resolve) => {
+				const socket = new Socket();
+				socket.connect(port, LOOPBACK_HOST, () => {
+					resolve(socket);
+				});
+			});
+		const sockets: Array<Socket> = [];
+		try {
+			sockets.push(
+				...(await Promise.all(Array.from({ length: MAX_LOOPBACK_CONNECTIONS }, connect))),
+			);
+			const extra = await connect();
+			sockets.push(extra);
+			await new Promise<void>((resolve) => {
+				extra.once('close', () => {
+					resolve();
+				});
+			});
+			expect(sockets.slice(0, -1).every((socket) => !socket.destroyed)).toBe(true);
+		} finally {
+			for (const socket of sockets) {
+				socket.destroy();
+			}
+			await new Promise<void>((resolve) => {
+				server.close(() => {
+					resolve();
+				});
+			});
 		}
 	});
 });

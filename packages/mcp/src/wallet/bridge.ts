@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { TransactionDataBuilder } from '@mysten/sui/transactions';
 import { fromBase64, normalizeSuiAddress } from '@mysten/sui/utils';
@@ -26,10 +26,10 @@ import {
 import { type BrowserLaunch, openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
+	createLoopbackHttpServer,
 	getLoopbackServerPort,
 	LOOPBACK_HOST,
 	loopbackOrigin,
-	reserveLoopbackServer,
 } from './loopback.js';
 import { MAX_TIMEOUT_MS, resolvePositiveInteger } from './utils.js';
 
@@ -64,25 +64,20 @@ export type ExecutionStatus = {
 	digest?: string | undefined;
 	error?: string | undefined;
 };
-/** How long finished execution statuses stay available to `get_execution_status`. */
+/** How long finished or unconfirmed execution statuses stay available to `get_execution_status`. */
 export const EXECUTION_RETENTION_MS: number = 60 * 60_000;
-const TERMINAL_EXECUTION_STATUSES: ReadonlySet<ExecutionStatus['status']> = new Set([
-	'approved',
-	'rejected',
-	'failed',
-	'expired',
-]);
 const EXECUTIONS: Map<string, { execution: ExecutionStatus; updatedAt: number }> = new Map();
 
-/** Records a status and drops finished requests older than the retention window. */
+/**
+ * Records a status and drops requests not updated within the retention window. Pending requests
+ * expire with their bridge, so only they are kept.
+ */
 function setExecution(execution: ExecutionStatus): void {
 	const now = Date.now();
 	for (const [requestId, entry] of EXECUTIONS) {
-		if (
-			TERMINAL_EXECUTION_STATUSES.has(entry.execution.status) &&
-			now - entry.updatedAt > EXECUTION_RETENTION_MS
-		) {
+		if (entry.execution.status !== 'pending' && now - entry.updatedAt > EXECUTION_RETENTION_MS) {
 			EXECUTIONS.delete(requestId);
+			unconfirmedReceipts.delete(requestId);
 		}
 	}
 	EXECUTIONS.set(execution.requestId, { execution, updatedAt: now });
@@ -250,10 +245,11 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 	port: number;
 	close: () => void;
 	authorize: (input: { request: IncomingMessage; response: ServerResponse }) => boolean;
-	open: (input: { url: string; shouldOpen: boolean }) => Promise<void>;
+	disposeLauncher: () => void;
+	/** Opens the URL in the browser and reports whether it did. */
+	open: (input: { url: string; shouldOpen: boolean }) => Promise<boolean>;
 }> {
-	const server = createServer();
-	reserveLoopbackServer(server);
+	const server = createLoopbackHttpServer();
 	let launch: BrowserLaunch | undefined;
 	await new Promise<void>((resolve) => {
 		server.listen(0, LOOPBACK_HOST, resolve);
@@ -278,8 +274,6 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 			respond({ response, status: 403, body: { error: 'Forbidden' } });
 			return false;
 		}
-		// The page has loaded, so the launcher holding its URL is no longer needed.
-		launch?.dispose();
 		if (request.method === 'OPTIONS') {
 			if (request.headers['access-control-request-private-network'] === 'true') {
 				response.setHeader('access-control-allow-private-network', 'true');
@@ -296,15 +290,20 @@ async function createLoopbackServer(webOrigin: string): Promise<{
 			server.close();
 		},
 		authorize,
+		// Called only after the page proves it holds the state, so another local process cannot remove the launcher first.
+		disposeLauncher: () => {
+			launch?.dispose();
+		},
 		open: async ({ url, shouldOpen }) => {
 			if (!shouldOpen) {
-				return;
+				return false;
 			}
 			try {
 				launch = await openPrivateUrl(url);
 				server.once('close', launch.dispose);
+				return true;
 			} catch {
-				// The URL is also returned to the caller, which can open it manually.
+				return false;
 			}
 		},
 	};
@@ -347,6 +346,7 @@ export async function createLoginBridge({
 					return;
 				}
 				preflight = true;
+				loopback.disposeLauncher();
 				respond({ response, status: 200, body: { ok: true, network } });
 				return;
 			}
@@ -414,7 +414,7 @@ export async function createExecutionBridge({
 	webOrigin: string;
 	transactionBytesBase64: string;
 	summary: unknown;
-} & BridgeOptions): Promise<{ requestId: string; approvalUrl: string }> {
+} & BridgeOptions): Promise<{ requestId: string; approvalUrl?: string | undefined }> {
 	const options = resolveBridgeOptions(bridgeOptions);
 	const credentials = await loadCredentials();
 	const profile = credentials.profiles[network];
@@ -458,6 +458,7 @@ export async function createExecutionBridge({
 				return;
 			}
 			if (request.method === 'GET' && url.pathname === '/request') {
+				loopback.disposeLauncher();
 				respond({
 					response,
 					status: 200,
@@ -536,8 +537,9 @@ export async function createExecutionBridge({
 	url.searchParams.set('port', String(port));
 	url.searchParams.set('state', state);
 	const approvalUrl = url.toString();
-	await loopback.open({ url: approvalUrl, shouldOpen: options.open });
-	return { requestId, approvalUrl };
+	// The URL carries the bridge state, so it reaches the caller only when the browser could not open it.
+	const opened = await loopback.open({ url: approvalUrl, shouldOpen: options.open });
+	return opened ? { requestId } : { requestId, approvalUrl };
 }
 
 export async function createLogoutBridge({
@@ -579,6 +581,7 @@ export async function createLogoutBridge({
 					respond({ response, status: 403, body: { error: 'Invalid logout state' } });
 					return;
 				}
+				loopback.disposeLauncher();
 				respond({ response, status: 200, body: { network, all } });
 				return;
 			}

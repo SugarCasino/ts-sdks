@@ -10,5 +10,6 @@ export type { RunnerKitOptions } from './types/runner-kit.type.js';
 export type {
 	SoccerTeamCountryCode,
 	SoccerTeamKit,
+	SoccerTeamPattern,
 	SoccerTeamSide,
 } from './types/soccer-kit.type.js';

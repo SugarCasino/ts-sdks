@@ -49,7 +49,7 @@ You can reuse the object returned by `resolveSoccerTeamKit('GLOBAL')` as a socce
 
 Use `renderOptions.placement` to position an accessory for each species in either renderer. For example, `{ bullshark: { x: 40, y: -20 } }` shifts the artwork only on bullsharks. Placement also supports rotation in degrees and uniform scale around `originX` and `originY`, which default to the center of the character canvas.
 
-For ordinary accessories, set `renderOptions.assetSrc` to replace the catalogue artwork. The embedded renderer uses that source directly, so use an SVG data URL when the export needs to stand alone.
+For ordinary accessories, set `renderOptions.assetSrc` to replace the catalogue artwork. The embedded renderer uses that source directly, so use an SVG data URL when the export needs to stand alone. The renderer loads any URL you pass, so don't build `assetSrc` from untrusted input: allow only URLs and data URLs you control.
 
 To adjust the framing in either renderer, set `renderOptions.viewport` in the character's SVG coordinates, for example `{ x: -100, y: 0, width: 3200, height: 3000 }`. Leave it unset to use the accessory's default framing. For a crown in the `crowns` category with a VIP catalogue name, that includes the padding around the artwork, even if you supply your own `assetSrc`.
 

@@ -1001,7 +1001,7 @@ async function executeIntegrationTransaction({
 			);
 		}
 
-		const rows = parseSugarEvents(currentClient, digest, finalResult.Transaction.events);
+		const rows = parseSugarEvents(digest, finalResult.Transaction.events);
 		if (rows.length > 0) {
 			addRows(rows);
 		}

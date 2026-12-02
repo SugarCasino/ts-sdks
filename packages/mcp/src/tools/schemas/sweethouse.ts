@@ -14,6 +14,9 @@ import {
 	suiObjectIdSchema,
 } from './shared.js';
 
+export const SWEETHOUSE_AMOUNT_REQUIRED_FIELDS = ['owner', 'amount'] as const;
+export const SWEETHOUSE_CLAIM_REQUIRED_FIELDS = ['owner', 'requestId'] as const;
+
 const sweethouseBuildInputSchema = readInputSchema
 	.extend({
 		mode: z
@@ -39,7 +42,7 @@ export const buildSweetHouseDepositTransactionInputSchema = sweethouseBuildInput
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'amount'] });
+		requireTransactionFields({ input, context, fields: SWEETHOUSE_AMOUNT_REQUIRED_FIELDS });
 	});
 
 export const buildSweetHouseRedeemRequestTransactionInputSchema = sweethouseBuildInputSchema
@@ -52,7 +55,7 @@ export const buildSweetHouseRedeemRequestTransactionInputSchema = sweethouseBuil
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'amount'] });
+		requireTransactionFields({ input, context, fields: SWEETHOUSE_AMOUNT_REQUIRED_FIELDS });
 	});
 
 export const buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema =
@@ -62,7 +65,7 @@ export const buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchem
 		})
 		.strict()
 		.superRefine((input, context) => {
-			requireTransactionFields({ input, context, fields: ['owner', 'requestId'] });
+			requireTransactionFields({ input, context, fields: SWEETHOUSE_CLAIM_REQUIRED_FIELDS });
 		});
 
 export type BuildSweetHouseDepositTransactionInput = z.input<

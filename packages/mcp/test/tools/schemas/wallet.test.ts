@@ -8,6 +8,7 @@ import {
 	getSessionWalletInputSchema,
 	getWalletBalancesInputSchema,
 	listWalletCoinsInputSchema,
+	MAX_CONNECTION_TIMEOUT_MS,
 	sessionWalletInputSchema,
 } from '../../../src/tools/schemas/wallet.js';
 
@@ -19,11 +20,9 @@ describe('wallet input schemas', () => {
 	});
 
 	it.each([
-		[
-			'all bridge options',
-			{ network: 'mainnet', timeoutMs: 1000, maxBodyBytes: 2048, open: false },
-		],
+		['all bridge options', { network: 'mainnet', timeoutMs: 1000, maxBodyBytes: 2048, open: true }],
 		['explicit open', { open: true }],
+		['the longest bridge timeout', { timeoutMs: MAX_CONNECTION_TIMEOUT_MS }],
 	])('accepts %s for connection tools', (_name, input) => {
 		expect(connectionInputSchema.parse(input)).toEqual(input);
 	});
@@ -31,6 +30,12 @@ describe('wallet input schemas', () => {
 	it.each([
 		['caller-selected web origin', { webUrl: 'https://example.com' }, /Unrecognized key/u],
 		['non-positive timeout', { timeoutMs: 0 }, /Too small/u],
+		['timeout above 30 minutes', { timeoutMs: MAX_CONNECTION_TIMEOUT_MS + 1 }, /Too big/u],
+		[
+			'open false, which would hide the bridge URL',
+			{ open: false },
+			/open: false is not supported/u,
+		],
 		['non-integer body size', { maxBodyBytes: 1.5 }, /expected int/u],
 		['removed noOpen option', { noOpen: true }, /Unrecognized key/u],
 		[

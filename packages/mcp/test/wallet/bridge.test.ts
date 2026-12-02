@@ -116,10 +116,22 @@ async function setupApproval(timeoutMs?: number) {
 		open: false,
 		timeoutMs,
 	});
-	const origin = bridgeOrigin(approval.approvalUrl, 'port');
-	const state = new URL(approval.approvalUrl).searchParams.get('state');
+	const { approvalUrl } = approval;
+	if (approvalUrl == null) {
+		throw new Error('A bridge that does not open the browser returns its approval URL.');
+	}
+	const origin = bridgeOrigin(approvalUrl, 'port');
+	const state = new URL(approvalUrl).searchParams.get('state');
 	const digest = TransactionDataBuilder.getDigestFromBytes(bytes);
-	return { ...approval, origin, url: `${origin}/callback`, state, digest, transactionBytesBase64 };
+	return {
+		...approval,
+		approvalUrl,
+		origin,
+		url: `${origin}/callback`,
+		state,
+		digest,
+		transactionBytesBase64,
+	};
 }
 function receiptFor(sender: string, digest: string) {
 	return {
@@ -446,7 +458,7 @@ describe('wallet loopback bridges', () => {
 		).rejects.toThrow(`Maximum bridge request body size must be at most ${bridge.MAX_BODY_BYTES}.`);
 	});
 
-	it('removes the launcher page once the paired page reaches the bridge', async () => {
+	it('removes the launcher page only after the paired page proves the bridge state', async () => {
 		const login = await bridge.createLoginBridge({ network: 'testnet', webOrigin });
 		const launcher = openBrowser.mock.lastCall![0];
 		const origin = bridgeOrigin(login.url, 'port');
@@ -457,6 +469,10 @@ describe('wallet loopback bridges', () => {
 			});
 			expect(existsSync(launcher)).toBe(true);
 			await expect(
+				fetch(`${origin}/handshake?state=${'0'.repeat(64)}`, { headers: { origin: webOrigin } }),
+			).resolves.toMatchObject({ status: 403 });
+			expect(existsSync(launcher)).toBe(true);
+			await expect(
 				fetch(`${origin}/handshake?state=${state}`, { headers: { origin: webOrigin } }),
 			).resolves.toMatchObject({ status: 200 });
 			await vi.waitFor(() => {
@@ -465,6 +481,25 @@ describe('wallet loopback bridges', () => {
 		} finally {
 			login.close();
 		}
+	});
+
+	it('returns the approval URL only when the browser could not open it', async () => {
+		await pairTestnetWallet();
+		const transactionBytesBase64 = toBase64(await buildApprovalBytes(address));
+		const request = {
+			network: 'testnet' as const,
+			webOrigin,
+			transactionBytesBase64,
+			summary: { game: 'coinflip' },
+			timeoutMs: 1000,
+		};
+		const opened = await bridge.createExecutionBridge(request);
+		expect(opened).not.toHaveProperty('approvalUrl');
+		expect(new URL(launchedUrl()).searchParams.get('state')).toMatch(/^[0-9a-f]{64}$/u);
+
+		openBrowser.mockRejectedValueOnce(new Error('No browser'));
+		const failed = await bridge.createExecutionBridge(request);
+		expect(failed.approvalUrl).toMatch(/[?&]state=[0-9a-f]{64}(?:&|$)/u);
 	});
 
 	it('keeps finished approval statuses only for the retention window', async () => {
@@ -484,6 +519,29 @@ describe('wallet loopback bridges', () => {
 			expect(bridge.getExecutionStatus(pending.requestId)).toMatchObject({ status: 'pending' });
 		} finally {
 			now.mockRestore();
+		}
+	});
+
+	it('drops an unconfirmed approval and its receipt lookup after the retention window', async () => {
+		const start = 1_000_000;
+		const now = vi.spyOn(Date, 'now').mockReturnValue(start);
+		const lookup = vi
+			.spyOn(CoreClient.prototype, 'waitForTransaction')
+			.mockRejectedValue(new Error('Provider unavailable'));
+		try {
+			const { url, state, digest, requestId } = await setupApproval(300);
+			expect((await postJson(url, { state, address, digest })).ok).toBe(true);
+			await delay(350);
+			expect(bridge.getExecutionStatus(requestId)).toMatchObject({ status: 'unconfirmed' });
+			now.mockReturnValue(start + bridge.EXECUTION_RETENTION_MS + 1);
+			await setupApproval(1000);
+			lookup.mockClear();
+
+			await expect(bridge.refreshExecutionStatus(requestId)).resolves.toBeNull();
+			expect(lookup).not.toHaveBeenCalled();
+		} finally {
+			now.mockRestore();
+			lookup.mockRestore();
 		}
 	});
 

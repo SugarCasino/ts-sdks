@@ -46,7 +46,7 @@ export function resolveSoccerCountryCode(country?: unknown): SoccerTeamCountryCo
 	return isSoccerCountryCode(normalized) ? normalized : 'US';
 }
 
-export function resolveSoccerTeamSide(side?: unknown): SoccerTeamSide {
+function resolveSoccerTeamSide(side?: unknown): SoccerTeamSide {
 	return SOCCER_TEAM_SIDES.find((candidate) => candidate === side) ?? 'home';
 }
 
@@ -64,7 +64,7 @@ export function resolveSoccerTeamKit(country?: unknown, side?: unknown): SoccerT
 	};
 }
 
-export function isLightHex(value: string): boolean {
+function isLightHex(value: string): boolean {
 	const hex = value.startsWith('#') ? value : `#${value}`;
 	if (!HEX_COLOR_PATTERN.test(hex)) {
 		return false;

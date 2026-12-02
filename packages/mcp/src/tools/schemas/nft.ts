@@ -11,6 +11,8 @@ import {
 	suiObjectIdSchema,
 } from './shared.js';
 
+export const NFT_MINT_REQUIRED_FIELDS = ['owner', 'specId'] as const;
+
 export const buildNftV1MintTransactionInputSchema = readInputSchema
 	.extend({
 		mode: z
@@ -32,7 +34,7 @@ export const buildNftV1MintTransactionInputSchema = readInputSchema
 	})
 	.strict()
 	.superRefine((input, context) => {
-		requireTransactionFields({ input, context, fields: ['owner', 'specId'] });
+		requireTransactionFields({ input, context, fields: NFT_MINT_REQUIRED_FIELDS });
 	});
 
 export type BuildNftV1MintTransactionInput = z.input<typeof buildNftV1MintTransactionInputSchema>;

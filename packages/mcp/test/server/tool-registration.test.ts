@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { SUGAR_MCP_APP_RESOURCE_URI } from '../../src/server/app-resource.js';
 import {
+	networkReadToolAnnotations,
 	readOnlyToolAnnotations,
 	registerSugarTools,
 	withToolErrors,
@@ -129,12 +130,12 @@ describe('MCP tool registration', () => {
 		expect(registeredTools['read_config']?._meta).toMatchObject(appToolMeta);
 		expect(registeredTools['read_game_metadata']).toMatchObject({
 			title: 'Read Sugar Game Metadata',
-			annotations: readOnlyToolAnnotations,
+			annotations: networkReadToolAnnotations,
 		});
 		expect(registeredTools['read_game_metadata']?._meta).toMatchObject(appToolMeta);
 		expect(registeredTools['list_nfts']).toMatchObject({
 			title: 'List Sugar NFTs',
-			annotations: readOnlyToolAnnotations,
+			annotations: networkReadToolAnnotations,
 			_meta: appToolMeta,
 		});
 		expect(registeredTools['build_coinflip_transaction']).toMatchObject({

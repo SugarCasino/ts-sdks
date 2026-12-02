@@ -37,10 +37,25 @@ describe('game input schemas', () => {
 			coinflipInputSchema.parse({
 				mode: 'execute',
 				executionWallet: 'session',
+				network: 'testnet',
 				stake: 1,
 				side: 'heads',
 			}),
-		).toMatchObject({ mode: 'execute', executionWallet: 'session' });
+		).toMatchObject({ mode: 'execute', executionWallet: 'session', network: 'testnet' });
+	});
+
+	it('requires an explicit network for session-wallet execution only', () => {
+		expect(() =>
+			coinflipInputSchema.parse({
+				mode: 'execute',
+				executionWallet: 'session',
+				stake: 1,
+				side: 'heads',
+			}),
+		).toThrow(/network is required/u);
+		expect(
+			coinflipInputSchema.parse({ mode: 'execute', owner, stake: 1, side: 'heads' }).network,
+		).toBeUndefined();
 	});
 
 	it('keeps PvP join game id optional for read-only planning', () => {

@@ -8,6 +8,8 @@ import { COIN_TYPE_DESCRIPTION } from './shared.js';
 
 export const DEFAULT_WALLET_COIN_PAGE_SIZE = 50;
 const MAX_WALLET_COIN_PAGE_SIZE = 100;
+/** Longest login or logout bridge lifetime a tool call may request; the CLI keeps its own limit. */
+export const MAX_CONNECTION_TIMEOUT_MS = 30 * 60_000;
 
 const walletOwnerSchema = z
 	.string()
@@ -53,9 +55,10 @@ export const connectionInputSchema = networkInputSchema
 			.number()
 			.int()
 			.positive()
+			.max(MAX_CONNECTION_TIMEOUT_MS)
 			.optional()
 			.describe(
-				'Milliseconds before the local browser bridge expires. Mirrors the login/logout CLI --timeout-ms option.',
+				'Milliseconds before the local browser bridge expires, at most 30 minutes. Mirrors the login/logout CLI --timeout-ms option.',
 			),
 		maxBodyBytes: z
 			.number()
@@ -68,9 +71,11 @@ export const connectionInputSchema = networkInputSchema
 		open: z
 			.boolean()
 			.optional()
-			.describe(
-				'Whether the login/logout CLI should open the bridge page. Defaults to true; set false to only return the bridge URL.',
-			),
+			.refine((open) => open !== false, {
+				message:
+					'open: false is not supported here because the tool never returns the bridge URL. Run "sugar login --no-open" in a terminal to get the URL instead.',
+			})
+			.describe('The login/logout bridge page always opens in the browser. Only true is accepted.'),
 	})
 	.strict();
 

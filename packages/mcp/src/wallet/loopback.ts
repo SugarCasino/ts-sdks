@@ -1,7 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
+import {
+	createServer,
+	type Server as HttpServer,
+	type IncomingMessage,
+	type RequestListener,
+	type ServerResponse,
+} from 'node:http';
 import type { Server } from 'node:net';
 
 export const LOOPBACK_HOST: string = '127.0.0.1';
@@ -9,6 +15,11 @@ export const LOOPBACK_ORIGIN: string = `http://${LOOPBACK_HOST}`;
 /** Wallet bridges and session setups this process keeps open at once. */
 export const MAX_OPEN_LOOPBACK_SERVERS: number = 8;
 let openLoopbackServers = 0;
+/** Connections one loopback server accepts at once, so unverified request bodies stay bounded. */
+export const MAX_LOOPBACK_CONNECTIONS: number = 16;
+/** Time a client has to send its headers, and its whole request, before the server drops it. */
+export const LOOPBACK_HEADERS_TIMEOUT_MS: number = 10_000;
+export const LOOPBACK_REQUEST_TIMEOUT_MS: number = 15_000;
 
 /** Counts a wallet loopback server until it closes, and rejects a new one past the limit. */
 export function reserveLoopbackServer(server: Pick<Server, 'once'>): void {
@@ -21,6 +32,22 @@ export function reserveLoopbackServer(server: Pick<Server, 'once'>): void {
 	server.once('close', () => {
 		openLoopbackServers -= 1;
 	});
+}
+
+/** Creates a counted wallet loopback server with bounded connections and request time. */
+export function createLoopbackHttpServer(listener?: RequestListener): HttpServer {
+	const server = createServer(
+		{
+			headersTimeout: LOOPBACK_HEADERS_TIMEOUT_MS,
+			requestTimeout: LOOPBACK_REQUEST_TIMEOUT_MS,
+			// Node checks these timeouts every 30 s by default; check every second instead.
+			connectionsCheckingInterval: 1_000,
+		},
+		listener,
+	);
+	reserveLoopbackServer(server);
+	server.maxConnections = MAX_LOOPBACK_CONNECTIONS;
+	return server;
 }
 
 export function loopbackOrigin(port: number | string): string {

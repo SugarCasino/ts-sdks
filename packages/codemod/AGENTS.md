@@ -12,7 +12,7 @@
 
 - Add `input.tsx` and `expected.tsx` under `tests/fixtures/<identifier>/<case>/`. These files represent source code across SDK versions. Preserve formatting that a test case exercises, such as a statement boundary after a removed import.
 - Cover CLI behavior in `test/cli.test.ts`, including dry runs, applying a migration, and running it again on the migrated source.
-- Run the following checks from the repository root. The test command checks the generated manifest, validates the workflows and exercises the fixtures with JSSG.
+- Run the following checks from the repository root. The test command validates the workflows and exercises the fixtures with JSSG.
 
 ```bash
 pnpm --filter @sugarcasino/codemod build

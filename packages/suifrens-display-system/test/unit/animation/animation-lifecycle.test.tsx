@@ -133,7 +133,7 @@ describe('accessory playback lifecycle', () => {
 				store
 					.getAnimationTargets()
 					.filter((target) => target.part === part)
-					.map((target) => target.element!);
+					.map((target) => target.element);
 			expect(targets('head').length).toBeGreaterThan(0);
 			expect(targets('body')).toHaveLength(0);
 			await render('full');
@@ -168,9 +168,7 @@ describe('accessory playback lifecycle', () => {
 			expect(targets('leftArm')).toHaveLength(0);
 			expect(effects.get(body)?.cancel).toHaveBeenCalledOnce();
 			expect(targets('head').length).toBeGreaterThan(0);
-			expect(
-				store.getAnimationTargets().every(({ element }) => element?.isConnected === true),
-			).toBe(true);
+			expect(store.getAnimationTargets().every(({ element }) => element.isConnected)).toBe(true);
 			expect(clock.cancel).not.toHaveBeenCalled();
 		},
 	);

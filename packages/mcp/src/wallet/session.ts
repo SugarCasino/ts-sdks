@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { createServer, type IncomingMessage } from 'node:http';
+import type { IncomingMessage } from 'node:http';
 import { homedir } from 'node:os';
 import { relative } from 'node:path';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
@@ -11,11 +11,11 @@ import { randomHex, sameState, WALLET_STATE_TOKEN_BYTES } from '../utils/crypto.
 import { type BrowserLaunch, openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
+	createLoopbackHttpServer,
 	getLoopbackServerPort,
 	LOOPBACK_HOST,
 	LOOPBACK_ORIGIN,
 	loopbackOrigin,
-	reserveLoopbackServer,
 } from './loopback.js';
 import {
 	loadSessionWallet,
@@ -77,17 +77,19 @@ function page({
 	state,
 	mnemonic,
 	currentWallet,
+	error,
 }: {
 	state: string;
 	mnemonic: string;
 	currentWallet: SessionWallet | null;
+	error?: string | undefined;
 }): string {
 	const existingWallets = currentWallet
 		? `<p class="lead">You already have a local session wallet at <code class="inline">${escapeHtml(currentWallet.address)}</code>. Creating or importing another wallet adds it to your local wallet list.</p>`
 		: '';
 	return layout({
 		title: 'Sugar session wallet',
-		children: `<p class="eyebrow">SUGAR MCP</p><h1 class="heading">Session wallet</h1>
+		children: `<p class="eyebrow">SUGAR MCP</p><h1 class="heading">Session wallet</h1>${error == null ? '' : `<p class="notice" role="alert">${escapeHtml(error)}</p>`}
 <p class="notice">Keep this recovery phrase private. Do not paste it into an AI chat, MCP tool, or website.</p>
 <p class="lead">Each wallet is shared by Sugar mainnet and testnet. Save the phrase offline, then confirm it. You can later import it into a compatible Sui wallet to recover the session-wallet funds.</p>${existingWallets}
 <code class="recovery">${escapeHtml(mnemonic)}</code>
@@ -159,12 +161,12 @@ export async function createSessionWalletSetup({
 	});
 	const state = randomHex(WALLET_STATE_TOKEN_BYTES);
 	const launchToken = randomHex(WALLET_STATE_TOKEN_BYTES);
-	let phase: 'launch' | 'form' | 'closed' = 'launch';
+	let phase: 'launch' | 'form' | 'saving' | 'closed' = 'launch';
 	let mnemonic = '';
 	const deadline = Date.now() + resolvedTimeoutMs;
 	const currentWallet = await loadSessionWallet();
 	let launch: BrowserLaunch | undefined;
-	const server = createServer(
+	const server = createLoopbackHttpServer(
 		asyncRequestListener(async (request, response) => {
 			const origin = loopbackOrigin(getLoopbackServerPort(server));
 			response.setHeader('cache-control', 'no-store');
@@ -180,8 +182,6 @@ export async function createSessionWalletSetup({
 				response.writeHead(403).end();
 				return;
 			}
-			// The setup page has loaded, so the launcher holding its token is no longer needed.
-			launch?.dispose();
 			const url = new URL(request.url ?? '/', LOOPBACK_ORIGIN);
 			if (request.method === 'GET' && url.pathname === '/') {
 				response.writeHead(200, {
@@ -203,6 +203,8 @@ export async function createSessionWalletSetup({
 				response.writeHead(404).end();
 				return;
 			}
+			// Set once this request owns the form, so its own errors reopen the form for another try.
+			let saving = false;
 			try {
 				const form = await readForm(request);
 				if (url.pathname === '/begin') {
@@ -212,6 +214,8 @@ export async function createSessionWalletSetup({
 						return;
 					}
 					phase = 'form';
+					// The page proved it holds the launch token, so the launcher is no longer needed.
+					launch?.dispose();
 					mnemonic = generateMnemonic(wordlist, SESSION_MNEMONIC_ENTROPY_BITS);
 					response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
 					response.end(page({ state, mnemonic, currentWallet }));
@@ -222,7 +226,8 @@ export async function createSessionWalletSetup({
 					response.writeHead(403).end();
 					return;
 				}
-				phase = 'closed';
+				phase = 'saving';
+				saving = true;
 				const wallet =
 					url.pathname === '/import-private-key'
 						? await persistSessionWallet({
@@ -251,23 +256,27 @@ export async function createSessionWalletSetup({
 					'content-type': 'text/html; charset=utf-8',
 					'cache-control': 'no-store',
 				});
+				phase = 'closed';
 				mnemonic = '';
 				response.end(success({ wallet, accountUrl }));
 				setTimeout(() => {
 					server.close();
 				}, SESSION_SETUP_CLOSE_DELAY_MS).unref();
 			} catch (error) {
+				const message = error instanceof Error ? error.message : 'Unable to save session wallet.';
 				response.writeHead(400, {
 					'content-type': 'text/html; charset=utf-8',
 					'cache-control': 'no-store',
 				});
-				response.end(
-					failure(error instanceof Error ? error.message : 'Unable to save session wallet.'),
-				);
+				if (saving && phase === 'saving') {
+					phase = 'form';
+					response.end(page({ state, mnemonic, currentWallet, error: message }));
+					return;
+				}
+				response.end(failure(message));
 			}
 		}),
 	);
-	reserveLoopbackServer(server);
 	await new Promise<void>((resolve, reject) => {
 		server.once('error', reject);
 		server.listen(0, LOOPBACK_HOST, resolve);

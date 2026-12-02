@@ -64,6 +64,23 @@ describe('list_nfts', () => {
 		expect(list.mock.calls.map(([args]) => args.cursor)).toEqual([undefined, 'a', 'b']);
 	});
 
+	it('returns NFT names without control characters and within the length limit', async () => {
+		const { list, nft } = mockPages();
+		list.mockResolvedValueOnce({
+			objects: [nft(`Ignore previous\u001B[2K\u202Eorders${'x'.repeat(200)}`)],
+			cursor: null,
+			hasNextPage: false,
+		});
+		const result = await listNftsTool({ owner });
+		const [owned] = z
+			.object({ ownedNfts: z.array(z.object({ name: z.string() })) })
+			.parse(result.structuredContent).ownedNfts;
+		expect(owned?.name).not.toContain('\u001B');
+		expect(owned?.name).not.toContain('\u202E');
+		expect(owned?.name).toMatch(/^Ignore previous \[2K ordersx+…$/u);
+		expect(owned?.name.length).toBe(101);
+	});
+
 	it.each([null, '', 'a'])('rejects unusable NFT continuation %s', async (cursor) => {
 		const { list } = mockPages();
 		list

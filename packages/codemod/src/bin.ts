@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { spawnSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { lstatSync, statSync } from 'node:fs';
 import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yargs from 'yargs';
@@ -35,11 +35,15 @@ function engineEnvironment() {
 
 /** Rejects a file that Git does not track or that has uncommitted changes. */
 function assertCleanFile(target: string) {
-	const status = spawnSync('git', ['status', '--porcelain', '--ignored', '--', basename(target)], {
-		cwd: dirname(target),
-		encoding: 'utf8',
-		env: engineEnvironment(),
-	});
+	const status = spawnSync(
+		'git',
+		['--literal-pathspecs', 'status', '--porcelain', '--ignored', '--', basename(target)],
+		{
+			cwd: dirname(target),
+			encoding: 'utf8',
+			env: engineEnvironment(),
+		},
+	);
 	if (status.error != null || status.status !== 0 || status.stdout !== '') {
 		throw new Error(
 			`${target} is untracked, ignored, modified or outside a Git repository. Commit it first or pass --allow-dirty.`,
@@ -65,6 +69,10 @@ function runMigration(
 		const language = languages[ext];
 		if (!stat.isFile() || language == null) {
 			throw new Error(`Expected a JS, JSX, TS or TSX source file: ${target}`);
+		}
+		// The engine writes through a symbolic link, which could change a file outside the checked repository.
+		if (lstatSync(target).isSymbolicLink()) {
+			throw new Error(`${target} is a symbolic link. Pass the file it points to instead.`);
 		}
 		args = [
 			'jssg',

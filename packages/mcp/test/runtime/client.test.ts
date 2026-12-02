@@ -5,6 +5,7 @@ import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { Transaction } from '@mysten/sui/transactions';
 import { describe, expect, it, vi } from 'vitest';
 import {
+	assertPublicProviderUrl,
 	buildTransactionResult,
 	createSugarClient,
 	executeSessionTransaction,
@@ -14,6 +15,11 @@ import {
 	resolveOwnerAddress,
 	type SugarClientBundle,
 } from '../../src/runtime/client.js';
+
+const { dnsLookup } = vi.hoisted(() => ({
+	dnsLookup: vi.fn<(host: string) => Promise<Array<{ address: string; family: number }>>>(),
+}));
+vi.mock('node:dns/promises', () => ({ lookup: dnsLookup }));
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const owner = testAddress('a');
@@ -69,10 +75,26 @@ describe('network resolution', () => {
 		'https://[fe80::1]',
 		'https://[fd00::1]',
 		'https://[::ffff:10.0.0.1]',
+		'https://[::7f00:1]',
+		'https://[64:ff9b::7f00:1]',
+		'https://[2002:7f00:1::1]',
+		'https://198.18.0.1',
+		'https://224.0.0.1',
 	])('rejects the private provider URL %s', (providerUrl) => {
 		expect(() => getProviderUrl({ network: 'testnet', providerUrl })).toThrow(
 			/^Invalid providerUrl: .+ Use a public HTTPS Sui gRPC endpoint or omit providerUrl\.$/u,
 		);
+	});
+
+	it('rejects a provider host name that resolves to a private address', async () => {
+		dnsLookup.mockResolvedValueOnce([{ address: '10.0.0.5', family: 4 }]);
+		await expect(assertPublicProviderUrl('https://rpc.example.test')).rejects.toThrow(
+			/^Invalid providerUrl: rpc\.example\.test is a loopback, private or link-local address/u,
+		);
+		dnsLookup.mockResolvedValueOnce([{ address: '203.0.113.7', family: 4 }]);
+		await expect(assertPublicProviderUrl('https://rpc.example.test')).resolves.toBeUndefined();
+		dnsLookup.mockRejectedValueOnce(new Error('ENOTFOUND'));
+		await expect(assertPublicProviderUrl('https://missing.example.test')).resolves.toBeUndefined();
 	});
 });
 

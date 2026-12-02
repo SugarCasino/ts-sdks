@@ -42,6 +42,16 @@ describe('Accessory placement', () => {
 		},
 	);
 
+	it('renders no external artwork for an accessory name that is not in the manifest', () => {
+		const accessory = { ...hat, name: 'constructor', renderOptions: {} };
+		const markup = renderToStaticMarkup(
+			<svg>
+				<AssetAccessory species="capy" accessory={accessory} />
+			</svg>,
+		);
+		expect(markup).not.toMatch(/<(?:image|use)\b/u);
+	});
+
 	it('preserves default inline markup for an unconfigured species', () => {
 		const accessory = { ...hat, renderOptions: { placement: { capy: { x: 12 } } } };
 		const original = renderToStaticMarkup(

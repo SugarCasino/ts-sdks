@@ -223,17 +223,19 @@ describe('session wallet setup', () => {
 		);
 	});
 
-	it('removes the launcher page once the setup page loads', async () => {
+	it('removes the launcher page only after the setup page presents the launch token', async () => {
 		const setup = await startSetup();
 		const launcher = openBrowser.mock.lastCall![0];
 		expect(existsSync(launcher)).toBe(true);
 		await (await fetch(setup.setupUrl)).text();
+		expect(existsSync(launcher)).toBe(true);
+		await (await beginSetup(setup)).text();
 		await vi.waitFor(() => {
 			expect(existsSync(launcher)).toBe(false);
 		});
 	});
 
-	it('rejects a session wallet name longer than the form limit', async () => {
+	it('rejects a session wallet name longer than the form limit and lets the user retry', async () => {
 		const setup = await startSetup();
 		const page = await (await beginSetup(setup)).text();
 		const state = page.match(/name="state" value="([0-9a-f]+)"/u)?.[1];
@@ -250,8 +252,22 @@ describe('session wallet setup', () => {
 		});
 
 		expect(response.status).toBe(400);
-		expect(await response.text()).toContain('Session wallet name must be at most 80 characters.');
+		const retryPage = await response.text();
+		expect(retryPage).toContain('Session wallet name must be at most 80 characters.');
+		expect(retryPage).toContain(`name="state" value="${state!}"`);
 		expect(await session.listSessionWallets()).toEqual([]);
+
+		const retry = await fetch(`${setup.setupUrl}import-private-key`, {
+			method: 'POST',
+			headers: { origin: new URL(setup.setupUrl).origin },
+			body: new URLSearchParams({
+				state: state!,
+				privateKey: Ed25519Keypair.generate().getSecretKey(),
+				name: 'Corrected',
+			}),
+		});
+		expect(retry.status).toBe(200);
+		expect(await session.listSessionWallets()).toMatchObject([{ name: 'Corrected' }]);
 	});
 
 	it('uses the setup timeout environment value', async () => {

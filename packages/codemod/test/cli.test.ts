@@ -202,6 +202,53 @@ describe('codemod CLI', () => {
 		expect(readFileSync(file, 'utf8')).toBe(modified);
 	});
 
+	it('refuses an untracked file whose name looks like Git pathspec magic', ({ directory }) => {
+		const git = (...args: Array<string>) =>
+			execFileSync('git', [
+				'-C',
+				directory,
+				'-c',
+				'user.name=t',
+				'-c',
+				'user.email=t@example.invalid',
+				'-c',
+				'commit.gpgsign=false',
+				...args,
+			]);
+		writeFileSync(join(directory, 'tracked.ts'), 'export {};\n');
+		git('init', '-q');
+		git('add', '.');
+		git('commit', '-qm', 'init');
+		const file = join(directory, ':(top)example.ts');
+		const input = "import { Commands } from '@mysten/sui/transactions';\n";
+		writeFileSync(file, input);
+		const refused = run(cli, 'sui-1-to-2', file);
+		expect(refused.status).toBe(1);
+		expect(refused.stderr).toContain('--allow-dirty');
+		expect(readFileSync(file, 'utf8')).toBe(input);
+	});
+
+	it('refuses a single-file target that is a symbolic link', ({ directory }) => {
+		const outside = join(directory, 'outside.ts');
+		const input = "import { Commands } from '@mysten/sui/transactions';\n";
+		writeFileSync(outside, input);
+		const link = join(directory, 'link.ts');
+		symlinkSync(outside, link);
+		const refused = run(cli, 'sui-1-to-2', link, '--allow-dirty');
+		expect(refused.status).toBe(1);
+		expect(refused.stderr).toContain('symbolic link');
+		expect(readFileSync(outside, 'utf8')).toBe(input);
+	});
+
+	it('prints file names with control characters replaced', ({ directory }) => {
+		const file = join(directory, 'a\u001B[2Kb.ts');
+		writeFileSync(file, "import { Commands } from '@mysten/sui/transactions';\n");
+		const result = run(cli, 'sui-1-to-2', file, '--dry', '--print', '--allow-dirty');
+		expect(result.status).toBe(0);
+		// The native engine prints its own diff header; only the CLI's --print line is checked here.
+		expect(result.stdout).toContain('a?[2Kb.ts\n');
+	});
+
 	it('previews outside Git without --allow-dirty', ({ directory }) => {
 		const file = join(directory, 'example.ts');
 		const input = "import { Commands } from '@mysten/sui/transactions';";

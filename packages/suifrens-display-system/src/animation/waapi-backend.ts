@@ -4,7 +4,7 @@
 import { airborneShadowStyle } from '../helpers/animation/airborne-shadow.js';
 import { composePartTransform } from '../helpers/animation/compose-part-transform.js';
 import { normalizePlayback } from '../helpers/animation/normalize-playback.js';
-import { getPartDefinition } from '../helpers/animation/parts.js';
+import { partAncestors } from '../helpers/animation/parts.js';
 import {
 	interpolatePose,
 	interpolateSequencePoses,
@@ -19,10 +19,6 @@ import { matrixToAnimationTransform, parseMatrix } from '../utils/matrix.js';
 import type { AnimationStore } from './animation-store.js';
 
 type BackendPreference = 'auto' | 'waapi' | 'fallback';
-
-type WaapiTarget = AnimationTarget & {
-	element: SVGGraphicsElement;
-};
 
 type WaapiStartResult =
 	| {
@@ -60,15 +56,8 @@ function supportsSvgWaapi(): boolean {
 	);
 }
 
-function matchesTrack(
-	target: AnimationTarget,
-	parts: ReadonlySet<AnimationPart>,
-): target is WaapiTarget {
-	let part: AnimationPart | undefined = target.part;
-	while (part && !parts.has(part)) {
-		part = getPartDefinition(part).parent;
-	}
-	return part != null && target.element != null;
+function matchesTrack(target: AnimationTarget, parts: ReadonlySet<AnimationPart>): boolean {
+	return [target.part, ...partAncestors(target.part)].some((part) => parts.has(part));
 }
 
 function playbackDirection(
@@ -95,7 +84,7 @@ function buildOffsets({ duration, tracks }: AnimationSequence): Array<number> {
 }
 
 function buildTargetKeyframes(
-	{ part, baseTransform, pivotOverride }: WaapiTarget,
+	{ part, baseTransform }: AnimationTarget,
 	sequence: AnimationSequence,
 	offsets: Array<number>,
 ): Array<Keyframe> {
@@ -104,12 +93,7 @@ function buildTargetKeyframes(
 		offset: time / duration,
 		transform: matrixToAnimationTransform(
 			parseMatrix(
-				composePartTransform(
-					part,
-					baseTransform,
-					interpolateSequencePoses(sequence, time),
-					pivotOverride,
-				),
+				composePartTransform(part, baseTransform, interpolateSequencePoses(sequence, time)),
 			)!,
 		),
 		easing: 'linear',
@@ -119,7 +103,7 @@ function buildTargetKeyframes(
 const SEQUENCE_KEYFRAME_CACHE = new WeakMap<AnimationSequence, Map<string, Array<Keyframe>>>();
 
 function getTargetKeyframes(
-	target: WaapiTarget,
+	target: AnimationTarget,
 	sequence: AnimationSequence,
 	offsets: Array<number>,
 ): Array<Keyframe> {
@@ -128,8 +112,8 @@ function getTargetKeyframes(
 		cache = new Map();
 		SEQUENCE_KEYFRAME_CACHE.set(sequence, cache);
 	}
-	const { part, baseTransform, pivotOverride: pivot } = target;
-	const key = `${part}|${baseTransform ?? ''}|${pivot?.x ?? ''}|${pivot?.y ?? ''}`;
+	const { part, baseTransform } = target;
+	const key = `${part}|${baseTransform ?? ''}`;
 	const cached = cache.get(key);
 	if (cached) {
 		return cached;
@@ -139,7 +123,7 @@ function getTargetKeyframes(
 	return keyframes;
 }
 
-function setBaseTransform({ element, baseTransform }: WaapiTarget): void {
+function setBaseTransform({ element, baseTransform }: AnimationTarget): void {
 	if (baseTransform != null && baseTransform !== '') {
 		element.setAttribute('transform', baseTransform);
 	} else {
@@ -236,7 +220,7 @@ export function startWaapiAnimation(
 		}
 	}
 
-	function addTarget(target: WaapiTarget): void {
+	function addTarget(target: AnimationTarget): void {
 		setBaseTransform(target);
 		attach(target.element, getTargetKeyframes(target, sequence, offsets));
 	}

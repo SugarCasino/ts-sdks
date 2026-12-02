@@ -261,7 +261,7 @@ export type ExecutionRequestResult = {
 	config: McpConfig;
 	summary: TransactionSummary;
 	execution:
-		| { requestId: string; approvalUrl: string; status: 'pending' }
+		| { requestId: string; approvalUrl?: string | undefined; status: 'pending' }
 		| {
 				wallet: 'session';
 				address: string;

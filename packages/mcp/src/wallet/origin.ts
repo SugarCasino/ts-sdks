@@ -10,9 +10,14 @@ const HOSTED_WEB_ORIGINS: Record<SugarNetwork, string> = {
 	testnet: 'https://mcp.testnet.sugar.win',
 };
 
+const HOSTED_WEB_HOSTNAMES: ReadonlySet<string> = new Set(
+	Object.values(HOSTED_WEB_ORIGINS).map((origin) => new URL(origin).hostname),
+);
+
 export function assertHostedApprovalSupport(network: SugarNetwork): void {
-	const origin = resolveWebOrigin({ network });
-	if (Object.values(HOSTED_WEB_ORIGINS).includes(origin)) {
+	// Compare host names so another scheme, port or a trailing dot cannot point at the hosted site unnoticed.
+	const hostname = new URL(resolveWebOrigin({ network })).hostname.replace(/\.$/u, '');
+	if (HOSTED_WEB_HOSTNAMES.has(hostname)) {
 		throw new Error(
 			'The hosted approval site supports game transactions only. Use "build" or "dry-run" mode for this action, or configure a compatible approval site.',
 		);
@@ -26,7 +31,10 @@ export function resolveWebOrigin({
 	network: SugarNetwork;
 	webUrl?: string | undefined;
 }): string {
-	const url = new URL(webUrl ?? process.env[BRIDGE_WEB_URL_ENV] ?? HOSTED_WEB_ORIGINS[network]);
+	// An empty variable means unset, like an absent one.
+	const fromEnv = process.env[BRIDGE_WEB_URL_ENV];
+	const configured = fromEnv === '' ? undefined : fromEnv;
+	const url = new URL(webUrl ?? configured ?? HOSTED_WEB_ORIGINS[network]);
 	if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) {
 		throw new TypeError('Wallet bridge URL must use HTTP or HTTPS and contain no credentials.');
 	}

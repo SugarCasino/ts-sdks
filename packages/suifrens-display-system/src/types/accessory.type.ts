@@ -58,7 +58,7 @@ export type AccessoryMetadata = SuiFrenAccessory & {
 export type AccessorySlots<T extends SuiFrenAccessory = SuiFrenAccessory | AccessoryMetadata> =
 	Partial<Record<string, T>>;
 
-export type BodyAccessoryProps = {
+type BodyAccessoryProps = {
 	layer?: 'body' | 'left' | 'right';
 };
 

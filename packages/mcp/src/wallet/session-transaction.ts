@@ -3,7 +3,12 @@
 
 import { bcs } from '@mysten/sui/bcs';
 import { Transaction } from '@mysten/sui/transactions';
-import { fromBase64, normalizeSuiAddress, SUI_FRAMEWORK_ADDRESS } from '@mysten/sui/utils';
+import {
+	fromBase64,
+	normalizeStructTag,
+	normalizeSuiAddress,
+	SUI_FRAMEWORK_ADDRESS,
+} from '@mysten/sui/utils';
 import type { SugarClientBundle } from '../runtime/client.js';
 
 type Argument = NonNullable<
@@ -23,6 +28,8 @@ export async function verifiedSessionBytes({
 	functionName,
 	houseArgument,
 	transferResult,
+	coinType,
+	gameId,
 }: {
 	encoded: string | undefined;
 	bundle: SugarClientBundle;
@@ -32,6 +39,10 @@ export async function verifiedSessionBytes({
 	functionName: string;
 	houseArgument: number;
 	transferResult: boolean;
+	/** The coin type the action must be called with. */
+	coinType: string;
+	/** For a PvP join or cancel, the game the action must target as its first argument. */
+	gameId?: string | undefined;
 }): Promise<Uint8Array> {
 	if (encoded == null || encoded === '') {
 		throw new Error('Missing built session transaction.');
@@ -48,10 +59,12 @@ export async function verifiedSessionBytes({
 			: (await bundle.client.core.mvr.resolvePackage({ package: packageName })).package,
 	);
 	const inputFor = (arg?: Argument) => (arg?.$kind === 'Input' ? inputs[arg.Input] : undefined);
-	const isOwner = (arg?: Argument) => {
+	const isPureAddress = (arg: Argument | undefined, address: string) => {
 		const pure = inputFor(arg)?.Pure;
-		return pure != null && bcs.Address.parse(fromBase64(pure.bytes)) === owner;
+		return pure != null && bcs.Address.parse(fromBase64(pure.bytes)) === address;
 	};
+	const isOwner = (arg?: Argument) => isPureAddress(arg, owner);
+	const expectedCoinType = normalizeStructTag(coinType);
 	let actionIndex = -1;
 	let transferred = false;
 	for (const [index, command] of commands.entries()) {
@@ -62,7 +75,15 @@ export async function verifiedSessionBytes({
 			const call = command.MoveCall;
 			if (call.package === pkg && call.module === module && call.function === functionName) {
 				const house = inputFor(call.arguments[houseArgument])?.Object?.SharedObject;
-				if (actionIndex !== -1 || house?.objectId !== bundle.config.sdk.objectIds.sweetHouse) {
+				const [typeArgument, ...extraTypeArguments] = call.typeArguments;
+				if (
+					actionIndex !== -1 ||
+					house?.objectId !== bundle.config.sdk.objectIds.sweetHouse ||
+					typeArgument == null ||
+					extraTypeArguments.length > 0 ||
+					normalizeStructTag(typeArgument) !== expectedCoinType ||
+					(gameId != null && !isPureAddress(call.arguments[0], normalizeSuiAddress(gameId)))
+				) {
 					throw invalidSessionAction();
 				}
 				actionIndex = index;
