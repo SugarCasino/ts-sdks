@@ -185,6 +185,8 @@ describe('codemod CLI', () => {
 				'user.name=t',
 				'-c',
 				'user.email=t@example.invalid',
+				'-c',
+				'commit.gpgsign=false',
 				...args,
 			]);
 		git('init', '-q');
@@ -226,6 +228,8 @@ describe('codemod CLI', () => {
 				'user.name=t',
 				'-c',
 				'user.email=t@example.invalid',
+				'-c',
+				'commit.gpgsign=false',
 				...args,
 			]);
 		git('init', '-q');
