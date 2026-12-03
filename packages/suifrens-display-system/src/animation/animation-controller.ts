@@ -12,6 +12,8 @@ import type {
 	PlayState,
 } from '../types/animation.type.js';
 import { clamp } from '../utils/clamp.js';
+import { smoothstep } from '../utils/easing.js';
+import { nowMs } from '../utils/now.js';
 import type { AnimationStore } from './animation-store.js';
 import { SequencePlayer } from './sequence-player.js';
 
@@ -21,8 +23,6 @@ function playbackSignature(playback?: PlaybackOptions): string {
 	const { iterations, alternate, speed } = normalizePlayback(playback);
 	return `${iterations}|${alternate ? 1 : 0}|${speed}`;
 }
-
-const nowMs = (): number => (typeof performance === 'undefined' ? Date.now() : performance.now());
 
 export class AnimationController {
 	private readonly store: AnimationStore;
@@ -193,7 +193,7 @@ export class AnimationController {
 			}
 		}
 
-		const eased = progress * progress * (3 - 2 * progress);
+		const eased = smoothstep(progress);
 		for (const part of parts) {
 			const targetPose = poses.get(part);
 			const blendedPose =

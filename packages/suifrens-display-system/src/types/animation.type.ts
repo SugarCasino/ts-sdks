@@ -95,8 +95,6 @@ export type AnimationConfig =
 			sequence?: never;
 	  });
 
-export type AnimationTarget = {
+export type AnimationTarget = Pick<AnimationRegistration, 'element' | 'baseTransform'> & {
 	part: AnimationPart;
-	element: SVGGraphicsElement;
-	baseTransform: string | undefined;
 };

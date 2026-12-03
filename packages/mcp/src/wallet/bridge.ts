@@ -17,9 +17,13 @@ import {
 import { isNonArrayRecord } from '../utils/record.js';
 import { onChainText } from '../utils/text.js';
 import {
+	MAX_TIMEOUT_MS,
+	normalizeWalletAddress,
+	resolvePositiveInteger,
+} from '../utils/validation.js';
+import {
 	clearCredentials,
 	loadCredentials,
-	normalizeWalletAddress,
 	removeProfile,
 	saveProfile,
 	type WalletProfile,
@@ -33,7 +37,6 @@ import {
 	loopbackOrigin,
 	readLimitedBody,
 } from './loopback.js';
-import { MAX_TIMEOUT_MS, resolvePositiveInteger } from './utils.js';
 
 export const DEFAULT_TIMEOUT_MS: number = 5 * 60_000;
 export const DEFAULT_MAX_BODY_BYTES: number = 16 * 1024;

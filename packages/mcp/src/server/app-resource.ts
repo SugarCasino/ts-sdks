@@ -3,6 +3,7 @@
 
 import fs from 'node:fs/promises';
 import { RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
+import { isMissingFileError } from '../utils/fs.js';
 
 export const SUGAR_MCP_APP_RESOURCE_URI = 'ui://sugar/transaction-inspector.html';
 
@@ -32,15 +33,11 @@ export function createSugarMcpAppResourceMeta(): SugarMcpAppResourceMeta {
 	};
 }
 
-function hasErrorCode({ error, code }: { error: unknown; code: string }): boolean {
-	return error instanceof Error && 'code' in error && (error as { code: unknown }).code === code;
-}
-
 async function readSugarMcpAppHtml(): Promise<string> {
 	try {
 		return await fs.readFile(new URL('../../dist/app/index.html', import.meta.url), 'utf8');
 	} catch (error) {
-		if (!hasErrorCode({ error, code: 'ENOENT' })) {
+		if (!isMissingFileError(error)) {
 			throw error;
 		}
 		throw new Error('Unable to find bundled Sugar MCP App HTML.', {

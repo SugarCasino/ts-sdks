@@ -1,6 +1,8 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { normalizeSuiAddress } from '@mysten/sui/utils';
+import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { type Game, GAMES } from '@sugarcasino/sdk/games';
 import { POSITIVE_INTEGER_PATTERN } from './amount.js';
 
@@ -102,4 +104,44 @@ export function requireNumberArray({
 		return value;
 	}
 	throw new TypeError(`Missing or invalid numeric array field: ${fieldName}.`);
+}
+
+/** Whether a value names a network the Sugar SDK supports. */
+export function isSugarNetwork(value: unknown): value is SugarNetwork {
+	return SUPPORTED_SUI_NETWORKS.some((network) => network === value);
+}
+
+/** Largest delay `setTimeout` honors; larger values fire after 1 ms. */
+export const MAX_TIMEOUT_MS: number = 2_147_483_647;
+
+export function resolvePositiveInteger({
+	value,
+	name,
+	defaultValue,
+	max,
+}: {
+	value: number | string | undefined;
+	name: string;
+	defaultValue: number;
+	max?: number | undefined;
+}): number {
+	if (value == null || value === '') {
+		return defaultValue;
+	}
+	const parsed = typeof value === 'number' ? value : Number(value);
+	if (!Number.isInteger(parsed) || parsed <= 0) {
+		throw new RangeError(`${name} must be a positive integer.`);
+	}
+	if (max != null && parsed > max) {
+		throw new RangeError(`${name} must be at most ${max}.`);
+	}
+	return parsed;
+}
+
+/** Normalizes a hex Sui address, or returns `undefined` when the value is not one. */
+export function normalizeWalletAddress(value: unknown): string | undefined {
+	if (typeof value !== 'string' || !/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value.trim())) {
+		return undefined;
+	}
+	return normalizeSuiAddress(value.trim());
 }

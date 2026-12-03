@@ -3,10 +3,9 @@
 
 import { isValidStructTag, normalizeStructTag, parseStructTag } from '@mysten/sui/utils';
 import { optionalOptions } from '@sugarcasino/sdk/utils';
+import { onChainSymbol } from '../utils/text.js';
 import { resolveDefaultCoinType, type SugarClientBundle } from './client.js';
 import type { McpConfig } from './types.js';
-
-const MAX_COIN_SYMBOL_LENGTH = 16;
 
 export function resolveCoinMetadata({
 	config,
@@ -16,11 +15,14 @@ export function resolveCoinMetadata({
 	coinType?: string | undefined;
 }) {
 	const resolvedCoinType = resolveDefaultCoinType({ config, coinType });
-	const coin = Object.values(config.sdk.coins).find(
-		(metadata) => metadata.coinType === resolvedCoinType,
-	);
+	const coin = findConfiguredCoin(config, resolvedCoinType);
 
 	return { coinType: resolvedCoinType, decimals: coin?.decimals };
+}
+
+/** The configured coin with exactly this coin type; callers normalize the type first. */
+function findConfiguredCoin(config: McpConfig, coinType: string) {
+	return Object.values(config.sdk.coins).find((coin) => coin.coinType === coinType);
 }
 
 export function coinMetadataForAmount(input: { config: McpConfig; coinType?: string | undefined }) {
@@ -48,11 +50,6 @@ function coinSymbol(coinType: string): string {
 	return onChainSymbol(name);
 }
 
-/** Anyone can publish coin metadata, so keep only a short single-line symbol for tool results. */
-function onChainSymbol(symbol: string): string {
-	return symbol.replaceAll(/[\p{Cc}\p{Cf}\s]+/gu, '').slice(0, MAX_COIN_SYMBOL_LENGTH);
-}
-
 export async function resolveCoinDisplayMetadata({
 	coinType,
 	bundle,
@@ -66,9 +63,7 @@ export async function resolveCoinDisplayMetadata({
 	signal?: AbortSignal | undefined;
 }): Promise<{ decimals: number | undefined; symbol: string }> {
 	const canonicalType = isValidStructTag(coinType) ? normalizeStructTag(coinType) : coinType;
-	const configuredCoin = Object.values(bundle.config.sdk.coins).find(
-		(coin) => coin.coinType === canonicalType,
-	);
+	const configuredCoin = findConfiguredCoin(bundle.config, canonicalType);
 	if (configuredCoin) {
 		return {
 			decimals: configuredCoin.decimals,

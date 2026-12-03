@@ -1,13 +1,10 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { BcsType } from '@mysten/bcs';
-import { bcs } from '@mysten/sui/bcs';
 import {
 	Parameters as CoinflipParameters,
 	CoinFlipSettingsKey,
 } from '../contracts/coinflip/coinflip.js';
-import { Float } from '../contracts/core/float.js';
 import { Parameters as KenoParameters, KenoSettingsKey } from '../contracts/keno/keno.js';
 import { Parameters as LimboParameters, LimboSettingsKey } from '../contracts/limbo/limbo.js';
 import { Parameters as PlinkoParameters, PlinkoSettingsKey } from '../contracts/plinko/plinko.js';
@@ -19,7 +16,7 @@ import { Parameters as RangeParameters, RangeSettingsKey } from '../contracts/ra
 import { Parameters as SoccerParameters, SoccerSettingsKey } from '../contracts/soccer/soccer.js';
 import type { MoveStruct } from '../contracts/utils/index.js';
 import { Parameters as WheelParameters, WheelSettingsKey } from '../contracts/wheel/wheel.js';
-import type { GameDetailsSchema, GameDetailValueType } from '../types/game-details.type.js';
+import type { GameDetailsSchema } from '../types/game-details.type.js';
 import type { Game } from '../types/game.type.js';
 import type { SugarPackage } from '../types/sugar-config.type.js';
 
@@ -69,19 +66,6 @@ export const GAME_SETTINGS = {
 	Game,
 	{ packageId: SugarPackage; settingsKey: MoveStruct<any>; parameters: MoveStruct<any> }
 >;
-
-/** BCS decoders for each `BetResultEvent` game detail value type. */
-export const GAME_DETAIL_BCS = {
-	u8: bcs.U8,
-	u16: bcs.U16,
-	u32: bcs.U32,
-	u64: bcs.U64,
-	u128: bcs.U128,
-	bool: bcs.Bool,
-	float: Float,
-	string: bcs.String,
-	address: bcs.Address,
-} as const satisfies Record<GameDetailValueType, BcsType<any>>;
 
 const COINFLIP_GAME_DETAILS_SCHEMA = {
 	player_bet: 'string',

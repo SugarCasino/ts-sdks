@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ACCESSORIES } from '@sugarcasino/suifrens-display-system/accessories';
 import { PRESET_CATALOG, type PresetCatalogEntry } from '../../animation/preset-catalog.js';
+import { findAccessory } from '../../utils/find-accessory.js';
 import { CatalogueDocs } from '../CatalogueDocs.js';
 import { CataloguePreview } from './CataloguePreview.js';
 
-const microphoneAccessory = ACCESSORIES.find((accessory) => accessory.name === 'microphone');
+const microphoneAccessory = findAccessory('microphone');
 
 function getPreviewAccessories(presetName: string) {
 	return presetName === 'talkMicrophone' && microphoneAccessory ? [microphoneAccessory] : [];

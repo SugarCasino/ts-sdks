@@ -1,8 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { createVipCrownAccessory } from '../helpers/accessories/vip-crown-accessory.js';
-
 export const VIP_CROWN_ACCESSORY_NAMES = [
 	'bronze-1',
 	'bronze-2',
@@ -25,7 +23,3 @@ export const VIP_CROWN_ACCESSORY_NAMES = [
 ] as const;
 
 export type VipCrownAccessoryName = (typeof VIP_CROWN_ACCESSORY_NAMES)[number];
-
-export const VIP_CROWN_ACCESSORIES = VIP_CROWN_ACCESSORY_NAMES.map((name) =>
-	createVipCrownAccessory(name),
-);

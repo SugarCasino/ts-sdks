@@ -21,7 +21,7 @@ export type SuiFrenBattleSpriteProps = {
 	health: number;
 	maxHealth: number;
 	label?: ReactNode;
-	facing?: 'left' | 'right';
+	facing?: DuelSide;
 	size?: number;
 	shadow?: boolean;
 	healthBarProps?: Omit<MinecraftHealthBarProps, 'health' | 'maxHealth' | 'label'>;

@@ -4,7 +4,8 @@
 import { bcs, type BcsType } from '@mysten/sui/bcs';
 import type { SuiClientTypes } from '@mysten/sui/client';
 import { normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
-import { GAME_DETAIL_BCS, GAME_DETAILS_SCHEMAS } from '../configs/games.js';
+import { GAME_DETAIL_BCS } from '../bcs/game-detail.js';
+import { GAME_DETAILS_SCHEMAS } from '../configs/games.js';
 import { BetResultEvent } from '../contracts/core/core.js';
 import {
 	GameCancelledEvent as PvPCoinflipGameCancelledEvent,

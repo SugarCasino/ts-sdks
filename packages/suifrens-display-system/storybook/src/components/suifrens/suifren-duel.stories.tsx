@@ -14,10 +14,36 @@ import type {
 import {
 	type DuelScript,
 	type DuelSide,
+	type DuelState,
 	SuiFrenBattleSprite,
 	useDuelScript,
 } from '@sugarcasino/suifrens-display-system/battle';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
+import { clamp } from '../../utils/clamp.js';
+import { DEFAULT_BULLSHARK_ATTRIBUTES } from '../../utils/default-attributes.js';
+import {
+	buildGridPositions,
+	collidingRoamPairs,
+	type FighterSeed,
+	type FighterState,
+	findClosestPair,
+	getHitFlashTrigger,
+	mirrorScript,
+	nowMs,
+	pickWanderExpression,
+	pickWanderPreset,
+	randomBetween,
+	randomRunVelocityVector,
+	randomVelocity,
+	seekVelocityVector,
+	separateVelocityVector,
+	stripVictorySteps,
+	WANDER_MAX_SPEED,
+	WANDER_MIN_SPEED,
+	type WanderPreset,
+} from '../../utils/duel-ring.js';
+import { isDocsView } from '../../utils/is-docs-view.js';
+import { useElementWidth } from '../../utils/use-element-width.js';
 
 const SPRITE_SIZE = 240;
 const STAGE_PADDING_X = 0;
@@ -26,12 +52,8 @@ const FIGHT_MAX_HEALTH = 5;
 const FIGHT_HEARTS = 5;
 const TAUNT_MS = 420;
 const FIGHT_BASE_EXPRESSIONS = { left: 'angry', right: 'grimace' } as const;
-const WANDER_MIN_SPEED = 22;
-const WANDER_MAX_SPEED = 80;
 const WANDER_SHIFT_MIN_MS = 550;
 const WANDER_SHIFT_MAX_MS = 1400;
-const RUN_SPEED_THRESHOLD = 42;
-const SPRINT_SPEED_THRESHOLD = 68;
 const COLLISION_DISTANCE = SPRITE_SIZE * 0.7;
 const COLLISION_GAP_RATIO = 0.28;
 const COLLISION_GAP_MAX = SPRITE_SIZE * 0.85;
@@ -68,30 +90,8 @@ const DUEL_HEART_SIZE_PX = 18;
 const RING_HEART_SIZE_PX = 14;
 
 type MotionMode = 'roam' | 'fight';
-type WanderPreset = 'walk' | 'run' | 'sprint';
 type WanderMotion = { preset: WanderPreset; facing: 'left' | 'right' };
 
-type FighterKind = 'bullshark' | 'capy';
-type FighterStatus = 'roam' | 'fight' | 'dead' | 'victory';
-type FighterSeed = {
-	id: string;
-	label: string;
-	kind: FighterKind;
-	attributes: BullsharkAttributes | CapyAttributes;
-	power: number;
-};
-type FighterState = FighterSeed & {
-	status: FighterStatus;
-	health: number;
-	maxHealth: number;
-	position: { x: number; y: number };
-	velocity: { x: number; y: number };
-	nextShiftAt: number;
-	wanderPreset: WanderPreset;
-	facing: 'left' | 'right';
-	animationOverride?: AnimationConfig | null | undefined;
-	expressionOverride?: SuiFrenExpression | undefined;
-};
 type ActiveFight = {
 	id: number;
 	leftId: string;
@@ -100,171 +100,24 @@ type ActiveFight = {
 	script: DuelScript<SuiFrenExpression>;
 	slot: number;
 };
+type FightLookupEntry = {
+	fight: ActiveFight;
+	side: DuelSide;
+	duelState: DuelState<SuiFrenExpression>;
+};
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
-const nowMs = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
-const randomVelocity = () => {
-	const speed = randomBetween(WANDER_MIN_SPEED, WANDER_MAX_SPEED);
-	return (Math.random() < 0.5 ? -1 : 1) * speed;
-};
-const pickWanderPreset = (speed: number): WanderPreset => {
-	if (speed >= SPRINT_SPEED_THRESHOLD) {
-		return 'sprint';
-	}
-	if (speed >= RUN_SPEED_THRESHOLD) {
-		return 'run';
-	}
-	return 'walk';
-};
-const pickWanderExpression = (preset: WanderPreset, base: SuiFrenExpression) => {
-	if (preset === 'sprint') {
-		return 'angry';
-	}
-	if (preset === 'run') {
-		return 'annoyed';
-	}
-	return base;
-};
-const mirrorSide = (side: DuelSide): DuelSide => (side === 'left' ? 'right' : 'left');
-const mirrorScript = (script: DuelScript<SuiFrenExpression>): DuelScript<SuiFrenExpression> => ({
-	...script,
-	steps: script.steps.map((step) => {
-		switch (step.type) {
-			case 'pose':
-				return { ...step, side: mirrorSide(step.side) };
-			case 'attack':
-				return {
-					...step,
-					attacker: { ...step.attacker, side: mirrorSide(step.attacker.side) },
-				};
-			case 'death':
-				return { ...step, side: mirrorSide(step.side) };
-			case 'victory':
-				return { ...step, side: mirrorSide(step.side) };
-			case 'wait':
-				return step;
-			default:
-				return step satisfies never;
-		}
-	}),
-});
-const stripVictorySteps = <TExpression extends string>(
-	script: DuelScript<TExpression>,
-): DuelScript<TExpression> => ({
-	...script,
-	steps: script.steps.filter((step) => step.type !== 'victory'),
-});
-const randomVelocityVector = () => {
-	const speed = randomBetween(WANDER_MIN_SPEED, WANDER_MAX_SPEED);
-	const angle = randomBetween(0, Math.PI * 2);
-	return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
-};
-const randomRunVelocityVector = () => {
-	const speed = randomBetween(RUN_SPEED_THRESHOLD, WANDER_MAX_SPEED);
-	const angle = randomBetween(0, Math.PI * 2);
-	return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
-};
-const separateVelocityVector = (dx: number, dy: number) => {
-	const distance = Math.hypot(dx, dy);
-	if (!distance) {
-		return randomRunVelocityVector();
-	}
-	const speed = randomBetween(RUN_SPEED_THRESHOLD, WANDER_MAX_SPEED);
-	return { x: (dx / distance) * speed, y: (dy / distance) * speed };
-};
-function findClosestPair(candidates: ReadonlyArray<FighterState>): [number, number] {
-	let bestA = 0;
-	let bestB = 1;
-	let bestDistanceSq = Number.POSITIVE_INFINITY;
-	for (const [i, first] of candidates.entries()) {
-		for (let j = i + 1; j < candidates.length; j += 1) {
-			const second = candidates[j];
-			if (!second) {
-				continue;
-			}
-			const dx = first.position.x - second.position.x;
-			const dy = first.position.y - second.position.y;
-			const distanceSq = dx * dx + dy * dy;
-			if (distanceSq < bestDistanceSq) {
-				bestDistanceSq = distanceSq;
-				bestA = i;
-				bestB = j;
-			}
-		}
-	}
-	return [bestA, bestB];
-}
+const fighterLabel = (fighter: FighterSeed) =>
+	fighter.id === CURRENT_USER_FIGHTER_ID ? 'YOU' : fighter.label;
+const getDuelSideState = (entry: FightLookupEntry | undefined) =>
+	entry ? entry.duelState[entry.side] : null;
+const deathImageStyle = (isDead: boolean, deathStyle: typeof DUEL_DEATH_STYLE) =>
+	({
+		filter: isDead ? 'grayscale(1)' : 'none',
+		opacity: isDead ? deathStyle.opacity : 1,
+		transition: deathStyle.transition,
+		transitionDelay: isDead ? deathStyle.transitionDelay : '0ms, 0ms',
+	}) as const;
 
-const seekVelocityVector = (fighter: FighterState, roster: Array<FighterState>) => {
-	let closest: FighterState | null = null;
-	let closestDistanceSq = Number.POSITIVE_INFINITY;
-
-	for (const other of roster) {
-		if (other.id === fighter.id || other.status !== 'roam') {
-			continue;
-		}
-		const dx = other.position.x - fighter.position.x;
-		const dy = other.position.y - fighter.position.y;
-		const distanceSq = dx * dx + dy * dy;
-		if (distanceSq < closestDistanceSq) {
-			closestDistanceSq = distanceSq;
-			closest = other;
-		}
-	}
-
-	if (!closest) {
-		return randomVelocityVector();
-	}
-
-	const dx = closest.position.x - fighter.position.x;
-	const dy = closest.position.y - fighter.position.y;
-	const distance = Math.hypot(dx, dy);
-	if (!distance) {
-		return randomVelocityVector();
-	}
-	const speed = randomBetween(WANDER_MIN_SPEED, WANDER_MAX_SPEED);
-	return { x: (dx / distance) * speed, y: (dy / distance) * speed };
-};
-const buildGridPositions = (
-	count: number,
-	minX: number,
-	maxX: number,
-	minY: number,
-	maxY: number,
-) => {
-	if (count <= 0) {
-		return [];
-	}
-	const columns = Math.ceil(Math.sqrt(count));
-	const rows = Math.ceil(count / columns);
-	const width = maxX - minX;
-	const height = maxY - minY;
-	const xStep = columns > 1 ? width / (columns - 1) : 0;
-	const yStep = rows > 1 ? height / (rows - 1) : 0;
-	const positions: Array<{ x: number; y: number }> = [];
-
-	for (let row = 0; row < rows; row += 1) {
-		const rowStart = row * columns;
-		const rowCount = Math.min(columns, count - rowStart);
-		const rowWidth = rowCount > 1 ? xStep * (rowCount - 1) : 0;
-		const rowOffset = (width - rowWidth) / 2;
-		const y = rows === 1 ? (minY + maxY) / 2 : minY + row * yStep;
-
-		for (let col = 0; col < rowCount; col += 1) {
-			const x = columns === 1 ? (minX + maxX) / 2 : minX + rowOffset + col * xStep;
-			positions.push({ x: clamp(x, minX, maxX), y: clamp(y, minY, maxY) });
-		}
-	}
-
-	return positions;
-};
-const getHitFlashTrigger = (animation?: AnimationConfig | null) => {
-	if (!animation || !('preset' in animation) || animation.preset !== 'hit') {
-		return null;
-	}
-	return animation.trigger ?? animation.preset;
-};
 const leftWinScript: DuelScript<SuiFrenExpression> = {
 	name: 'Preset Fight',
 	steps: [
@@ -359,13 +212,7 @@ const leftWinScript: DuelScript<SuiFrenExpression> = {
 const leftWinFightScript = stripVictorySteps(leftWinScript);
 const rightWinFightScript = mirrorScript(leftWinFightScript);
 
-const bullsharkBase: BullsharkAttributes = {
-	mainColor: '6fbbee',
-	secondaryColor: 'e6fbff',
-	skin: 'basic',
-	finStyle: 'classic',
-	expression: 'happy',
-};
+const bullsharkBase: BullsharkAttributes = DEFAULT_BULLSHARK_ATTRIBUTES;
 
 const capyBase: CapyAttributes = {
 	mainColor: 'fb825c',
@@ -381,26 +228,14 @@ const RING_FIGHTERS: Array<FighterSeed> = [
 		label: 'Bull 1',
 		kind: 'bullshark',
 		power: 5,
-		attributes: {
-			mainColor: '6fbbee',
-			secondaryColor: 'e6fbff',
-			skin: 'basic',
-			finStyle: 'classic',
-			expression: 'happy',
-		},
+		attributes: bullsharkBase,
 	},
 	{
 		id: 'capy-1',
 		label: 'Capy 1',
 		kind: 'capy',
 		power: 4,
-		attributes: {
-			mainColor: 'fb825c',
-			secondaryColor: 'fff1d6',
-			skin: 'fox',
-			earShape: 'wild',
-			expression: 'happy',
-		},
+		attributes: capyBase,
 	},
 	{
 		id: 'bull-2',
@@ -511,12 +346,8 @@ function BattleControls({
 
 export const Duel: Story = {
 	render: function SuifrenDuel() {
-		const isDocs =
-			typeof window !== 'undefined' &&
-			new URLSearchParams(window.location.search).get('viewMode') === 'docs';
+		const isDocs = isDocsView();
 
-		const stageRef = useRef<HTMLDivElement | null>(null);
-		const [stageWidth, setStageWidth] = useState(0);
 		const [mode, setMode] = useState<MotionMode>('roam');
 		const [positions, setPositions] = useState<{ left: number; right: number }>({
 			left: 0,
@@ -539,34 +370,7 @@ export const Duel: Story = {
 			autoStart: false,
 		});
 
-		useEffect(() => {
-			if (typeof window === 'undefined') {
-				return;
-			}
-			const stage = stageRef.current;
-			if (!stage) {
-				return;
-			}
-			const update = () => {
-				setStageWidth(stage.clientWidth);
-			};
-			update();
-
-			if (typeof ResizeObserver === 'undefined') {
-				window.addEventListener('resize', update);
-				return () => {
-					window.removeEventListener('resize', update);
-				};
-			}
-
-			const observer = new ResizeObserver(() => {
-				update();
-			});
-			observer.observe(stage);
-			return () => {
-				observer.disconnect();
-			};
-		}, []);
+		const [stageRef, stageWidth] = useElementWidth<HTMLDivElement>();
 
 		const setWanderVelocity = useCallback(
 			(side: 'left' | 'right', velocity: number, now: number) => {
@@ -738,19 +542,8 @@ export const Duel: Story = {
 					: pickWanderExpression(wanderMotion.right.preset, capyBase.expression),
 		};
 
-		const leftImageStyle = {
-			filter: leftDead ? 'grayscale(1)' : 'none',
-			opacity: leftDead ? DUEL_DEATH_STYLE.opacity : 1,
-			transition: DUEL_DEATH_STYLE.transition,
-			transitionDelay: leftDead ? DUEL_DEATH_STYLE.transitionDelay : '0ms, 0ms',
-		} as const;
-
-		const rightImageStyle = {
-			filter: rightDead ? 'grayscale(1)' : 'none',
-			opacity: rightDead ? DUEL_DEATH_STYLE.opacity : 1,
-			transition: DUEL_DEATH_STYLE.transition,
-			transitionDelay: rightDead ? DUEL_DEATH_STYLE.transitionDelay : '0ms, 0ms',
-		} as const;
+		const leftImageStyle = deathImageStyle(leftDead, DUEL_DEATH_STYLE);
+		const rightImageStyle = deathImageStyle(rightDead, DUEL_DEATH_STYLE);
 
 		const leftHitFlashTrigger = mode === 'fight' ? getHitFlashTrigger(state.left.animation) : null;
 		const rightHitFlashTrigger =
@@ -878,8 +671,6 @@ export const Duel: Story = {
 export const Ring: Story = {
 	render: function SuifrenBattleRoyale() {
 		const [session, setSession] = useState<'ready' | 'running' | 'stopped'>('ready');
-		const ringRef = useRef<HTMLDivElement | null>(null);
-		const [ringSize, setRingSize] = useState(0);
 		const [fighters, setFighters] = useState<Array<FighterState>>([]);
 		const fightersRef = useRef<Array<FighterState>>([]);
 		const [activeFights, setActiveFights] = useState<Array<ActiveFight>>([]);
@@ -926,34 +717,7 @@ export const Ring: Story = {
 			activeFightsRef.current = activeFights;
 		}, [activeFights]);
 
-		useEffect(() => {
-			if (typeof window === 'undefined') {
-				return;
-			}
-			const ring = ringRef.current;
-			if (!ring) {
-				return;
-			}
-			const update = () => {
-				setRingSize(ring.clientWidth);
-			};
-			update();
-
-			if (typeof ResizeObserver === 'undefined') {
-				window.addEventListener('resize', update);
-				return () => {
-					window.removeEventListener('resize', update);
-				};
-			}
-
-			const observer = new ResizeObserver(() => {
-				update();
-			});
-			observer.observe(ring);
-			return () => {
-				observer.disconnect();
-			};
-		}, []);
+		const [ringRef, ringSize] = useElementWidth<HTMLDivElement>();
 
 		const updateVelocity = useCallback(
 			(fighter: FighterState, velocity: { x: number; y: number }, now: number): FighterState => {
@@ -1178,32 +942,18 @@ export const Ring: Story = {
 					(ringWinnerRef.current == null || ringWinnerRef.current === '') &&
 					availableSlots.length > 0
 				) {
-					outer: for (const [i, first] of next.entries()) {
-						if (first.status !== 'roam' || activeIds.has(first.id)) {
-							continue;
+					for (const { first, second } of collidingRoamPairs(
+						next,
+						activeIds,
+						collisionDistanceSq,
+					)) {
+						const slot = availableSlots.shift();
+						if (slot == null) {
+							break;
 						}
-						for (let j = i + 1; j < next.length; j += 1) {
-							const second = next[j];
-							if (!second) {
-								continue;
-							}
-							if (second.status !== 'roam' || activeIds.has(second.id)) {
-								continue;
-							}
-							const dx = first.position.x - second.position.x;
-							const dy = first.position.y - second.position.y;
-							if (!(dx * dx + dy * dy <= collisionDistanceSq)) {
-								continue;
-							}
-							const slot = availableSlots.shift();
-							if (slot == null) {
-								break outer;
-							}
-							startFight(first, second, slot);
+						startFight(first, second, slot);
 
-							if (availableSlots.length === 0) {
-								break outer;
-							}
+						if (availableSlots.length === 0) {
 							break;
 						}
 					}
@@ -1244,26 +994,14 @@ export const Ring: Story = {
 					availableSlots.length === 0
 				) {
 					const avoidVelocities = new Map<string, { x: number; y: number }>();
-					for (const [i, first] of next.entries()) {
-						if (first.status !== 'roam' || activeIds.has(first.id)) {
-							continue;
-						}
-						for (let j = i + 1; j < next.length; j += 1) {
-							const second = next[j];
-							if (!second) {
-								continue;
-							}
-							if (second.status !== 'roam' || activeIds.has(second.id)) {
-								continue;
-							}
-							const dx = first.position.x - second.position.x;
-							const dy = first.position.y - second.position.y;
-							if (dx * dx + dy * dy <= collisionDistanceSq) {
-								const velocity = separateVelocityVector(dx, dy);
-								avoidVelocities.set(first.id, velocity);
-								avoidVelocities.set(second.id, { x: -velocity.x, y: -velocity.y });
-							}
-						}
+					for (const { first, second, dx, dy } of collidingRoamPairs(
+						next,
+						activeIds,
+						collisionDistanceSq,
+					)) {
+						const velocity = separateVelocityVector(dx, dy);
+						avoidVelocities.set(first.id, velocity);
+						avoidVelocities.set(second.id, { x: -velocity.x, y: -velocity.y });
 					}
 					if (avoidVelocities.size > 0) {
 						next = next.map((fighter): FighterState => {
@@ -1453,10 +1191,7 @@ export const Ring: Story = {
 		);
 
 		const fightersById = new Map(fighters.map((fighter) => [fighter.id, fighter]));
-		const fightLookup = new Map<
-			string,
-			{ fight: ActiveFight; side: DuelSide; duelState: (typeof duelStates)[number] }
-		>();
+		const fightLookup = new Map<string, FightLookupEntry>();
 		for (const fight of activeFights) {
 			const duelState = duelStates[fight.slot];
 			if (!duelState) {
@@ -1467,10 +1202,7 @@ export const Ring: Story = {
 		}
 
 		const aliveFighters = fighters.filter((fighter) => {
-			const entry = fightLookup.get(fighter.id);
-			const duelState = entry?.duelState;
-			const duelSideState =
-				entry && duelState ? (entry.side === 'left' ? duelState.left : duelState.right) : null;
+			const duelSideState = getDuelSideState(fightLookup.get(fighter.id));
 			if (duelSideState?.status === 'dead') {
 				return false;
 			}
@@ -1549,11 +1281,7 @@ export const Ring: Story = {
 							<span className="font-semibold text-slate-900 dark:text-slate-100">
 								Predicted champion:
 							</span>{' '}
-							{predictedChampion
-								? predictedChampion.id === CURRENT_USER_FIGHTER_ID
-									? 'YOU'
-									: predictedChampion.label
-								: 'Unknown'}
+							{predictedChampion ? fighterLabel(predictedChampion) : 'Unknown'}
 						</div>
 						{ringWinnerId != null && ringWinnerId !== '' ? (
 							<div>
@@ -1567,11 +1295,7 @@ export const Ring: Story = {
 							<span className="font-semibold text-slate-900 dark:text-slate-100">
 								First predicted winner:
 							</span>{' '}
-							{firstPredictedWinner
-								? firstPredictedWinner.id === CURRENT_USER_FIGHTER_ID
-									? 'YOU'
-									: firstPredictedWinner.label
-								: 'None'}
+							{firstPredictedWinner ? fighterLabel(firstPredictedWinner) : 'None'}
 						</div>
 					</div>
 
@@ -1592,26 +1316,13 @@ export const Ring: Story = {
 													Fight {fight.id}:
 												</span>
 												<span>
-													{left
-														? left.id === CURRENT_USER_FIGHTER_ID
-															? 'YOU'
-															: left.label
-														: fight.leftId}
+													{left ? fighterLabel(left) : fight.leftId}
 													{' vs '}
-													{right
-														? right.id === CURRENT_USER_FIGHTER_ID
-															? 'YOU'
-															: right.label
-														: fight.rightId}
+													{right ? fighterLabel(right) : fight.rightId}
 												</span>
 												<span className="text-slate-500 dark:text-slate-400">|</span>
 												<span className="text-slate-600 dark:text-slate-300">
-													Winner:{' '}
-													{winner
-														? winner.id === CURRENT_USER_FIGHTER_ID
-															? 'YOU'
-															: winner.label
-														: fight.winnerId}
+													Winner: {winner ? fighterLabel(winner) : fight.winnerId}
 												</span>
 												<span className="text-slate-500 dark:text-slate-400">|</span>
 												<span className="text-slate-500 dark:text-slate-400">
@@ -1632,14 +1343,7 @@ export const Ring: Story = {
 							</div>
 							<div className="grid gap-1">
 								{fighters.map((fighter) => {
-									const entry = fightLookup.get(fighter.id);
-									const duelState = entry?.duelState;
-									const duelSideState =
-										entry && duelState
-											? entry.side === 'left'
-												? duelState.left
-												: duelState.right
-											: null;
+									const duelSideState = getDuelSideState(fightLookup.get(fighter.id));
 									const currentAnimation = duelSideState?.animation ??
 										fighter.animationOverride ?? {
 											preset: fighter.wanderPreset,
@@ -1663,7 +1367,7 @@ export const Ring: Story = {
 									return (
 										<div key={fighter.id} className="flex flex-wrap items-center gap-2">
 											<span className="font-semibold text-slate-900 dark:text-slate-100">
-												{fighter.id === CURRENT_USER_FIGHTER_ID ? 'YOU' : fighter.label}
+												{fighterLabel(fighter)}
 											</span>
 											<span className="text-slate-500 dark:text-slate-400">|</span>
 											<span>Status: {statusLabel}</span>
@@ -1696,13 +1400,7 @@ export const Ring: Story = {
 						<div ref={ringRef} className="relative w-full" style={{ height: ringSize }}>
 							{fighters.map((fighter) => {
 								const entry = fightLookup.get(fighter.id);
-								const duelState = entry?.duelState;
-								const duelSideState =
-									entry && duelState
-										? entry.side === 'left'
-											? duelState.left
-											: duelState.right
-										: null;
+								const duelSideState = getDuelSideState(entry);
 								const isCurrentUser = fighter.id === CURRENT_USER_FIGHTER_ID;
 								const duelDead = Boolean(duelSideState && duelSideState.status === 'dead');
 								const duelHealthZero = duelSideState?.health === 0;
@@ -1743,12 +1441,7 @@ export const Ring: Story = {
 								const hitFlashTrigger = duelSideState
 									? getHitFlashTrigger(duelSideState.animation)
 									: null;
-								const imageStyle = {
-									filter: isDead ? 'grayscale(1)' : 'none',
-									opacity: isDead ? RING_DEATH_STYLE.opacity : 1,
-									transition: RING_DEATH_STYLE.transition,
-									transitionDelay: isDead ? RING_DEATH_STYLE.transitionDelay : '0ms, 0ms',
-								} as const;
+								const imageStyle = deathImageStyle(isDead, RING_DEATH_STYLE);
 								const label = isCurrentUser ? (
 									<span
 										style={{
@@ -1777,30 +1470,6 @@ export const Ring: Story = {
 										? 0
 										: Math.round(fighter.position.y) + RING_ACTIVE_FIGHTER_Z_INDEX_OFFSET,
 								} as const;
-
-								if (fighter.kind === 'bullshark') {
-									return (
-										<SuiFrenBattleSprite
-											key={fighter.id}
-											label={label}
-											health={health}
-											maxHealth={fighter.maxHealth}
-											attributes={{ ...fighter.attributes, expression }}
-											animation={animation}
-											hitFlashTrigger={hitFlashTrigger}
-											facing={facing}
-											size={SPRITE_SIZE}
-											style={style}
-											imageStyle={imageStyle}
-											healthBarProps={{
-												style: { color: 'inherit' },
-												showNumbers: false,
-												size: RING_HEART_SIZE_PX,
-												hearts: isDead ? 0 : FIGHT_HEARTS,
-											}}
-										/>
-									);
-								}
 
 								return (
 									<SuiFrenBattleSprite

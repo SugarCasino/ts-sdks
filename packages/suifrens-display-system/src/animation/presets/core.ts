@@ -1730,8 +1730,3 @@ export const CORE_PRESET_SEQUENCES = {
 	talkMicrophone: TALK_MICROPHONE_SEQUENCE,
 	walkJumpSit: SHOWCASE_SEQUENCE,
 } satisfies AnimationPresetCatalogue;
-
-export function getCorePresetSequence(name: string): AnimationSequence | undefined {
-	const presets: AnimationPresetCatalogue = CORE_PRESET_SEQUENCES;
-	return presets[name];
-}

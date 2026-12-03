@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationController } from '../../../src/animation/animation-controller.js';
 import { AnimationProvider } from '../../../src/animation/AnimationContext.js';
-import { getCorePresetSequence } from '../../../src/animation/presets/core.js';
+import { getCorePresetSequence } from '../../../src/animation/presets/core-lookup.js';
 import * as deferredPresets from '../../../src/animation/presets/resolver.js';
 import * as waapi from '../../../src/animation/waapi-backend.js';
 import type { AnimationConfig, AnimationSequence } from '../../../src/types/animation.type.js';

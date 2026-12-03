@@ -3,7 +3,7 @@
 
 import type { SuiClientTypes } from '@mysten/sui/client';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { GAME_DETAIL_BCS } from '../../../src/configs/games.js';
+import { GAME_DETAIL_BCS } from '../../../src/bcs/game-detail.js';
 import { GameCancelledEvent } from '../../../src/contracts/pvp-coinflip/pvp_coinflip.js';
 import type { BetResultSugarEvent } from '../../../src/types/event.type.js';
 import type {

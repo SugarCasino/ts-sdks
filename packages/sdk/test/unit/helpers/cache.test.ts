@@ -179,4 +179,32 @@ describe('readCache', () => {
 
 		expect(load).toHaveBeenCalledTimes(2);
 	});
+
+	it('ends an aborted caller wait while other callers keep the shared read', async () => {
+		const cache = new ClientCache().scope('test');
+		const pending = Promise.withResolvers<string>();
+		const load = vi.fn<() => Promise<string>>().mockReturnValue(pending.promise);
+		const controller = new AbortController();
+		const options = { ttlMs: 1000 };
+
+		const aborted = readCache({ cache, key: ['key'], load, options, signal: controller.signal });
+		const shared = readCache({ cache, key: ['key'], load, options });
+		controller.abort(new Error('stop'));
+		pending.resolve('value');
+
+		await expect(aborted).rejects.toThrow('stop');
+		await expect(shared).resolves.toBe('value');
+		expect(load).toHaveBeenCalledTimes(1);
+	});
+
+	it('rejects an already aborted signal without loading', () => {
+		const cache = new ClientCache().scope('test');
+		const load = vi.fn<() => string>().mockReturnValue('value');
+		const signal = AbortSignal.abort(new Error('stop'));
+
+		expect(() =>
+			readCache({ cache, key: ['key'], load, options: { ttlMs: 1000 }, signal }),
+		).toThrow('stop');
+		expect(load).not.toHaveBeenCalled();
+	});
 });

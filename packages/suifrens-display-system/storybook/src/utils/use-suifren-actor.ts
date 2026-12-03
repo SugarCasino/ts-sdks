@@ -6,6 +6,7 @@ import type {
 	AnimationConfig,
 	PlaybackOptions,
 } from '@sugarcasino/suifrens-display-system/animation';
+import { clamp } from './clamp.js';
 
 const ACTOR_DEFAULTS = {
 	moveSpeed: 280,
@@ -104,10 +105,6 @@ type DerivedConfig<TExpression extends string> = {
 };
 
 type EmoteState<TExpression extends string> = { expression: TExpression; until: number } | null;
-
-function clamp(value: number, min: number, max: number) {
-	return Math.min(Math.max(value, min), max);
-}
 
 // Mirrors the library's internal playback normalization so `{}` and `{ iterations: 1 }` match.
 function playbackSignature(playback?: PlaybackOptions) {

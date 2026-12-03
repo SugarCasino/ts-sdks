@@ -34,7 +34,6 @@ import {
 	readGameParameters,
 	resolvePartnerAddress,
 	resolveSugarConfig,
-	waitForRead,
 } from './helpers/index.js';
 import {
 	buildCancelPvPCoinflipTransaction,
@@ -198,7 +197,6 @@ export class SugarClient {
 			coinType,
 		];
 		const { signal } = options;
-		signal?.throwIfAborted();
 		const load = () =>
 			readGameParameters({
 				client: this.#client,
@@ -210,7 +208,7 @@ export class SugarClient {
 				signal: this.#cacheTtl <= 0 ? signal : undefined,
 			});
 
-		const result = readCache({
+		return readCache({
 			cache: this.#cache,
 			key: cacheKey,
 			load,
@@ -218,8 +216,8 @@ export class SugarClient {
 				ignoreCache: options.ignoreCache,
 				ttlMs: this.#cacheTtl,
 			},
+			signal,
 		});
-		return waitForRead(result, signal);
 	}
 
 	async #getPvPCoinflipRegistryId(signal?: AbortSignal): Promise<string> {
@@ -228,8 +226,7 @@ export class SugarClient {
 			optionalOptions({ package: this.#config.packageIds.pvpCoinflip }),
 		);
 
-		signal?.throwIfAborted();
-		const result = readCache({
+		return readCache({
 			cache: this.#cache,
 			key: ['pvpCoinflipRegistryId', sweetHouseObjectId, pvpCoinflipRegistryKeyType],
 			options: { ttlMs: Number.POSITIVE_INFINITY },
@@ -244,8 +241,8 @@ export class SugarClient {
 
 				return object.objectId;
 			},
+			signal,
 		});
-		return waitForRead(result, signal);
 	}
 
 	/**

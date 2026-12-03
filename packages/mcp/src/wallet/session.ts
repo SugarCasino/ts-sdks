@@ -7,11 +7,12 @@ import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { generateMnemonic, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { randomHex, sameState, WALLET_STATE_TOKEN_BYTES } from '../utils/crypto.js';
+import { escapeHtml } from '../utils/text.js';
+import { MAX_TIMEOUT_MS, resolvePositiveInteger } from '../utils/validation.js';
 import { type BrowserLaunch, openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
 	createLoopbackHttpServer,
-	escapeHtml,
 	getLoopbackServerPort,
 	LOOPBACK_HOST,
 	LOOPBACK_ORIGIN,
@@ -26,7 +27,6 @@ import {
 	type SessionWallet,
 	signerFromPrivateKey,
 } from './session-storage.js';
-import { MAX_TIMEOUT_MS, resolvePositiveInteger } from './utils.js';
 
 export {
 	listSessionWallets,

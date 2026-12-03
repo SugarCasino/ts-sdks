@@ -1,11 +1,12 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { chmod, mkdir, open, readFile, rename, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { randomUuid } from '../utils/crypto.js';
+import { isMissingFileError } from '../utils/fs.js';
 
 export const SUGAR_MCP_DATA_DIRECTORY: string = join(homedir(), '.sugar-mcp');
 
@@ -13,10 +14,6 @@ export async function ensureSugarMcpDataDirectory(): Promise<string> {
 	await mkdir(SUGAR_MCP_DATA_DIRECTORY, { recursive: true, mode: 0o700 });
 	await chmod(SUGAR_MCP_DATA_DIRECTORY, 0o700);
 	return SUGAR_MCP_DATA_DIRECTORY;
-}
-
-function isMissingFile(error: unknown): boolean {
-	return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
 
 function parseWalletJson(path: string, contents: string): unknown {
@@ -35,7 +32,7 @@ export async function readWalletJson(path: string): Promise<unknown> {
 	try {
 		contents = await readFile(path, 'utf8');
 	} catch (error) {
-		if (isMissingFile(error)) {
+		if (isMissingFileError(error)) {
 			return undefined;
 		}
 		throw error;
@@ -49,7 +46,7 @@ export function readWalletJsonSync(path: string): unknown {
 	try {
 		contents = readFileSync(path, 'utf8');
 	} catch (error) {
-		if (isMissingFile(error)) {
+		if (isMissingFileError(error)) {
 			return undefined;
 		}
 		throw error;
@@ -58,7 +55,7 @@ export function readWalletJsonSync(path: string): unknown {
 }
 
 export async function writeWalletJson(path: string, value: unknown): Promise<void> {
-	const temporary = `${path}.${randomUUID()}.tmp`;
+	const temporary = `${path}.${randomUuid()}.tmp`;
 	const file = await open(temporary, 'wx', 0o600);
 	try {
 		try {

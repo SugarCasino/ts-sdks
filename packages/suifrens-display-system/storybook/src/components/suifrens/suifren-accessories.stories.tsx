@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ACCESSORIES } from '@sugarcasino/suifrens-display-system/accessories';
 import { accessoryLabel } from '../../utils/accessory-label.js';
+import { findAccessory } from '../../utils/find-accessory.js';
 import { CatalogueDocs } from '../CatalogueDocs.js';
 import { CataloguePreview } from './CataloguePreview.js';
 
@@ -33,7 +34,7 @@ export const AllAccessories: Story = {
 };
 
 function accessoryStory(name: string): Story {
-	const accessory = ACCESSORIES.find((entry) => entry.name === name);
+	const accessory = findAccessory(name);
 	if (!accessory) {
 		throw new Error(`Unknown accessory: ${name}`);
 	}

@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { InferBcsType } from '@mysten/bcs';
-import type { GAME_DETAIL_BCS, GAME_DETAILS_SCHEMAS } from '../configs/games.js';
+import type { GAME_DETAIL_BCS } from '../bcs/game-detail.js';
+import type { GAME_DETAILS_SCHEMAS } from '../configs/games.js';
 import type { BetResultEventData } from './event.type.js';
 import type { Game } from './game.type.js';
 

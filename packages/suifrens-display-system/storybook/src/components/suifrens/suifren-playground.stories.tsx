@@ -17,6 +17,8 @@ import { type PointerEvent, type RefObject, useEffect, useRef, useState } from '
 import { expect } from 'storybook/test';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
+import { DEFAULT_BULLSHARK_ATTRIBUTES } from '../../utils/default-attributes.js';
+import { isDocsView } from '../../utils/is-docs-view.js';
 import {
 	type SuiFrenActorPose,
 	type SuiFrenActorSnapshot,
@@ -31,13 +33,7 @@ const DEMO_EMOTE_DURATION_MS = 1600;
 const bounds = { width: PLAYGROUND_WIDTH, height: PLAYGROUND_HEIGHT, padding: SPRITE_SIZE / 2 };
 const initialPosition = { x: PLAYGROUND_WIDTH / 2, y: PLAYGROUND_HEIGHT - bounds.padding };
 
-const baseAttributes = {
-	mainColor: '6fbbee',
-	secondaryColor: 'e6fbff',
-	skin: 'basic',
-	finStyle: 'classic',
-	expression: 'happy',
-} as const;
+const baseAttributes = DEFAULT_BULLSHARK_ATTRIBUTES;
 
 const meta = {
 	title: 'Suifrens/Playground/Sandbox',
@@ -195,9 +191,7 @@ export const ControlPadPlayground: Story = {
 		await expect(canvas.getByText('Expression: happy', { exact: false })).toBeVisible();
 	},
 	render: function SuifrenPlayground() {
-		const isDocs =
-			typeof window !== 'undefined' &&
-			new URLSearchParams(window.location.search).get('viewMode') === 'docs';
+		const isDocs = isDocsView();
 
 		const spriteRef = useRef<HTMLDivElement>(null);
 		const { state, controls } = useSuiFrenActor<SuiFrenExpression>({

@@ -8,17 +8,20 @@ type PartDefinition = {
 	parent?: AnimationPart;
 };
 
+// Uniform scale of the native part artwork.
+const PART_SCALE = 2.9166107177734375;
+
 // Native placement of each animated part's group.
 export const PART_BASE_TRANSFORMS = {
-	body: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 956.5,1516.1)',
-	head: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 848.15,585.65)',
-	nostrils: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 2037.2,948.05)',
-	leftArm: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1002.9,1719.3)',
-	rightArm: 'matrix(-2.9166107177734375, 0, 0, 2.9166107177734375, 1880.95,1719.3)',
-	leftLeg: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1042.6,1961.9)',
-	rightLeg: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1463.45,1961.9)',
-	tail: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 468.15,1761.65)',
-	fin: 'matrix(2.9166107177734375, 0, 0, 2.9166107177734375, 1181.8,460.1)',
+	body: `matrix(${PART_SCALE}, 0, 0, ${PART_SCALE}, 956.5,1516.1)`,
+	head: `matrix(${PART_SCALE}, 0, 0, ${PART_SCALE}, 848.15,585.65)`,
+	nostrils: `matrix(${PART_SCALE}, 0, 0, ${PART_SCALE}, 2037.2,948.05)`,
+	leftArm: `matrix(${PART_SCALE}, 0, 0, ${PART_SCALE}, 1002.9,1719.3)`,
+	rightArm: `matrix(-${PART_SCALE}, 0, 0, ${PART_SCALE}, 1880.95,1719.3)`,
+	leftLeg: `matrix(${PART_SCALE}, 0, 0, ${PART_SCALE}, 1042.6,1961.9)`,
+	rightLeg: `matrix(${PART_SCALE}, 0, 0, ${PART_SCALE}, 1463.45,1961.9)`,
+	tail: `matrix(${PART_SCALE}, 0, 0, ${PART_SCALE}, 468.15,1761.65)`,
+	fin: `matrix(${PART_SCALE}, 0, 0, ${PART_SCALE}, 1181.8,460.1)`,
 } as const;
 
 const PART_DEFINITIONS: Record<AnimationPart, PartDefinition> = {

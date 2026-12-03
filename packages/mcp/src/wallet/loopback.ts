@@ -76,14 +76,6 @@ export function asyncRequestListener(
 	};
 }
 
-export function escapeHtml(value: string): string {
-	return value
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;');
-}
-
 /** Reads a UTF-8 request body, destroying the request once it exceeds `maxBytes`. */
 export function readLimitedBody({
 	request,
