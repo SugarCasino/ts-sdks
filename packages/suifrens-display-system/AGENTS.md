@@ -121,6 +121,7 @@ pnpm --filter @sugarcasino/suifrens-storybook test:coverage
 ```
 
 - Run interactions and accessibility checks from the testing widget, or run the full suite.
+- Reuse a running Storybook or dev server instead of starting another, and stop the servers you started once the check is done.
 - Coverage output: `storybook/coverage/index.html`.
 
 ## Release approval

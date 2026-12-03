@@ -71,7 +71,9 @@ const stakeBuildInputSchema = commonBuildInputSchema
 		betCount: z
 			.union([z.number().int().positive(), z.string().regex(POSITIVE_INTEGER_PATTERN)])
 			.optional()
-			.describe('Optional bet count.'),
+			.describe(
+				'Number of rounds in one transaction: games, balls, shots or spins depending on the game. Defaults to 1. Checked against the live maximum that read_game_metadata returns (max_number_of_games, max_number_of_balls, max_number_of_shots or max_number_of_spins); coinflip has none.',
+			),
 	})
 	.strict();
 
@@ -99,7 +101,13 @@ export const kenoInputSchema = stakeBuildInputSchema
 
 export const limboInputSchema = stakeBuildInputSchema
 	.extend({
-		targetMultiplier: z.number().positive().optional().describe('Target multiplier.'),
+		targetMultiplier: z
+			.number()
+			.positive()
+			.optional()
+			.describe(
+				'Decimal target multiplier, for example 2.5, rounded to two decimals. Read the allowed range (min_target_multiplier, max_target_multiplier) with read_game_metadata.',
+			),
 	})
 	.strict()
 	.superRefine((input, context) => {
@@ -117,8 +125,18 @@ export const configIdInputSchema = stakeBuildInputSchema
 
 export const rangeInputSchema = stakeBuildInputSchema
 	.extend({
-		leftPoint: z.number().optional().describe('Left range point.'),
-		rightPoint: z.number().optional().describe('Right range point.'),
+		leftPoint: z
+			.number()
+			.optional()
+			.describe(
+				'Lower bound of the range, from 0 to 100 and below rightPoint, rounded to six decimals.',
+			),
+		rightPoint: z
+			.number()
+			.optional()
+			.describe(
+				'Upper bound of the range, from 0 to 100 and above leftPoint, rounded to six decimals. Read the allowed zone size (min_zone_size, max_zone_size) with read_game_metadata.',
+			),
 		outOfRange: z
 			.boolean()
 			.optional()

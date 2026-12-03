@@ -31,7 +31,7 @@ node packages/mcp/dist/bin.mjs
 - Build transactions through `client.sugar.tx`.
 - Inspect configuration through `client.sugar.getConfig()`.
 - Do not import from private Sugar workspace packages.
-- Do not reintroduce explicit coin object sourcing or copied transaction builders unless the SDK adds a public API for that behavior.
+- Do not add explicit coin object sourcing or copied transaction builders unless the SDK adds a public API for that behavior.
 - If MCP behavior requires an SDK change, read the [SDK instructions](../sdk/AGENTS.md) and make the SDK change in the same task.
 
 ## MCP SDK dependencies

@@ -157,6 +157,12 @@ Skills to use when building a product with this SDK:
 | Install, configure and operate the `@sugarcasino/mcp` server and MCP App | `sugar-mcp` |
 | Standard game transactions | `create-standard-games` |
 | PvP game flows | `create-pvp-games` |
+| Bet result and other event decoding | `event-parsing` |
+| NFT V1 ownership, catalog and minting | `sugar-nft` |
+| SweetHouse public pool deposits, redeems and claims | `sweethouse` |
+| Partner attribution and referral reward claims | `referrals` |
+| Suifrens rendering, accessories and SVG exports | `suifrens-display` |
+| Suifrens playback, sequences and duels | `suifrens-animation` |
 | Discover installable external skills for requested capabilities or workflows | `find-skills` |
 
 ## Pull requests
