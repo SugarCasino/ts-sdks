@@ -25,6 +25,7 @@ const cup: AccessoryMetadata = {
 	quantity: null,
 	renderOptions: { animationPart: 'leftArm', foreground: true },
 };
+
 const attributes = {
 	mainColor: 'a87c4c' as const,
 	secondaryColor: 'd5cbb1' as const,

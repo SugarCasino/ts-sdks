@@ -132,6 +132,7 @@ const initialGameParametersState: GameParametersState<never, never> = {
 };
 
 type Mode = 'standard' | 'pvp';
+
 type UiState = {
 	selectedCoin: SupportedCoinKey;
 	status: string | null;
@@ -191,6 +192,7 @@ type LobbyState = {
 	error: string | null;
 	isLoading: boolean;
 };
+
 type GameParametersState<Game, Summary> = {
 	source: {
 		client: ReturnType<typeof useCurrentClient>;
@@ -202,6 +204,7 @@ type GameParametersState<Game, Summary> = {
 	error: string | null;
 	isLoading: boolean;
 };
+
 type StandardParametersState = GameParametersState<StandardGameId, StandardGameParametersSummary>;
 type PvPParametersState = GameParametersState<PvPGameId, PvPGameParametersSummary>;
 
@@ -213,12 +216,14 @@ type UiAction =
 	| { type: 'set-show-private-join-lobbies'; value: boolean }
 	| { type: 'set-is-game-settings-dialog-open'; value: boolean }
 	| { type: 'clear-feedback' };
+
 type LobbyAction =
 	| { type: 'select-cancel'; game: PvPCoinflipLobbyGame }
 	| { type: 'loading'; client: ReturnType<typeof useCurrentClient> }
 	| { type: 'loaded'; games: Array<PvPCoinflipLobbyGame>; append: boolean; hasMore: boolean }
 	| { type: 'error'; error: string; append: boolean }
 	| { type: 'invalid-continuation' };
+
 type GameParametersAction<Game, Summary> =
 	| { type: 'loading'; preservePrevious?: boolean | undefined }
 	| {
@@ -374,6 +379,7 @@ const floatingActionNode = (
 		</Button>
 	</div>
 );
+
 const eventsNode = <EventsTable />;
 
 function subscribe() {
@@ -896,6 +902,7 @@ const useStandardForms = createPersistentForms<StandardForms>(
 	'sugar-playground:standard-game:forms',
 	DEFAULT_STANDARD_FORMS,
 );
+
 const usePvPForms = createPersistentForms<PvPCoinflipForms>(
 	'sugar-playground:pvp-game:forms',
 	DEFAULT_PVP_FORMS,

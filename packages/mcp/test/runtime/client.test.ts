@@ -18,6 +18,7 @@ import { assertPublicProviderUrl, getProviderUrl } from '../../src/runtime/provi
 const { dnsLookup } = vi.hoisted(() => ({
 	dnsLookup: vi.fn<(host: string) => Promise<Array<{ address: string; family: number }>>>(),
 }));
+
 vi.mock('node:dns/promises', () => ({ lookup: dnsLookup }));
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;

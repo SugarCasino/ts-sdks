@@ -6,6 +6,7 @@ import { buildServer } from './app.js';
 import { NETWORK } from './lib/config.js';
 
 const fastify = buildServer();
+
 // Start the server:
 fastify.listen({ port: 3000, host: '0.0.0.0' }, (err) => {
 	if (err) {

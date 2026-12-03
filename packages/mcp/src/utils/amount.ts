@@ -6,6 +6,7 @@ import { parseToUnits, SUI_DECIMALS } from '@mysten/sui/utils';
 export const BASE_UNIT_AMOUNT_PATTERN: RegExp = /^\d+$/u;
 export const CURRENCY_AMOUNT_PATTERN: RegExp = /^(?:\d+|\d+\.\d+|\.\d+)$/u;
 export const POSITIVE_INTEGER_PATTERN: RegExp = /^[1-9]\d*$/u;
+
 const AMOUNT_FIELD_NAME_VALUES = [
 	'amount',
 	'house_edge_amount',
@@ -17,6 +18,7 @@ const AMOUNT_FIELD_NAME_VALUES = [
 	'stake_amount',
 	'stake_per_player',
 ] as const;
+
 const TRAILING_ZERO_PATTERN: RegExp = /0+$/u;
 
 export type FormattedAmount = {

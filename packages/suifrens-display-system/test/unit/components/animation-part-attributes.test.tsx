@@ -19,11 +19,14 @@ const colors = {
 	skin: 'dalmation',
 	expression: 'happy',
 } as const;
+
 const LIMBS = ['body', 'head', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'] as const;
+
 const BODIES = [
 	['capy', { ...colors, earShape: 'default' }, LIMBS],
 	['bullshark', { ...colors, finStyle: 'classic' }, [...LIMBS, 'tail', 'fin']],
 ] satisfies Array<[string, SuiFrenAttributes, ReadonlyArray<AnimationPart>]>;
+
 // Nostrils sit on the head; every other base transform is named after its part.
 const PART_BY_BASE_TRANSFORM = new Map<string, AnimationPart>(
 	Object.entries(PART_BASE_TRANSFORMS).flatMap(([key, transform]) => {

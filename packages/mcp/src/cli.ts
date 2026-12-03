@@ -27,6 +27,7 @@ import {
 
 type NetworkArgs = ArgumentsCamelCase<{ network?: SugarNetwork | undefined }>;
 type JsonArgs = ArgumentsCamelCase<{ json: boolean }>;
+
 type BridgeArgs = ArgumentsCamelCase<{
 	timeoutMs?: number | undefined;
 	maxBodyBytes?: number | undefined;

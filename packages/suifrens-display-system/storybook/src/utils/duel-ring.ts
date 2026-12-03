@@ -18,6 +18,7 @@ const SPRINT_SPEED_THRESHOLD = 68;
 export type WanderPreset = 'walk' | 'run' | 'sprint';
 type FighterKind = 'bullshark' | 'capy';
 type FighterStatus = 'roam' | 'fight' | 'dead' | 'victory';
+
 export type FighterSeed = {
 	id: string;
 	label: string;
@@ -25,6 +26,7 @@ export type FighterSeed = {
 	attributes: BullsharkAttributes | CapyAttributes;
 	power: number;
 };
+
 export type FighterState = FighterSeed & {
 	status: FighterStatus;
 	health: number;

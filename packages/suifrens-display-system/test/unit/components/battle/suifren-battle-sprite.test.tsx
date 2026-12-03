@@ -32,13 +32,16 @@ function MockSuiFrenImage() {
 vi.mock('../../../../src/embed.js', () => ({
 	SuiFrenImage: MockSuiFrenImage,
 }));
+
 let view: ReturnType<typeof createTestRoot>;
+
 beforeEach(() => {
 	vi.useFakeTimers();
 	image.mounted.mockClear();
 	image.unmounted.mockClear();
 	view = createTestRoot();
 });
+
 afterEach(async () => {
 	await view.unmount();
 	vi.useRealTimers();

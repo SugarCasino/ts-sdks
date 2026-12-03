@@ -11,10 +11,12 @@ import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/data-attributes
 import { createTestRoot } from '../../helpers/react-dom.js';
 
 let view: ReturnType<typeof createTestRoot>;
+
 beforeEach(() => {
 	view = createTestRoot();
 	vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(null);
 });
+
 afterEach(async () => {
 	await view.unmount();
 });

@@ -74,16 +74,19 @@ const ROAM_MIN_SEPARATION_SPRITE_RATIO = 1.6;
 const FINAL_PUNCH_PAUSE_MS = 200;
 const DEATH_ANIMATION_PAUSE_MS = 200;
 const FIGHT_POSITION_TRANSITION = 'transform 180ms ease-out';
+
 const DUEL_DEATH_STYLE = {
 	opacity: 0.28,
 	transition: 'filter 180ms ease-out, opacity 260ms ease-out',
 	transitionDelay: '0ms, 140ms',
 };
+
 const RING_DEATH_STYLE = {
 	opacity: 0.24,
 	transition: 'filter 200ms ease-out, opacity 280ms ease-out',
 	transitionDelay: '0ms, 160ms',
 };
+
 const DUEL_ACTIVE_FIGHTER_Z_INDEX = 5;
 const RING_ACTIVE_FIGHTER_Z_INDEX_OFFSET = 5;
 const DUEL_HEART_SIZE_PX = 18;
@@ -100,6 +103,7 @@ type ActiveFight = {
 	script: DuelScript<SuiFrenExpression>;
 	slot: number;
 };
+
 type FightLookupEntry = {
 	fight: ActiveFight;
 	side: DuelSide;
@@ -197,6 +201,7 @@ const leftWinScript: DuelScript<SuiFrenExpression> = {
 		},
 	],
 };
+
 const leftWinFightScript = stripVictorySteps(leftWinScript);
 const rightWinFightScript = mirrorScript(leftWinFightScript);
 

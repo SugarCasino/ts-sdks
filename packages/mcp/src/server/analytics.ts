@@ -14,6 +14,7 @@ const POSTHOG_PROJECT_TOKEN = 'phc_nJ8u7CPTsf7cozS3ZvFQsD32jb2mR6Tu6qrYd9K2YRH9'
 const POSTHOG_HOST = 'https://eu.i.posthog.com';
 const SHUTDOWN_TIMEOUT_MS = 2000;
 const toolNames = new Set<string>(Object.values(TOOL_NAMES));
+
 const eventNames = new Set<string>([
 	PostHogMCPAnalyticsEvent.Initialize,
 	PostHogMCPAnalyticsEvent.ResourceRead,
@@ -22,6 +23,7 @@ const eventNames = new Set<string>([
 	PostHogMCPAnalyticsEvent.ToolsList,
 	PostHogMCPAnalyticsEvent.UnknownTool,
 ]);
+
 const processId = randomUuid();
 
 type CaptureEvent = Parameters<BeforeSendFn>[0];

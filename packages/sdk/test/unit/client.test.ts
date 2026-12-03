@@ -42,6 +42,7 @@ const TEST_SPEC_ID = testAddress('c');
 const COINFLIP_SETTINGS_FIELD_BCS = serializeDummyFieldKey(CoinFlipSettingsKey);
 const LIMBO_SETTINGS_FIELD_BCS = serializeDummyFieldKey(LimboSettingsKey);
 const PVP_COINFLIP_REGISTRY_FIELD_BCS = serializeDummyFieldKey(PvpCoinflipRegistryKey);
+
 const SUI_TYPE_NAME_FIELD_BCS = TypeName.serialize({
 	name: normalizeStructTag(COINS.testnet.sui.coinType).replace(/^0x/u, ''),
 }).toBytes();

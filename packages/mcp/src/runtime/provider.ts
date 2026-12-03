@@ -12,6 +12,7 @@ const DEFAULT_PROVIDER_URLS: Record<SugarNetwork, string> = {
 
 // IPv4 subnets also match IPv4-mapped IPv6 addresses such as ::ffff:127.0.0.1.
 const PRIVATE_PROVIDER_ADDRESSES = new BlockList();
+
 for (const [address, prefix] of [
 	['0.0.0.0', 8],
 	['10.0.0.0', 8],
@@ -27,6 +28,7 @@ for (const [address, prefix] of [
 ] as const) {
 	PRIVATE_PROVIDER_ADDRESSES.addSubnet(address, prefix, 'ipv4');
 }
+
 // `::/96` holds IPv4-compatible addresses such as ::7f00:1, and the translation prefixes embed IPv4 addresses.
 for (const [address, prefix] of [
 	['::', 96],

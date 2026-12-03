@@ -26,6 +26,7 @@ const NATIVE_ARM: Matrix = parseMatrix(PART_BASE_TRANSFORMS.leftArm)!;
 const THUMBS_UP_OFFSET = { x: -35, y: 35 };
 const THUMBS_UP_ROTATION_DEG = 105;
 const POINT_ROTATION_DEG = -94;
+
 const THUMBS_UP = multiplyMatrix(
 	multiplyMatrix(
 		translateMatrix(THUMBS_UP_OFFSET.x, THUMBS_UP_OFFSET.y),
@@ -33,6 +34,7 @@ const THUMBS_UP = multiplyMatrix(
 	),
 	multiplyMatrix(scaleMatrix(-1, 1, SHOULDER.x, SHOULDER.y), NATIVE_ARM),
 );
+
 const ARM_OUTER = 'M49.7 0 C33.7 10.8 22.4 25.3 15.6 43.5 C9.6 59.5 5.6 75.8 3.5 92.6 L1.6 108.7';
 const ARM_INNER = 'C72 98 74 86 77.3 74.1 C81.2 59.9 89.8 44.3 103.2 27.3';
 const THUMB = `L0.1 133.8 C0.4 143.1 3.9 150.9 10.6 157.2 C17.4 163.6 25.5 166.6 34.8 166.3C44.1 166 52 162.5 58.3 155.6 C61.9 151.9 64.5 147.6 66.2 142.8C80 143 94 135 97 124 C100 116 95 109 87 109 C80 109 75 113 70.8 110`;

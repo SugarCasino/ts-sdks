@@ -31,6 +31,7 @@ const INVALID_OPTIONS = ['logo', 'shadow'].flatMap((option) =>
 );
 
 vi.mock('@mysten/sui/grpc', async () => (await import('../../helpers/sui-client.js')).grpcMock);
+
 beforeEach(() => {
 	vi.resetAllMocks();
 });

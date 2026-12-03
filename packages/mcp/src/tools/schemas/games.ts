@@ -22,6 +22,7 @@ export const KENO_REQUIRED_FIELDS = ['owner', 'stake', 'configId', 'picks'] as c
 export const LIMBO_REQUIRED_FIELDS = ['owner', 'stake', 'targetMultiplier'] as const;
 export const CONFIG_ID_REQUIRED_FIELDS = ['owner', 'stake', 'configId'] as const;
 export const RANGE_REQUIRED_FIELDS = ['owner', 'stake', 'leftPoint', 'rightPoint'] as const;
+
 export const SOCCER_REQUIRED_FIELDS = [
 	'owner',
 	'stake',
@@ -29,6 +30,7 @@ export const SOCCER_REQUIRED_FIELDS = [
 	'countryId',
 	'shotZoneId',
 ] as const;
+
 export const PVP_COINFLIP_CREATE_REQUIRED_FIELDS = ['owner', 'stake', 'creatorSide'] as const;
 export const PVP_COINFLIP_GAME_REQUIRED_FIELDS = ['owner', 'gameId'] as const;
 

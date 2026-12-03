@@ -23,11 +23,14 @@ vi.mock('@mysten/dapp-kit-react', () => ({
 	useCurrentClient: () => wallet.client,
 	useDAppKit: () => ({ signAndExecuteTransaction: wallet.sign }),
 }));
+
 vi.mock('next/dynamic', () => ({ default: () => () => null }));
+
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
 	useRouter: () => ({ replace: vi.fn<(url: string) => void>() }),
 }));
+
 vi.mock('@/hooks/use-event-log', () => ({
 	useEventLog: () => ({ addRows: vi.fn<() => void>(), rows: [] }),
 }));
@@ -35,10 +38,12 @@ vi.mock('@/hooks/use-event-log', () => ({
 const accountA = `0x${'1'.repeat(64)}`;
 const accountB = `0x${'2'.repeat(64)}`;
 const accountC = `0x${'3'.repeat(64)}`;
+
 const coins = {
 	sui: { coinType: normalizeStructTag('0x2::sui::SUI'), decimals: 9 },
 	usdc: { coinType: normalizeStructTag('0x5::usdc::USDC'), decimals: 6 },
 };
+
 const lobby = {
 	id: `0x${'4'.repeat(64)}`,
 	creator: accountB,

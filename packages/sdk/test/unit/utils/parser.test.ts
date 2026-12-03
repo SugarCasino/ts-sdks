@@ -25,6 +25,7 @@ const eventSender = testAddress('a');
 const gameId = testAddress('b');
 const creator = testAddress('c');
 const pvpPackageId = testAddress('d');
+
 // Real game witness types from the deployed packages, the type argument of `core::BetResultEvent`.
 const GAME_WITNESSES = {
 	coinflip: 'coinflip::CoinFlip',

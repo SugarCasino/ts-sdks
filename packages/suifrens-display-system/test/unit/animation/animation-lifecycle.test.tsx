@@ -16,6 +16,7 @@ import { createTestRoot } from '../../helpers/react-dom.js';
 
 const bodyTransform = 'matrix(2.9166107177734375,0,0,2.9166107177734375,956.5,1516.1)';
 const finTransform = 'matrix(2.9166107177734375,0,0,2.9166107177734375,1181.8,460.1)';
+
 const animation = {
 	sequence: {
 		duration: 1000,

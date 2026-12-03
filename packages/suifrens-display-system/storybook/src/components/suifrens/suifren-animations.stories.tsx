@@ -63,31 +63,40 @@ function presetStory(name: string): Story {
 
 export const Idle: Story = presetStory('idle');
 export const Walk: Story = presetStory('walk');
+
 export const GoalkeeperCrab: Story = {
 	...presetStory('goalkeeperCrab'),
 };
+
 export const Sit: Story = presetStory('sit');
 export const Stand: Story = presetStory('stand');
 export const Run: Story = presetStory('run');
 export const Sprint: Story = presetStory('sprint');
 export const Jump: Story = presetStory('jump');
+
 export const WalkJumpSit: Story = {
 	...presetStory('walkJumpSit'),
 };
+
 export const Celebrate: Story = {
 	...presetStory('celebrate'),
 };
+
 export const Jackpot: Story = presetStory('jackpot');
+
 export const SlotPull: Story = {
 	...presetStory('slotPull'),
 };
+
 export const Suspense: Story = {
 	...presetStory('suspense'),
 };
+
 export const TalkMicrophone: Story = {
 	...presetStory('talkMicrophone'),
 	name: 'Talk Mic · talkMicrophone',
 };
+
 export const Crouch: Story = presetStory('crouch');
 export const CrouchWalk: Story = presetStory('crouchWalk');
 export const Slide: Story = presetStory('slide');
@@ -97,10 +106,12 @@ export const Punch: Story = presetStory('punch');
 export const Kick: Story = presetStory('kick');
 export const Melee: Story = presetStory('melee');
 export const Hit: Story = { ...presetStory('hit'), name: 'Hit Reaction · hit' };
+
 export const Knockdown: Story = {
 	...presetStory('knockdown'),
 	name: 'Knockdown / Get Up · knockdown',
 };
+
 export const Revive: Story = presetStory('revive');
 export const Death: Story = { ...presetStory('death'), name: 'Death (Alt 1) (Loop) · death' };
 export const Death2: Story = { ...presetStory('death2'), name: 'Death (Alt 2) (Loop) · death2' };

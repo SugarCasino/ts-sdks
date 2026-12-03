@@ -57,11 +57,13 @@ export type LoginBridge = {
 	done: Promise<WalletProfile>;
 	close: () => void;
 };
+
 export type LogoutBridge = {
 	url: string;
 	done: Promise<{ network?: SugarNetwork | undefined; all: boolean }>;
 	close: () => void;
 };
+
 export type ExecutionStatus = {
 	requestId: string;
 	network: SugarNetwork;
@@ -69,6 +71,7 @@ export type ExecutionStatus = {
 	digest?: string | undefined;
 	error?: string | undefined;
 };
+
 /** How long finished or unconfirmed execution statuses stay available to `get_execution_status`. */
 export const EXECUTION_RETENTION_MS: number = 60 * 60_000;
 const EXECUTIONS: Map<string, { execution: ExecutionStatus; updatedAt: number }> = new Map();

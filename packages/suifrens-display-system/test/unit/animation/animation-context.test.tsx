@@ -16,12 +16,14 @@ import { createTestRoot } from '../../helpers/react-dom.js';
 
 const load = vi.fn<(name: string) => Promise<AnimationSequence | null>>();
 let view: ReturnType<typeof createTestRoot>;
+
 beforeEach(() => {
 	view = createTestRoot();
 	load.mockReset();
 	vi.spyOn(deferredPresets, 'loadDeferredPresetSequence').mockImplementation(load);
 	vi.spyOn(waapi, 'startWaapiAnimation').mockReturnValue({ handled: false });
 });
+
 afterEach(async () => {
 	await view.unmount();
 	vi.unstubAllGlobals();
