@@ -26,12 +26,14 @@ import { getBuildResult, getReadOnlyPlan } from '../../result-assertions.js';
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const owner = testAddress('a');
 const gameId = testAddress('b');
+
 const { config: testConfig } = createSugarClient({
 	network: 'testnet',
 	config: { packageIds: { coinflip: testAddress('d'), pvpCoinflip: testAddress('e') } },
 });
 
 let buildTransactionBytes: ReturnType<typeof mockOfflineBuild>;
+
 beforeEach(() => {
 	buildTransactionBytes = mockOfflineBuild();
 });

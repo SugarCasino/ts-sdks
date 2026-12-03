@@ -20,6 +20,7 @@ const common = {
 	skin: 'basic',
 	expression: 'happy',
 } as const;
+
 const species = [
 	{ ...common, earShape: 'default' },
 	{ ...common, finStyle: 'classic' },

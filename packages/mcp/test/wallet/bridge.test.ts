@@ -133,6 +133,7 @@ async function setupApproval(timeoutMs?: number) {
 		transactionBytesBase64,
 	};
 }
+
 function receiptFor(sender: string, digest: string) {
 	return {
 		$kind: 'Transaction',
@@ -153,6 +154,7 @@ function receiptFor(sender: string, digest: string) {
 		},
 	} satisfies SuiClientTypes.TransactionResult;
 }
+
 beforeEach(async () => {
 	await rm(testHome, { force: true, recursive: true });
 	vi.unstubAllEnvs();

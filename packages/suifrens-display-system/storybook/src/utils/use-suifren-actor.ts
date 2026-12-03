@@ -20,6 +20,7 @@ const ACTOR_DEFAULTS = {
 	reactSyncIntervalMs: 80,
 	emoteDurationMs: 1500,
 };
+
 const MIN_CROUCH_ANIMATION_SPEED = 0.5;
 const TARGET_VELOCITY_EPSILON = 0.0001;
 const STOP_SPEED_THRESHOLD = 2;

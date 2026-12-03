@@ -51,12 +51,15 @@ export const buildReferralLevelUpUsdRewardsClaimTransactionInputSchema = referra
 	});
 
 export type GetReferralCommissionInput = z.input<typeof getReferralCommissionInputSchema>;
+
 export type GetReferralLevelUpUsdRewardsInput = z.input<
 	typeof getReferralLevelUpUsdRewardsInputSchema
 >;
+
 export type BuildReferralCommissionClaimTransactionInput = z.input<
 	typeof buildReferralCommissionClaimTransactionInputSchema
 >;
+
 export type BuildReferralLevelUpUsdRewardsClaimTransactionInput = z.input<
 	typeof buildReferralLevelUpUsdRewardsClaimTransactionInputSchema
 >;

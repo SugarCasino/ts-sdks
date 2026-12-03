@@ -19,6 +19,7 @@ export type GameDetailValueType =
 	| 'float'
 	| 'string'
 	| 'address';
+
 export type GameDetailVectorValueType = `vector<${GameDetailValueType}>`;
 export type GameDetailSchemaValueType = GameDetailValueType | GameDetailVectorValueType;
 export type GameDetailsSchema = Record<string, GameDetailSchemaValueType>;

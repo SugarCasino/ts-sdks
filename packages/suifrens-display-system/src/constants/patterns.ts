@@ -12,8 +12,10 @@ export const SVG_ATTRIBUTE_PATTERN: RegExp = / ([\w:-]+)="([^"]*)"/gu;
 export const TEMPLATE_VARIABLE_PATTERN: RegExp = /\{\{(\w+)\}\}/gu;
 // RegExp.escape is too new for the browsers this library supports.
 const REGEXP_SPECIAL_CHARACTER_PATTERN: RegExp = /[\\^$.*+?()[\]{}|]/gu;
+
 export const PATTERN_SLOT_PATTERN: RegExp = new RegExp(
 	`<g ${PATTERN_SLOT_ATTRIBUTE.replaceAll(REGEXP_SPECIAL_CHARACTER_PATTERN, String.raw`\$&`)}="(\\w+)">\\s*</g>`,
 	'gu',
 );
+
 export const UNSAFE_ID_CHARACTER_PATTERN: RegExp = /[^\w-]/gu;

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const directory = mkdtempSync(join(tmpdir(), 'suifrens-codegen-'));
+
 const script = fileURLToPath(
 	new URL('../../../scripts/generate-accessory-assets.ts', import.meta.url),
 );

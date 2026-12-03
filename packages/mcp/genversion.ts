@@ -9,10 +9,12 @@ const antigravityMcpConfigPath = new URL('./plugin/mcp_config.json', import.meta
 const mcpConfigPath = new URL('./plugin/.mcp.json', import.meta.url);
 const serverManifestPath = new URL('./server.json', import.meta.url);
 const sourceVersionPath = new URL('./src/version.ts', import.meta.url);
+
 const readmePaths = [
 	new URL('./README.md', import.meta.url),
 	new URL('../../README.md', import.meta.url),
 ];
+
 const pluginManifestPaths = [
 	new URL('./plugin/plugin.json', import.meta.url),
 	new URL('./plugin/.claude-plugin/plugin.json', import.meta.url),
@@ -21,6 +23,7 @@ const pluginManifestPaths = [
 ];
 
 const packageJson: unknown = JSON.parse(await readFile(packageJsonPath, 'utf8'));
+
 if (
 	packageJson == null ||
 	typeof packageJson !== 'object' ||
@@ -31,11 +34,13 @@ if (
 ) {
 	throw new TypeError('Missing package version or homepage.');
 }
+
 const versionPattern = /^(\s*"version"\s*:\s*")[^"]+(")/gmu;
 // Server and plugin listings link to the package homepage.
 const websitePattern = /^(\s*"(?:websiteUrl|websiteURL|homepage)"\s*:\s*")[^"]+(")/gmu;
 const mcpPackagePattern = /("@sugarcasino\/mcp)(?:@[^"]+)?(")/u;
 const readmePackagePattern = /(@sugarcasino\/mcp@)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]*[0-9A-Za-z])?/gu;
+
 const serverPackageVersionPattern =
 	/("identifier"\s*:\s*"@sugarcasino\/mcp"\s*,\s*"version"\s*:\s*")[^"]+(")/u;
 

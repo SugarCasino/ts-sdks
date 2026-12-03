@@ -33,6 +33,7 @@ type ClaimState = {
 };
 
 const INITIAL_CLAIM_STATE: ClaimState = { amount: null, error: null };
+
 const INITIAL_CLAIMS: Record<ClaimKind, ClaimState> = {
 	'commission-sui': INITIAL_CLAIM_STATE,
 	'commission-usdc': INITIAL_CLAIM_STATE,

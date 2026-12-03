@@ -57,11 +57,13 @@ export type LoginBridge = {
 	done: Promise<WalletProfile>;
 	close: () => void;
 };
+
 export type LogoutBridge = {
 	url: string;
 	done: Promise<{ network?: SugarNetwork | undefined; all: boolean }>;
 	close: () => void;
 };
+
 export type ExecutionStatus = {
 	requestId: string;
 	network: SugarNetwork;
@@ -69,9 +71,15 @@ export type ExecutionStatus = {
 	digest?: string | undefined;
 	error?: string | undefined;
 };
+
 /** How long finished or unconfirmed execution statuses stay available to `get_execution_status`. */
 export const EXECUTION_RETENTION_MS: number = 60 * 60_000;
 const EXECUTIONS: Map<string, { execution: ExecutionStatus; updatedAt: number }> = new Map();
+
+const RECEIPT_RECHECK_TIMEOUT_MS = 2000;
+
+type ReceiptLookup = { network: SugarNetwork; sender: string; digest: string; checking: boolean };
+const unconfirmedReceipts = new Map<string, ReceiptLookup>();
 
 /**
  * Records a status and drops requests not updated within the retention window. Pending requests
@@ -99,11 +107,6 @@ function walletError(value: unknown): string {
 export function getExecutionStatus(requestId: string): ExecutionStatus | null {
 	return EXECUTIONS.get(requestId)?.execution ?? null;
 }
-
-type ReceiptLookup = { network: SugarNetwork; sender: string; digest: string; checking: boolean };
-const unconfirmedReceipts = new Map<string, ReceiptLookup>();
-
-const RECEIPT_RECHECK_TIMEOUT_MS = 2000;
 
 async function checkReceipt(
 	requestId: string,

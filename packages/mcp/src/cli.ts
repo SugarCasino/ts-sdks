@@ -27,6 +27,7 @@ import {
 
 type NetworkArgs = ArgumentsCamelCase<{ network?: SugarNetwork | undefined }>;
 type JsonArgs = ArgumentsCamelCase<{ json: boolean }>;
+
 type BridgeArgs = ArgumentsCamelCase<{
 	timeoutMs?: number | undefined;
 	maxBodyBytes?: number | undefined;
@@ -61,6 +62,7 @@ function addBridgeOptions<T>(command: Argv<T>) {
 				'Open the connection page in the default browser; use --no-open to only print its URL',
 		});
 }
+
 function getBridgeOptions(args: BridgeArgs): BridgeOptions {
 	return {
 		timeoutMs: args.timeoutMs,

@@ -20,6 +20,7 @@ const capy = {
 	expression: 'bigSmile',
 	earShape: 'default',
 } as const;
+
 const restingArm = '1002.9,1719.3';
 
 describe.each([

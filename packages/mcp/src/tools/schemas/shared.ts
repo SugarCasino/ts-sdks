@@ -6,10 +6,13 @@ import { z } from 'zod/v4';
 import { CURRENCY_AMOUNT_PATTERN } from '../../utils/index.js';
 
 export const BUILDER_MODES = ['build', 'dry-run', 'read-only', 'execute'] as const;
+
 export const ADDRESS_DESCRIPTION: string =
 	'Sui address or SuiNS name such as 0xabc..., name.sui, or sub.name.sui.';
+
 const COIN_TYPE_DESCRIPTION =
 	'Move coin type such as 0x2::sui::SUI. Defaults to the SDK-configured SUI coin type.';
+
 export const CURRENCY_AMOUNT_DESCRIPTION: string =
 	'Currency amount in the chosen coin, converted to base units using the configured coin decimals.';
 
@@ -24,6 +27,7 @@ export const builderModeSchema = z
 	.describe(
 		'build returns unsigned transaction bytes, dry-run simulates the transaction, read-only returns a plan of the inputs, and execute submits it: through browser approval by the paired wallet, or with the local session wallet when executionWallet is session. Execute rejects config and providerUrl overrides.',
 	);
+
 export const optionalOwnerSchema = z
 	.string()
 	.min(1)
@@ -31,13 +35,16 @@ export const optionalOwnerSchema = z
 	.describe(
 		`${ADDRESS_DESCRIPTION} Required unless mode is read-only, or mode is execute with executionWallet session.`,
 	);
+
 export const coinTypeSchema = z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION);
+
 export const gasBudgetSchema = z
 	.number()
 	.int()
 	.positive()
 	.optional()
 	.describe('Optional gas budget in MIST.');
+
 /** Each tool describes the session wallet id for its own use. */
 export const sessionWalletIdBaseSchema = z.uuid().optional();
 

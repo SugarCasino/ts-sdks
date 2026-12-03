@@ -34,7 +34,9 @@ const definitions = await Promise.all(
 		names: await readPresetNames(path, exportName),
 	})),
 );
+
 const registered = new Set(await readPresetNames('core', 'CORE_PRESET_SEQUENCES'));
+
 for (const { names, path } of definitions) {
 	for (const name of names) {
 		if (registered.has(name)) {
@@ -48,10 +50,13 @@ const loaders = definitions.map(
 	({ path, exportName, names }) =>
 		`{ names: ${JSON.stringify(names)}, load: () => import('${path}').then(module => module.${exportName}) }`,
 );
+
 const imports = definitions.map(
 	({ path, exportName }) => `import { ${exportName} } from '${path}';`,
 );
+
 await mkdir(GENERATED_DIR, { recursive: true });
+
 await Promise.all([
 	writeFile(
 		LOADERS_PATH,

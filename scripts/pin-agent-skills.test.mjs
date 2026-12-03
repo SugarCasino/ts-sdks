@@ -12,12 +12,14 @@ import {
 
 const sha = 'a'.repeat(40);
 const nextSha = 'b'.repeat(40);
+
 const stub = [
 	'https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/sugar-mcp/SKILL.md',
 	'https://github.com/SugarCasino/agent-skills/tree/main/skills/sugar-mcp',
 	'https://github.com/SugarCasino/ts-sdks/tree/main/packages/suifrens-display-system',
 	'https://github.com/SugarCasino/ts-sdks/blob/main/packages/mcp/README.md',
 ].join('\n');
+
 const documented = `${stub}\n- Documentation: https://github.com/SugarCasino/ts-sdks\n`;
 
 describe('parseRemoteHead', () => {

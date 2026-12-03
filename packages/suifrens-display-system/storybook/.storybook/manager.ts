@@ -37,6 +37,7 @@ addons.setConfig({
 });
 
 const url = new URL(window.location.href);
+
 if (url.searchParams.get('path') === '/onboarding') {
 	url.searchParams.set('path', '/story/suifrens-onboarding--getting-started');
 	window.location.replace(url);

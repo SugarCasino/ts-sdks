@@ -35,18 +35,21 @@ type WaapiStartResult =
 			handled: false;
 	  };
 
+declare global {
+	var __SUIFREN_ANIMATION_BACKEND__: BackendPreference | undefined;
+}
+
 const KEYFRAME_SAMPLES_PER_SECOND = 30;
 const SAMPLE_INTERVAL_MS = 1000 / KEYFRAME_SAMPLES_PER_SECOND;
-const inactiveWaapi = {
+
+const INACTIVE_WAAPI = {
 	handled: true,
 	cleanup: () => {},
 	pause: () => {},
 	play: () => {},
 } satisfies WaapiStartResult;
 
-declare global {
-	var __SUIFREN_ANIMATION_BACKEND__: BackendPreference | undefined;
-}
+const SEQUENCE_KEYFRAME_CACHE = new WeakMap<AnimationSequence, Map<string, Array<Keyframe>>>();
 
 function resolveBackendPreference(): BackendPreference {
 	return globalThis.__SUIFREN_ANIMATION_BACKEND__ ?? 'auto';
@@ -104,8 +107,6 @@ function buildTargetKeyframes(
 	}));
 }
 
-const SEQUENCE_KEYFRAME_CACHE = new WeakMap<AnimationSequence, Map<string, Array<Keyframe>>>();
-
 function getTargetKeyframes(
 	target: AnimationTarget,
 	sequence: AnimationSequence,
@@ -144,7 +145,7 @@ export function startWaapiAnimation(
 
 	if (!config) {
 		store.clear();
-		return inactiveWaapi;
+		return INACTIVE_WAAPI;
 	}
 
 	if (!('sequence' in config)) {
@@ -152,7 +153,7 @@ export function startWaapiAnimation(
 	}
 
 	if (!root || !supportsSvgWaapi()) {
-		return preference === 'waapi' ? inactiveWaapi : { handled: false };
+		return preference === 'waapi' ? INACTIVE_WAAPI : { handled: false };
 	}
 
 	const playState = config.playState ?? 'running';
@@ -165,7 +166,7 @@ export function startWaapiAnimation(
 		for (const target of targets) {
 			setBaseTransform(target);
 		}
-		return inactiveWaapi;
+		return INACTIVE_WAAPI;
 	}
 
 	if (targets.length === 0) {

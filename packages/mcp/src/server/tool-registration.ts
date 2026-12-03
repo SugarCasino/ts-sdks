@@ -67,6 +67,26 @@ import {
 import { TOOL_NAMES } from '../tools/names.js';
 import { isNonArrayRecord } from '../utils/record.js';
 
+export const readOnlyToolAnnotations = {
+	readOnlyHint: true,
+	destructiveHint: false,
+	idempotentHint: true,
+	openWorldHint: false,
+} satisfies ToolAnnotations;
+
+/** Read-only tools that query the Sui network, whose results include third-party on-chain data. */
+export const networkReadToolAnnotations = {
+	...readOnlyToolAnnotations,
+	openWorldHint: true,
+} satisfies ToolAnnotations;
+
+const transactionToolAnnotations = {
+	readOnlyHint: false,
+	destructiveHint: true,
+	idempotentHint: false,
+	openWorldHint: true,
+} satisfies ToolAnnotations;
+
 function errorText(error: unknown): string {
 	if (error instanceof Error) {
 		return `${error.name}: ${error.message}`;
@@ -107,26 +127,6 @@ export function withToolErrors<TInput>(
 		}
 	};
 }
-
-export const readOnlyToolAnnotations = {
-	readOnlyHint: true,
-	destructiveHint: false,
-	idempotentHint: true,
-	openWorldHint: false,
-} satisfies ToolAnnotations;
-
-/** Read-only tools that query the Sui network, whose results include third-party on-chain data. */
-export const networkReadToolAnnotations = {
-	...readOnlyToolAnnotations,
-	openWorldHint: true,
-} satisfies ToolAnnotations;
-
-const transactionToolAnnotations = {
-	readOnlyHint: false,
-	destructiveHint: true,
-	idempotentHint: false,
-	openWorldHint: true,
-} satisfies ToolAnnotations;
 
 type ToolHandler<TInput> = Parameters<typeof withToolErrors<TInput>>[0];
 

@@ -10,6 +10,7 @@ import { Accessory } from '../../../../src/api/lib/suifren-bcs.js';
 import { client } from '../../../helpers/sui-client.js';
 
 vi.mock('@mysten/sui/grpc', async () => (await import('../../../helpers/sui-client.js')).grpcMock);
+
 beforeEach(() => {
 	vi.resetAllMocks();
 });

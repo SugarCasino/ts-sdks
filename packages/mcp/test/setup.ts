@@ -19,6 +19,7 @@ vi.mock('@posthog/mcp', async (importOriginal) => {
 	}
 	return { ...actual, PostHog: TestPostHog };
 });
+
 vi.mock('node:os', async (importOriginal) => ({
 	...(await importOriginal<typeof OS>()),
 	homedir: () => testHome,

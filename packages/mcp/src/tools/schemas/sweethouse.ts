@@ -69,9 +69,11 @@ export const buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchem
 export type BuildSweetHouseDepositTransactionInput = z.input<
 	typeof buildSweetHouseDepositTransactionInputSchema
 >;
+
 export type BuildSweetHouseRedeemRequestTransactionInput = z.input<
 	typeof buildSweetHouseRedeemRequestTransactionInputSchema
 >;
+
 export type BuildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInput = z.input<
 	typeof buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema
 >;

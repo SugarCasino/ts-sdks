@@ -55,6 +55,7 @@ export type SugarPackage =
 	| 'range'
 	| 'soccer'
 	| 'wheel';
+
 export type SugarPackageIds = Record<'nftV1', string> &
 	Partial<Record<Exclude<SugarPackage, 'nftV1'>, string>>;
 

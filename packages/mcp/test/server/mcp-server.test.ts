@@ -54,6 +54,12 @@ const publicToolNames = [
 	'list_nfts',
 ];
 
+const modernMeta = {
+	'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+	'io.modelcontextprotocol/clientCapabilities': {},
+	'io.modelcontextprotocol/clientInfo': { name: 'sugar-test', version: '0.0.0' },
+};
+
 const sorted = (values: Array<string>) => values.toSorted();
 
 describe('MCP server registration', () => {
@@ -300,12 +306,6 @@ describe('MCP server registration', () => {
 		}
 	});
 });
-
-const modernMeta = {
-	'io.modelcontextprotocol/protocolVersion': '2026-07-28',
-	'io.modelcontextprotocol/clientCapabilities': {},
-	'io.modelcontextprotocol/clientInfo': { name: 'sugar-test', version: '0.0.0' },
-};
 
 describe('MCP 2026-07-28 stdio protocol', () => {
 	let clientTransport: InMemoryTransport;
