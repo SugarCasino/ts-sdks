@@ -1,5 +1,15 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.6
+
+### Minor Changes
+
+- [#110](https://github.com/SugarCasino/ts-sdks/pull/110) [`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd) - - `@sugarcasino/sdk/utils` now exports `optionalOptions`, which copies options without their `undefined` fields for APIs that need absent optional fields, and `DEFAULT_CACHE_TTL_MS`, the default `cacheTtl` of 30 minutes.
+
+### Patch Changes
+
+- [#112](https://github.com/SugarCasino/ts-sdks/pull/112) [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af) - - Adds blank lines between top-level declarations and moves module constants to the top of their files. Behavior is unchanged.
+
 ## 1.0.0-beta.5
 
 ### Patch Changes
