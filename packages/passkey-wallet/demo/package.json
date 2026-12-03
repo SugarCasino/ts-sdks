@@ -1,0 +1,25 @@
+{
+	"name": "@sugarcasino/passkey-wallet-demo",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"dev": "vite",
+		"typecheck": "tsc"
+	},
+	"dependencies": {
+		"@mysten/dapp-kit-react": "catalog:mysten",
+		"@mysten/sui": "catalog:mysten",
+		"@sugarcasino/passkey-wallet": "workspace:*",
+		"react": "catalog:frontend",
+		"react-dom": "catalog:frontend"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:typescript",
+		"@types/react": "catalog:typescript",
+		"@types/react-dom": "catalog:typescript",
+		"@vitejs/plugin-react": "catalog:tooling",
+		"typescript": "catalog:typescript",
+		"vite": "catalog:tooling"
+	}
+}

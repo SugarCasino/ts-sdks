@@ -107,3 +107,18 @@ The browser only lets a page use an `rpId` equal to its own domain or a parent d
 - Pick the narrowest `rpId` that covers your app, such as `app.example.com` rather than `example.com`. Every subdomain of the `rpId` can ask for the passkey, and the prompt shows the same domain, so a compromised or third-party subdomain can open the wallets.
 - Choose it before users hold funds. Passkeys stay bound to it, so changing it later locks users out of their wallets.
 - Other origins and native apps get access only if the domain allows them, through `/.well-known/webauthn` (related origins) or app association files. Do not list origins you do not control.
+
+## Agent skills
+
+The package includes [an agent skill](skills/passkey-wallet/SKILL.md) that loads full instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. Install the full skills with `npx skills add SugarCasino/agent-skills --skill passkey-wallet`.
+
+## Demo
+
+[`demo/`](demo) creates or recovers a passkey wallet, signs a message, signs a transaction and executes it on testnet.
+
+```bash
+pnpm install
+pnpm --dir packages/passkey-wallet/demo dev
+```
+
+Get testnet SUI for gas from the [Sui faucet](https://faucet.sui.io/).
