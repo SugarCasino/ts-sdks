@@ -24,6 +24,7 @@ const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const pairedAddress = testAddress('a');
 const sessionAddress = testAddress('b');
 const expectedFundingUrl = `https://mcp.testnet.sugar.win/fund-session-wallet?destination=${sessionAddress}&owner=${pairedAddress}&network=testnet`;
+
 const sessionWallet = {
 	id: 'wallet-1',
 	name: 'Daily bets',

@@ -22,9 +22,11 @@ const attributes = {
 	skin: 'basic',
 	expression: 'happy',
 } as const;
+
 const capy = { ...attributes, earShape: 'default' } satisfies SuiFrenAttributes;
 const bullshark = { ...attributes, finStyle: 'classic' } satisfies SuiFrenAttributes;
 let view: ReturnType<typeof createTestRoot> | undefined;
+
 afterEach(async () => {
 	await view?.unmount();
 	view = undefined;

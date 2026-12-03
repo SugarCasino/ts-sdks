@@ -7,6 +7,7 @@ const TRAILING_DECIMAL_ZEROS_PATTERN: RegExp = /\.?0+$/u;
 const PRECISION = 6;
 
 const MATRIX_COEFFICIENT_PATTERN: RegExp = /\s*(-?\d*\.?\d+(?:e[-+]?\d+)?)\s*/u;
+
 const MATRIX_TRANSFORM_PATTERN: RegExp = new RegExp(
 	String.raw`matrix\(${Array.from({ length: 6 }, () => MATRIX_COEFFICIENT_PATTERN.source).join(',')}\)`,
 	'u',

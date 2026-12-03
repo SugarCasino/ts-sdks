@@ -15,6 +15,7 @@ const cup: AccessoryMetadata = {
 	quantity: null,
 	renderOptions: { animationPart: 'leftArm', foreground: true },
 };
+
 describe('Foreground layer selection', () => {
 	it('foreground left-hand objects retain the gripping arm layer, including static held poses', () => {
 		expect(shouldRenderMicrophoneArmInForeground(null, { object: cup })).toBe(true);

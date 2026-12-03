@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 
 export const testHome = join(tmpdir(), `sugar-mcp-test-${randomUUID()}`);
 export const openBrowser = vi.fn<(url: string) => Promise<void>>(() => Promise.resolve());
+
 export const analyticsFetch = vi.fn<
 	(
 		url: string,
@@ -22,6 +23,7 @@ export const analyticsFetch = vi.fn<
 		json: () => Promise.resolve({ results: {} }),
 	}),
 );
+
 export const spawnCommand = vi.fn<
 	(
 		command: string,

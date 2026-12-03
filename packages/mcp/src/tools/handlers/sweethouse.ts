@@ -33,6 +33,7 @@ import {
 } from './shared.js';
 
 type SweetHouseAction = 'deposit' | 'redeem-request' | 'claim-own-redeem-request-after-delay';
+
 type SweetHouseInput =
 	| BuildSweetHouseDepositTransactionInput
 	| BuildSweetHouseRedeemRequestTransactionInput

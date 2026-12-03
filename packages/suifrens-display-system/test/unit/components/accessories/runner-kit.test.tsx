@@ -16,10 +16,12 @@ import {
 import { createTestRoot } from '../../../helpers/react-dom.js';
 
 let view: ReturnType<typeof createTestRoot> | undefined;
+
 afterEach(async () => {
 	await view?.unmount();
 	view = undefined;
 });
+
 describe('Runner kit', () => {
 	it('validates kit inputs and keeps fins and ears visible', () => {
 		expect(resolveRunnerKit({ color: 'url(bad)', number: 0 })).toEqual({

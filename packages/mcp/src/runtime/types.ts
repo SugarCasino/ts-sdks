@@ -9,6 +9,7 @@ import type { FormattedAmount } from '../utils/index.js';
 
 export type SugarConfig = ReturnType<SugarClient['getConfig']>;
 export type SugarConfigOverrides = NonNullable<Parameters<typeof sugar>[0]>['config'];
+
 export type RawDryRunResult = SuiClientTypes.SimulateTransactionResult<{
 	effects: true;
 	events: true;

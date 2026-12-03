@@ -25,6 +25,7 @@ export const client = {
 			) => Promise<{ object: { type: string; content: Uint8Array } }>
 		>(),
 };
+
 export const grpcMock = {
 	SuiGrpcClient: class {
 		getObject = client.getObject;

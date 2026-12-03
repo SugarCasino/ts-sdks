@@ -23,9 +23,11 @@ const KEYCHAIN_SERVICE: string = 'com.sugar.mcp';
 export const SESSION_WALLET_NAME_MAX_LENGTH: number = 80;
 export const SESSION_WALLETS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'session-wallets.json');
 const PENDING_SESSION_WALLET_FILE = join(SUGAR_MCP_DATA_DIRECTORY, 'session-wallet-pending.json');
+
 const sessionWalletMutex = new FileMutex(
 	join(SUGAR_MCP_DATA_DIRECTORY, 'session-wallet-lock.sqlite'),
 );
+
 const KEYCHAIN_UNAVAILABLE_MESSAGE: string =
 	'Session wallet secure storage is unavailable. Configure the operating-system keychain and retry.';
 

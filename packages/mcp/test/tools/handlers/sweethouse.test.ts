@@ -17,6 +17,7 @@ const owner = testAddress('a');
 const requestId = testAddress('b');
 
 let buildTransactionBytes: ReturnType<typeof mockOfflineBuild>;
+
 beforeEach(() => {
 	buildTransactionBytes = mockOfflineBuild();
 });

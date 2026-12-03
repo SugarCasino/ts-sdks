@@ -48,18 +48,23 @@ function accessoryStory(name: string): Story {
 		),
 	};
 }
+
 export const RunnerSinglet: Story = {
 	...accessoryStory('runner singlet'),
 };
+
 export const RunnerShorts: Story = {
 	...accessoryStory('runner shorts'),
 };
+
 export const RunnerHeadband: Story = {
 	...accessoryStory('runner headband'),
 };
+
 export const RunnerShoes: Story = {
 	...accessoryStory('runner shoes'),
 };
+
 export const BaseballCap: Story = accessoryStory('baseball cap');
 export const Beanie: Story = accessoryStory('beanie');
 export const Beret: Story = accessoryStory('beret');
@@ -90,12 +95,15 @@ export const BlueJeans: Story = accessoryStory('blue jeans');
 export const BusinessSlacks: Story = accessoryStory('business slacks');
 export const Cutoffs: Story = accessoryStory('cutoffs');
 export const SwimTrunks: Story = accessoryStory('swim trunks');
+
 export const SoccerTeamShirt: Story = {
 	...accessoryStory('soccer team shirt'),
 };
+
 export const SoccerTeamSwimTrunks: Story = {
 	...accessoryStory('soccer team swim trunks'),
 };
+
 export const PunkSkirt: Story = accessoryStory('punk skirt');
 export const RockStarRuffle: Story = accessoryStory('rock star ruffle');
 export const SuperheroStars: Story = accessoryStory('superhero stars');
@@ -119,82 +127,103 @@ export const DressShoes: Story = accessoryStory('dress shoes');
 export const PinkSlipOns: Story = accessoryStory('pink slip ons');
 export const Sneakers: Story = accessoryStory('sneakers');
 export const GothBoots: Story = accessoryStory('goth boots');
+
 export const LeftGothBoot: Story = {
 	...accessoryStory('left goth boot'),
 };
+
 export const RightGothBoot: Story = {
 	...accessoryStory('right goth boot'),
 };
+
 export const RockStarBoots: Story = accessoryStory('rock star boots');
 export const WitchBoots: Story = accessoryStory('witch boots');
+
 export const VipBronzeI: Story = {
 	...accessoryStory('bronze-1'),
 	name: 'VIP Bronze I',
 };
+
 export const VipBronzeII: Story = {
 	...accessoryStory('bronze-2'),
 	name: 'VIP Bronze II',
 };
+
 export const VipBronzeIII: Story = {
 	...accessoryStory('bronze-3'),
 	name: 'VIP Bronze III',
 };
+
 export const VipSilverI: Story = {
 	...accessoryStory('silver-1'),
 	name: 'VIP Silver I',
 };
+
 export const VipSilverII: Story = {
 	...accessoryStory('silver-2'),
 	name: 'VIP Silver II',
 };
+
 export const VipSilverIII: Story = {
 	...accessoryStory('silver-3'),
 	name: 'VIP Silver III',
 };
+
 export const VipGoldI: Story = {
 	...accessoryStory('gold-1'),
 	name: 'VIP Gold I',
 };
+
 export const VipGoldII: Story = {
 	...accessoryStory('gold-2'),
 	name: 'VIP Gold II',
 };
+
 export const VipGoldIII: Story = {
 	...accessoryStory('gold-3'),
 	name: 'VIP Gold III',
 };
+
 export const VipPlatinumI: Story = {
 	...accessoryStory('platinum-1'),
 	name: 'VIP Platinum I',
 };
+
 export const VipPlatinumII: Story = {
 	...accessoryStory('platinum-2'),
 	name: 'VIP Platinum II',
 };
+
 export const VipPlatinumIII: Story = {
 	...accessoryStory('platinum-3'),
 	name: 'VIP Platinum III',
 };
+
 export const VipDiamondI: Story = {
 	...accessoryStory('diamond-1'),
 	name: 'VIP Diamond I',
 };
+
 export const VipDiamondII: Story = {
 	...accessoryStory('diamond-2'),
 	name: 'VIP Diamond II',
 };
+
 export const VipDiamondIII: Story = {
 	...accessoryStory('diamond-3'),
 	name: 'VIP Diamond III',
 };
+
 export const VipMasterI: Story = {
 	...accessoryStory('master-1'),
 	name: 'VIP Master I',
 };
+
 export const VipMasterII: Story = {
 	...accessoryStory('master-2'),
 	name: 'VIP Master II',
 };
+
 export const VipLegend: Story = {
 	...accessoryStory('legend'),
 	name: 'VIP Legend',

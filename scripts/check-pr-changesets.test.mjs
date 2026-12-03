@@ -13,6 +13,7 @@ const displaySource = 'packages/suifrens-display-system/src/index.ts';
 const exampleSource = 'packages/suifrens-display-system/examples/fastify/src/index.ts';
 const storySource = 'packages/suifrens-display-system/storybook/src/example.stories.ts';
 const inherited = '.changeset/inherited.md';
+
 const note = (...packages) =>
 	`---\n${packages.map((name) => `"${name}": patch # release bump`).join('\n')}\n---\n\nDescribe the package change.\n`;
 

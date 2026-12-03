@@ -13,6 +13,7 @@ export const HEX_16_BYTE_PATTERN: RegExp = new RegExp(
 	`^[0-9a-f]{${EXECUTION_REQUEST_ID_BYTES * HEX_DIGITS_PER_BYTE}}$`,
 	'iu',
 );
+
 export const HEX_32_BYTE_PATTERN: RegExp = new RegExp(
 	`^[0-9a-f]{${WALLET_STATE_TOKEN_BYTES * HEX_DIGITS_PER_BYTE}}$`,
 	'iu',

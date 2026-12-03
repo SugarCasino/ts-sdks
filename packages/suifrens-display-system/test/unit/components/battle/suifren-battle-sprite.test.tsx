@@ -10,6 +10,15 @@ import { SuiFrenBattleSprite } from '../../../../src/components/battle/SuiFrenBa
 import { createTestRoot } from '../../../helpers/react-dom.js';
 
 const image = vi.hoisted(() => ({ mounted: vi.fn<() => void>(), unmounted: vi.fn<() => void>() }));
+
+const attributes = {
+	mainColor: '6fbbee',
+	secondaryColor: 'e6fbff',
+	skin: 'basic',
+	expression: 'happy',
+	earShape: 'default',
+} as const;
+
 function MockSuiFrenImage() {
 	useEffect(() => {
 		image.mounted();
@@ -23,24 +32,21 @@ function MockSuiFrenImage() {
 vi.mock('../../../../src/embed.js', () => ({
 	SuiFrenImage: MockSuiFrenImage,
 }));
+
 let view: ReturnType<typeof createTestRoot>;
+
 beforeEach(() => {
 	vi.useFakeTimers();
 	image.mounted.mockClear();
 	image.unmounted.mockClear();
 	view = createTestRoot();
 });
+
 afterEach(async () => {
 	await view.unmount();
 	vi.useRealTimers();
 });
-const attributes = {
-	mainColor: '6fbbee',
-	secondaryColor: 'e6fbff',
-	skin: 'basic',
-	expression: 'happy',
-	earShape: 'default',
-} as const;
+
 function renderHit(trigger?: string | number | null) {
 	return view.render(
 		<SuiFrenBattleSprite
@@ -52,12 +58,15 @@ function renderHit(trigger?: string | number | null) {
 		/>,
 	);
 }
+
 function filter() {
 	return view.container.querySelector('[data-character]')?.parentElement?.style.filter;
 }
+
 function flashFilterIds(container: ParentNode) {
 	return Array.from(container.querySelectorAll('filter'), (element) => element.id);
 }
+
 async function advance(ms: number) {
 	await act(async () => {
 		vi.advanceTimersByTime(ms);

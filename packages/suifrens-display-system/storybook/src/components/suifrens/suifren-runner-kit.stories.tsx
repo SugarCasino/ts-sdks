@@ -14,8 +14,10 @@ const meta = {
 	argTypes: imageControls,
 	tags: ['0.0.1'],
 } satisfies Meta<typeof RunnerKitPreview>;
+
 export default meta;
 type Story = StoryObj<typeof meta>;
+
 const runners = [
 	{
 		label: 'Capy',

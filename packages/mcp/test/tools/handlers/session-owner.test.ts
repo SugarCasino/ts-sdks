@@ -18,13 +18,16 @@ vi.mock(import('../../../src/wallet/session-storage.js'), async (importOriginal)
 }));
 
 const sessionWalletId = 'c2ab07ab-62cb-466c-9fbe-a5432c6decc3';
+
 const input = {
 	mode: 'execute',
 	executionWallet: 'session',
 	sessionWalletId,
 	owner: '0x1',
 } as const;
+
 const signer = Ed25519Keypair.generate();
+
 const wallet = {
 	id: sessionWalletId,
 	name: 'test',
