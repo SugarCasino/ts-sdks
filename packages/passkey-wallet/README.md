@@ -4,7 +4,7 @@ Self-custodial Sui wallet unlocked by a passkey, exposed as a [Wallet Standard](
 
 - The wallet key is a secp256r1 key derived from the passkey with the [WebAuthn PRF extension](https://w3c.github.io/webauthn/#prf-extension). A synced passkey (iCloud Keychain, Google Password Manager, a password manager) opens the same wallet on every device. A lost, unsynced passkey cannot be recovered.
 - Once unlocked, the key is a non-extractable WebCrypto key kept in IndexedDB for `sessionDurationMs` (7 days by default), so signatures and page reloads need no prompt. The browser cannot export it. Once it expires, the next signature asks for the passkey again, even if the page stayed open. A disconnect deletes it.
-- `localStorage` holds only the public key and credential ID.
+- `localStorage` holds only the public key and credential ID of the connected wallet. A disconnect deletes them too, so the next user of a shared browser cannot see which wallet was used.
 - A script injected into the page can sign while the wallet is unlocked, as with a zkLogin session key.
 
 Browser only. Requires a secure context (`https://` or `localhost`) and a passkey with PRF support. Passkeys without it are rejected with an error.
@@ -54,13 +54,13 @@ const { wallet, unregister } = registerPasskeyWallet({
 | --- | --- | --- |
 | Create a new wallet | `await wallet.create({ label })` | 1 (2 if the authenticator cannot evaluate PRF at creation) |
 | Open an existing passkey wallet on a new browser | `await wallet.recover()` | 1 |
-| Reconnect after a disconnect | `standard:connect`, such as `dAppKit.connectWallet({ wallet })` | 1 |
+| Reconnect after a disconnect | `standard:connect`, such as `dAppKit.connectWallet({ wallet })`, or `recover()` | 1, in the passkey picker |
 | Reload the page | dApp Kit auto-connect | 0 while the saved key is valid, else 1 at the first signature |
 | Sign after unlocking | Any signing feature | 0 |
 
 `label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `webauthn.rpName`.
 
-`standard:connect` never creates a passkey: with no known wallet it runs `recover()`. Call `create()` or `recover()` first, then `connectWallet()` so dApp Kit marks the wallet as connected:
+`standard:connect` never creates a passkey: with no connected wallet it runs `recover()`. Call `create()` or `recover()` first, then `connectWallet()` so dApp Kit marks the wallet as connected:
 
 ```tsx
 const dAppKit = useDAppKit();
@@ -72,7 +72,7 @@ async function createWallet() {
 }
 ```
 
-`wallet.knownAddress` returns the address last used on this browser, or `null`, so the UI can offer to reconnect instead of creating a wallet.
+A disconnect forgets the wallet on this browser, so offer both creating and recovering a wallet to a disconnected user.
 
 Connections and disconnections follow across tabs. If the browser blocks storage or IndexedDB, the wallet stays connected and unlocked until the page reloads. `unregister()` also stops following other tabs.
 

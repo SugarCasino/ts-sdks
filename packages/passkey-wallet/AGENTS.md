@@ -35,7 +35,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 ## Key derivation and storage
 
 - Never change `NAMESPACE`, `PRF_INPUT` or `KEY_INFO`: they define every address, pinned in `test/key.test.ts`. A new derivation needs a new storage key version and a migration plan.
-- `localStorage` holds only public data: the compressed public key, the credential ID and the connected flag. Never store, export or log the PRF output or the raw key.
+- `localStorage` holds only public data of the connected wallet: the compressed public key and the credential ID. A disconnect removes it. Never store, export or log the PRF output or the raw key.
 - The only persisted secret is the non-extractable `CryptoKey` in IndexedDB, with an expiry of `sessionDurationMs`.
 - Keep the storage keys and stored shapes backward compatible: users rely on them to reconnect.
 - A failed `localStorage` or IndexedDB operation must not fail the action: the wallet stays connected and unlocked in memory. Other tabs follow changes through the `storage` event.
@@ -44,9 +44,9 @@ pnpm --dir packages/passkey-wallet/demo dev
 
 - Unlocking requires user verification (`userVerification: 'required'`).
 - Pass `rpId` to both `navigator.credentials.create()` and `get()`. A passkey only works for its relying party ID, and changing it after launch locks users out of their funds.
-- `standard:connect` never creates a passkey. It reconnects the known wallet or recovers an existing one. Only `create()` makes a new address.
-- A non-silent connect of a locked wallet asks for the passkey. A silent connect never prompts.
-- An expired key is never used, even from memory. Disconnecting drops the key from memory and IndexedDB.
+- `standard:connect` never creates a passkey. With no connected wallet it runs `recover()`. Only `create()` makes a new address.
+- A connected wallet asks for the passkey only at the first signature after its session expires. A silent connect never prompts.
+- An expired key is never used, even from memory. Disconnecting drops the key from memory and IndexedDB and the record from `localStorage`.
 - Concurrent signatures share one prompt.
 
 ## Errors

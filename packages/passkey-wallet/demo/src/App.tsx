@@ -26,23 +26,24 @@ export function App() {
 	const wallet = useWallets().find(({ name }) => name === passkeyWallet.name);
 	const [status, setStatus] = useState<Status>(null);
 
-	async function run(label: string, action: () => Promise<string>) {
+	/** Runs an action and shows its result. A connect shows nothing: the account appears instead. */
+	async function run(label: string, action: () => Promise<string | void>) {
 		setStatus({ pending: label });
 		try {
-			setStatus({ result: await action() });
+			const result = await action();
+			setStatus(result == null ? null : { result });
 		} catch (error) {
 			setStatus({ error: error instanceof Error ? error.message : String(error) });
 		}
 	}
 
-	async function connect(prepare?: () => Promise<unknown>) {
+	async function connect(prepare: () => Promise<unknown>) {
 		if (wallet == null) {
 			throw new Error('The passkey wallet is not registered.');
 		}
 
-		await prepare?.();
-		const { accounts } = await dAppKit.connectWallet({ wallet });
-		return `Connected ${accounts[0]?.address ?? ''}`;
+		await prepare();
+		await dAppKit.connectWallet({ wallet });
 	}
 
 	return (
@@ -55,9 +56,6 @@ export function App() {
 						Your passkey unlocks your wallet for 7 days on this browser, then actions need no more
 						prompts. This app never sees the key and cannot recover a lost passkey.
 					</p>
-					{passkeyWallet.knownAddress != null && (
-						<p>Last wallet on this browser: {passkeyWallet.knownAddress}</p>
-					)}
 					<button
 						type="button"
 						onClick={() => void run('Creating', () => connect(() => passkeyWallet.create()))}
@@ -69,12 +67,7 @@ export function App() {
 						onClick={() => void run('Recovering', () => connect(() => passkeyWallet.recover()))}
 					>
 						Use an existing passkey
-					</button>{' '}
-					{passkeyWallet.knownAddress != null && (
-						<button type="button" onClick={() => void run('Reconnecting', () => connect())}>
-							Reconnect
-						</button>
-					)}
+					</button>
 				</section>
 			) : (
 				<section>
@@ -147,7 +140,7 @@ export function App() {
 						onClick={() =>
 							void run('Disconnecting', async () => {
 								await dAppKit.disconnectWallet();
-								return 'Disconnected. The wallet stays known on this browser.';
+								return 'Disconnected. This browser no longer remembers the wallet.';
 							})
 						}
 					>

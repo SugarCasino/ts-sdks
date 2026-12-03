@@ -78,7 +78,6 @@ describe('PasskeyWallet.create', () => {
 			JSON.stringify({
 				publicKey: toBase64(new Uint8Array(account!.publicKey)),
 				credentialId: toBase64(authenticator.credentialId),
-				connected: true,
 			}),
 		);
 		expect(authenticator.create.mock.calls[0]?.[0]).toMatchObject({
@@ -231,18 +230,20 @@ describe('standard:connect', () => {
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
 	});
 
-	it('deletes the saved key on disconnect and asks for the passkey at reconnect', async () => {
+	it('forgets the wallet on disconnect and asks for a passkey at reconnect', async () => {
 		const wallet = createWallet();
-		await wallet.create();
+		const [account] = (await wallet.create()).accounts;
 		await wallet.features[StandardDisconnect].disconnect();
 		expect(savedKeys.size).toBe(0);
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
 
 		const reloaded = createWallet();
 		expect(reloaded.accounts).toEqual([]);
-		expect(reloaded.knownAddress).toBe(wallet.knownAddress);
 
 		await wallet.features[StandardConnect].connect();
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
+		expect(authenticator.get.mock.calls[0]?.[0].publicKey).not.toHaveProperty('allowCredentials');
+		expect(wallet.accounts[0]?.address).toBe(account?.address);
 
 		await signMessage(wallet, wallet.accounts[0]);
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
@@ -297,12 +298,9 @@ describe('standard:connect', () => {
 	});
 
 	it('ignores malformed stored data', () => {
-		localStorage.setItem(
-			STORAGE_KEY,
-			JSON.stringify({ publicKey: 'AAAA', credentialId: 'AAAA', connected: true }),
-		);
+		localStorage.setItem(STORAGE_KEY, JSON.stringify({ publicKey: 'AAAA', credentialId: 'AAAA' }));
 
-		expect(createWallet().knownAddress).toBeNull();
+		expect(createWallet().accounts).toEqual([]);
 	});
 });
 
@@ -346,7 +344,6 @@ describe('storage', () => {
 		dispatchStorageEvent(STORAGE_KEY);
 
 		expect(secondTab.accounts).toEqual([]);
-		expect(secondTab.knownAddress).toBe(firstTab.knownAddress);
 		expect(onChange).toHaveBeenCalledWith({ accounts: [] });
 	});
 
@@ -479,6 +476,7 @@ function memoryStorage() {
 	return {
 		getItem: (key: string) => items.get(key) ?? null,
 		setItem: (key: string, value: string) => items.set(key, value),
+		removeItem: (key: string) => items.delete(key),
 	};
 }
 

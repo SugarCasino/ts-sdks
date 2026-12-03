@@ -9,6 +9,7 @@ import { type Emitter, mitt } from '@mysten/utils';
 import {
 	getWallets,
 	type IdentifierString,
+	ReadonlyWalletAccount,
 	StandardConnect,
 	type StandardConnectFeature,
 	type StandardConnectMethod,
@@ -61,28 +62,28 @@ type WalletEventsMap = {
 	[E in keyof StandardEventsListeners]: Parameters<StandardEventsListeners[E]>[0];
 };
 
-/** Public data kept in `localStorage`. The private key is only in IndexedDB, non-extractable. */
-type StoredWallet = {
-	publicKey: string;
-	credentialId: string;
-	connected: boolean;
+/** Public data of the connected wallet. */
+type WalletState = {
+	address: string;
+	publicKey: Secp256r1PublicKey;
+	/** Lets the next unlock ask for this passkey directly. */
+	credentialId: Uint8Array;
 };
 
-/** Unlocked key kept in IndexedDB. `privateKey` is a non-extractable CryptoKey. */
-type SavedKey = {
+/** `WalletState` as kept in `localStorage`. */
+type StoredState = {
+	publicKey: string;
+	credentialId: string;
+};
+
+/** Unlocked key, ready to sign until `expiresAt`. */
+type Session = { signer: WebCryptoSigner; expiresAt: number };
+
+/** `Session` as kept in IndexedDB. `privateKey` is a non-extractable CryptoKey. */
+type StoredSession = {
 	privateKey: CryptoKey;
 	publicKey: Uint8Array<ArrayBuffer>;
 	expiresAt: number;
-};
-
-/** Key ready to sign until `expiresAt`. */
-type Unlocked = { signer: WebCryptoSigner; expiresAt: number };
-
-/** The wallet last used in this browser, connected or not. */
-type KnownWallet = {
-	address: string;
-	publicKey: Secp256r1PublicKey;
-	credentialId: Uint8Array;
 };
 
 export type PasskeyWalletOptions = {
@@ -141,7 +142,7 @@ export type CreatePasskeyWalletOptions = {
  * The wallet key is a secp256r1 key derived from the passkey with the WebAuthn PRF extension, so a
  * synced passkey opens the same wallet on every device. Once unlocked, the key is a non-extractable
  * WebCrypto key kept in IndexedDB for `sessionDurationMs`, so signatures and reloads need no
- * prompt. Disconnecting deletes it. `localStorage` holds only the public key and credential ID.
+ * prompt. `localStorage` holds only the public key and credential ID. Disconnecting deletes both.
  * Browser only.
  */
 export class PasskeyWallet implements Wallet {
@@ -153,9 +154,9 @@ export class PasskeyWallet implements Wallet {
 	readonly #storageKey: string;
 	readonly #sessionDurationMs: number;
 	readonly #keyStore: UseStore | null;
-	#known: KnownWallet | null = null;
-	#unlocked: Promise<Unlocked> | null = null;
-	#accounts: Array<WalletAccount> = [];
+	#state: WalletState | null = null;
+	#session: Promise<Session> | null = null;
+	#accounts: Array<ReadonlyWalletAccount> = [];
 	#removeStorageListener: (() => void) | null = null;
 
 	constructor({
@@ -183,16 +184,16 @@ export class PasskeyWallet implements Wallet {
 		this.#storageKey = `${STORAGE_KEY_PREFIX}${rpId}`;
 		this.#sessionDurationMs = sessionDurationMs;
 		this.#keyStore = sessionDurationMs > 0 ? createStore(NAMESPACE, 'keys') : null;
-		this.#accounts = this.#loadStorage();
+		this.#accounts = this.#loadState();
 
 		if (typeof window !== 'undefined') {
 			// Follow connections and disconnections made in other tabs.
 			const onStorage = (event: StorageEvent) => {
 				if (event.key === this.#storageKey || event.key === null) {
-					const address = this.#known?.address;
-					this.#setAccounts(this.#loadStorage());
-					if (this.#accounts.length === 0 || this.#known?.address !== address) {
-						this.#unlocked = null;
+					const address = this.#state?.address;
+					this.#setAccounts(this.#loadState());
+					if (this.#state?.address !== address) {
+						this.#session = null;
 					}
 				}
 			};
@@ -219,13 +220,9 @@ export class PasskeyWallet implements Wallet {
 		return this.#clients.map((client) => `sui:${client.network}` as const);
 	}
 
-	get accounts() {
-		return this.#accounts;
-	}
-
-	/** Address of the passkey wallet last used in this browser, connected or not. */
-	get knownAddress() {
-		return this.#known?.address ?? null;
+	get accounts(): ReadonlyArray<WalletAccount> {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Same shape: only `label?: string` differs under exactOptionalPropertyTypes.
+		return this.#accounts as ReadonlyArray<WalletAccount>;
 	}
 
 	get features(): StandardConnectFeature &
@@ -259,7 +256,7 @@ export class PasskeyWallet implements Wallet {
 	/** Creates a new passkey, which gives a new address, and connects it unlocked. */
 	async create({ label }: CreatePasskeyWalletOptions = {}): Promise<StandardConnectOutput> {
 		await this.#connectSecret(await createPasskey(this.#webauthn, label));
-		return { accounts: this.#accounts };
+		return { accounts: this.accounts };
 	}
 
 	/**
@@ -268,33 +265,31 @@ export class PasskeyWallet implements Wallet {
 	 */
 	async recover(): Promise<StandardConnectOutput> {
 		await this.#connectSecret(await getPasskeySecret(this.#webauthn));
-		return { accounts: this.#accounts };
+		return { accounts: this.accounts };
 	}
 
 	#connect: StandardConnectMethod = async (input) => {
-		if (input?.silent !== true && this.#accounts.length === 0) {
-			// Never create a wallet implicitly: an unexpected new address would look like lost funds.
-			if (this.#known == null) {
-				await this.recover();
-			} else {
-				// Unlock now so the passkey prompt comes with the login, not in the middle of an action.
-				const known = this.#known;
-				await this.#getUnlocked(known);
-				this.#connectKnown(known);
-			}
+		// Never create a wallet implicitly: an unexpected new address would look like lost funds.
+		if (input?.silent !== true && this.#state == null) {
+			await this.recover();
 		}
 
-		return { accounts: this.#accounts };
+		return { accounts: this.accounts };
 	};
 
+	// Forgets the wallet on this browser, so the next user of a shared browser cannot see
+	// which address was used.
 	#disconnect: StandardDisconnectMethod = async () => {
-		this.#unlocked = null;
-		if (this.#known != null) {
-			this.#writeStorage(this.#known, false);
+		this.#session = null;
+		this.#state = null;
+		try {
+			localStorage.removeItem(this.#storageKey);
+		} catch {
+			// Storage is blocked: nothing was saved.
 		}
 
 		this.#setAccounts([]);
-		await this.#deleteSavedKey();
+		await this.#deleteStoredSession();
 	};
 
 	#on: StandardEventsOnMethod = (event, listener) => {
@@ -363,29 +358,30 @@ export class PasskeyWallet implements Wallet {
 	}
 
 	#assertConnected(address: string) {
-		const known = this.#accounts.length > 0 ? this.#known : null;
-		if (known?.address !== address) {
+		if (this.#state?.address !== address) {
 			throw new Error(`Account ${address} is not connected to the passkey wallet.`);
 		}
 
-		return known;
+		return this.#state;
 	}
 
 	async #getSigner(address: string) {
-		return this.#getUnlocked(this.#assertConnected(address));
+		return this.#getSessionSigner(this.#assertConnected(address));
 	}
 
-	/** Returns the unlocked key from memory or IndexedDB, or asks for the passkey once. */
-	async #getUnlocked(known: KnownWallet): Promise<WebCryptoSigner> {
-		const fresh = this.#unlocked == null;
+	/** Returns the session key from memory or IndexedDB, or asks for the passkey once. */
+	async #getSessionSigner(state: WalletState): Promise<WebCryptoSigner> {
+		const fresh = this.#session == null;
 		// Concurrent signatures share one passkey prompt.
-		const unlocked = (this.#unlocked ??= this.#loadOrUnlock(known));
-		let result: Unlocked;
+		const session = (this.#session ??= this.#readStoredSession(state).then(
+			(stored) => stored ?? this.#createSession(state),
+		));
+		let result: Session;
 		try {
-			result = await unlocked;
+			result = await session;
 		} catch (error) {
-			if (this.#unlocked === unlocked) {
-				this.#unlocked = null;
+			if (this.#session === session) {
+				this.#session = null;
 			}
 
 			throw error;
@@ -397,57 +393,53 @@ export class PasskeyWallet implements Wallet {
 		}
 
 		// Expired while the page stayed open: ask for the passkey again.
-		if (this.#unlocked === unlocked) {
-			this.#unlocked = null;
+		if (this.#session === session) {
+			this.#session = null;
 		}
 
-		return this.#getUnlocked(known);
+		return this.#getSessionSigner(state);
 	}
 
-	async #loadOrUnlock(known: KnownWallet): Promise<Unlocked> {
-		const saved = await this.#readSavedKey(known);
-		if (saved != null) {
-			return saved;
-		}
-
-		const secret = await getPasskeySecret(this.#webauthn, known.credentialId);
+	/** Asks for the passkey and starts a new session for the connected wallet. */
+	async #createSession(state: WalletState): Promise<Session> {
+		const secret = await getPasskeySecret(this.#webauthn, state.credentialId);
 		const signer = await deriveSigner(secret.prfOutput);
-		if (signer.toSuiAddress() !== known.address) {
+		if (signer.toSuiAddress() !== state.address) {
 			throw new PasskeyWalletMismatchError(
 				'This passkey opens a different wallet than the connected one.',
 			);
 		}
 
-		return this.#saveKey(signer);
+		return this.#storeSession(signer);
 	}
 
 	async #connectSecret({ credentialId, prfOutput }: PasskeySecret) {
 		const signer = await deriveSigner(prfOutput);
 		const publicKey = signer.getPublicKey();
-		this.#unlocked = Promise.resolve(await this.#saveKey(signer));
-		this.#connectKnown({ address: publicKey.toSuiAddress(), publicKey, credentialId });
+		this.#session = Promise.resolve(await this.#storeSession(signer));
+		this.#setState({ address: publicKey.toSuiAddress(), publicKey, credentialId });
 	}
 
-	async #readSavedKey(known: KnownWallet): Promise<Unlocked | null> {
+	async #readStoredSession(state: WalletState): Promise<Session | null> {
 		if (this.#keyStore == null) {
 			return null;
 		}
 
 		try {
-			const saved = await get<SavedKey>(this.#storageKey, this.#keyStore);
-			if (saved == null) {
+			const stored = await get<StoredSession>(this.#storageKey, this.#keyStore);
+			if (stored == null) {
 				return null;
 			}
 
-			const signer = WebCryptoSigner.import(saved);
-			if (saved.expiresAt > Date.now() && signer.toSuiAddress() === known.address) {
-				return { signer, expiresAt: saved.expiresAt };
+			const signer = WebCryptoSigner.import(stored);
+			if (stored.expiresAt > Date.now() && signer.toSuiAddress() === state.address) {
+				return { signer, expiresAt: stored.expiresAt };
 			}
 		} catch {
 			return null;
 		}
 
-		await this.#deleteSavedKey();
+		await this.#deleteStoredSession();
 		return null;
 	}
 
@@ -455,7 +447,7 @@ export class PasskeyWallet implements Wallet {
 	 * Saves the key in IndexedDB and returns it with its expiry. A memory-only key lasts until
 	 * reload.
 	 */
-	async #saveKey(signer: WebCryptoSigner): Promise<Unlocked> {
+	async #storeSession(signer: WebCryptoSigner): Promise<Session> {
 		if (this.#keyStore == null) {
 			return { signer, expiresAt: Infinity };
 		}
@@ -464,7 +456,7 @@ export class PasskeyWallet implements Wallet {
 		try {
 			await set(
 				this.#storageKey,
-				{ ...signer.export(), expiresAt } satisfies SavedKey,
+				{ ...signer.export(), expiresAt } satisfies StoredSession,
 				this.#keyStore,
 			);
 		} catch {
@@ -474,7 +466,7 @@ export class PasskeyWallet implements Wallet {
 		return { signer, expiresAt };
 	}
 
-	async #deleteSavedKey() {
+	async #deleteStoredSession() {
 		if (this.#keyStore == null) {
 			return;
 		}
@@ -486,34 +478,34 @@ export class PasskeyWallet implements Wallet {
 		}
 	}
 
-	#connectKnown(known: KnownWallet) {
-		this.#known = known;
-		this.#writeStorage(known, true);
-		this.#setAccounts([this.#createAccount(known)]);
+	#setState(state: WalletState) {
+		this.#state = state;
+		this.#writeStoredState(state);
+		this.#setAccounts([this.#createAccount(state)]);
 	}
 
-	#setAccounts(accounts: Array<WalletAccount>) {
+	#setAccounts(accounts: Array<ReadonlyWalletAccount>) {
 		this.#accounts = accounts;
-		this.#events.emit('change', { accounts });
+		this.#events.emit('change', { accounts: this.accounts });
 	}
 
-	#createAccount({ address, publicKey }: KnownWallet): WalletAccount {
-		return {
+	#createAccount({ address, publicKey }: WalletState) {
+		return new ReadonlyWalletAccount({
 			address,
-			publicKey: publicKey.toRawBytes(),
 			chains: this.chains,
-			features: [SuiSignTransaction, SuiSignAndExecuteTransaction, SuiSignPersonalMessage],
-		};
+			icon: this.icon,
+			features: [SuiSignPersonalMessage, SuiSignTransaction, SuiSignAndExecuteTransaction],
+			publicKey: publicKey.toRawBytes(),
+		});
 	}
 
-	/** Loads the known wallet from storage and returns its accounts if it is connected. */
-	#loadStorage() {
-		const stored = this.#readStorage();
-		this.#known = stored?.known ?? null;
-		return stored?.connected === true ? [this.#createAccount(stored.known)] : [];
+	/** Loads the connected wallet from storage and returns its accounts. */
+	#loadState() {
+		this.#state = this.#readStoredState();
+		return this.#state == null ? [] : [this.#createAccount(this.#state)];
 	}
 
-	#readStorage() {
+	#readStoredState(): WalletState | null {
 		try {
 			const stored: unknown = JSON.parse(localStorage.getItem(this.#storageKey) ?? 'null');
 			if (
@@ -529,22 +521,20 @@ export class PasskeyWallet implements Wallet {
 
 			// Rejects malformed public keys before they are shown as an address.
 			const publicKey = new Secp256r1PublicKey(fromBase64(stored.publicKey));
-			const known: KnownWallet = {
+			return {
 				address: publicKey.toSuiAddress(),
 				publicKey,
 				credentialId: fromBase64(stored.credentialId),
 			};
-			return { known, connected: 'connected' in stored && stored.connected === true };
 		} catch {
 			return null;
 		}
 	}
 
-	#writeStorage({ publicKey, credentialId }: KnownWallet, connected: boolean) {
-		const stored: StoredWallet = {
+	#writeStoredState({ publicKey, credentialId }: WalletState) {
+		const stored: StoredState = {
 			publicKey: publicKey.toBase64(),
 			credentialId: toBase64(credentialId),
-			connected,
 		};
 
 		try {
