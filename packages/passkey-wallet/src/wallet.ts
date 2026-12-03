@@ -42,8 +42,8 @@ import { deriveSigner } from './key.js';
 import {
 	createPasskey,
 	getPasskeySecret,
-	type PasskeyOptions,
 	type PasskeySecret,
+	type WebAuthnOptions,
 } from './provider.js';
 
 const STORAGE_KEY_PREFIX = `${NAMESPACE}:v1:`;
@@ -97,7 +97,7 @@ export type PasskeyWalletOptions = {
 	 */
 	sessionDurationMs?: number;
 	/** Relying party and prompts of the passkeys. */
-	passkey: {
+	webauthn: {
 		/** Name shown in the passkey prompts, such as `My App`. */
 		rpName: string;
 		/**
@@ -147,7 +147,7 @@ export type CreatePasskeyWalletOptions = {
 export class PasskeyWallet implements Wallet {
 	readonly #events: Emitter<WalletEventsMap> = mitt();
 	readonly #clients: Array<ClientWithCoreApi>;
-	readonly #passkey: PasskeyOptions;
+	readonly #webauthn: WebAuthnOptions;
 	readonly #name: string;
 	readonly #icon: WalletIcon;
 	readonly #storageKey: string;
@@ -161,7 +161,7 @@ export class PasskeyWallet implements Wallet {
 	constructor({
 		clients,
 		sessionDurationMs = DEFAULT_SESSION_DURATION_MS,
-		passkey: { rpName, rpId = location.hostname, promptTimeoutMs = DEFAULT_PROMPT_TIMEOUT_MS },
+		webauthn: { rpName, rpId = location.hostname, promptTimeoutMs = DEFAULT_PROMPT_TIMEOUT_MS },
 		wallet: { name = 'Passkey', icon = ICON } = {},
 	}: PasskeyWalletOptions) {
 		if (clients.length === 0) {
@@ -177,7 +177,7 @@ export class PasskeyWallet implements Wallet {
 		}
 
 		this.#clients = clients;
-		this.#passkey = { rpId, rpName, timeoutMs: promptTimeoutMs };
+		this.#webauthn = { rpId, rpName, timeoutMs: promptTimeoutMs };
 		this.#name = name;
 		this.#icon = icon;
 		this.#storageKey = `${STORAGE_KEY_PREFIX}${rpId}`;
@@ -258,7 +258,7 @@ export class PasskeyWallet implements Wallet {
 
 	/** Creates a new passkey, which gives a new address, and connects it unlocked. */
 	async create({ label }: CreatePasskeyWalletOptions = {}): Promise<StandardConnectOutput> {
-		await this.#connectSecret(await createPasskey(this.#passkey, label));
+		await this.#connectSecret(await createPasskey(this.#webauthn, label));
 		return { accounts: this.#accounts };
 	}
 
@@ -267,7 +267,7 @@ export class PasskeyWallet implements Wallet {
 	 * passkey prompt, and connects it unlocked.
 	 */
 	async recover(): Promise<StandardConnectOutput> {
-		await this.#connectSecret(await getPasskeySecret(this.#passkey));
+		await this.#connectSecret(await getPasskeySecret(this.#webauthn));
 		return { accounts: this.#accounts };
 	}
 
@@ -410,7 +410,7 @@ export class PasskeyWallet implements Wallet {
 			return saved;
 		}
 
-		const secret = await getPasskeySecret(this.#passkey, known.credentialId);
+		const secret = await getPasskeySecret(this.#webauthn, known.credentialId);
 		const signer = await deriveSigner(secret.prfOutput);
 		if (signer.toSuiAddress() !== known.address) {
 			throw new PasskeyWalletMismatchError(

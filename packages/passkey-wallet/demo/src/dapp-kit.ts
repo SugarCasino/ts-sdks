@@ -17,7 +17,7 @@ export const dAppKit = createDAppKit({
 
 export const { wallet: passkeyWallet } = registerPasskeyWallet({
 	clients: [dAppKit.getClient('testnet')],
-	passkey: { rpName: 'Passkey wallet demo' },
+	webauthn: { rpName: 'Passkey wallet demo' },
 });
 
 declare module '@mysten/dapp-kit-react' {

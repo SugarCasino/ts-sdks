@@ -27,7 +27,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 
 ## Public API
 
-- Keep app-wide options flat (`clients`, `sessionDurationMs`), passkey options in `passkey` (`rpName`, `rpId`, `promptTimeoutMs`) and wallet-list appearance in `wallet` (`name`, `icon`).
+- Keep app-wide options flat (`clients`, `sessionDurationMs`), WebAuthn options in `webauthn` (`rpName`, `rpId`, `promptTimeoutMs`) and wallet-list appearance in `wallet` (`name`, `icon`).
 - Per-user values belong to the method that uses them, such as `create({ label })`.
 - Give every new option a default that keeps the current behavior, and validate numbers in the constructor.
 - Keep the package generic: no app-specific names, domains or copy in code, defaults or docs.

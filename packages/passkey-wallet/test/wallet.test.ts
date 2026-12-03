@@ -284,7 +284,7 @@ describe('standard:connect', () => {
 
 	it('passes the passkey timeout to every prompt', async () => {
 		const wallet = createWallet({
-			passkey: { promptTimeoutMs: 120_000 },
+			webauthn: { promptTimeoutMs: 120_000 },
 			sessionDurationMs: 0,
 		});
 		await wallet.create();
@@ -293,7 +293,7 @@ describe('standard:connect', () => {
 
 		expect(authenticator.create.mock.calls[0]?.[0].publicKey).toMatchObject({ timeout: 120_000 });
 		expect(authenticator.get.mock.calls[0]?.[0].publicKey).toMatchObject({ timeout: 120_000 });
-		expect(() => createWallet({ passkey: { promptTimeoutMs: 0 } })).toThrow('promptTimeoutMs');
+		expect(() => createWallet({ webauthn: { promptTimeoutMs: 0 } })).toThrow('promptTimeoutMs');
 	});
 
 	it('ignores malformed stored data', () => {
@@ -449,15 +449,15 @@ describe('signing', () => {
 });
 
 function createWallet({
-	passkey,
+	webauthn,
 	...options
-}: Omit<Partial<PasskeyWalletOptions>, 'passkey'> & {
-	passkey?: Partial<PasskeyWalletOptions['passkey']>;
+}: Omit<Partial<PasskeyWalletOptions>, 'webauthn'> & {
+	webauthn?: Partial<PasskeyWalletOptions['webauthn']>;
 } = {}) {
 	return new PasskeyWallet({
 		clients: [client],
 		...options,
-		passkey: { rpName: 'Example', rpId: RP_ID, ...passkey },
+		webauthn: { rpName: 'Example', rpId: RP_ID, ...webauthn },
 	});
 }
 

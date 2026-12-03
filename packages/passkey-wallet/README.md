@@ -34,7 +34,7 @@ const dAppKit = createDAppKit({
 
 const { wallet, unregister } = registerPasskeyWallet({
 	clients: [dAppKit.getClient('mainnet'), dAppKit.getClient('testnet')],
-	passkey: { rpName: 'My App', rpId: 'example.com' },
+	webauthn: { rpName: 'My App', rpId: 'example.com' },
 });
 ```
 
@@ -42,9 +42,9 @@ const { wallet, unregister } = registerPasskeyWallet({
 | --- | --- |
 | `clients` | One client per supported network. They build and execute transactions. |
 | `sessionDurationMs` | How long a session lasts once the passkey unlocks the wallet. Signatures and reloads need no prompt until it ends. Defaults to 7 days. `0` keeps the key in memory only, so the session ends at the next reload. |
-| `passkey.rpName` | Name shown in the passkey prompts. |
-| `passkey.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
-| `passkey.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
+| `webauthn.rpName` | Name shown in the passkey prompts. |
+| `webauthn.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
+| `webauthn.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
 | `wallet.name` | Name in wallet lists, such as the dApp Kit connect modal. Defaults to `Passkey`. dApp Kit reconnects a wallet by its name, so keep it stable. |
 | `wallet.icon` | Icon in wallet lists, as a data URL. Defaults to a person with a key, the usual passkey symbol. |
 
@@ -58,7 +58,7 @@ const { wallet, unregister } = registerPasskeyWallet({
 | Reload the page | dApp Kit auto-connect | 0 while the saved key is valid, else 1 at the first signature |
 | Sign after unlocking | Any signing feature | 0 |
 
-`label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `passkey.rpName`.
+`label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `webauthn.rpName`.
 
 `standard:connect` never creates a passkey: with no known wallet it runs `recover()`. Call `create()` or `recover()` first, then `connectWallet()` so dApp Kit marks the wallet as connected:
 

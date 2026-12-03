@@ -15,7 +15,7 @@ const PRF_UNSUPPORTED =
 	'This passkey cannot unlock a wallet. Use a passkey manager that supports the PRF extension, such as iCloud Keychain or Google Password Manager.';
 
 /** Relying party and prompt timeout of every passkey request. */
-export type PasskeyOptions = { rpId: string; rpName: string; timeoutMs: number };
+export type WebAuthnOptions = { rpId: string; rpName: string; timeoutMs: number };
 
 export type PasskeySecret = {
 	credentialId: Uint8Array;
@@ -28,7 +28,7 @@ export type PasskeySecret = {
  * authenticator cannot evaluate PRF during creation.
  */
 export async function createPasskey(
-	options: PasskeyOptions,
+	options: WebAuthnOptions,
 	label = options.rpName,
 ): Promise<PasskeySecret> {
 	const { rpId, rpName, timeoutMs } = options;
@@ -78,7 +78,7 @@ export async function createPasskey(
  * of the relying party, which recovers a wallet on a new browser.
  */
 export async function getPasskeySecret(
-	{ rpId, timeoutMs }: PasskeyOptions,
+	{ rpId, timeoutMs }: WebAuthnOptions,
 	credentialId?: Uint8Array,
 ): Promise<PasskeySecret> {
 	const credential = await requestCredential(
