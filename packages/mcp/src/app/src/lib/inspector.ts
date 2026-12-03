@@ -1,8 +1,8 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { parseStructTag } from '@mysten/sui/utils';
 import { type AnyRecord, asRecord, isRecord } from '../../../utils/record.js';
+import { parseStructName } from '../../../utils/type-tag.js';
 import { amountText, baseUnitsText, dynamicEntries } from './format.js';
 import type { DefinitionEntry } from './types.js';
 
@@ -72,11 +72,7 @@ function coinBadgeFor(coinType: unknown): string | null {
 		return null;
 	}
 
-	try {
-		return parseStructTag(coinType).name;
-	} catch {
-		return fallbackStructName(coinType);
-	}
+	return parseStructName(coinType) ?? fallbackStructName(coinType);
 }
 
 function scalarText(value: unknown): string {

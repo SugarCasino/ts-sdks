@@ -1,9 +1,10 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { isValidStructTag, normalizeStructTag, parseStructTag } from '@mysten/sui/utils';
+import { isValidStructTag, normalizeStructTag } from '@mysten/sui/utils';
 import { optionalOptions } from '@sugarcasino/sdk/utils';
 import { onChainSymbol } from '../utils/text.js';
+import { parseStructName } from '../utils/type-tag.js';
 import { resolveDefaultCoinType, type SugarClientBundle } from './client.js';
 import type { McpConfig } from './types.js';
 
@@ -41,13 +42,8 @@ export function coinMetadataForAmount(input: { config: McpConfig; coinType?: str
 }
 
 function coinSymbol(coinType: string): string {
-	let name = coinType;
-	try {
-		name = parseStructTag(coinType).name;
-	} catch {
-		// Show the raw type, bounded like on-chain symbols.
-	}
-	return onChainSymbol(name);
+	// Show the raw type, bounded like on-chain symbols, when it cannot be parsed.
+	return onChainSymbol(parseStructName(coinType) ?? coinType);
 }
 
 export async function resolveCoinDisplayMetadata({
