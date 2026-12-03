@@ -4,8 +4,8 @@
 import { normalizeStructTag } from '@mysten/sui/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import * as coins from '../../../src/runtime/coins.js';
 import * as runtime from '../../../src/runtime/index.js';
-import * as shared from '../../../src/tools/handlers/shared.js';
 import {
 	fundSessionWalletTool,
 	getExecutionStatusTool,
@@ -350,7 +350,7 @@ describe('wallet tools', () => {
 			const bundle = runtime.createSugarClient({ network: 'testnet' });
 			vi.spyOn(runtime, 'createSugarClient').mockReturnValue(bundle);
 			vi.spyOn(bundle.client.core, 'listBalances').mockImplementation(listBalances);
-			vi.spyOn(shared, 'resolveCoinDisplayMetadata').mockResolvedValue({
+			vi.spyOn(coins, 'resolveCoinDisplayMetadata').mockResolvedValue({
 				symbol: 'SUI',
 				decimals: 9,
 			});

@@ -15,6 +15,8 @@ import type { SugarNetwork } from '@sugarcasino/sdk';
 import type { StandardGame } from '@sugarcasino/sdk/games';
 import { parseGameEvent, parseSugarEvent } from '@sugarcasino/sdk/utils';
 import { formatAmount, formatCoinBalance, isAmountFieldName, isRecord } from '../utils/index.js';
+import { toJsonValue } from '../utils/json.js';
+import { sugarMvrName } from './defaults.js';
 import type {
 	DryRunEventSummary,
 	DryRunSummary,
@@ -39,12 +41,12 @@ const GAME_WITNESSES = {
 
 /** MVR names of the Move types whose addresses a decoded Sugar event must come from. */
 const SUGAR_EVENT_TYPES: ReadonlyArray<string> = [
-	'@suigar/core::core::BetResultEvent',
+	`${sugarMvrName('core')}::core::BetResultEvent`,
 	...Object.entries(GAME_WITNESSES).map(
-		([game, witness]) => `@suigar/${game}::${game}::${witness}`,
+		([game, witness]) => `${sugarMvrName(game)}::${game}::${witness}`,
 	),
 	...['GameCreatedEvent', 'GameResolvedEvent', 'GameCancelledEvent'].map(
-		(event) => `@suigar/pvp-coinflip::pvp_coinflip::${event}`,
+		(event) => `${sugarMvrName('pvp-coinflip')}::pvp_coinflip::${event}`,
 	),
 ];
 
@@ -118,44 +120,6 @@ function getDryRunTransaction(
 	dryRun: RawDryRunResult,
 ): NonNullable<RawDryRunResult['Transaction']> {
 	return dryRun.FailedTransaction ?? dryRun.Transaction;
-}
-
-export function toJsonValue(value: unknown): JsonValue | undefined {
-	if (value == null || typeof value === 'string' || typeof value === 'boolean') {
-		return value ?? null;
-	}
-	if (typeof value === 'number') {
-		return Number.isFinite(value) ? value : String(value);
-	}
-	if (typeof value === 'bigint') {
-		return value.toString();
-	}
-	if (value instanceof Uint8Array) {
-		return Array.from(value);
-	}
-	if (Array.isArray(value)) {
-		const jsonValues: Array<JsonValue> = [];
-		for (const item of value) {
-			const jsonValue = toJsonValue(item);
-			if (jsonValue !== undefined) {
-				jsonValues.push(jsonValue);
-			}
-		}
-		return jsonValues;
-	}
-	if (isRecord(value)) {
-		const jsonRecord: Record<string, JsonValue> = { __proto__: null };
-		for (const key in value) {
-			if (Object.hasOwn(value, key)) {
-				const jsonValue = toJsonValue(value[key]);
-				if (jsonValue !== undefined) {
-					jsonRecord[key] = jsonValue;
-				}
-			}
-		}
-		return jsonRecord;
-	}
-	return undefined;
 }
 
 function collectStrings({ value, path }: { value: unknown; path: Array<string> }): Array<string> {
@@ -339,7 +303,8 @@ function summarizeDryRunEvent({
 	const envelope = { eventType, module: witness?.module ?? module };
 	const options = { packageIds };
 	// Drop look-alike Sugar events from packages outside the resolved Sugar addresses. The witness
-	// address is checked here because the SDK parser checks it only for a witness named `Game`.
+	// module names the game here because, without an allowlist, the SDK parser trusts the calling
+	// module, which a wrapper call sets to its own name.
 	if (
 		envelope.module &&
 		packageIds != null &&

@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getPresetDurationMs } from '../animation/presets/index.js';
+import {
+	asSideMap,
+	DEFAULT_DUEL_MAX_HEALTH,
+	runDuelScript,
+} from '../helpers/battle/duel-script.js';
 import type { AnimationConfig, PlaybackOptions } from '../types/animation.type.js';
 import type {
 	DuelHealth,
@@ -11,39 +15,6 @@ import type {
 	UseDuelScriptOptions,
 	UseDuelScriptResult,
 } from '../types/battle.type.js';
-
-const DEFAULT_DUEL_MAX_HEALTH = 20;
-const DEFAULT_HIT_REACTION_DELAY_MS = 140;
-const DEFAULT_POST_ATTACK_PAUSE_MS = 140;
-const DEFAULT_VICTORY_ITERATIONS = 5;
-
-function wait(ms: number, signal: AbortSignal): Promise<void> {
-	return new Promise<void>((resolve, reject) => {
-		if (signal.aborted) {
-			reject(new DOMException('Aborted', 'AbortError'));
-			return;
-		}
-
-		const onAbort = (): void => {
-			window.clearTimeout(timeoutId);
-			reject(new DOMException('Aborted', 'AbortError'));
-		};
-
-		const timeoutId = window.setTimeout(() => {
-			signal.removeEventListener('abort', onAbort);
-			resolve();
-		}, ms);
-
-		signal.addEventListener('abort', onAbort, { once: true });
-	});
-}
-
-function asSideMap(value: number | DuelHealth | undefined, fallback: DuelHealth): DuelHealth {
-	if (typeof value === 'number') {
-		return { left: value, right: value };
-	}
-	return value ?? fallback;
-}
 
 export function useDuelScript<TExpression extends string = string>({
 	script,
@@ -208,156 +179,19 @@ export function useDuelScript<TExpression extends string = string>({
 		commit((prev) => ({ ...prev, running: true }));
 
 		try {
-			for (const step of steps) {
-				if (signal.aborted) {
-					break;
-				}
-
-				const label =
-					step.type === 'wait'
-						? (step.label ?? 'Wait')
-						: 'label' in step && step.label
-							? step.label
-							: step.type;
-
-				setPhase(label);
-
-				switch (step.type) {
-					case 'wait': {
-						// oxlint-disable-next-line no-await-in-loop -- Run script steps in order.
-						await wait(step.ms, signal);
-						break;
-					}
-					case 'pose': {
-						if (stateRef.current[step.side].status === 'dead') {
-							break;
-						}
-						if (step.expression != null && step.expression !== '') {
-							setExpression(step.side, step.expression);
-						}
-						playPreset(step.side, step.preset, step.playback, step.holdOnComplete);
-						if (step.durationMs == null) {
-							break;
-						}
-						// oxlint-disable-next-line no-await-in-loop -- Keep the pose active for its scripted duration.
-						await wait(step.durationMs, signal);
-						if (step.revertToIdle !== false && stateRef.current[step.side].status !== 'dead') {
-							idle(step.side);
-							setExpression(step.side, stateRef.current[step.side].baseExpression);
-						}
-						break;
-					}
-					case 'attack': {
-						const { attacker, target } = step;
-						const targetSide = attacker.side === 'left' ? 'right' : 'left';
-						if (stateRef.current[attacker.side].status === 'dead') {
-							break;
-						}
-						const hitPreset = target.preset ?? 'hit';
-						const hitDelayMs = target.delayMs ?? DEFAULT_HIT_REACTION_DELAY_MS;
-						const afterMs = step.afterMs ?? DEFAULT_POST_ATTACK_PAUSE_MS;
-
-						if (attacker.expression != null && attacker.expression !== '') {
-							setExpression(attacker.side, attacker.expression);
-						}
-						if (target.expression != null && target.expression !== '') {
-							setExpression(targetSide, target.expression);
-						}
-
-						playPreset(attacker.side, attacker.preset, { iterations: 1 as const });
-
-						// oxlint-disable-next-line no-await-in-loop -- Apply damage only after the attack reaches its hit frame.
-						await wait(hitDelayMs, signal);
-
-						if (stateRef.current[targetSide].status !== 'dead') {
-							playPreset(targetSide, hitPreset, { iterations: 1 as const });
-							applyDamage(targetSide, target.damage);
-						}
-
-						const attackDuration =
-							getPresetDurationMs(attacker.preset, { iterations: 1 as const }) ?? 0;
-						const reactionDuration =
-							getPresetDurationMs(hitPreset, { iterations: 1 as const }) ?? 0;
-						const totalDuration = Math.max(attackDuration, hitDelayMs + reactionDuration);
-						const remaining = Math.max(0, totalDuration - hitDelayMs);
-						if (remaining > 0) {
-							// oxlint-disable-next-line no-await-in-loop -- Wait for attack and reaction animations before returning to idle.
-							await wait(remaining, signal);
-						}
-						// oxlint-disable-next-line no-await-in-loop -- Preserve the pause between consecutive attacks.
-						await wait(afterMs, signal);
-
-						if (stateRef.current[attacker.side].status !== 'dead') {
-							idle(attacker.side);
-							setExpression(attacker.side, stateRef.current[attacker.side].baseExpression);
-						}
-
-						if (
-							stateRef.current[targetSide].status !== 'dead' &&
-							stateRef.current[targetSide].health > 0
-						) {
-							idle(targetSide);
-							setExpression(targetSide, stateRef.current[targetSide].baseExpression);
-						}
-						break;
-					}
-					case 'death': {
-						if (stateRef.current[step.side].status === 'dead') {
-							break;
-						}
-						if (step.expression != null && step.expression !== '') {
-							setExpression(step.side, step.expression);
-						}
-						playPreset(step.side, step.preset, { iterations: 1 as const }, true);
-						markDead(step.side);
-						const duration = getPresetDurationMs(step.preset, { iterations: 1 as const });
-						if (duration != null && duration !== 0 && !Number.isNaN(duration)) {
-							// oxlint-disable-next-line no-await-in-loop -- Complete the death animation before the next step.
-							await wait(duration, signal);
-						}
-						if (step.afterMs != null && step.afterMs !== 0 && !Number.isNaN(step.afterMs)) {
-							// oxlint-disable-next-line no-await-in-loop -- Preserve the scripted pause after death.
-							await wait(step.afterMs, signal);
-						}
-						break;
-					}
-					case 'victory': {
-						if (stateRef.current[step.side].status === 'dead') {
-							break;
-						}
-
-						const preset = step.preset ?? 'victory';
-						const playback = { iterations: step.iterations ?? DEFAULT_VICTORY_ITERATIONS };
-						if (step.expression != null && step.expression !== '') {
-							setExpression(step.side, step.expression);
-						}
-
-						playPreset(step.side, preset, playback);
-						const duration = getPresetDurationMs(preset, playback);
-						if (duration != null && duration !== 0 && !Number.isNaN(duration)) {
-							// oxlint-disable-next-line no-await-in-loop -- Complete the victory animation before the next step.
-							await wait(duration, signal);
-						}
-						if (step.afterMs != null && step.afterMs !== 0 && !Number.isNaN(step.afterMs)) {
-							// oxlint-disable-next-line no-await-in-loop -- Preserve the scripted pause after victory.
-							await wait(step.afterMs, signal);
-						}
-
-						if (stateRef.current[step.side].status !== 'dead') {
-							idle(step.side);
-							setExpression(step.side, stateRef.current[step.side].baseExpression);
-						}
-						break;
-					}
-					default: {
-						throw new Error(`Unknown duel step: ${JSON.stringify(step satisfies never)}`);
-					}
-				}
-			}
-
-			if (!signal.aborted) {
-				setPhase('Complete');
-			}
+			await runDuelScript(
+				steps,
+				{
+					getState: () => stateRef.current,
+					setPhase,
+					setExpression,
+					playPreset,
+					idle,
+					applyDamage,
+					markDead,
+				},
+				signal,
+			);
 		} catch (error) {
 			if (!(error instanceof Error && error.name === 'AbortError')) {
 				setPhase('Error');

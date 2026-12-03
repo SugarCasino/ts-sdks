@@ -6,15 +6,17 @@ import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
 import {
 	callOf,
+	codeChildren,
 	finishEdits,
 	hasTypeModifier,
 	isCommonJsRequire,
 	memberOf,
 	referencesInFile,
-	sourceName,
+	reporter,
+	requote,
 	stringValue,
 } from '../../ast.ts';
-import { endpoints } from '../endpoints.ts';
+import { networkArgument } from '../endpoints.ts';
 import { jsonRpcExports } from './json-rpc-exports.ts';
 
 type Node = SgNode<TSX>;
@@ -41,11 +43,6 @@ const stableExports = new Map([
 const removedClientExports = new Set(['SuiTransportSubscribeOptions', 'Unsubscribe']);
 const versionedSchema = /^@mysten\/sui\/graphql\/schemas\/(?:2024\.[14]|latest)$/u;
 
-function moduleEdit(literal: Node, replacement: string) {
-	const quote = literal.text().charAt(0);
-	return literal.replace(quote + replacement + quote);
-}
-
 function renamedSpecifier(spec: Node, name: Node, renamed: string) {
 	// Preserve local bindings, shorthand properties and public re-exports.
 	return name.replace(spec.field('alias') == null ? `${renamed} as ${name.text()}` : renamed);
@@ -60,21 +57,13 @@ function span(node: Node) {
 	return `${start.index}:${end.index}`;
 }
 
-function codeChildren(node: Node | null | undefined) {
-	return node?.children().filter((child) => child.isNamed() && !child.is('comment')) ?? [];
-}
-
 function networkLiterals(helpers: Array<Node>) {
 	const literals = new Map<string, string>();
 	for (const spec of helpers) {
 		for (const ref of references(spec)) {
 			const call = callOf(ref);
-			if (call == null) {
-				continue;
-			}
-			const args = codeChildren(call.field('arguments'));
-			const [value] = args;
-			if (args.length === 1 && value?.kind() === 'string' && endpoints.has(stringValue(value))) {
+			const value = call == null ? null : networkArgument(call);
+			if (call != null && value != null) {
 				literals.set(span(call), value.text());
 			}
 		}
@@ -183,7 +172,7 @@ function updateImports(
 			renames.push(renamedSpecifier(spec, name, renamed));
 		}
 	}
-	edits.push(...renames, moduleEdit(literal, target));
+	edits.push(...renames, literal.replace(requote(literal, target)));
 	metric.increment({ change: 'module-import' });
 	return true;
 }
@@ -194,13 +183,10 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		return null;
 	}
 	const program = root.root();
-	const filename = sourceName(root);
-	const report = (node: Node, message: string) => {
-		console.warn(`${filename}:${node.range().start.line + 1} ${message}`);
-	};
+	const report = reporter(root);
 	const edits: Array<Edit> = [];
 	function rewriteSchema(literal: Node) {
-		edits.push(moduleEdit(literal, '@mysten/sui/graphql/schema'));
+		edits.push(literal.replace(requote(literal, '@mysten/sui/graphql/schema')));
 		metric.increment({ change: 'graphql-schema' });
 	}
 	const constructors: Array<Node> = [];

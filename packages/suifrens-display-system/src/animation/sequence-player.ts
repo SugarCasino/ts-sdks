@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { normalizePlayback } from '../helpers/animation/normalize-playback.js';
-import { interpolatePose } from '../helpers/animation/pose-interpolation.js';
+import { writeSequencePoses } from '../helpers/animation/pose-interpolation.js';
 import type {
 	AnimationPart,
 	AnimationSequence,
@@ -164,12 +164,6 @@ export class SequencePlayer {
 				: this.time;
 
 		this.currentPoses.clear();
-
-		for (const track of this.sequence.tracks) {
-			const pose = interpolatePose(track, effectiveTime);
-			if (pose) {
-				this.currentPoses.set(track.part, pose);
-			}
-		}
+		writeSequencePoses(this.sequence, effectiveTime, this.currentPoses);
 	}
 }

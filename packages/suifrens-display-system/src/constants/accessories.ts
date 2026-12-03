@@ -2,12 +2,11 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
-import { buildRunnerAccessories } from '../helpers/kits/runner-kit.js';
 import type { AccessoryMetadata } from '../types/accessory.type.js';
-import { VIP_CROWN_ACCESSORIES } from './vip-crowns.js';
+import { SOCCER_TEAM_SHIRT_NAME, SOCCER_TEAM_SWIM_TRUNKS_NAME } from './soccer-team-kit.js';
 
-export const ACCESSORIES: Array<AccessoryMetadata> = [
-	...buildRunnerAccessories(),
+/** Catalogue accessories with authored artwork, excluding generated runner kits and VIP crowns. */
+export const STATIC_ACCESSORIES: Array<AccessoryMetadata> = [
 	{
 		type: 'head',
 		category: 'hats',
@@ -312,7 +311,7 @@ export const ACCESSORIES: Array<AccessoryMetadata> = [
 		type: 'torso',
 		category: 'team',
 		renderOptions: { kit: { type: 'soccer', country: 'US', side: 'home' } },
-		name: 'soccer team shirt',
+		name: SOCCER_TEAM_SHIRT_NAME,
 		price: 2000000000,
 		quantity: null,
 		description: 'Country soccer shirt from the team collection',
@@ -322,7 +321,7 @@ export const ACCESSORIES: Array<AccessoryMetadata> = [
 		type: 'legs',
 		category: 'team',
 		renderOptions: { kit: { type: 'soccer', country: 'US', side: 'home' } },
-		name: 'soccer team swim trunks',
+		name: SOCCER_TEAM_SWIM_TRUNKS_NAME,
 		price: 2000000000,
 		quantity: null,
 		description: 'Country soccer swim trunks from the team collection',
@@ -598,5 +597,4 @@ export const ACCESSORIES: Array<AccessoryMetadata> = [
 		description: '',
 		collection: '',
 	},
-	...VIP_CROWN_ACCESSORIES,
 ];

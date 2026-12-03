@@ -3,7 +3,8 @@
 
 import { bcs, type BcsType } from '@mysten/sui/bcs';
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
+import { normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
+import { GAME_DETAIL_BCS, GAME_DETAILS_SCHEMAS } from '../configs/games.js';
 import { BetResultEvent } from '../contracts/core/core.js';
 import {
 	GameCancelledEvent as PvPCoinflipGameCancelledEvent,
@@ -11,7 +12,6 @@ import {
 	GameResolvedEvent as PvPCoinflipGameResolvedEvent,
 } from '../contracts/pvp-coinflip/pvp_coinflip.js';
 import type { SugarEvent } from '../types/event.type.js';
-import { GAME_DETAIL_BCS, GAME_DETAILS_SCHEMAS } from '../types/game-details.type.js';
 import { GAMES } from '../types/game.type.js';
 import type {
 	BetResultGameDetails,
@@ -27,25 +27,6 @@ import { fromMoveFloat, isMoveFloat } from './numeric.js';
 
 const textDecoder = new TextDecoder();
 const MOVE_VECTOR_PREFIX = 'vector<';
-
-/**
- * Extracts and normalizes the first generic coin type from a Move object type.
- *
- * PvP Coinflip game object types encode the wager coin as their first type parameter, for example
- * `Game<0x2::sui::SUI>`. This helper converts that generic type argument into the SDK's canonical
- * struct tag string.
- *
- * @param type Fully qualified Move object type with the coin type as its first generic argument.
- * @returns Normalized coin type struct tag.
- */
-export function parseCoinType(type: string): string {
-	const coinType = parseStructTag(type).typeParams[0];
-	if (coinType == null || coinType === '') {
-		throw new TypeError(`Unable to parse coin type from ${type}`);
-	}
-
-	return normalizeStructTag(coinType);
-}
 
 export type SugarEventParseOptions = {
 	/**

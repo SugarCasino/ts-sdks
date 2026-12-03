@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { airborneShadowStyle } from '../helpers/animation/airborne-shadow.js';
-import { composePartTransform } from '../helpers/animation/compose-part-transform.js';
+import {
+	composePartTransform,
+	setTransformAttribute,
+} from '../helpers/animation/compose-part-transform.js';
 import { partAncestors } from '../helpers/animation/parts.js';
 import type {
 	AnimationPart,
@@ -73,11 +76,7 @@ export class AnimationStore {
 				unregister: () => {
 					unregister();
 					// React can reattach the same SVG element after releasing its ref.
-					if (baseTransform == null) {
-						element.removeAttribute('transform');
-					} else {
-						element.setAttribute('transform', baseTransform);
-					}
+					setTransformAttribute(element, baseTransform);
 					for (const listener of this.targetListeners) {
 						listener(target, 'remove');
 					}

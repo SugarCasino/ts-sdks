@@ -4,14 +4,8 @@
 import type { JSX } from 'react';
 import { asRecord } from '../../../utils/record.js';
 import { DefinitionList, ListPanel, Panel } from '../components/inspector-components.js';
-
-function claimLabel(kind: unknown): unknown {
-	return kind === 'commission'
-		? 'Commission'
-		: kind === 'level-up-usd-rewards'
-			? 'Level-up USD rewards'
-			: kind;
-}
+import { baseUnitsText } from '../lib/format.js';
+import { claimLabel, referralNotes } from '../lib/referral.js';
 
 export function ReferralView({ payload }: { payload: unknown }): JSX.Element {
 	const result = asRecord(payload);
@@ -19,13 +13,9 @@ export function ReferralView({ payload }: { payload: unknown }): JSX.Element {
 	const plan = asRecord(result['plan']);
 	const amount =
 		typeof referral['amountDisplay'] === 'string'
-			? `${referral['amountDisplay']} (${String(referral['amount'])} base units)`
+			? baseUnitsText(referral['amountDisplay'], String(referral['amount']))
 			: referral['amount'];
-	const notes = Array.isArray(referral['notes'])
-		? referral['notes'].filter((note): note is string => typeof note === 'string')
-		: Array.isArray(plan['notes'])
-			? plan['notes'].filter((note): note is string => typeof note === 'string')
-			: [];
+	const notes = referralNotes({ referral, plan });
 	const target = typeof plan['target'] === 'string' ? [plan['target']] : [];
 
 	return (

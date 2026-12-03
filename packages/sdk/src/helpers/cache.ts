@@ -75,3 +75,24 @@ function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
 		typeof value.then === 'function'
 	);
 }
+
+/** Waits for a read, letting `signal` end this caller's wait without cancelling the shared read. */
+export async function waitForRead<T>(result: T | Promise<T>, signal?: AbortSignal): Promise<T> {
+	if (signal == null || !(result instanceof Promise)) {
+		return result;
+	}
+
+	const aborted = Promise.withResolvers<never>();
+	const onAbort = () => {
+		aborted.reject(signal.reason);
+	};
+	signal.addEventListener('abort', onAbort, { once: true });
+	try {
+		if (signal.aborted) {
+			onAbort();
+		}
+		return await Promise.race([result, aborted.promise]);
+	} finally {
+		signal.removeEventListener('abort', onAbort);
+	}
+}

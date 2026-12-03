@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { InferBcsType } from '@mysten/bcs';
 import type {
 	ClientCache,
 	ClientWithCoreApi,
@@ -11,6 +10,7 @@ import type {
 import type { BuildTransactionOptions, Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, toBase64 } from '@mysten/sui/utils';
 import { CoinStruct } from './bcs/index.js';
+import { GAME_SETTINGS } from './configs/games.js';
 import { BetResultEvent } from './contracts/core/core.js';
 import { RedeemRequestCreatedEvent } from './contracts/core/sweethouse.js';
 import { Nft as NftV1, Factory as NftV1Factory } from './contracts/nft-v1/nft.js';
@@ -25,35 +25,29 @@ import {
 	ReferrerClaimCommissionBalanceEvent,
 	ReferrerClaimLevelUpUsdRewardsEvent,
 } from './contracts/referral/referral.js';
-import { TypeName } from './contracts/stdlib/type_name.js';
 import {
-	DEFAULT_CACHE_TTL_MS,
-	normalizeGameParameterValues,
-	parseGameParameters,
+	listPvPCoinflipGameObjects,
+	optionalOptions,
+	parsePvPCoinflipGames,
+	type PvPCoinflipGameWithCoinType,
 	readCache,
+	readGameParameters,
 	resolvePartnerAddress,
 	resolveSugarConfig,
+	waitForRead,
 } from './helpers/index.js';
-import { optionalOptions } from './helpers/options.js';
 import {
 	buildCancelPvPCoinflipTransaction,
 	buildClaimOwnSweetHouseRedeemRequestAfterDelayTransaction,
 	buildClaimReferralCommissionTransaction,
 	buildClaimReferralLevelUpUsdRewardsTransaction,
-	buildCoinflipTransaction,
 	buildCreatePvPCoinflipTransaction,
 	buildDepositSweetHouseTransaction,
 	buildJoinPvPCoinflipTransaction,
-	buildKenoTransaction,
-	buildLimboTransaction,
 	buildMintNftV1Transaction,
-	buildPlinkoTransaction,
-	buildRangeTransaction,
 	buildRedeemSweetHouseRequestTransaction,
-	buildSoccerTransaction,
-	buildWheelTransaction,
+	buildStandardGameBet,
 } from './transactions/index.js';
-import { GAME_SETTINGS } from './types/game-settings.type.js';
 import type {
 	ClaimOwnSweetHouseRedeemRequestAfterDelayOptions,
 	ClaimReferralCommissionOptions,
@@ -66,17 +60,12 @@ import type {
 	MintNftV1Options,
 	PvPCoinflipGameOptions,
 	RedeemSweetHouseRequestOptions,
-	StandardGame,
-	StandardGameTransactionOptionsRegistry,
 	SugarConfig,
 	SugarExtensionOptions,
-	WithConfig,
-	WithGame,
-	WithPartner,
 	WithThrowOnError,
 } from './types/index.js';
 import { SUPPORTED_SUI_NETWORKS } from './types/network.type.js';
-import { DEFAULT_QUERY_LIMIT, parseCoinType } from './utils/index.js';
+import { DEFAULT_CACHE_TTL_MS, DEFAULT_QUERY_LIMIT } from './utils/index.js';
 
 export function sugar<const Name extends string = 'sugar'>(
 	options?: SugarExtensionOptions<Name>,
@@ -210,38 +199,16 @@ export class SugarClient {
 		];
 		const { signal } = options;
 		signal?.throwIfAborted();
-		// Only uncached reads belong to a single caller.
-		const requestOptions = optionalOptions({ signal: this.#cacheTtl <= 0 ? signal : undefined });
-		const load = async () => {
-			const {
-				object: { objectId },
-			} = await this.#client.core.getDynamicObjectField({
-				parentId: sweetHouseObjectId,
-				name: {
-					type: gameSettingsKeyType,
-					bcs: gameDefinition.settingsKey.serialize({ dummy_field: false }).toBytes(),
-				},
-				...requestOptions,
+		const load = () =>
+			readGameParameters({
+				client: this.#client,
+				sweetHouseObjectId,
+				game,
+				settingsKeyType: gameSettingsKeyType,
+				coinType,
+				// Only uncached reads belong to a single caller.
+				signal: this.#cacheTtl <= 0 ? signal : undefined,
 			});
-
-			const { object } = await this.#client.core.getDynamicObjectField({
-				parentId: objectId,
-				name: {
-					type: TypeName.name,
-					bcs: TypeName.serialize({
-						name: coinType.replace(/^0x/u, ''),
-					}).toBytes(),
-				},
-				include: { content: true },
-				...requestOptions,
-			});
-
-			if (object?.content == null) {
-				throw new Error(`Missing parameters object content for ${game} and coin type ${coinType}`);
-			}
-
-			return normalizeGameParameterValues(parseGameParameters(game, object.content));
-		};
 
 		const result = readCache({
 			cache: this.#cache,
@@ -303,7 +270,7 @@ export class SugarClient {
 	 */
 	async getPvPCoinflipGames(
 		options?: WithThrowOnError<Omit<SuiClientTypes.ListDynamicFieldsOptions, 'parentId'>>,
-	): Promise<Array<InferBcsType<typeof PvPCoinflipGame> & { coin_type: string }>> {
+	): Promise<Array<PvPCoinflipGameWithCoinType>> {
 		return (await this.getPvPCoinflipGamesPage(options)).games;
 	}
 
@@ -311,75 +278,18 @@ export class SugarClient {
 	async getPvPCoinflipGamesPage(
 		options?: WithThrowOnError<Omit<SuiClientTypes.ListDynamicFieldsOptions, 'parentId'>>,
 	): Promise<{
-		games: Array<InferBcsType<typeof PvPCoinflipGame> & { coin_type: string }>;
+		games: Array<PvPCoinflipGameWithCoinType>;
 		cursor: string | null;
 		hasNextPage: boolean;
 	}> {
 		const { throwOnError = false, limit = DEFAULT_QUERY_LIMIT, ...listOptions } = options ?? {};
-		const { objects, cursor, hasNextPage } = await this.#listPvPCoinflipGameContents({
+		const { objects, cursor, hasNextPage } = await listPvPCoinflipGameObjects(this.#client, {
 			...listOptions,
 			limit,
 			parentId: await this.#getPvPCoinflipRegistryId(listOptions.signal),
 		});
 
-		const games = objects.flatMap((object) => {
-			try {
-				if (object instanceof Error) {
-					throw object;
-				}
-
-				if (object.content == null) {
-					throw new Error('Unable to resolve PvP Coinflip game from retrieved object');
-				}
-
-				return [
-					{
-						...PvPCoinflipGame.parse(object.content),
-						coin_type: parseCoinType(object.type),
-					},
-				];
-			} catch (error) {
-				if (throwOnError) {
-					throw error instanceof Error ? error : new Error(String(error));
-				}
-				return [];
-			}
-		});
-		return { games, cursor, hasNextPage };
-	}
-
-	async #listPvPCoinflipGameContents(options: SuiClientTypes.ListDynamicFieldsOptions) {
-		try {
-			const { dynamicFields, cursor, hasNextPage } = await this.#client.core.listDynamicFields({
-				...options,
-				include: { value: true },
-			});
-			const objects = dynamicFields.flatMap((field) =>
-				field.$kind === 'DynamicObject'
-					? [{ content: field.value.bcs, type: field.value.type }]
-					: [],
-			);
-			return { objects, cursor, hasNextPage };
-		} catch {
-			// A single missing value can reject the SDK's entire page.
-			options.signal?.throwIfAborted();
-		}
-
-		const { dynamicFields, cursor, hasNextPage } = await this.#client.core.listDynamicFields({
-			...options,
-			include: { value: false },
-		});
-		const objectIds = dynamicFields.flatMap(({ childId }) => (childId == null ? [] : [childId]));
-		if (objectIds.length === 0) {
-			return { objects: [], cursor, hasNextPage };
-		}
-
-		const { objects } = await this.#client.core.getObjects({
-			objectIds,
-			...optionalOptions({ signal: options.signal }),
-			include: { content: true },
-		});
-		return { objects, cursor, hasNextPage };
+		return { games: parsePvPCoinflipGames(objects, throwOnError), cursor, hasNextPage };
 	}
 
 	async #getSimulatedReferralClaimAmount(buildTransaction: () => Transaction): Promise<bigint> {
@@ -540,47 +450,4 @@ export class SugarClient {
 		/** Event emitted when a SweetHouse redemption request is created. */
 		RedeemRequestCreatedEvent,
 	};
-}
-
-const STANDARD_GAME_BET_BUILDERS: {
-	[TGame in StandardGame]: (
-		options: WithConfig<WithPartner<StandardGameTransactionOptionsRegistry[TGame]>>,
-	) => Transaction;
-} = {
-	coinflip: buildCoinflipTransaction,
-	keno: buildKenoTransaction,
-	limbo: buildLimboTransaction,
-	plinko: buildPlinkoTransaction,
-	range: buildRangeTransaction,
-	soccer: buildSoccerTransaction,
-	wheel: buildWheelTransaction,
-};
-
-function buildStandardGameBet<TGame extends StandardGame>(
-	options: WithConfig<WithPartner<WithGame<StandardGameTransactionOptionsRegistry[TGame], TGame>>>,
-): Transaction {
-	if (!Object.hasOwn(STANDARD_GAME_BET_BUILDERS, options.game)) {
-		throw new RangeError(`Unsupported game: ${(options as { game?: string })?.game}`);
-	}
-	return STANDARD_GAME_BET_BUILDERS[options.game](options);
-}
-
-async function waitForRead<T>(result: T | Promise<T>, signal?: AbortSignal): Promise<T> {
-	if (signal == null || !(result instanceof Promise)) {
-		return result;
-	}
-
-	const aborted = Promise.withResolvers<never>();
-	const onAbort = () => {
-		aborted.reject(signal.reason);
-	};
-	signal.addEventListener('abort', onAbort, { once: true });
-	try {
-		if (signal.aborted) {
-			onAbort();
-		}
-		return await Promise.race([result, aborted.promise]);
-	} finally {
-		signal.removeEventListener('abort', onAbort);
-	}
 }

@@ -6,15 +6,17 @@ import type TSX from 'codemod:ast-grep/langs/tsx';
 import { useMetricAtom as createMetric } from 'codemod:metrics';
 import {
 	callOf,
+	codeChildren,
 	finishEdits,
 	hasTypeModifier,
 	isCommonJsRequire,
 	memberOf,
 	referencesInFile,
-	sourceName,
+	reporter,
+	requote,
 	stringValue,
 } from '../../ast.ts';
-import { endpoints } from '../endpoints.ts';
+import { endpoints, networkArgument } from '../endpoints.ts';
 
 type Node = SgNode<TSX>;
 const metric = createMetric('sui-2-to-3');
@@ -30,17 +32,9 @@ function replaceUrl(callee: Node) {
 	if (call == null || containsComment(call)) {
 		return null;
 	}
-	const args = call
-		.field('arguments')
-		.children()
-		.filter((arg) => arg.isNamed());
-	const [network] = args;
-	if (args.length !== 1 || network?.kind() !== 'string') {
-		return null;
-	}
-	const literal = network.text();
-	const url = endpoints.get(stringValue(network));
-	return url == null ? null : call.replace(literal.charAt(0) + url + literal.charAt(0));
+	const network = networkArgument(call);
+	const url = network == null ? undefined : endpoints.get(stringValue(network));
+	return network == null || url == null ? null : call.replace(requote(network, url));
 }
 
 const decoders = new Set(['parse', 'fromBase64', 'fromBase58', 'fromHex']);
@@ -141,10 +135,8 @@ function migrateImport(statement: Node, source: string, edits: Array<Edit>, indi
 		bindings.length === 1 &&
 		converted &&
 		(specs.length === 1 || namespace != null) &&
-		statement
-			.find({ rule: { kind: 'import_clause' } })
-			?.children()
-			.filter((part) => part.isNamed()).length === 1 &&
+		// The comment check below rejects any clause that a comment would affect.
+		codeChildren(statement.find({ rule: { kind: 'import_clause' } })).length === 1 &&
 		!containsComment(statement)
 	);
 }
@@ -166,10 +158,7 @@ const codemod: Codemod<TSX> = async (root, options) => {
 	const modules: Array<Node> = program
 		.children()
 		.filter((node) => node.is('import_statement') || node.is('export_statement'));
-	const filename = sourceName(root);
-	function warn(node: Node, message: string) {
-		console.warn(`${filename}:${node.range().start.line + 1} ${message}`);
-	}
+	const warn = reporter(root);
 	function report(node: Node, source: string) {
 		const message = manualReview.get(source);
 		if (message != null) {

@@ -11,6 +11,7 @@ import type {
 	PlaybackOptions,
 	PlayState,
 } from '../types/animation.type.js';
+import { clamp } from '../utils/clamp.js';
 import type { AnimationStore } from './animation-store.js';
 import { SequencePlayer } from './sequence-player.js';
 
@@ -188,7 +189,7 @@ export class AnimationController {
 			if (elapsed >= this.transitionDurationMs) {
 				this.transitionFrom = null;
 			} else {
-				progress = Math.min(Math.max(elapsed / this.transitionDurationMs, 0), 1);
+				progress = clamp(elapsed / this.transitionDurationMs, 0, 1);
 			}
 		}
 

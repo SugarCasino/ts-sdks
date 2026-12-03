@@ -3,7 +3,6 @@
 
 import {
 	isValidStructTag,
-	isValidSuiAddress,
 	isValidSuiObjectId,
 	normalizeStructTag,
 	normalizeSuiAddress,
@@ -19,26 +18,6 @@ import type {
 	WithConfig,
 } from '../types/index.js';
 import { SUGAR_COINS } from '../types/sugar-config.type.js';
-
-export const DEFAULT_CACHE_TTL_MS: number = 30 * 60 * 1000;
-
-export function resolvePartnerAddress(partner: string | undefined): string | undefined {
-	if (partner === undefined) {
-		return undefined;
-	}
-
-	if (typeof partner !== 'string' || partner.trim().length === 0) {
-		throw new TypeError('Partner must be a non-empty string');
-	}
-
-	const normalizedPartner = normalizeSuiAddress(partner);
-
-	if (!isValidSuiAddress(normalizedPartner)) {
-		throw new TypeError('Invalid partner address');
-	}
-
-	return normalizedPartner;
-}
 
 export function resolveSugarConfig({
 	network,

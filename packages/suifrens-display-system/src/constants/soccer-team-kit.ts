@@ -259,7 +259,10 @@ export const SOCCER_TEAM_KITS = {
 	},
 } as const satisfies Record<string, SoccerTeamKit>;
 
-export const SOCCER_TEAM_ACCESSORY_NAMES = new Set([
-	'soccer team shirt',
-	'soccer team swim trunks',
+export const SOCCER_TEAM_SHIRT_NAME = 'soccer team shirt';
+export const SOCCER_TEAM_SWIM_TRUNKS_NAME = 'soccer team swim trunks';
+
+export const SOCCER_TEAM_ACCESSORY_NAMES = new Set<string>([
+	SOCCER_TEAM_SHIRT_NAME,
+	SOCCER_TEAM_SWIM_TRUNKS_NAME,
 ]);

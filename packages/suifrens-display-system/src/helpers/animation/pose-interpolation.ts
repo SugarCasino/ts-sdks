@@ -7,6 +7,7 @@ import type {
 	AnimationTrack,
 	PartPose,
 } from '../../types/animation.type.js';
+import { clamp } from '../../utils/clamp.js';
 import { getEasing } from '../../utils/easing.js';
 
 function blendScaleAxis(start: number, end: number, eased: number): number {
@@ -95,7 +96,7 @@ export function interpolatePose({ keyframes }: AnimationTrack, time: number): Pa
 
 	const localProgress = (time - previous.at) / (next.at - previous.at);
 	const easing = getEasing(next.ease ?? previous.ease);
-	const eased = easing(Math.min(Math.max(localProgress, 0), 1));
+	const eased = easing(clamp(localProgress, 0, 1));
 
 	return interpolatePartPose(previous.pose, next.pose, eased) ?? {};
 }
@@ -104,15 +105,24 @@ export function interpolateSequencePoses(
 	sequence: AnimationSequence,
 	time: number,
 ): Map<AnimationPart, PartPose> {
-	const poses = new Map<AnimationPart, PartPose>();
-	const effectiveTime = Math.min(Math.max(time, 0), sequence.duration);
+	return writeSequencePoses(
+		sequence,
+		clamp(time, 0, sequence.duration),
+		new Map<AnimationPart, PartPose>(),
+	);
+}
 
+/** Writes each track's pose at `time` (unclamped) into `target` and returns it. */
+export function writeSequencePoses(
+	sequence: AnimationSequence,
+	time: number,
+	target: Map<AnimationPart, PartPose>,
+): Map<AnimationPart, PartPose> {
 	for (const track of sequence.tracks) {
-		const pose = interpolatePose(track, effectiveTime);
+		const pose = interpolatePose(track, time);
 		if (pose) {
-			poses.set(track.part, pose);
+			target.set(track.part, pose);
 		}
 	}
-
-	return poses;
+	return target;
 }

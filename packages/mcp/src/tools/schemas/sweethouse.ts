@@ -4,12 +4,13 @@
 import { z } from 'zod/v4';
 import { readInputSchema } from './config.js';
 import {
-	ADDRESS_DESCRIPTION,
-	BUILDER_MODES,
-	COIN_TYPE_DESCRIPTION,
+	builderModeSchema,
+	coinTypeSchema,
 	CURRENCY_AMOUNT_DESCRIPTION,
 	currencyAmountSchema,
 	executionWalletFields,
+	gasBudgetSchema,
+	optionalOwnerSchema,
 	requireTransactionFields,
 	suiObjectIdSchema,
 } from './shared.js';
@@ -19,13 +20,10 @@ export const SWEETHOUSE_CLAIM_REQUIRED_FIELDS = ['owner', 'requestId'] as const;
 
 const sweethouseBuildInputSchema = readInputSchema
 	.extend({
-		mode: z
-			.enum(BUILDER_MODES)
-			.default('build')
-			.describe('Build, dry-run, or return a read-only plan.'),
-		owner: z.string().min(1).optional().describe(ADDRESS_DESCRIPTION),
-		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
-		gasBudget: z.number().int().positive().optional().describe('Optional gas budget in MIST.'),
+		mode: builderModeSchema,
+		owner: optionalOwnerSchema,
+		coinType: coinTypeSchema,
+		gasBudget: gasBudgetSchema,
 		...executionWalletFields,
 	})
 	.strict();

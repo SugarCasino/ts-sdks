@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type Game, GAMES } from '@sugarcasino/sdk/games';
+import { POSITIVE_INTEGER_PATTERN } from './amount.js';
+
 /** Upper bound on provider pages read by one tool call, so a provider cannot paginate forever. */
 export const MAX_PROVIDER_PAGES: number = 100;
 
@@ -58,4 +60,46 @@ export function requireGame(value: unknown): Game {
 		createError: () =>
 			new RangeError(`Unsupported game: ${game}. Use one of: ${GAMES.join(', ')}.`),
 	});
+}
+
+export function toPositiveInteger({
+	value,
+	fieldName,
+}: {
+	value: unknown;
+	fieldName: string;
+}): number | bigint {
+	if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
+		return value;
+	}
+	if (typeof value === 'string' && POSITIVE_INTEGER_PATTERN.test(value)) {
+		return BigInt(value);
+	}
+	throw new TypeError(`Missing or invalid ${fieldName}. Provide a positive integer.`);
+}
+
+export function requireNumber({ value, fieldName }: { value: unknown; fieldName: string }): number {
+	if (typeof value === 'number' && Number.isFinite(value)) {
+		return value;
+	}
+	throw new TypeError(`Missing or invalid numeric field: ${fieldName}.`);
+}
+
+export function requireNumberArray({
+	value,
+	fieldName,
+}: {
+	value: unknown;
+	fieldName: string;
+}): Array<number> {
+	if (
+		Array.isArray(value) &&
+		value.length > 0 &&
+		value.every(
+			(item: unknown): item is number => typeof item === 'number' && Number.isFinite(item),
+		)
+	) {
+		return value;
+	}
+	throw new TypeError(`Missing or invalid numeric array field: ${fieldName}.`);
 }

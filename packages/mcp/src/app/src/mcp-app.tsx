@@ -13,7 +13,7 @@ import {
 	Panel,
 	RawPayload,
 } from './components/inspector-components.js';
-import { getToolResultPayload } from './lib/tool-result.js';
+import { getToolResultPayload, toolResultErrors, toolResultStatus } from './lib/tool-result.js';
 import type { InspectorState } from './lib/types.js';
 import { resolveAppView } from './views/index.js';
 
@@ -25,12 +25,6 @@ const initialState: InspectorState = {
 
 const shellClassName =
 	'mx-auto grid min-h-dvh max-w-6xl content-start gap-4 bg-background p-3.5 text-foreground sm:p-4.5';
-
-function textErrors(result: CallToolResult): Array<string> {
-	return (
-		result.content?.flatMap((item) => (item.type === 'text' && item.text ? [item.text] : [])) ?? []
-	);
-}
 
 type AppViewState = {
 	error: Error | null;
@@ -113,7 +107,7 @@ export function SugarInspectorApp(): JSX.Element | null {
 
 	const onToolResult = (result: CallToolResult) => {
 		if (result.isError === true) {
-			const errors = textErrors(result);
+			const errors = toolResultErrors(result);
 			dispatch({
 				type: 'tool-error',
 				payload: result,
@@ -123,17 +117,7 @@ export function SugarInspectorApp(): JSX.Element | null {
 		}
 
 		const payload = getToolResultPayload(result);
-		const execution = asRecord(payload['execution']);
-		dispatch({
-			type: 'tool-result',
-			status:
-				typeof payload['mode'] === 'string'
-					? payload['mode']
-					: typeof execution['status'] === 'string'
-						? execution['status']
-						: 'read',
-			payload,
-		});
+		dispatch({ type: 'tool-result', status: toolResultStatus(payload), payload });
 	};
 
 	const onHostContextChanged = (context: McpUiHostContext) => {

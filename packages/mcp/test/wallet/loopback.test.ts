@@ -3,6 +3,7 @@
 
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
+import { Readable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	asyncRequestListener,
@@ -15,6 +16,7 @@ import {
 	loopbackOrigin,
 	MAX_LOOPBACK_CONNECTIONS,
 	MAX_OPEN_LOOPBACK_SERVERS,
+	readLimitedBody,
 	reserveLoopbackServer,
 } from '../../src/wallet/loopback.js';
 
@@ -141,5 +143,24 @@ describe('createLoopbackHttpServer', () => {
 				});
 			});
 		}
+	});
+});
+
+describe('readLimitedBody', () => {
+	const euro = new TextEncoder().encode('€');
+
+	it('decodes a multi-byte character split across chunks', async () => {
+		const request = Readable.from([euro.subarray(0, 1), euro.subarray(1)]);
+		await expect(
+			readLimitedBody({ request, maxBytes: euro.length, tooLargeMessage: 'too large' }),
+		).resolves.toBe('€');
+	});
+
+	it('rejects and destroys a body over the byte limit', async () => {
+		const request = Readable.from([euro]);
+		await expect(
+			readLimitedBody({ request, maxBytes: euro.length - 1, tooLargeMessage: 'too large' }),
+		).rejects.toThrow(new RangeError('too large'));
+		expect(request.destroyed).toBe(true);
 	});
 });

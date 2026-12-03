@@ -4,10 +4,8 @@
 import type { Transaction, TransactionArgument } from '@mysten/sui/transactions';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
 import { Factory, mintToSender } from '../contracts/nft-v1/nft.js';
-import { optionalOptions } from '../helpers/options.js';
-import { checkSpendingLimit } from '../helpers/spending-limit.js';
 import type { MintNftV1Options, WithClient, WithConfig } from '../types/index.js';
-import { createBaseTransaction } from './shared.js';
+import { createBaseTransaction, spendingLimitedCoin } from './shared.js';
 
 function buildMintNftV1PaymentCoin({
 	client,
@@ -32,10 +30,11 @@ function buildMintNftV1PaymentCoin({
 			throw new RangeError(`NFT V1 specification not found: ${specId}`);
 		}
 
-		return tx.coin({
+		return spendingLimitedCoin(tx, {
 			type: config.coins.sui.coinType,
-			balance: checkSpendingLimit(BigInt(spec.price), maxPrice),
-			...optionalOptions({ useGasCoin }),
+			amount: BigInt(spec.price),
+			maximum: maxPrice,
+			useGasCoin,
 		});
 	};
 }

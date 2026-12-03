@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	amountText,
+	balanceText,
 	dynamicEntries,
 	formatValue,
 	labelFor,
@@ -68,6 +69,18 @@ describe('amountText', () => {
 		const value = '1000000';
 
 		expect(amountText(value)).toBe(value);
+	});
+});
+
+describe('balanceText', () => {
+	it('prefers the display balance and appends the symbol', () => {
+		expect(balanceText({ balance: '1000', balanceDisplay: '0.000001', symbol: 'SUI' })).toBe(
+			'0.000001 SUI',
+		);
+	});
+
+	it('falls back to the raw balance without a symbol', () => {
+		expect(balanceText({ balance: '1000' })).toBe('1000 ');
 	});
 });
 

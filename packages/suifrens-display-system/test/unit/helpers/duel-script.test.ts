@@ -1,0 +1,84 @@
+// Copyright (c) Sugar
+// SPDX-License-Identifier: Apache-2.0
+
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { runDuelScript } from '../../../src/helpers/battle/duel-script.js';
+import type { DuelState, DuelStep } from '../../../src/types/battle.type.js';
+
+function createActions() {
+	const calls: Array<string> = [];
+	const fighter = {
+		health: 10,
+		maxHealth: 10,
+		expression: 'happy',
+		baseExpression: 'happy',
+		status: 'alive' as const,
+		animation: { preset: 'idle' },
+	};
+	const state: DuelState = {
+		left: { ...fighter },
+		right: { ...fighter },
+		phase: 'Duel',
+		running: true,
+	};
+	return {
+		calls,
+		actions: {
+			getState: () => state,
+			setPhase: (phase: string) => calls.push(`phase ${phase}`),
+			setExpression: (side: string, expression: string) =>
+				calls.push(`expression ${side} ${expression}`),
+			playPreset: (side: string, preset: string) => calls.push(`play ${side} ${preset}`),
+			idle: (side: string) => calls.push(`idle ${side}`),
+			applyDamage: (side: string, amount: number) => calls.push(`damage ${side} ${amount}`),
+			markDead: (side: string) => calls.push(`dead ${side}`),
+		},
+	};
+}
+
+// Unknown presets have no duration, so only the scripted delays advance time.
+const attack: DuelStep = {
+	type: 'attack',
+	label: 'Punch',
+	attacker: { side: 'left', preset: 'test-attack' },
+	target: { damage: 3, preset: 'test-hit', delayMs: 40 },
+	afterMs: 10,
+};
+
+describe('runDuelScript', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('hits the target after the delay and returns both fighters to idle', async () => {
+		vi.useFakeTimers();
+		const { calls, actions } = createActions();
+		const run = runDuelScript([attack], actions, new AbortController().signal);
+
+		expect(calls).toEqual(['phase Punch', 'play left test-attack']);
+		await vi.advanceTimersByTimeAsync(40);
+		expect(calls.slice(2)).toEqual(['play right test-hit', 'damage right 3']);
+		await vi.advanceTimersByTimeAsync(10);
+		await run;
+		expect(calls.slice(4)).toEqual([
+			'idle left',
+			'expression left happy',
+			'idle right',
+			'expression right happy',
+			'phase Complete',
+		]);
+	});
+
+	it('rejects with an AbortError and skips later steps when aborted', async () => {
+		vi.useFakeTimers();
+		const { calls, actions } = createActions();
+		const controller = new AbortController();
+		const run = runDuelScript([{ type: 'wait', ms: 100 }, attack], actions, controller.signal);
+
+		controller.abort();
+		await expect(run).rejects.toMatchObject({ name: 'AbortError' });
+		expect(calls).toEqual(['phase Wait']);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+});

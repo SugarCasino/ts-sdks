@@ -41,6 +41,7 @@ import type {
 	WheelTransactionOptions as InternalWheelTransactionOptions,
 } from '../../src/types/transaction-options.type.js';
 import {
+	DEFAULT_CACHE_TTL_MS,
 	DEFAULT_GAS_BUDGET_MIST,
 	DEFAULT_LIMBO_MULTIPLIER_SCALE,
 	DEFAULT_RANGE_SCALE,
@@ -48,6 +49,7 @@ import {
 	fromMoveI64,
 	isMoveFloat,
 	isMoveI64,
+	optionalOptions,
 	parseCoinType,
 	parseGameEvent,
 	RANGE_POINT_LIMIT,
@@ -94,6 +96,10 @@ describe('public source subpath modules', () => {
 		expect(RANGE_POINT_LIMIT).toBe(100_000_000);
 		expect(DEFAULT_RANGE_SCALE).toBe(1_000_000);
 		expect(DEFAULT_LIMBO_MULTIPLIER_SCALE).toBe(100);
+		expect(DEFAULT_CACHE_TTL_MS).toBe(30 * 60 * 1000);
+		expect(optionalOptions({ package: undefined, useGasCoin: false })).toEqual({
+			useGasCoin: false,
+		});
 		expect(fromMoveI64({ bits: '0' })).toBe(0);
 		expect(isMoveI64({ bits: '0' })).toBe(true);
 		expect(isMoveI64({ bits: 0 })).toBe(false);

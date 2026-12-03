@@ -5,8 +5,10 @@ import { z } from 'zod/v4';
 import { readInputSchema } from './config.js';
 import {
 	ADDRESS_DESCRIPTION,
-	BUILDER_MODES,
-	COIN_TYPE_DESCRIPTION,
+	builderModeSchema,
+	coinTypeSchema,
+	gasBudgetSchema,
+	optionalOwnerSchema,
 	requireTransactionFields,
 } from './shared.js';
 
@@ -14,19 +16,16 @@ export const REFERRAL_CLAIM_REQUIRED_FIELDS = ['owner'] as const;
 
 const referralClaimInputSchema = readInputSchema
 	.extend({
-		mode: z
-			.enum(BUILDER_MODES)
-			.default('build')
-			.describe('Build, dry-run, or return a read-only plan.'),
-		owner: z.string().min(1).optional().describe(ADDRESS_DESCRIPTION),
-		gasBudget: z.number().int().positive().optional().describe('Optional gas budget in MIST.'),
+		mode: builderModeSchema,
+		owner: optionalOwnerSchema,
+		gasBudget: gasBudgetSchema,
 	})
 	.strict();
 
 export const getReferralCommissionInputSchema = readInputSchema
 	.extend({
 		owner: z.string().min(1).describe(ADDRESS_DESCRIPTION),
-		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
+		coinType: coinTypeSchema,
 	})
 	.strict();
 
@@ -38,7 +37,7 @@ export const getReferralLevelUpUsdRewardsInputSchema = readInputSchema
 
 export const buildReferralCommissionClaimTransactionInputSchema = referralClaimInputSchema
 	.extend({
-		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
+		coinType: coinTypeSchema,
 	})
 	.strict()
 	.superRefine((input, context) => {

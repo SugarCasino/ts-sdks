@@ -9,6 +9,7 @@ import {
 	type ServerResponse,
 } from 'node:http';
 import type { Server } from 'node:net';
+import type { Readable } from 'node:stream';
 
 export const LOOPBACK_HOST: string = '127.0.0.1';
 export const LOOPBACK_ORIGIN: string = `http://${LOOPBACK_HOST}`;
@@ -73,4 +74,42 @@ export function asyncRequestListener(
 			);
 		});
 	};
+}
+
+export function escapeHtml(value: string): string {
+	return value
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;');
+}
+
+/** Reads a UTF-8 request body, destroying the request once it exceeds `maxBytes`. */
+export function readLimitedBody({
+	request,
+	maxBytes,
+	tooLargeMessage,
+}: {
+	request: Readable;
+	maxBytes: number;
+	tooLargeMessage: string;
+}): Promise<string> {
+	return new Promise<string>((resolve, reject) => {
+		const decoder = new TextDecoder();
+		let body = '';
+		let length = 0;
+		request.on('data', (chunk: Uint8Array) => {
+			length += chunk.length;
+			if (length > maxBytes) {
+				request.destroy();
+				reject(new RangeError(tooLargeMessage));
+				return;
+			}
+			body += decoder.decode(chunk, { stream: true });
+		});
+		request.on('end', () => {
+			resolve(body + decoder.decode());
+		});
+		request.on('error', reject);
+	});
 }

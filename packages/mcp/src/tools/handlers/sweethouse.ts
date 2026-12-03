@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Transaction } from '@mysten/sui/transactions';
+import { coinMetadataForAmount, resolveCoinMetadata } from '../../runtime/coins.js';
 import {
 	createSugarClient,
+	getSugarPackageId,
 	resolveDefaultCoinType,
 	type SugarClientBundle,
 	type SweetHouseReadOnlyPlan,
@@ -13,6 +15,7 @@ import {
 import { toBaseUnits, toCurrencyAmountText } from '../../utils/index.js';
 import { requireString } from '../../utils/validation.js';
 import { assertHostedApprovalSupport } from '../../wallet/index.js';
+import { resolveTransactionOwner } from '../../wallet/owner.js';
 import {
 	type BuildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInput,
 	type BuildSweetHouseDepositTransactionInput,
@@ -23,14 +26,10 @@ import {
 import {
 	assertTrustedExecutionConfig,
 	asTextResponse,
-	coinMetadataForAmount,
 	finishTransaction,
 	getConfigInput,
 	getMode,
-	getSugarPackageId,
 	readOnlyPlanBase,
-	resolveCoinMetadata,
-	resolveTransactionOwner,
 } from './shared.js';
 
 type SweetHouseAction = 'deposit' | 'redeem-request' | 'claim-own-redeem-request-after-delay';

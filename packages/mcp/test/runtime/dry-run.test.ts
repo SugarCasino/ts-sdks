@@ -9,9 +9,9 @@ import {
 	extractDryRunErrors,
 	resolveSugarEventPackages,
 	summarizeDryRun,
-	toJsonValue,
 } from '../../src/runtime/dry-run.js';
 import type { RawDryRunResult } from '../../src/runtime/types.js';
+import { toJsonValue } from '../../src/utils/json.js';
 
 const testAddress = (fill: string) => `0x${fill.repeat(64)}`;
 const owner = testAddress('a');

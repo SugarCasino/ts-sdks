@@ -1,8 +1,10 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { coinMetadataForAmount } from '../../runtime/coins.js';
 import {
 	createSugarClient,
+	getSugarPackageId,
 	type McpConfig,
 	type ReferralClaimKind,
 	type ReferralClaimReadOnlyPlan,
@@ -23,11 +25,9 @@ import {
 import {
 	assertTrustedExecutionConfig,
 	asTextResponse,
-	coinMetadataForAmount,
 	finishTransaction,
 	getConfigInput,
 	getMode,
-	getSugarPackageId,
 	readOnlyPlanBase,
 } from './shared.js';
 

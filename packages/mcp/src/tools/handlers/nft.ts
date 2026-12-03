@@ -3,6 +3,7 @@
 
 import {
 	createSugarClient,
+	getSugarPackageId,
 	type NftV1MintReadOnlyPlan,
 	resolveOwnerAddress,
 	type ToolTextResult,
@@ -16,7 +17,6 @@ import {
 	finishTransaction,
 	getConfigInput,
 	getMode,
-	getSugarPackageId,
 	readOnlyPlanBase,
 } from './shared.js';
 

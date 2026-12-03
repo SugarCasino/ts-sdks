@@ -8,10 +8,10 @@ import {
 	buildCoinflipTransactionTool,
 	buildSweetHouseDepositTransactionTool,
 } from '../../../src/tools/handlers/index.js';
-import { loadSessionSigner, loadSessionWallet } from '../../../src/wallet/index.js';
+import { loadSessionSigner, loadSessionWallet } from '../../../src/wallet/session-storage.js';
 import { mockOfflineBuild, resolvedPackage } from '../../offline-build.js';
 
-vi.mock(import('../../../src/wallet/index.js'), async (importOriginal) => ({
+vi.mock(import('../../../src/wallet/session-storage.js'), async (importOriginal) => ({
 	...(await importOriginal()),
 	loadSessionWallet: vi.fn<typeof loadSessionWallet>(),
 	loadSessionSigner: vi.fn<typeof loadSessionSigner>(),

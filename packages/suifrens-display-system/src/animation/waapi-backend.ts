@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { airborneShadowStyle } from '../helpers/animation/airborne-shadow.js';
-import { composePartTransform } from '../helpers/animation/compose-part-transform.js';
+import {
+	composePartTransform,
+	setTransformAttribute,
+} from '../helpers/animation/compose-part-transform.js';
 import { normalizePlayback } from '../helpers/animation/normalize-playback.js';
 import { partAncestors } from '../helpers/animation/parts.js';
 import {
@@ -15,6 +18,7 @@ import type {
 	AnimationSequence,
 	AnimationTarget,
 } from '../types/animation.type.js';
+import { clamp } from '../utils/clamp.js';
 import { matrixToAnimationTransform, parseMatrix } from '../utils/matrix.js';
 import type { AnimationStore } from './animation-store.js';
 
@@ -77,7 +81,7 @@ function buildOffsets({ duration, tracks }: AnimationSequence): Array<number> {
 	}
 	for (const track of tracks) {
 		for (const frame of track.keyframes) {
-			offsets.add(Math.min(Math.max(frame.at, 0), duration));
+			offsets.add(clamp(frame.at, 0, duration));
 		}
 	}
 	return Array.from(offsets).toSorted((a, b) => a - b);
@@ -124,11 +128,8 @@ function getTargetKeyframes(
 }
 
 function setBaseTransform({ element, baseTransform }: AnimationTarget): void {
-	if (baseTransform != null && baseTransform !== '') {
-		element.setAttribute('transform', baseTransform);
-	} else {
-		element.removeAttribute('transform');
-	}
+	// An empty base transform removes the attribute.
+	setTransformAttribute(element, baseTransform === '' ? undefined : baseTransform);
 }
 
 export function startWaapiAnimation(

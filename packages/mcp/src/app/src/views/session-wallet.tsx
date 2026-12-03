@@ -3,6 +3,7 @@
 
 import { asRecord } from '../../../utils/record.js';
 import { ActionLink, DefinitionList, Panel } from '../components/inspector-components.js';
+import { balanceText } from '../lib/format.js';
 
 export function SessionWalletView({ payload }: { payload: unknown }) {
 	const result = asRecord(payload);
@@ -59,10 +60,7 @@ export function SessionWalletView({ payload }: { payload: unknown }) {
 									>
 										{String(balance['symbol'] ?? balance['coinType'])}
 									</dt>
-									<dd className="shrink-0 font-mono font-bold">
-										{String(balance['balanceDisplay'] ?? balance['balance'])}{' '}
-										{typeof balance['symbol'] === 'string' ? balance['symbol'] : ''}
-									</dd>
+									<dd className="shrink-0 font-mono font-bold">{balanceText(balance)}</dd>
 								</div>
 							);
 						})}

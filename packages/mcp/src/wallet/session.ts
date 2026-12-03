@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { IncomingMessage } from 'node:http';
 import { homedir } from 'node:os';
 import { relative } from 'node:path';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
@@ -12,10 +11,12 @@ import { type BrowserLaunch, openPrivateUrl } from './launch.js';
 import {
 	asyncRequestListener,
 	createLoopbackHttpServer,
+	escapeHtml,
 	getLoopbackServerPort,
 	LOOPBACK_HOST,
 	LOOPBACK_ORIGIN,
 	loopbackOrigin,
+	readLimitedBody,
 } from './loopback.js';
 import {
 	loadSessionWallet,
@@ -38,7 +39,7 @@ const DISPLAY_FILE: string = `~/${relative(homedir(), SESSION_WALLETS_FILE)}`;
 export const DEFAULT_SESSION_SETUP_TIMEOUT_MS: number = 10 * 60_000;
 export const SESSION_SETUP_TIMEOUT_MS_ENV: string = 'SUGAR_MCP_SESSION_SETUP_TIMEOUT_MS';
 const SESSION_SETUP_CLOSE_DELAY_MS = 500;
-const SESSION_FORM_MAX_CODE_UNITS = 16_384;
+const SESSION_FORM_MAX_BYTES = 16_384;
 const SESSION_MNEMONIC_ENTROPY_BITS = 256;
 export type SessionWalletSetupOptions = {
 	accountUrl?: string | undefined;
@@ -63,14 +64,6 @@ function layout({ title, children }: { title: string; children: string }): strin
 	return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>${styles}</head>
 <body><main class="shell"><section class="card">${children}</section></main></body></html>`;
-}
-
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;');
 }
 
 function page({
@@ -132,24 +125,6 @@ function failure(message: string): string {
 	});
 }
 
-function readForm(request: IncomingMessage): Promise<URLSearchParams> {
-	return new Promise<URLSearchParams>((resolve, reject) => {
-		let body = '';
-		request.setEncoding('utf8');
-		request.on('data', (chunk) => {
-			body += chunk;
-			if (body.length > SESSION_FORM_MAX_CODE_UNITS) {
-				request.destroy();
-				reject(new RangeError('The setup form is too large.'));
-			}
-		});
-		request.on('end', () => {
-			resolve(new URLSearchParams(body));
-		});
-		request.on('error', reject);
-	});
-}
-
 export async function createSessionWalletSetup({
 	accountUrl,
 }: SessionWalletSetupOptions = {}): Promise<void> {
@@ -206,7 +181,13 @@ export async function createSessionWalletSetup({
 			// Set once this request owns the form, so its own errors reopen the form for another try.
 			let saving = false;
 			try {
-				const form = await readForm(request);
+				const form = new URLSearchParams(
+					await readLimitedBody({
+						request,
+						maxBytes: SESSION_FORM_MAX_BYTES,
+						tooLargeMessage: 'The setup form is too large.',
+					}),
+				);
 				if (url.pathname === '/begin') {
 					const authorized = await sameState(form.get('token') ?? '', launchToken);
 					if (!authorized || phase !== 'launch' || Date.now() >= deadline) {
