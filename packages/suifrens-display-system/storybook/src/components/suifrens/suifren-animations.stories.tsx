@@ -60,6 +60,7 @@ function presetStory(name: string): Story {
 	}
 	return { render: () => <PresetPreview preset={preset} /> };
 }
+
 export const Idle: Story = presetStory('idle');
 export const Walk: Story = presetStory('walk');
 export const GoalkeeperCrab: Story = {

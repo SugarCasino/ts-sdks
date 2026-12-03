@@ -114,6 +114,7 @@ type UiState = {
 	showPrivateJoinLobbies: boolean;
 	isGameSettingsDialogOpen: boolean;
 };
+
 function clampBetCount(value: string, max: bigint): string {
 	if (max === 1n) {
 		return '1';

@@ -297,4 +297,5 @@ const codemod: Codemod<TSX> = async (root, options) => {
 	}
 	return finishEdits(root, edits, options);
 };
+
 export default codemod;

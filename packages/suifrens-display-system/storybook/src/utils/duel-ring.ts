@@ -39,11 +39,14 @@ export type FighterState = FighterSeed & {
 };
 
 export const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
+
 export const nowMs = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
+
 export const randomVelocity = () => {
 	const speed = randomBetween(WANDER_MIN_SPEED, WANDER_MAX_SPEED);
 	return (Math.random() < 0.5 ? -1 : 1) * speed;
 };
+
 export const pickWanderPreset = (speed: number): WanderPreset => {
 	if (speed >= SPRINT_SPEED_THRESHOLD) {
 		return 'sprint';
@@ -53,6 +56,7 @@ export const pickWanderPreset = (speed: number): WanderPreset => {
 	}
 	return 'walk';
 };
+
 export const pickWanderExpression = (preset: WanderPreset, base: SuiFrenExpression) => {
 	if (preset === 'sprint') {
 		return 'angry';
@@ -62,7 +66,9 @@ export const pickWanderExpression = (preset: WanderPreset, base: SuiFrenExpressi
 	}
 	return base;
 };
+
 const mirrorSide = (side: DuelSide): DuelSide => (side === 'left' ? 'right' : 'left');
+
 export const mirrorScript = (
 	script: DuelScript<SuiFrenExpression>,
 ): DuelScript<SuiFrenExpression> => ({
@@ -87,18 +93,22 @@ export const mirrorScript = (
 		}
 	}),
 });
+
 export const stripVictorySteps = <TExpression extends string>(
 	script: DuelScript<TExpression>,
 ): DuelScript<TExpression> => ({
 	...script,
 	steps: script.steps.filter((step) => step.type !== 'victory'),
 });
+
 export const randomVelocityVector = (minSpeed = WANDER_MIN_SPEED) => {
 	const speed = randomBetween(minSpeed, WANDER_MAX_SPEED);
 	const angle = randomBetween(0, Math.PI * 2);
 	return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
 };
+
 export const randomRunVelocityVector = () => randomVelocityVector(RUN_SPEED_THRESHOLD);
+
 export const separateVelocityVector = (dx: number, dy: number) => {
 	const distance = Math.hypot(dx, dy);
 	if (!distance) {
@@ -107,6 +117,7 @@ export const separateVelocityVector = (dx: number, dy: number) => {
 	const speed = randomBetween(RUN_SPEED_THRESHOLD, WANDER_MAX_SPEED);
 	return { x: (dx / distance) * speed, y: (dy / distance) * speed };
 };
+
 export function findClosestPair(candidates: ReadonlyArray<FighterState>): [number, number] {
 	let bestA = 0;
 	let bestB = 1;
@@ -187,6 +198,7 @@ export const seekVelocityVector = (fighter: FighterState, roster: Array<FighterS
 	const speed = randomBetween(WANDER_MIN_SPEED, WANDER_MAX_SPEED);
 	return { x: (dx / distance) * speed, y: (dy / distance) * speed };
 };
+
 export const buildGridPositions = (
 	count: number,
 	minX: number,
@@ -220,6 +232,7 @@ export const buildGridPositions = (
 
 	return positions;
 };
+
 export const getHitFlashTrigger = (animation?: AnimationConfig | null) => {
 	if (!animation || !('preset' in animation) || animation.preset !== 'hit') {
 		return null;

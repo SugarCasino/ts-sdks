@@ -84,6 +84,7 @@ export function encodeUtf8(value: string): Array<number> {
 export function createContractCallMock() {
 	return vi.fn<ContractCallMock>(() => (tx: Transaction) => tx.object('0x777'));
 }
+
 export function getFirstMockArg(mock: {
 	mock: { calls: Array<[ContractCallOptions]> };
 }): ContractCallOptions {

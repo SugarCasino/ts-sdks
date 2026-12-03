@@ -31,6 +31,7 @@ const attributes = {
 	skin: 'basic' as const,
 	expression: 'happy' as const,
 };
+
 function HeldCup() {
 	return (
 		<AnimatedAccessory fallbackPart="leftArm">
@@ -38,10 +39,12 @@ function HeldCup() {
 		</AnimatedAccessory>
 	);
 }
+
 function point(element: Element, x: number, y: number) {
 	const [a, b, c, d, e, f] = parseMatrix(element.getAttribute('transform'))!;
 	return { x: a * x + c * y + e, y: b * x + d * y + f };
 }
+
 describe('Foreground grip', () => {
 	it.each([
 		['capy', CapyImage],

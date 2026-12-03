@@ -23,6 +23,7 @@ const metric = createMetric('sui-2-to-3');
 const jsonRpc = '@mysten/sui/jsonRpc';
 const bcs = '@mysten/sui/bcs';
 const urlHelper = 'getJsonRpcFullnodeUrl';
+
 function containsComment(node: Node) {
 	return Boolean(node.find({ rule: { kind: 'comment' } }));
 }

@@ -48,6 +48,7 @@ function accessoryStory(name: string): Story {
 		),
 	};
 }
+
 export const RunnerSinglet: Story = {
 	...accessoryStory('runner singlet'),
 };

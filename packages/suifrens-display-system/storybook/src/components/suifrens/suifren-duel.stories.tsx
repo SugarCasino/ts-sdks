@@ -108,8 +108,10 @@ type FightLookupEntry = {
 
 const fighterLabel = (fighter: FighterSeed) =>
 	fighter.id === CURRENT_USER_FIGHTER_ID ? 'YOU' : fighter.label;
+
 const getDuelSideState = (entry: FightLookupEntry | undefined) =>
 	entry ? entry.duelState[entry.side] : null;
+
 const deathImageStyle = (isDead: boolean, deathStyle: typeof DUEL_DEATH_STYLE) =>
 	({
 		filter: isDead ? 'grayscale(1)' : 'none',

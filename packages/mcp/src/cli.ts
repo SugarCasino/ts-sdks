@@ -61,6 +61,7 @@ function addBridgeOptions<T>(command: Argv<T>) {
 				'Open the connection page in the default browser; use --no-open to only print its URL',
 		});
 }
+
 function getBridgeOptions(args: BridgeArgs): BridgeOptions {
 	return {
 		timeoutMs: args.timeoutMs,

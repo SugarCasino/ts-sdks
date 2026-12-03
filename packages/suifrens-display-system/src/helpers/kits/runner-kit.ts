@@ -31,6 +31,7 @@ export function resolveRunnerKit(value: unknown): Required<RunnerKitOptions> {
 		mirrorBib: mirrorBib === true,
 	};
 }
+
 export function buildRunnerAccessories(options: RunnerKitOptions = {}): Array<AccessoryMetadata> {
 	const kit = { type: 'runner', ...resolveRunnerKit(options) } as const;
 	return [...RUNNER_ACCESSORY_NAMES].map((name) => ({
