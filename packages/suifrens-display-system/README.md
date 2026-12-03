@@ -4,7 +4,7 @@ React components for rendering and animating Suifrens capys and bullsharks with 
 
 The capy and bullshark renderers and their accessory artwork come from Mysten Labs' [SuiFrens Display System](https://github.com/MystenLabs/suifrens-display-system). Sugar adds gestures, animation playback, VIP crowns, and runner and football kits. Both the original project and Sugar's adaptation use the [Apache License 2.0](LICENSE).
 
-## Install
+## Installation
 
 ```bash
 pnpm add @sugarcasino/suifrens-display-system
@@ -102,15 +102,3 @@ In the `/battle` duel script hook, disabling a duel or turning off automatic pla
 - [Animation and duels skill](https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/suifrens-animation/SKILL.md)
 
 The included [agent skill](skills/suifrens-display-system/SKILL.md) loads its instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. To install the full skills, run `npx skills add SugarCasino/agent-skills`.
-
-## Development
-
-From the repository root, using the Node.js version in `.node-version`:
-
-```bash
-pnpm install
-pnpm --dir packages/suifrens-display-system run build
-pnpm --dir packages/suifrens-display-system run test
-pnpm --dir packages/suifrens-display-system run typecheck
-pnpm --dir packages/suifrens-display-system run lint
-```

@@ -140,7 +140,7 @@ Rules:
 - When publishable-package behavior, public types, generated bindings, examples or integration guidance change, update the relevant documentation in the same task without waiting for an extra prompt.
 - Review at minimum: root `README.md`, the changed package's README where present, `AGENTS.md`, the Sugar skills in `SugarCasino/agent-skills` that cover the changed behavior, and any other user-facing Markdown that describes it.
 - Update the affected skills in the same task.
-- Order package READMEs the way npm readers use them, and omit a section that has nothing to say: title and a short description, `## Install`, `## Usage` with the shortest working example, reference sections, `## Documentation` (external docs and the package's agent skill), then `## Development` for contributors.
+- Order package READMEs the way npm readers use them, and omit a section that has nothing to say: title and a short description, `## Installation`, `## Usage` with the shortest working example, reference sections, then `## Documentation` (external docs and the package's agent skill). Leave build and test commands out of package READMEs: npm readers cannot run them, and they belong in the root README `## Development` and the package `AGENTS.md`. A runnable demo gets a `## Demo` section.
 - If constants, helper locations or public utility exports move, update docs and examples to use the public import path instead of internal file paths or copied values.
 - When generated bindings or public runtime usage change, update examples and event-decoding guidance to match the generated API.
 - If installation or client setup guidance changes, keep examples aligned with the current APIs, such as `@mysten/sui/grpc`, explicit `network` and ESM-only package requirements.

@@ -11,7 +11,7 @@ MCP server for agents working with Sugar's provably fair casino games on Sui, Sw
 
 Transactions are unsigned unless you use `mode: "execute"`, which asks the user to approve in the paired Sugar browser wallet. With `executionWallet: "session"`, the server signs and submits with the local session-wallet key stored in the operating-system keychain and returns the final transaction digest without an approval URL.
 
-## Install
+## Installation
 
 Requires Node.js `^24.0.0 || ^26.0.0`.
 
@@ -284,12 +284,3 @@ For embedded servers, pass `{ telemetry: false }` to `createSugarMcpServer` or `
 ## Documentation
 
 The package includes [an agent skill](skills/sugar-mcp/SKILL.md) that loads full instructions, and references as needed, from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. Install the full skills with `npx skills add SugarCasino/agent-skills`.
-
-## Development
-
-The package uses the shared strict TypeScript checks with `isolatedDeclarations` disabled so Zod can infer schema and handler types. From the repository root, build the local workspace dependencies, MCP server, and bundled MCP App, then run the stdio entrypoint for manual client testing:
-
-```bash
-pnpm turbo run build --filter=@sugarcasino/mcp
-node packages/mcp/dist/bin.mjs
-```

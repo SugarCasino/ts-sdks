@@ -2,7 +2,7 @@
 
 Use this TypeScript SDK to build transactions for Sugar's provably fair casino games on Sui, SweetHouse pools, NFTs, and referral claims.
 
-## Install
+## Installation
 
 Install Sugar SDK from npm.
 
@@ -753,35 +753,3 @@ For Sui client, transaction and network APIs, see the [Sui TypeScript SDK docs](
 The package includes [an agent skill](skills/sugar-sdk/SKILL.md) that loads full instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. It fetches references as needed.
 
 Install the full skills with `npx skills add SugarCasino/agent-skills`.
-
-## Development
-
-The SDK uses the shared strict TypeScript checks, including `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`. The shared configuration disables `isolatedDeclarations` because the Move code generator does not emit the explicit type annotations it needs. Do not edit `src/contracts` by hand to satisfy that check.
-
-From the repository root:
-
-```bash
-pnpm install
-pnpm --dir packages/sdk run build
-pnpm --dir packages/sdk run typecheck
-pnpm --dir packages/sdk run test
-```
-
-Build without regenerating contract bindings:
-
-```bash
-pnpm --dir packages/sdk run build:ci
-```
-
-Refresh package configuration and regenerate Move contract bindings:
-
-```bash
-pnpm --dir packages/sdk run codegen
-```
-
-Run linting and formatting checks:
-
-```bash
-pnpm --dir packages/sdk run lint
-pnpm --dir packages/sdk run lint:fix
-```
