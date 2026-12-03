@@ -48,21 +48,20 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 | `wallet.name` | Name in wallet lists, such as the dApp Kit connect modal. Defaults to `Passkey`. dApp Kit reconnects a wallet by its name, so keep it stable. |
 | `wallet.icon` | Icon in wallet lists, as a data URL. Defaults to a person with a key, the usual passkey symbol. |
 
-### Create, recover, reconnect
+### Create and connect
 
 | Action | Call | Passkey prompts |
 | --- | --- | --- |
 | Create a new wallet | `await createPasskeyWallet(wallet, { label })` | 1 (2 if the authenticator cannot evaluate PRF at creation) |
-| Open an existing passkey wallet on a new browser | `await recoverPasskeyWallet(wallet)` | 1 |
-| Reconnect after a disconnect | `standard:connect`, such as `dAppKit.connectWallet({ wallet })`, or `recoverPasskeyWallet()` | 1, in the passkey picker |
+| Use an existing passkey, on a new browser or after a disconnect | `await dAppKit.connectWallet({ wallet })` | 1, in the passkey picker |
 | Reload the page | dApp Kit auto-connect | 0 while the saved key is valid, else 1 at the first signature |
 | Sign after unlocking | Any signing feature | 0 |
 
 `label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `webauthn.rpName`.
 
-`wallet` is the passkey wallet from dApp Kit's `useWallets()`, found with `isPasskeyWallet()`, or the `PasskeyWallet` from `registerPasskeyWallet()`, which also has `create()` and `recover()` methods.
+`wallet` is the passkey wallet from dApp Kit's `useWallets()`, found with `isPasskeyWallet()`, or the `PasskeyWallet` from `registerPasskeyWallet()`, which also has a `create()` method.
 
-`standard:connect` never creates a passkey: with no connected wallet it recovers one. Create or recover first, then call `connectWallet()` so dApp Kit marks the wallet as connected:
+`standard:connect` never creates a passkey: with no connected wallet it opens the wallet of the passkey the user picks. After creating one, call `connectWallet()` so dApp Kit marks the wallet as connected:
 
 ```tsx
 import { createPasskeyWallet, isPasskeyWallet } from '@sugarcasino/passkey-wallet';
@@ -74,9 +73,13 @@ async function createWallet(email: string) {
 	await createPasskeyWallet(wallet!, { label: email });
 	await dAppKit.connectWallet({ wallet: wallet! });
 }
+
+async function useExistingPasskey() {
+	await dAppKit.connectWallet({ wallet: wallet! });
+}
 ```
 
-A disconnect forgets the wallet on this browser, so offer both creating and recovering a wallet to a disconnected user.
+A disconnect forgets the wallet on this browser, so offer both creating a wallet and using an existing passkey to a disconnected user.
 
 Connections and disconnections follow across tabs. If the browser blocks storage or IndexedDB, the wallet stays connected and unlocked until the page reloads. `unregister()` also stops following other tabs.
 
@@ -122,7 +125,7 @@ The package includes [an agent skill](skills/passkey-wallet/SKILL.md) that loads
 
 ## Demo
 
-[`demo/`](demo) creates or recovers a passkey wallet, signs a message, signs a transaction and executes it on testnet.
+[`demo/`](demo) creates a passkey wallet or opens an existing one, signs a message, signs a transaction and executes it on testnet.
 
 ```bash
 pnpm install

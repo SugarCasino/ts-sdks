@@ -6,8 +6,8 @@ import type { StandardConnectOutput } from '@mysten/wallet-standard';
 /** Name of the feature that creates a new passkey and connects its wallet. */
 export const PasskeyWalletCreate = 'passkey-wallet:create';
 
-/** Name of the feature that opens the wallet of an existing passkey. */
-export const PasskeyWalletRecover = 'passkey-wallet:recover';
+/** The latest API version of the create API. */
+export type PasskeyWalletCreateVersion = '1.0.0';
 
 /** Options of `create()`. */
 export type CreatePasskeyWalletOptions = {
@@ -22,14 +22,11 @@ export type PasskeyWalletCreateMethod = (
 	input?: CreatePasskeyWalletOptions,
 ) => Promise<StandardConnectOutput>;
 
-export type PasskeyWalletRecoverMethod = () => Promise<StandardConnectOutput>;
-
 /** Wallet Standard feature that creates a new passkey, which gives a new address. */
 export type PasskeyWalletCreateFeature = {
-	[PasskeyWalletCreate]: { version: '1.0.0'; create: PasskeyWalletCreateMethod };
-};
-
-/** Wallet Standard feature that opens the wallet of an existing passkey with one prompt. */
-export type PasskeyWalletRecoverFeature = {
-	[PasskeyWalletRecover]: { version: '1.0.0'; recover: PasskeyWalletRecoverMethod };
+	[PasskeyWalletCreate]: {
+		/** Version of the feature API. */
+		version: PasskeyWalletCreateVersion;
+		create: PasskeyWalletCreateMethod;
+	};
 };

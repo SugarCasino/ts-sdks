@@ -7,7 +7,6 @@ import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import { type Emitter, mitt } from '@mysten/utils';
 import {
-	getWallets,
 	type IdentifierString,
 	ReadonlyWalletAccount,
 	StandardConnect,
@@ -38,22 +37,20 @@ import {
 import { type ExportedWebCryptoKeypair, WebCryptoSigner } from '@mysten/webcrypto-signer';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { createStore, del, get, set, type UseStore } from 'idb-keyval';
-import { NAMESPACE } from './constants.js';
-import { PasskeyWalletMismatchError } from './errors.js';
-import {
-	type CreatePasskeyWalletOptions,
-	PasskeyWalletCreate,
-	type PasskeyWalletCreateFeature,
-	PasskeyWalletRecover,
-	type PasskeyWalletRecoverFeature,
-} from './features.js';
-import { deriveSigner } from './key.js';
+import { NAMESPACE } from '../constants.js';
+import { PasskeyWalletMismatchError } from '../errors.js';
+import { deriveSigner } from '../key.js';
 import {
 	createPasskey,
 	getPasskeySecret,
 	type PasskeySecret,
 	type WebAuthnOptions,
-} from './provider.js';
+} from '../provider.js';
+import {
+	type CreatePasskeyWalletOptions,
+	PasskeyWalletCreate,
+	type PasskeyWalletCreateFeature,
+} from './features.js';
 
 const STORAGE_KEY_PREFIX = `${NAMESPACE}:v1:`;
 
@@ -226,8 +223,7 @@ export class PasskeyWallet implements Wallet {
 		SuiSignTransactionFeature &
 		SuiSignAndExecuteTransactionFeature &
 		SuiSignPersonalMessageFeature &
-		PasskeyWalletCreateFeature &
-		PasskeyWalletRecoverFeature {
+		PasskeyWalletCreateFeature {
 		return {
 			[StandardConnect]: { version: '1.0.0', connect: this.#connect },
 			[StandardDisconnect]: { version: '1.0.0', disconnect: this.#disconnect },
@@ -242,7 +238,6 @@ export class PasskeyWallet implements Wallet {
 				signPersonalMessage: this.#signPersonalMessage,
 			},
 			[PasskeyWalletCreate]: { version: '1.0.0', create: async (input) => this.create(input) },
-			[PasskeyWalletRecover]: { version: '1.0.0', recover: async () => this.recover() },
 		};
 	}
 
@@ -258,19 +253,11 @@ export class PasskeyWallet implements Wallet {
 		return { accounts: this.accounts };
 	}
 
-	/**
-	 * Opens the wallet of an existing passkey, such as one synced from another device, with a single
-	 * passkey prompt, and connects it unlocked.
-	 */
-	async recover(): Promise<StandardConnectOutput> {
-		await this.#connectSecret(await getPasskeySecret(this.#webauthn));
-		return { accounts: this.accounts };
-	}
-
 	#connect: StandardConnectMethod = async (input) => {
-		// Never create a wallet implicitly: an unexpected new address would look like lost funds.
+		// Opens the wallet of any passkey of the relying party, such as one synced from another
+		// device. Never create one implicitly: an unexpected new address would look like lost funds.
 		if (input?.silent !== true && this.#state == null) {
-			await this.recover();
+			await this.#connectSecret(await getPasskeySecret(this.#webauthn));
 		}
 
 		return { accounts: this.accounts };
@@ -556,15 +543,4 @@ export class PasskeyWallet implements Wallet {
 			// Storage is blocked or full: the wallet stays connected in memory until the page reloads.
 		}
 	}
-}
-
-/** Registers a passkey wallet with the Wallet Standard, so dApp Kit lists it with the other wallets. */
-export function registerPasskeyWallet(options: PasskeyWalletOptions) {
-	const wallet = new PasskeyWallet(options);
-	const unregisterWallet = getWallets().register(wallet);
-	const unregister = () => {
-		unregisterWallet();
-		wallet.dispose();
-	};
-	return { wallet, unregister };
 }

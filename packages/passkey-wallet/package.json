@@ -1,7 +1,7 @@
 {
 	"name": "@sugarcasino/passkey-wallet",
 	"version": "0.0.0",
-	"description": "Sui Wallet Standard wallet unlocked by a passkey: create, reconnect and recover a self-custodial wallet, then sign without a prompt per transaction",
+	"description": "Sui Wallet Standard wallet unlocked by a passkey: create a self-custodial wallet or open it from a synced passkey, then sign without a prompt per transaction",
 	"keywords": [
 		"dapp-kit",
 		"passkey",

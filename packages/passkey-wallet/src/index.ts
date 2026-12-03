@@ -7,8 +7,9 @@ export {
 	PasskeyWalletError,
 	PasskeyWalletMismatchError,
 } from './errors.js';
-export type { CreatePasskeyWalletOptions } from './features.js';
-export { passkeyWalletInitializer } from './initializer.js';
-export { createPasskeyWallet, isPasskeyWallet, recoverPasskeyWallet } from './utils.js';
-export { PasskeyWallet, registerPasskeyWallet } from './wallet.js';
-export type { PasskeyWalletOptions } from './wallet.js';
+export type { CreatePasskeyWalletOptions } from './wallet/features.js';
+export { passkeyWalletInitializer } from './wallet/initializer.js';
+export { registerPasskeyWallet } from './wallet/register.js';
+export { createPasskeyWallet, isPasskeyWallet } from './wallet/utils.js';
+export { PasskeyWallet } from './wallet/wallet.js';
+export type { PasskeyWalletOptions } from './wallet/wallet.js';

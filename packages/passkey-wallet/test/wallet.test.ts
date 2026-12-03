@@ -30,7 +30,6 @@ import {
 	passkeyWalletInitializer,
 	PasskeyWalletMismatchError,
 	type PasskeyWalletOptions,
-	recoverPasskeyWallet,
 } from '../src/index.js';
 
 const savedKeys = vi.hoisted(() => new Map<string, unknown>());
@@ -143,12 +142,12 @@ describe('PasskeyWallet.create', () => {
 	});
 });
 
-describe('PasskeyWallet.recover', () => {
+describe('recovery on a new browser', () => {
 	it('opens the wallet created on another device with one passkey prompt', async () => {
 		const [created] = (await createWallet().create()).accounts;
 		vi.stubGlobal('localStorage', memoryStorage());
 
-		const [recovered] = (await createWallet().recover()).accounts;
+		const [recovered] = (await createWallet().features[StandardConnect].connect()).accounts;
 
 		expect(recovered?.address).toBe(created?.address);
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
@@ -474,7 +473,7 @@ describe('dApp Kit integration', () => {
 		).toEqual([]);
 	});
 
-	it('creates and recovers through a dApp Kit UiWallet', async () => {
+	it('creates through a dApp Kit UiWallet', async () => {
 		const wallet = createWallet();
 		const uiWallet = getOrCreateUiWalletForStandardWallet(wallet);
 		expect(isPasskeyWallet(uiWallet)).toBe(true);
@@ -486,7 +485,7 @@ describe('dApp Kit integration', () => {
 		});
 
 		await wallet.features[StandardDisconnect].disconnect();
-		const [recovered] = (await recoverPasskeyWallet(uiWallet)).accounts;
+		const [recovered] = (await wallet.features[StandardConnect].connect()).accounts;
 		expect(recovered?.address).toBe(created?.address);
 	});
 
@@ -501,7 +500,7 @@ describe('dApp Kit integration', () => {
 		};
 
 		expect(isPasskeyWallet(other)).toBe(false);
-		await expect(recoverPasskeyWallet(other)).rejects.toThrow('Other is not a passkey wallet.');
+		await expect(createPasskeyWallet(other)).rejects.toThrow('Other is not a passkey wallet.');
 	});
 });
 

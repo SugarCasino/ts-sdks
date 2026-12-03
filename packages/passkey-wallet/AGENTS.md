@@ -8,16 +8,17 @@
 
 | Path | Contents |
 | --- | --- |
-| `packages/passkey-wallet/src/wallet.ts` | `PasskeyWallet`, `registerPasskeyWallet()`, options, sessions, storage and Wallet Standard features |
-| `packages/passkey-wallet/src/features.ts` | `passkey-wallet:create` and `passkey-wallet:recover` Wallet Standard features |
-| `packages/passkey-wallet/src/utils.ts` | `isPasskeyWallet()`, `createPasskeyWallet()` and `recoverPasskeyWallet()` for a `Wallet` or a dApp Kit `UiWallet` |
-| `packages/passkey-wallet/src/initializer.ts` | `passkeyWalletInitializer()` for dApp Kit's `walletInitializers` |
+| `packages/passkey-wallet/src/wallet/wallet.ts` | `PasskeyWallet`: options, sessions, storage and Wallet Standard features |
+| `packages/passkey-wallet/src/wallet/register.ts` | `registerPasskeyWallet()` |
+| `packages/passkey-wallet/src/wallet/initializer.ts` | `passkeyWalletInitializer()` for dApp Kit's `walletInitializers` |
+| `packages/passkey-wallet/src/wallet/features.ts` | `passkey-wallet:create` Wallet Standard feature |
+| `packages/passkey-wallet/src/wallet/utils.ts` | `isPasskeyWallet()` and `createPasskeyWallet()` for a `Wallet` or a dApp Kit `UiWallet` |
 | `packages/passkey-wallet/src/provider.ts` | WebAuthn `create()` and `get()` with the PRF extension, bound to one relying party ID |
 | `packages/passkey-wallet/src/key.ts` | Key derivation from the PRF output (HKDF-SHA256, then a P-256 scalar) |
 | `packages/passkey-wallet/src/errors.ts` | `PasskeyWalletError` and its subclasses, the errors a user can recover from |
 | `packages/passkey-wallet/src/constants.ts` | `NAMESPACE`, the prefix of the derivation inputs and storage keys |
 | `packages/passkey-wallet/test/` | Vitest tests with a software authenticator whose PRF is HMAC-SHA256 |
-| `packages/passkey-wallet/demo/` | Private Vite demo: create, recover, sign and execute on testnet |
+| `packages/passkey-wallet/demo/` | Private Vite demo: create, connect, sign and execute on testnet |
 
 ## Commands
 
@@ -48,7 +49,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 
 - Unlocking requires user verification (`userVerification: 'required'`).
 - Pass `rpId` to both `navigator.credentials.create()` and `get()`. A passkey only works for its relying party ID, and changing it after launch locks users out of their funds.
-- `standard:connect` never creates a passkey. With no connected wallet it runs `recover()`. Only `create()` makes a new address.
+- `standard:connect` never creates a passkey. With no connected wallet it opens the wallet of the passkey the user picks. Only `create()` makes a new address, so do not add a separate recover action.
 - A connected wallet asks for the passkey only at the first signature after its session expires. A silent connect never prompts.
 - An expired key is never used, even from memory. Disconnecting drops the key from memory and IndexedDB and the record from `localStorage`.
 - Concurrent signatures share one prompt.

@@ -1,16 +1,12 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCurrentAccount, useDAppKit, useWallets } from '@mysten/dapp-kit-react';
+import { type UiWallet, useCurrentAccount, useDAppKit, useWallets } from '@mysten/dapp-kit-react';
 import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64 } from '@mysten/sui/utils';
 import { verifyPersonalMessageSignature, verifyTransactionSignature } from '@mysten/sui/verify';
 import { useState } from 'react';
-import {
-	createPasskeyWallet,
-	isPasskeyWallet,
-	recoverPasskeyWallet,
-} from '@sugarcasino/passkey-wallet';
+import { createPasskeyWallet, isPasskeyWallet } from '@sugarcasino/passkey-wallet';
 
 const EXPLORER_URL = 'https://suiscan.xyz/testnet';
 
@@ -41,12 +37,12 @@ export function App() {
 		}
 	}
 
-	async function connect(prepare: typeof recoverPasskeyWallet) {
+	async function connect(prepare?: (wallet: UiWallet) => Promise<unknown>) {
 		if (wallet == null) {
 			throw new Error('The passkey wallet is not registered.');
 		}
 
-		await prepare(wallet);
+		await prepare?.(wallet);
 		await dAppKit.connectWallet({ wallet });
 	}
 
@@ -66,10 +62,7 @@ export function App() {
 					>
 						Create a passkey wallet
 					</button>{' '}
-					<button
-						type="button"
-						onClick={() => void run('Recovering', () => connect(recoverPasskeyWallet))}
-					>
+					<button type="button" onClick={() => void run('Connecting', () => connect())}>
 						Use an existing passkey
 					</button>
 				</section>
