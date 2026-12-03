@@ -47,7 +47,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     outputs:
-      has_changesets: ${{ steps.changesets.outputs.hasChangesets }}
+      has_changesets: ${{ steps.changesets.outputs['has-changesets'] }}
 
     steps:
       - name: Checkout repository
