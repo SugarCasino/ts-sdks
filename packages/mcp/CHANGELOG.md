@@ -1,5 +1,70 @@
 # @sugarcasino/mcp
 
+## 1.0.0-beta.5
+
+### Patch Changes
+
+- [#94](https://github.com/SugarCasino/ts-sdks/pull/94) [`ebbb10d`](https://github.com/SugarCasino/ts-sdks/commit/ebbb10dce8620dfe79722db132c065e3184b3192) - - Standard game transaction summaries now include `betCount` (default `1`), so approval pages and the inspector App can show how many bets a request places.
+
+- [#98](https://github.com/SugarCasino/ts-sdks/pull/98) [`38b3c69`](https://github.com/SugarCasino/ts-sdks/commit/38b3c69a7e491f56397d5f10a42e6aed7d5b6361) - - Use the saved default network, set by the server `--network` option or the latest `login`, when a tool call omits `network`. Tool calls previously fell back to testnet regardless of the saved default.
+  - Report a missing `maxStake` for a session-wallet PvP Coinflip join as a tool error with structured `errors`, like other handler checks, instead of an input-validation error.
+  - Remove the `contextFileName` entry from `plugin/plugin.json`. It named an `AGENTS.md` file that the plugin never included.
+  - `sugar login` without `--network` pairs the saved default network, and uses testnet only when none is saved. It previously always paired testnet.
+  - A corrupt `credentials.json` now gives the "Restore the file" message for every read, including `get_connection_status`, `status` and `logout`, instead of a raw JSON parse error.
+  - Ignore the saved default network in a `credentials.json` with an unrecognized format, as profile reads already do. Tool calls then use testnet, matching `status`.
+  - Tag `get_execution_status` usage events with the network of the approval request, which the tool uses, instead of the `network` argument.
+  - Ship `plugin/mcp_config.json` so Antigravity registers the Sugar MCP server; Antigravity reads plugin servers from that file, not from `plugin.json`.
+  - Remove the `id` field from `plugin/plugin.json`, which the Antigravity plugin schema does not allow.
+  - When a tool call omits `network` and `credentials.json` is corrupt or unreadable, return the "Restore the file" error instead of silently using testnet. Calls that pass `network` still work.
+  - Remove tool inputs that had no effect. Calls that still send them now fail input validation with an unrecognized-key error:
+    - `sugar_login`, `sugar_logout`: `config`, `providerUrl`, `partner` and `noOpen` (use `open: false`).
+    - `get_connection_status`: `config`, `providerUrl`, `partner` and `noOpen`.
+    - `setup_session_wallet`, `fund_session_wallet`, `get_execution_status`: `config`, `providerUrl` and `partner`.
+    - `read_config`, `read_game_metadata`, `list_nfts`, `get_wallet_balances`, `list_wallet_coins`, `get_session_wallet`, `get_referral_commission`, `get_referral_level_up_usd_rewards`, `build_referral_commission_claim_transaction`, `build_referral_level_up_usd_rewards_claim_transaction`, `build_pvp_coinflip_cancel_transaction`, `build_nft_v1_mint_transaction`, `build_sweethouse_deposit_transaction`, `build_sweethouse_redeem_request_transaction`, `build_sweethouse_claim_own_redeem_request_after_delay_transaction`: `partner`.
+  - Decode dry-run Sugar events only from Sugar packages. The original event type addresses are resolved through MVR once per network and cached for the process; look-alike events from other packages are dropped. If resolution fails, those events are left out, `errors` explains why, and the next dry-run retries.
+  - Name the game of a dry-run `BetResultEvent` from its witness type, such as `core::BetResultEvent<pkg::coinflip::CoinFlip>`, rather than from the calling module, and verify the witness package too.
+
+- [#93](https://github.com/SugarCasino/ts-sdks/pull/93) [`71e1bd1`](https://github.com/SugarCasino/ts-sdks/commit/71e1bd1ca88fd9b7aa02c2e6bb27128e52f4c5dd) - - Reject `providerUrl` values whose host is localhost or a loopback, private, link-local or unspecified IP address.
+  - Show inspector action links only for HTTPS URLs or the local wallet bridge on loopback HTTP.
+
+- [#92](https://github.com/SugarCasino/ts-sdks/pull/92) [`b09800a`](https://github.com/SugarCasino/ts-sdks/commit/b09800a9014ed7afa6e73fe2cdeedff1ce2e177e) - - Wallet bridges accept requests only for the `127.0.0.1` address they listen on, and a login bridge rejects every request after a successful login.
+  - The browser launcher page escapes `<` in the target URL so it cannot close its script element.
+  - Bridge and session wallet setup timeouts above 2147483647 ms are rejected instead of expiring almost immediately.
+  - Wallet failure text also drops Unicode format characters such as bidirectional overrides.
+  - `sugar_login` and `sugar_logout` start `npx` from the home directory instead of the MCP client's working directory.
+  - Finished approval statuses are kept for one hour, then dropped from memory. Pending and unconfirmed requests stay available.
+  - One process keeps at most 8 approval, login, logout and session wallet setup pages open at once. Extra requests fail with a message explaining how to retry.
+  - `--max-body-bytes` and `SUGAR_MCP_BRIDGE_MAX_BODY_BYTES` are limited to 1048576 bytes.
+  - The browser launcher page is removed once the opened page reaches the local server, or after 60 seconds, so a killed process does not leave it behind.
+  - Session wallet names longer than 80 characters are rejected by the setup server with a 400 error.
+  - `clean` now says that it removed only the paired wallet credentials and kept session wallets, whose signing keys stay in the operating-system keychain.
+
+- [#95](https://github.com/SugarCasino/ts-sdks/pull/95) [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32) - - Pin the bundled agent skill links to a fixed `SugarCasino/agent-skills` commit for each release instead of the moving `main` branch.
+  - Describe the plugin manifests accurately: the server can sign and submit transactions with a local session wallet and opens local browser pages for wallet pairing.
+  - Pin README install and run examples to the exact package version instead of the moving `beta` tag.
+
+- [#107](https://github.com/SugarCasino/ts-sdks/pull/107) [`c5fa722`](https://github.com/SugarCasino/ts-sdks/commit/c5fa722cde12c55278ee080ba199e04d677969d0) - - Session-wallet execution (`mode: "execute"`, `executionWallet: "session"`) now requires an explicit `network`. It no longer falls back to the network saved by an earlier login or the server `--network` option, so the session wallet never signs on a network the request did not name.
+  - Wallet bridges and the session setup server keep the browser launcher page until the page proves it holds the bridge state or launch token. Another local process can no longer delete the launcher before the browser opens it.
+  - `sugar_login` and `sugar_logout` accept a `timeoutMs` of at most 30 minutes, so a model cannot leave a login or logout bridge listening for weeks. The CLI `--timeout-ms` option is unchanged.
+  - Unconfirmed approval statuses and their pending receipt lookups are dropped one hour after their last update, like finished statuses, instead of being kept for the life of the process.
+  - `sugar_login` and `sugar_logout` start their `npx` subprocess without inherited `npm_*` variables, so npm settings exported by a parent `npx` (such as a project registry) no longer apply to it.
+  - Read tools that query the Sui network (balances, coins, NFTs, game metadata, referral values, session wallet and execution status) now declare `openWorldHint: true`, because their results include third-party on-chain data. `read_config` and `get_connection_status` stay closed-world.
+  - Wallet bridges and the session setup server accept at most 16 connections at once and drop a client that has not sent its headers within 10 seconds or its whole request within 15 seconds, so another local process cannot hold unlimited unverified request bodies.
+  - Paired-wallet execute returns the approval URL (which carries the bridge state) only when the browser could not be opened.
+  - Session-wallet signing also checks the coin type of the Sugar call and, for PvP join and cancel, the game it targets.
+  - The hosted approval site is recognized by host name, so another scheme, port or a trailing dot no longer bypasses the game-only restriction. An empty `SUGAR_MCP_BRIDGE_WEB_URL` counts as unset.
+  - `sugar_login` and `sugar_logout` reject `open: false`, which left a bridge running whose URL nobody received. Use the CLI `--no-open` option instead.
+  - `providerUrl` also rejects IPv4-compatible and NAT64/6to4 IPv6 addresses, benchmarking, multicast and reserved ranges, and host names that resolve to a private address.
+  - Wallet balance reads stop after 30 seconds and look up on-chain metadata for at most 50 unknown coin types; the others show their type name.
+  - NFT names, descriptions and URLs, and fallback coin symbols, are returned without control characters and with bounded length.
+  - The session wallet setup page shows input errors, such as a missing confirmation or an invalid name, and lets you correct them on the same page instead of ending the setup. The recovery phrase is cleared once the wallet is saved or the page closes.
+  - The cross-process lock files in `~/.sugar-mcp` are created owner-only (0600), like the other wallet files.
+
+- [#105](https://github.com/SugarCasino/ts-sdks/pull/105) [`29d477b`](https://github.com/SugarCasino/ts-sdks/commit/29d477b00b7332aeaf2ccb0413906e788018be08) - - Update dependencies.
+  - Tag each tool call's analytics event with the network its result reports, using the new `@posthog/mcp` `resultProperties` option, instead of inferring it from the request.
+- Updated dependencies [[`7335e9b`](https://github.com/SugarCasino/ts-sdks/commit/7335e9b27f00764d75f79e5644b37a67d6174a33), [`95e0b12`](https://github.com/SugarCasino/ts-sdks/commit/95e0b128f4e8f876f904d1d8a3050ec08bf81ba7), [`bff751a`](https://github.com/SugarCasino/ts-sdks/commit/bff751a984c448e1ee28ce42e67781a45ca52d8f), [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32)]:
+  - @sugarcasino/sdk@1.0.0-beta.5
+
 ## 1.0.0-beta.4
 
 ### Minor Changes

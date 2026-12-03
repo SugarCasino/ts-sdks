@@ -1,5 +1,23 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.5
+
+### Patch Changes
+
+- [#90](https://github.com/SugarCasino/ts-sdks/pull/90) [`7335e9b`](https://github.com/SugarCasino/ts-sdks/commit/7335e9b27f00764d75f79e5644b37a67d6174a33) - - With `packageIds`, `parseGameEvent` and `parseSugarEvent` now read the game from the event type alone. The reported `module` no longer selects the game, a core bet result takes its game from the module of its game witness type argument (for example `coinflip::CoinFlip`), and a PvP event must be defined by the `pvp_coinflip` module.
+  - Recognize the real game witness type argument of a core `BetResultEvent`, such as `coinflip::CoinFlip` or `limbo::Limbo`, instead of only a type named `Game`. With `packageIds`, the witness package must also be listed; before, it was never checked for real events.
+
+- [#91](https://github.com/SugarCasino/ts-sdks/pull/91) [`95e0b12`](https://github.com/SugarCasino/ts-sdks/commit/95e0b128f4e8f876f904d1d8a3050ec08bf81ba7) - - Reject transaction amounts and bet counts that are not numbers or `bigint` with `TypeError`, and values above the Move `u64` maximum with `RangeError`.
+  - Reject `view.referral` claim reads when the claim transaction cannot be built or the provider fails, instead of returning `0n`. Claims that abort during simulation still return `0n`.
+
+- [#96](https://github.com/SugarCasino/ts-sdks/pull/96) [`bff751a`](https://github.com/SugarCasino/ts-sdks/commit/bff751a984c448e1ee28ce42e67781a45ca52d8f) - - Encode bet metadata strings as hex bytes only when they are full 32-byte Sui addresses. Numbers and other strings, including hex-looking values such as `'42'`, `42` or `'0x10'`, are now written as their UTF-8 text instead of decoded hex bytes. Partner addresses and full-address metadata values are unchanged.
+  - Remove the internal `config` field from the public game option types exported from `@sugarcasino/sdk/games` (`CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions` and `CancelPvPCoinflipTransactionOptions`). They now match the options accepted by `createGameBet` and the `pvpCoinflip` builders.
+  - Reject typed `game_details` values that leave unread or non-canonical BCS bytes, such as a `u8` detail of `[1, 2]`, with `TypeError`, as vector details already did. String details that are not exactly one BCS string now decode as raw UTF-8, so `[1, 65, 66]` becomes `'\u0001AB'` instead of `'A'`.
+  - Validate Limbo and Range inputs before building the transaction. Limbo throws `RangeError` unless `scale` is a positive safe integer and `Math.round(targetMultiplier * scale)` is above 0. Range throws `RangeError` unless the scaled points satisfy `0 <= leftPoint < rightPoint <= RANGE_POINT_LIMIT`, the bounds the contract enforces.
+
+- [#95](https://github.com/SugarCasino/ts-sdks/pull/95) [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32) - - Pin the bundled agent skill links to a fixed `SugarCasino/agent-skills` commit for each release instead of the moving `main` branch.
+  - Recommend an exact version instead of the moving `beta` tag for prerelease installs.
+
 ## 1.0.0-beta.4
 
 ### Minor Changes

@@ -1,5 +1,26 @@
 # @sugarcasino/suifrens-display-system
 
+## 0.1.0-beta.5
+
+### Minor Changes
+
+- [#107](https://github.com/SugarCasino/ts-sdks/pull/107) [`c5fa722`](https://github.com/SugarCasino/ts-sdks/commit/c5fa722cde12c55278ee080ba199e04d677969d0) - - Internal animation cleanup with no change to rendering: removed an unused pivot override path and simplified element registration.
+  - Export the `SoccerTeamPattern` type from `@sugarcasino/suifrens-display-system/kits`. It is the type of `SoccerTeamKit.pattern`, which was already public.
+  - The external renderer ignores accessory names that only match inherited object keys, such as `constructor`, instead of passing them on as asset sources.
+  - The README warns that `renderOptions.assetSrc` loads any URL, so it must not come from untrusted input.
+
+### Patch Changes
+
+- [#102](https://github.com/SugarCasino/ts-sdks/pull/102) [`43e322f`](https://github.com/SugarCasino/ts-sdks/commit/43e322fd8872b0acf1e7085723418ca02670bef7) - - Remove the `_d5cbb1` key from `COLORS` and the SuiFren color types. It duplicated Chino (`d5cbb1`) and rendered an invalid fill. Use `d5cbb1` instead.
+  - `useDuelScript` no longer restarts the duel on every render when it receives an inline `script` object whose steps have not changed.
+  - `SuiFrenBattleSprite` gives each sprite its own hit-flash filter id, so several sprites on one page no longer share a DOM id. The filter id is now generated per instance and referenced as `url("#…")`.
+  - `MinecraftHealthBar` rounds a fractional `hearts` value down once and uses that count both to draw the hearts and to split health between them. Whole heart counts behave as before.
+  - **Breaking (rendered SVG markup):** Animated body parts are now named instead of detected from their transform matrix. Every native body, head, arm, leg, tail and fin group, and the matching limb groups in the built-in accessory artwork, carries `data-suifren-animation-part="<part>"`. Animation no longer recognises groups by matrix strings, so custom SVG content must name its animated groups with that attribute. Redundant identity transforms (`matrix(1, 0, 0, 1, 0, 0)`) and the groups that only held them are removed from the markup and the accessory artwork. Rendering and animation look the same.
+  - Rendered markup is smaller: redundant whitespace inside path data is removed, and so are unused `id` attributes from the character and accessory artwork. Ids that are still referenced (clip paths, filters, kit templates, symbol fragments and accessory limb groups) are kept. Rendering is unchanged.
+  - Rendered markup no longer carries `data-runner-kit` on runner kit artwork, and goth boots name their sides with `data-suifren-boot-side` instead of `data-boot-side`. The kit pattern slot placeholder is now `data-suifren-pattern-slot`; it is replaced before rendering and never appears in the output.
+
+- [#95](https://github.com/SugarCasino/ts-sdks/pull/95) [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32) - - Pin the bundled agent skill links to a fixed `SugarCasino/agent-skills` commit for each release instead of the moving `main` branch.
+
 ## 0.1.0-beta.4
 
 ### Minor Changes
