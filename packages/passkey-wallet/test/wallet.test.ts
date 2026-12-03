@@ -401,11 +401,13 @@ describe('signing', () => {
 		const wallet = createWallet();
 		const [account] = (await wallet.create()).accounts;
 		const effects = Uint8Array.from([1, 2, 3]);
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Only the fields the wallet reads are mocked.
-		const execute = vi.spyOn(client.core, 'executeTransaction').mockResolvedValue({
-			$kind: 'Transaction',
-			Transaction: { digest: 'digest', effects: { bcs: effects } },
-		} as never);
+		const execute = vi
+			.spyOn(client.core, 'executeTransaction')
+			.mockImplementation(({ signatures }) => {
+				const executed = { digest: 'digest', signatures, effects: { bcs: effects } };
+				// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Only the fields the wallet reads are mocked.
+				return Promise.resolve({ $kind: 'Transaction', Transaction: executed } as never);
+			});
 
 		const result = await wallet.features[SuiSignAndExecuteTransaction].signAndExecuteTransaction({
 			transaction: resolvedTransaction(account!.address),
@@ -416,7 +418,7 @@ describe('signing', () => {
 		expect(execute).toHaveBeenCalledWith({
 			transaction: fromBase64(result.bytes),
 			signatures: [result.signature],
-			include: { effects: true },
+			include: { transaction: true, effects: true },
 		});
 		expect(result).toMatchObject({ digest: 'digest', effects: toBase64(effects) });
 	});

@@ -29,12 +29,13 @@ import {
 	type SuiSignPersonalMessageMethod,
 	SuiSignTransaction,
 	type SuiSignTransactionFeature,
+	type SuiSignTransactionInput,
 	type SuiSignTransactionMethod,
 	type Wallet,
 	type WalletAccount,
 	type WalletIcon,
 } from '@mysten/wallet-standard';
-import { WebCryptoSigner } from '@mysten/webcrypto-signer';
+import { type ExportedWebCryptoKeypair, WebCryptoSigner } from '@mysten/webcrypto-signer';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { createStore, del, get, set, type UseStore } from 'idb-keyval';
 import { NAMESPACE } from './constants.js';
@@ -80,11 +81,7 @@ type StoredState = {
 type Session = { signer: WebCryptoSigner; expiresAt: number };
 
 /** `Session` as kept in IndexedDB. `privateKey` is a non-extractable CryptoKey. */
-type StoredSession = {
-	privateKey: CryptoKey;
-	publicKey: Uint8Array<ArrayBuffer>;
-	expiresAt: number;
-};
+type StoredSession = ExportedWebCryptoKeypair & { expiresAt: number };
 
 export type PasskeyWalletOptions = {
 	/** One client per supported network, used to build and execute transactions. */
@@ -302,7 +299,11 @@ export class PasskeyWallet implements Wallet {
 	#signTransaction: SuiSignTransactionMethod = async ({ transaction, account, chain, signal }) => {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
-		const bytes = await this.#build(await transaction.toJSON(), account.address, chain);
+		const { bytes } = await this.#buildTransaction(
+			transaction,
+			account.address,
+			this.#getClient(chain),
+		);
 		const signer = await this.#getSigner(account.address);
 		return signer.signTransaction(bytes);
 	};
@@ -315,18 +316,24 @@ export class PasskeyWallet implements Wallet {
 	}) => {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
-		const bytes = await this.#build(await transaction.toJSON(), account.address, chain);
+		const client = this.#getClient(chain);
+		const { parsedTransaction, bytes } = await this.#buildTransaction(
+			transaction,
+			account.address,
+			client,
+		);
 		const signer = await this.#getSigner(account.address);
-		const { signature } = await signer.signTransaction(bytes);
-		const result = await this.#getClient(chain).core.executeTransaction({
-			transaction: bytes,
-			signatures: [signature],
-			include: { effects: true },
+		const result = await signer.signAndExecuteTransaction({
+			transaction: parsedTransaction,
+			client,
 		});
 		const executed = result.Transaction ?? result.FailedTransaction;
+		const [signature] = executed.signatures;
 
-		if (executed.effects.bcs == null) {
-			throw new Error(`Transaction ${executed.digest} was executed but returned no effects.`);
+		if (signature == null || executed.effects.bcs == null) {
+			throw new Error(
+				`Transaction ${executed.digest} was executed but returned no signature or effects.`,
+			);
 		}
 
 		return {
@@ -342,10 +349,14 @@ export class PasskeyWallet implements Wallet {
 		return signer.signPersonalMessage(message);
 	};
 
-	async #build(transactionJson: string, sender: string, chain: IdentifierString) {
-		const transaction = Transaction.from(transactionJson);
-		transaction.setSenderIfNotSet(sender);
-		return transaction.build({ client: this.#getClient(chain) });
+	async #buildTransaction(
+		transaction: SuiSignTransactionInput['transaction'],
+		sender: string,
+		client: ClientWithCoreApi,
+	) {
+		const parsedTransaction = Transaction.from(await transaction.toJSON());
+		parsedTransaction.setSenderIfNotSet(sender);
+		return { parsedTransaction, bytes: await parsedTransaction.build({ client }) };
 	}
 
 	#getClient(chain: IdentifierString) {
