@@ -30,19 +30,28 @@ export const listWalletCoinsInputSchema = readInputSchema
 		owner: walletOwnerSchema,
 		sessionWalletId: sessionWalletIdSchema,
 		coinType: coinTypeSchema,
-		cursor: z.string().min(1).nullable().optional(),
+		cursor: z
+			.string()
+			.min(1)
+			.nullable()
+			.optional()
+			.describe('nextCursor from the previous page. Omit for the first page.'),
 		limit: z
 			.number()
 			.int()
 			.min(1)
 			.max(MAX_WALLET_COIN_PAGE_SIZE)
-			.default(DEFAULT_WALLET_COIN_PAGE_SIZE),
+			.default(DEFAULT_WALLET_COIN_PAGE_SIZE)
+			.describe('Coins per page, from 1 to 100. Defaults to 50.'),
 	})
 	.strict();
 
 export const getExecutionStatusInputSchema = networkInputSchema
 	.extend({
-		requestId: z.string().regex(HEX_16_BYTE_PATTERN),
+		requestId: z
+			.string()
+			.regex(HEX_16_BYTE_PATTERN)
+			.describe('Hex request ID returned by a paired-wallet execute request.'),
 	})
 	.strict();
 

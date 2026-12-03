@@ -7,7 +7,7 @@ import { CURRENCY_AMOUNT_PATTERN } from '../../utils/index.js';
 
 export const BUILDER_MODES = ['build', 'dry-run', 'read-only', 'execute'] as const;
 export const ADDRESS_DESCRIPTION: string =
-	'Sui address or SuiNS name such as 0xabc..., name.sui, or sub.name.sui; required for build and dry-run modes.';
+	'Sui address or SuiNS name such as 0xabc..., name.sui, or sub.name.sui.';
 const COIN_TYPE_DESCRIPTION =
 	'Move coin type such as 0x2::sui::SUI. Defaults to the SDK-configured SUI coin type.';
 export const CURRENCY_AMOUNT_DESCRIPTION: string =
@@ -21,8 +21,16 @@ export const currencyAmountSchema = z.union([
 export const builderModeSchema = z
 	.enum(BUILDER_MODES)
 	.default('build')
-	.describe('Build, dry-run, or return a read-only plan.');
-export const optionalOwnerSchema = z.string().min(1).optional().describe(ADDRESS_DESCRIPTION);
+	.describe(
+		'build returns unsigned transaction bytes, dry-run simulates the transaction, read-only returns a plan of the inputs, and execute submits it: through browser approval by the paired wallet, or with the local session wallet when executionWallet is session. Execute rejects config and providerUrl overrides.',
+	);
+export const optionalOwnerSchema = z
+	.string()
+	.min(1)
+	.optional()
+	.describe(
+		`${ADDRESS_DESCRIPTION} Required unless mode is read-only, or mode is execute with executionWallet session.`,
+	);
 export const coinTypeSchema = z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION);
 export const gasBudgetSchema = z
 	.number()

@@ -217,7 +217,8 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.sugarLogin,
 		title: 'Login to Sugar',
-		description: 'Open a secure browser wallet pairing flow.',
+		description:
+			'Start the local wallet pairing flow for the selected network and open it in the default browser. Returns immediately with status pending; the paired wallet credentials are saved locally only after the user approves in the browser. Call get_connection_status to confirm the pairing.',
 		inputSchema: connectionInputSchema,
 		annotations: { ...transactionToolAnnotations, destructiveHint: false },
 		handler: sugarLoginTool,
@@ -226,7 +227,8 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.sugarLogout,
 		title: 'Logout of Sugar',
-		description: 'Forget the paired wallet for the selected network.',
+		description:
+			'Start the local logout flow that forgets the paired wallet for the selected network, and open it in the default browser. Returns immediately with status pending; local credentials change only after the user confirms in the browser. Call get_connection_status to confirm.',
 		inputSchema: connectionInputSchema,
 		annotations: { ...transactionToolAnnotations, destructiveHint: true },
 		handler: sugarLogoutTool,
@@ -235,7 +237,8 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.getConnectionStatus,
 		title: 'Get Sugar Connection Status',
-		description: 'Read wallet connection status without exposing secrets.',
+		description:
+			'Read the locally saved wallet pairing for the selected network without exposing secrets. Returns status connected with the paired address and wallet type, or status logged-out. Use it to confirm a pending sugar_login or sugar_logout.',
 		inputSchema: connectionInputSchema,
 		annotations: readOnlyToolAnnotations,
 		handler: getConnectionStatusTool,
@@ -245,7 +248,7 @@ const toolDefinitions = [
 		name: TOOL_NAMES.getExecutionStatus,
 		title: 'Get Execution Status',
 		description:
-			'Check a paired-wallet request and retry receipt lookup on its originating network.',
+			'Check a paired-wallet execution request returned by a transaction tool in execute mode, and retry receipt lookup on its originating network without submitting again. Fails for an unknown request ID, for example after the request expired or this MCP server restarted.',
 		inputSchema: getExecutionStatusInputSchema,
 		annotations: networkReadToolAnnotations,
 		handler: getExecutionStatusTool,
