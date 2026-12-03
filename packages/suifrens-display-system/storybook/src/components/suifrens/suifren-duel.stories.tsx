@@ -106,20 +106,6 @@ type FightLookupEntry = {
 	duelState: DuelState<SuiFrenExpression>;
 };
 
-const fighterLabel = (fighter: FighterSeed) =>
-	fighter.id === CURRENT_USER_FIGHTER_ID ? 'YOU' : fighter.label;
-
-const getDuelSideState = (entry: FightLookupEntry | undefined) =>
-	entry ? entry.duelState[entry.side] : null;
-
-const deathImageStyle = (isDead: boolean, deathStyle: typeof DUEL_DEATH_STYLE) =>
-	({
-		filter: isDead ? 'grayscale(1)' : 'none',
-		opacity: isDead ? deathStyle.opacity : 1,
-		transition: deathStyle.transition,
-		transitionDelay: isDead ? deathStyle.transitionDelay : '0ms, 0ms',
-	}) as const;
-
 const leftWinScript: DuelScript<SuiFrenExpression> = {
 	name: 'Preset Fight',
 	steps: [
@@ -307,6 +293,20 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+const fighterLabel = (fighter: FighterSeed) =>
+	fighter.id === CURRENT_USER_FIGHTER_ID ? 'YOU' : fighter.label;
+
+const getDuelSideState = (entry: FightLookupEntry | undefined) =>
+	entry ? entry.duelState[entry.side] : null;
+
+const deathImageStyle = (isDead: boolean, deathStyle: typeof DUEL_DEATH_STYLE) =>
+	({
+		filter: isDead ? 'grayscale(1)' : 'none',
+		opacity: isDead ? deathStyle.opacity : 1,
+		transition: deathStyle.transition,
+		transitionDelay: isDead ? deathStyle.transitionDelay : '0ms, 0ms',
+	}) as const;
 
 function BattleControls({
 	onStart,

@@ -2,4 +2,4 @@
 '@sugarcasino/mcp': patch
 ---
 
-- Adds blank lines between adjacent functions. Behavior is unchanged.
+- Adds blank lines between adjacent functions and moves module constants to the top of their files. Behavior is unchanged.

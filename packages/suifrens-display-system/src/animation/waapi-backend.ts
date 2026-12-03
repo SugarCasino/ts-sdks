@@ -48,6 +48,8 @@ const INACTIVE_WAAPI = {
 	play: () => {},
 } satisfies WaapiStartResult;
 
+const SEQUENCE_KEYFRAME_CACHE = new WeakMap<AnimationSequence, Map<string, Array<Keyframe>>>();
+
 function resolveBackendPreference(): BackendPreference {
 	return globalThis.__SUIFREN_ANIMATION_BACKEND__ ?? 'auto';
 }
@@ -103,8 +105,6 @@ function buildTargetKeyframes(
 		easing: 'linear',
 	}));
 }
-
-const SEQUENCE_KEYFRAME_CACHE = new WeakMap<AnimationSequence, Map<string, Array<Keyframe>>>();
 
 function getTargetKeyframes(
 	target: AnimationTarget,

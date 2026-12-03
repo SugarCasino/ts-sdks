@@ -15,6 +15,17 @@ const GENERATED_DIR = 'src/generated/accessory-assets';
 const SVG_DIR = join(GENERATED_DIR, 'svg');
 const MANIFEST_PATH = join(GENERATED_DIR, 'manifest.ts');
 
+const MANIFEST_IMPORTS: Array<string> = [];
+const MANIFEST_ENTRIES: Array<string> = [];
+const SPLIT_LIMB_ASSET_NAMES: Array<string> = [];
+
+// Embedded imports stay separate so external-SVG consumers only bundle kit templates.
+const SOURCE_DIR = 'src/accessories';
+const LAYER_IMPORTS: Array<string> = [];
+const KIT_IMPORTS: Array<string> = [];
+const LAYER_ENTRIES: Array<string> = [];
+const KIT_ENTRIES: Array<string> = [];
+
 function renderSymbol(markup: string, prefix: string, part: string, role?: string) {
 	const roles = new Set<string>();
 	let selectedGroup: XastElement | undefined;
@@ -90,17 +101,6 @@ function renderSymbol(markup: string, prefix: string, part: string, role?: strin
 
 await rm(SVG_DIR, { recursive: true, force: true });
 await mkdir(SVG_DIR, { recursive: true });
-
-const MANIFEST_IMPORTS: Array<string> = [];
-const MANIFEST_ENTRIES: Array<string> = [];
-const SPLIT_LIMB_ASSET_NAMES: Array<string> = [];
-
-// Embedded imports stay separate so external-SVG consumers only bundle kit templates.
-const SOURCE_DIR = 'src/accessories';
-const LAYER_IMPORTS: Array<string> = [];
-const KIT_IMPORTS: Array<string> = [];
-const LAYER_ENTRIES: Array<string> = [];
-const KIT_ENTRIES: Array<string> = [];
 
 async function readLayers(
 	source: string,

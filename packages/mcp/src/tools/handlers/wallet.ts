@@ -38,6 +38,13 @@ const MAX_COIN_METADATA_LOOKUPS = 50;
 /** Longest a balance read may spend on the provider, across all pages and metadata lookups. */
 const BALANCE_READ_TIMEOUT_MS = 30_000;
 
+const CONNECTION_NOTES = {
+	login:
+		'Started the local Sugar MCP CLI login flow. It opens the correct network in the default browser and writes the paired wallet credentials locally.',
+	logout:
+		'Started the local Sugar MCP CLI logout flow. It opens the correct network in the default browser and updates local wallet credentials after confirmation.',
+} as const;
+
 function connectionBridgeArgs(input: ConnectionInput): Array<string> {
 	const args: Array<string> = [];
 	if (input.timeoutMs != null) {
@@ -174,13 +181,6 @@ export async function getConnectionStatusTool(input: ConnectionInput): Promise<T
 			: { connected: false, status: 'logged-out' },
 	});
 }
-
-const CONNECTION_NOTES = {
-	login:
-		'Started the local Sugar MCP CLI login flow. It opens the correct network in the default browser and writes the paired wallet credentials locally.',
-	logout:
-		'Started the local Sugar MCP CLI logout flow. It opens the correct network in the default browser and updates local wallet credentials after confirmation.',
-} as const;
 
 function startConnectionCommand(
 	command: keyof typeof CONNECTION_NOTES,

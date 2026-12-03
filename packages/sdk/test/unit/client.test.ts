@@ -39,16 +39,6 @@ const TEST_ADDRESS = testAddress('a');
 const TEST_OBJECT_ID = testAddress('b');
 const TEST_SPEC_ID = testAddress('c');
 
-afterEach(() => {
-	vi.resetModules();
-});
-
-function serializeDummyFieldKey(
-	key: typeof CoinFlipSettingsKey | typeof LimboSettingsKey | typeof PvpCoinflipRegistryKey,
-): Uint8Array {
-	return key.serialize({ dummy_field: false }).toBytes();
-}
-
 const COINFLIP_SETTINGS_FIELD_BCS = serializeDummyFieldKey(CoinFlipSettingsKey);
 const LIMBO_SETTINGS_FIELD_BCS = serializeDummyFieldKey(LimboSettingsKey);
 const PVP_COINFLIP_REGISTRY_FIELD_BCS = serializeDummyFieldKey(PvpCoinflipRegistryKey);
@@ -67,6 +57,18 @@ const TEST_MVR_PACKAGES: Record<string, string> = {
 	'@suigar/soccer': TEST_CONFIG.packageIds.soccer,
 	'@suigar/wheel': TEST_CONFIG.packageIds.wheel,
 };
+
+const BASE_BET = { owner: '0x123', coinType: COINS.testnet.sui.coinType, stake: 1000 };
+
+afterEach(() => {
+	vi.resetModules();
+});
+
+function serializeDummyFieldKey(
+	key: typeof CoinFlipSettingsKey | typeof LimboSettingsKey | typeof PvpCoinflipRegistryKey,
+): Uint8Array {
+	return key.serialize({ dummy_field: false }).toBytes();
+}
 
 function resolveTestMvrType(type: string): string {
 	return normalizeStructTag(
@@ -666,8 +668,6 @@ async function refreshRegistryWhilePending() {
 	await client.sugar.getPvPCoinflipGames();
 	return { client, initial, pending, rpc };
 }
-
-const BASE_BET = { owner: '0x123', coinType: COINS.testnet.sui.coinType, stake: 1000 };
 
 describe('SugarClient', () => {
 	it('isolates nested configuration returned for inspection', () => {

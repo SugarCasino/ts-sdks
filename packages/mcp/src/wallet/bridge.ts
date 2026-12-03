@@ -73,6 +73,8 @@ export type ExecutionStatus = {
 export const EXECUTION_RETENTION_MS: number = 60 * 60_000;
 const EXECUTIONS: Map<string, { execution: ExecutionStatus; updatedAt: number }> = new Map();
 
+const RECEIPT_RECHECK_TIMEOUT_MS = 2000;
+
 /**
  * Records a status and drops requests not updated within the retention window. Pending requests
  * expire with their bridge, so only they are kept.
@@ -102,8 +104,6 @@ export function getExecutionStatus(requestId: string): ExecutionStatus | null {
 
 type ReceiptLookup = { network: SugarNetwork; sender: string; digest: string; checking: boolean };
 const unconfirmedReceipts = new Map<string, ReceiptLookup>();
-
-const RECEIPT_RECHECK_TIMEOUT_MS = 2000;
 
 async function checkReceipt(
 	requestId: string,

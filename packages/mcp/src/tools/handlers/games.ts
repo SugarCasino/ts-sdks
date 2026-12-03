@@ -62,6 +62,15 @@ import {
 	getMode,
 } from './shared.js';
 
+const BET_COUNT_LIMITS: Partial<Record<Game, { parameter: string; label: string }>> = {
+	keno: { parameter: 'max_number_of_games', label: 'games' },
+	limbo: { parameter: 'max_number_of_games', label: 'games' },
+	plinko: { parameter: 'max_number_of_balls', label: 'balls' },
+	range: { parameter: 'max_number_of_games', label: 'games' },
+	soccer: { parameter: 'max_number_of_shots', label: 'shots' },
+	wheel: { parameter: 'max_number_of_spins', label: 'spins' },
+};
+
 type BetTransactionToolInput =
 	| StandardTransactionToolInput
 	| PvpCoinflipCreateInput
@@ -385,15 +394,6 @@ export async function buildPvpCoinflipCancelTransactionTool(
 			}),
 	});
 }
-
-const BET_COUNT_LIMITS: Partial<Record<Game, { parameter: string; label: string }>> = {
-	keno: { parameter: 'max_number_of_games', label: 'games' },
-	limbo: { parameter: 'max_number_of_games', label: 'games' },
-	plinko: { parameter: 'max_number_of_balls', label: 'balls' },
-	range: { parameter: 'max_number_of_games', label: 'games' },
-	soccer: { parameter: 'max_number_of_shots', label: 'shots' },
-	wheel: { parameter: 'max_number_of_spins', label: 'spins' },
-};
 
 function gameMoveAction(game: Game, action: PvPCoinflipAction | undefined) {
 	if (game !== 'pvp-coinflip') {

@@ -19,6 +19,17 @@ import { client } from '../../helpers/sui-client.js';
 
 const IMAGE_EXPECTATIONS = { svg: expectSvgResponse, png: expectPngResponse };
 
+const INVALID_OPTIONS = ['logo', 'shadow'].flatMap((option) =>
+	[
+		...(option === 'logo' ? ['true', 'false', 'sui&logo=sugar'] : []),
+		'invalid',
+		'',
+		'0',
+		'1',
+		`true&${option}=false`,
+	].map((value) => [option, value]),
+);
+
 vi.mock('@mysten/sui/grpc', async () => (await import('../../helpers/sui-client.js')).grpcMock);
 beforeEach(() => {
 	vi.resetAllMocks();
@@ -107,17 +118,6 @@ async function expectOptionVariants(
 	expect(enabled.rawPayload.equals(disabled.rawPayload)).toBe(false);
 	expect(original.rawPayload).toEqual(defaultValue ? enabled.rawPayload : disabled.rawPayload);
 }
-
-const INVALID_OPTIONS = ['logo', 'shadow'].flatMap((option) =>
-	[
-		...(option === 'logo' ? ['true', 'false', 'sui&logo=sugar'] : []),
-		'invalid',
-		'',
-		'0',
-		'1',
-		`true&${option}=false`,
-	].map((value) => [option, value]),
-);
 
 async function expectLogoVariants(app: FastifyInstance, url: string) {
 	const original = await app.inject(url);
