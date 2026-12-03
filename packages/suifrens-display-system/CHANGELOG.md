@@ -1,5 +1,15 @@
 # @sugarcasino/suifrens-display-system
 
+## 0.1.0-beta.6
+
+### Patch Changes
+
+- [#110](https://github.com/SugarCasino/ts-sdks/pull/110) [`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd) - - Internal reorganization of animation, accessory, kit and battle helpers. Rendering, animation timing and public exports are unchanged.
+  - The `/embed` entry no longer bundles the VIP crown accessory list.
+  - Rendered expression markup is lighter: nested expression `<svg>` elements no longer repeat `xmlns` (the root `<svg>` keeps it), Bullshark Dizzy drops its unused `version`, `x` and `y` attributes, and Capy Dizzy, Goofy and Grimace gain the canvas `viewBox` like the other expressions. Rendering is unchanged.
+
+- [#112](https://github.com/SugarCasino/ts-sdks/pull/112) [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af) - - Adds blank lines between top-level declarations and moves module constants to the top of their files. Behavior is unchanged.
+
 ## 0.1.0-beta.5
 
 ### Minor Changes

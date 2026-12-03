@@ -1,5 +1,18 @@
 # @sugarcasino/mcp
 
+## 1.0.0-beta.6
+
+### Patch Changes
+
+- [#110](https://github.com/SugarCasino/ts-sdks/pull/110) [`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd) - - Options forwarded to Sui and SDK APIs now drop `undefined` fields through the SDK's `optionalOptions`, which also keeps a `__proto__` key as a plain field. Tool results are unchanged.
+
+- [#112](https://github.com/SugarCasino/ts-sdks/pull/112) [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af) - - Adds blank lines between top-level declarations and moves module constants to the top of their files. Behavior is unchanged.
+
+- [#113](https://github.com/SugarCasino/ts-sdks/pull/113) [`c66c56f`](https://github.com/SugarCasino/ts-sdks/commit/c66c56f472482f9c75e8b1f7ef1296a3210b16ea) - - Tool descriptions now cover `execute` mode, when `owner` is required, the pending login and logout flows, connection and execution status results, and the `requestId`, `cursor` and `limit` parameters.
+  - Game tool descriptions give the meaning, range and rounding of `betCount`, `targetMultiplier`, `leftPoint` and `rightPoint`, and where to read their live limits.
+- Updated dependencies [[`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd), [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af)]:
+  - @sugarcasino/sdk@1.0.0-beta.6
+
 ## 1.0.0-beta.5
 
 ### Patch Changes
