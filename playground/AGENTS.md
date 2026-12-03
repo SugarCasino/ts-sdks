@@ -2,12 +2,16 @@
 
 `@sugarcasino/sdk-playground` is a private Next.js app that demonstrates the public SDK. The [workspace instructions](../AGENTS.md) also apply. Current pages and wallet flows are in the [README](README.md).
 
-## Development
+## Commands
 
 ```bash
+# Start the dev server
 pnpm --dir playground run dev
+# Production build
 pnpm --dir playground run build
 ```
+
+## Configuration
 
 - Keep the Next.js settings for bundler resolution and DOM libraries in `tsconfig.json`.
 - Optional app props can accept explicit `undefined` when passed between components.

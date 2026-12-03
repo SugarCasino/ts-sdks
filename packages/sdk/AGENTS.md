@@ -2,12 +2,7 @@
 
 `@sugarcasino/sdk` is an ESM-only TypeScript SDK for Sugar v2 on Sui. The [workspace instructions](../../AGENTS.md) also apply.
 
-## Build and code generation
-
-- `sui-ts-codegen generate` regenerates the contract bindings in `packages/sdk/src/contracts/`.
-- Keep the bindings in sync with the current Sugar packages.
-- Change the bindings by editing the generator inputs.
-- `tsdown` builds the SDK into `packages/sdk/dist/`.
+## Commands
 
 ```bash
 # Regenerate contract bindings and build
@@ -19,6 +14,20 @@ pnpm --dir packages/sdk run codegen
 # Typecheck the test project separately
 pnpm --dir packages/sdk exec tsc -p test/tsconfig.json
 ```
+
+## Package structure
+
+- `tsdown` builds the SDK into `dist/`.
+- `sui-ts-codegen generate` regenerates the contract bindings in `src/contracts/`. Keep them in sync with the current Sugar packages, and change them by editing the generator inputs.
+
+| Path                    | Contents                    |
+| ----------------------- | --------------------------- |
+| `src/index.ts`          | Public entrypoint           |
+| `src/client.ts`         | Extension and client API    |
+| `src/transactions/*.ts` | Standard game builders      |
+| `src/contracts/**`      | Generated contracts and BCS |
+| `src/utils/*.ts`        | Public utility exports      |
+| `src/helpers/*.ts`      | Internal helper modules     |
 
 ## Public API
 
@@ -62,17 +71,8 @@ Public entrypoints:
 Layers:
 
 1. Public SDK API: `sugar()` and `SugarClient` from the package root, plus the public `games` and `utils` subpaths.
-2. Client extension: `packages/sdk/src/client.ts` registers the extension on a `ClientWithCoreApi` and exposes serialization, BCS helpers and transaction builders.
-3. Transactions and contracts: `packages/sdk/src/transactions/` consumes network-resolved config, normalizes app-facing input and invokes the generated Move wrappers in `packages/sdk/src/contracts/`.
-
-| Layer                       | File                                 |
-| --------------------------- | ------------------------------------ |
-| Public entrypoint           | `packages/sdk/src/index.ts`          |
-| Extension and client API    | `packages/sdk/src/client.ts`         |
-| Standard game builders      | `packages/sdk/src/transactions/*.ts` |
-| Generated contracts and BCS | `packages/sdk/src/contracts/**`      |
-| Public utility exports      | `packages/sdk/src/utils/*.ts`        |
-| Internal helper modules     | `packages/sdk/src/helpers/*.ts`      |
+2. Client extension: `src/client.ts` registers the extension on a `ClientWithCoreApi` and exposes serialization, BCS helpers and transaction builders.
+3. Transactions and contracts: `src/transactions/` consumes network-resolved config, normalizes app-facing input and invokes the generated Move wrappers in `src/contracts/`.
 
 ## Standard and PvP flows
 
@@ -93,7 +93,7 @@ Unresolved PvP Coinflip lobbies: `client.sugar.getPvPCoinflipGames(options?)`.
 
 ## Config resolution
 
-`packages/sdk/src/helpers/config.ts` normalizes config:
+`src/helpers/config.ts` normalizes config:
 
 - Resolves the network-scoped NFT V1 package id and optional MVR package overrides.
 - Normalizes the configured supported coin types for the active network.
@@ -152,5 +152,5 @@ Standard game transactions must fail clearly when the chosen coin type has no re
 
 ## Tests
 
-- Keep tests in `packages/sdk/test/unit/`, grouped into `transactions/`, `helpers/` and `utils/`, with client and public-export coverage alongside them.
+- Keep tests in `test/unit/`, grouped into `transactions/`, `helpers/` and `utils/`, with client and public-export coverage alongside them.
 - When SDK tests change, run the test-project typecheck (`pnpm --dir packages/sdk exec tsc -p test/tsconfig.json`). The main package typecheck excludes tests.

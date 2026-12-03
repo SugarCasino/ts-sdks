@@ -2,9 +2,7 @@
 
 `@sugarcasino/suifrens-display-system` is an ESM-only React library for rendering and animating Suifrens. The [workspace instructions](../../AGENTS.md) also apply.
 
-## Build and checks
-
-`tsdown` builds public entry points, declarations and SVG assets into `dist/`.
+## Commands
 
 ```bash
 # Regenerate assets and presets, then build
@@ -18,6 +16,24 @@ pnpm --dir packages/suifrens-display-system run test
 # Check Storybook and examples with their package dependency
 pnpm turbo run build test typecheck --filter='./packages/suifrens-display-system/examples/*' --filter='./packages/suifrens-display-system/storybook'
 ```
+
+## Package structure
+
+- `tsdown` builds public entry points, declarations and SVG assets into `dist/`.
+
+| Path | Contents |
+| --- | --- |
+| `src/types/*.type.ts` | Shared types |
+| `src/helpers/animation/`, `accessories/`, `appearance/`, `battle/`, `kits/` | Domain helpers |
+| `src/utils/` | Generic utilities |
+| `src/animation/` | Animation state and playback |
+| `src/animation/presets/` | Animation catalogues and their resolver |
+| `src/components/shared/` | Character patterns and gestures |
+| `src/components/capy/`, `src/components/bullshark/` | Species shapes and pattern selection |
+| `src/accessories/` | Accessory artwork |
+
+- Re-export public types from the entry for their feature.
+- Keep types used by one component below that component's imports.
 
 ## Public API and compatibility
 
@@ -41,22 +57,6 @@ pnpm turbo run build test typecheck --filter='./packages/suifrens-display-system
 - Functions and hooks: `camelCase`.
 - Components and types: `PascalCase`.
 - Hexadecimal color literals: lowercase, including palette keys without `#`, in source, SVGs, tests and examples.
-
-## Source layout
-
-| Path | Contents |
-| --- | --- |
-| `src/types/*.type.ts` | Shared types |
-| `src/helpers/animation/`, `accessories/`, `appearance/`, `battle/`, `kits/` | Domain helpers |
-| `src/utils/` | Generic utilities |
-| `src/animation/` | Animation state and playback |
-| `src/animation/presets/` | Animation catalogues and their resolver |
-| `src/components/shared/` | Character patterns and gestures |
-| `src/components/capy/`, `src/components/bullshark/` | Species shapes and pattern selection |
-| `src/accessories/` | Accessory artwork |
-
-- Re-export public types from the entry for their feature.
-- Keep types used by one component below that component's imports.
 
 ## Animation presets
 
@@ -93,15 +93,6 @@ Accessory codegen runs directly with Node and uses [SVGO](https://github.com/svg
 - Use `prefixIds` for IDs, CSS and references.
 - Keep SVG processing in the generator. Do not import runtime helpers from `src/` or manipulate XML with regular expressions.
 
-## Tests
-
-- Keep behavior tests in `test/unit/`.
-- Keep compiled export, declaration and asset checks in `test/distribution/`.
-- Treat `dist/` as a dependency in Vitest so Node loads the compiled modules directly.
-- Check each published entry point in a separate case to isolate import failures and timeout budgets.
-- Keep Vitest's `threads` pool with per-file isolation enabled.
-- The package typecheck covers source, scripts and tests.
-
 ## Storybook and visual review
 
 - Show visual changes enlarged and at the size consumers will display them.
@@ -123,6 +114,15 @@ pnpm --filter @sugarcasino/suifrens-storybook test:coverage
 - Run interactions and accessibility checks from the testing widget, or run the full suite.
 - Reuse a running Storybook or dev server instead of starting another, and stop the servers you started once the check is done.
 - Coverage output: `storybook/coverage/index.html`.
+
+## Tests
+
+- Keep behavior tests in `test/unit/`.
+- Keep compiled export, declaration and asset checks in `test/distribution/`.
+- Treat `dist/` as a dependency in Vitest so Node loads the compiled modules directly.
+- Check each published entry point in a separate case to isolate import failures and timeout budgets.
+- Keep Vitest's `threads` pool with per-file isolation enabled.
+- The package typecheck covers source, scripts and tests.
 
 ## Release approval
 

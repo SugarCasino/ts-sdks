@@ -3,6 +3,19 @@
 - Read the scoped `AGENTS.md` before editing a package.
 - Run commands from the repository root.
 
+## Workspace commands
+
+```bash
+pnpm install
+pnpm run lint
+pnpm run lint:fix
+pnpm run changeset
+pnpm run changeset:version
+pnpm run release
+```
+
+Build, code generation, test and typecheck commands are in each package's scoped instructions.
+
 ## Workspace map
 
 This private pnpm workspace has five ESM-only publishable packages, an integration app, a passkey wallet demo, Storybook and a Fastify example.
@@ -26,20 +39,15 @@ Shared files:
 ## Instruction files
 
 - Keep package-specific instructions in that package's `AGENTS.md`.
+- Order each scoped file the same way, and omit a section that has nothing to say:
+  1. Title `# <Name> agent instructions`, then one paragraph: what the workspace is and a link to these workspace instructions.
+  2. `## Commands`: a `bash` block with one comment per command. Commands come first because agents run them in almost every task.
+  3. `## Package structure`: build output, then a `Path | Contents` table.
+  4. Rule sections specific to the workspace, as short bullets.
+  5. `## Tests`, then closing sections such as `## Documentation` or `## Release approval`.
+- Write only what an agent cannot learn quickly from the code or the README: commands, non-obvious locations, rules and the reason behind a rule that looks arbitrary. List a path in the structure table only when its name does not say what it holds.
+- Write paths relative to the scoped file's directory, such as `src/client.ts`. Commands still run from the repository root, so they name the package with `--dir`, `--filter` or a path.
 - Each instruction directory has a relative `CLAUDE.md -> AGENTS.md` symlink. Edit the `AGENTS.md`. Never create a separate copy of its instructions.
-
-## Workspace commands
-
-```bash
-pnpm install
-pnpm run lint
-pnpm run lint:fix
-pnpm run changeset
-pnpm run changeset:version
-pnpm run release
-```
-
-Build, code generation, test and typecheck commands are in each package's scoped instructions.
 
 ## Code conventions
 
@@ -132,6 +140,7 @@ Rules:
 - When publishable-package behavior, public types, generated bindings, examples or integration guidance change, update the relevant documentation in the same task without waiting for an extra prompt.
 - Review at minimum: root `README.md`, the changed package's README where present, `AGENTS.md`, the Sugar skills in `SugarCasino/agent-skills` that cover the changed behavior, and any other user-facing Markdown that describes it.
 - Update the affected skills in the same task.
+- Order package READMEs the way npm readers use them, and omit a section that has nothing to say: title and a short description, `## Install`, `## Usage` with the shortest working example, reference sections, `## Documentation` (external docs and the package's agent skill), then `## Development` for contributors.
 - If constants, helper locations or public utility exports move, update docs and examples to use the public import path instead of internal file paths or copied values.
 - When generated bindings or public runtime usage change, update examples and event-decoding guidance to match the generated API.
 - If installation or client setup guidance changes, keep examples aligned with the current APIs, such as `@mysten/sui/grpc`, explicit `network` and ESM-only package requirements.
