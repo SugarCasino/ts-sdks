@@ -62,12 +62,14 @@
 		"@noble/curves": "catalog:cryptography",
 		"@noble/hashes": "catalog:cryptography",
 		"@scure/base": "catalog:cryptography",
+		"@wallet-standard/ui": "^1.0.3",
 		"idb-keyval": "^6.3.0"
 	},
 	"devDependencies": {
 		"@mysten/sui": "catalog:mysten",
 		"@types/node": "catalog:typescript",
 		"@vitest/coverage-v8": "catalog:tooling",
+		"@wallet-standard/ui-registry": "^1.1.1",
 		"tsdown": "catalog:tooling",
 		"typescript": "catalog:typescript",
 		"vitest": "catalog:tooling"

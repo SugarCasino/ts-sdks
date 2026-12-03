@@ -6,7 +6,11 @@ import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64 } from '@mysten/sui/utils';
 import { verifyPersonalMessageSignature, verifyTransactionSignature } from '@mysten/sui/verify';
 import { useState } from 'react';
-import { passkeyWallet } from './dapp-kit.js';
+import {
+	createPasskeyWallet,
+	isPasskeyWallet,
+	recoverPasskeyWallet,
+} from '@sugarcasino/passkey-wallet';
 
 const EXPLORER_URL = 'https://suiscan.xyz/testnet';
 
@@ -23,7 +27,7 @@ type Status = { pending: string } | { result: string } | { error: string } | nul
 export function App() {
 	const dAppKit = useDAppKit();
 	const account = useCurrentAccount();
-	const wallet = useWallets().find(({ name }) => name === passkeyWallet.name);
+	const wallet = useWallets().find((uiWallet) => isPasskeyWallet(uiWallet));
 	const [status, setStatus] = useState<Status>(null);
 
 	/** Runs an action and shows its result. A connect shows nothing: the account appears instead. */
@@ -37,12 +41,12 @@ export function App() {
 		}
 	}
 
-	async function connect(prepare: () => Promise<unknown>) {
+	async function connect(prepare: typeof recoverPasskeyWallet) {
 		if (wallet == null) {
 			throw new Error('The passkey wallet is not registered.');
 		}
 
-		await prepare();
+		await prepare(wallet);
 		await dAppKit.connectWallet({ wallet });
 	}
 
@@ -58,13 +62,13 @@ export function App() {
 					</p>
 					<button
 						type="button"
-						onClick={() => void run('Creating', () => connect(() => passkeyWallet.create()))}
+						onClick={() => void run('Creating', () => connect(createPasskeyWallet))}
 					>
 						Create a passkey wallet
 					</button>{' '}
 					<button
 						type="button"
-						onClick={() => void run('Recovering', () => connect(() => passkeyWallet.recover()))}
+						onClick={() => void run('Recovering', () => connect(recoverPasskeyWallet))}
 					>
 						Use an existing passkey
 					</button>

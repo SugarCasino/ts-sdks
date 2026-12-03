@@ -20,7 +20,7 @@ pnpm add @sugarcasino/passkey-wallet @mysten/sui
 ```ts
 import { createDAppKit } from '@mysten/dapp-kit-react';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
-import { registerPasskeyWallet } from '@sugarcasino/passkey-wallet';
+import { passkeyWalletInitializer } from '@sugarcasino/passkey-wallet';
 
 const GRPC_URLS = {
 	mainnet: 'https://fullnode.mainnet.sui.io:443',
@@ -30,17 +30,17 @@ const GRPC_URLS = {
 const dAppKit = createDAppKit({
 	networks: ['mainnet', 'testnet'],
 	createClient: (network) => new SuiGrpcClient({ network, baseUrl: GRPC_URLS[network] }),
-});
-
-const { wallet, unregister } = registerPasskeyWallet({
-	clients: [dAppKit.getClient('mainnet'), dAppKit.getClient('testnet')],
-	webauthn: { rpName: 'My App', rpId: 'example.com' },
+	walletInitializers: [
+		passkeyWalletInitializer({ webauthn: { rpName: 'My App', rpId: 'example.com' } }),
+	],
 });
 ```
 
+The initializer registers the wallet with one dApp Kit client per network. Without dApp Kit, register it yourself: `const { wallet, unregister } = registerPasskeyWallet({ clients, webauthn })` returns the `PasskeyWallet` and a function that removes it.
+
 | Option | Description |
 | --- | --- |
-| `clients` | One client per supported network. They build and execute transactions. |
+| `clients` | `registerPasskeyWallet()` only: one client per supported network. They build and execute transactions. |
 | `sessionDurationMs` | How long a session lasts once the passkey unlocks the wallet. Signatures and reloads need no prompt until it ends. Defaults to 7 days. `0` keeps the key in memory only, so the session ends at the next reload. |
 | `webauthn.rpName` | Name shown in the passkey prompts. |
 | `webauthn.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
@@ -52,23 +52,27 @@ const { wallet, unregister } = registerPasskeyWallet({
 
 | Action | Call | Passkey prompts |
 | --- | --- | --- |
-| Create a new wallet | `await wallet.create({ label })` | 1 (2 if the authenticator cannot evaluate PRF at creation) |
-| Open an existing passkey wallet on a new browser | `await wallet.recover()` | 1 |
-| Reconnect after a disconnect | `standard:connect`, such as `dAppKit.connectWallet({ wallet })`, or `recover()` | 1, in the passkey picker |
+| Create a new wallet | `await createPasskeyWallet(wallet, { label })` | 1 (2 if the authenticator cannot evaluate PRF at creation) |
+| Open an existing passkey wallet on a new browser | `await recoverPasskeyWallet(wallet)` | 1 |
+| Reconnect after a disconnect | `standard:connect`, such as `dAppKit.connectWallet({ wallet })`, or `recoverPasskeyWallet()` | 1, in the passkey picker |
 | Reload the page | dApp Kit auto-connect | 0 while the saved key is valid, else 1 at the first signature |
 | Sign after unlocking | Any signing feature | 0 |
 
 `label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `webauthn.rpName`.
 
-`standard:connect` never creates a passkey: with no connected wallet it runs `recover()`. Call `create()` or `recover()` first, then `connectWallet()` so dApp Kit marks the wallet as connected:
+`wallet` is the passkey wallet from dApp Kit's `useWallets()`, found with `isPasskeyWallet()`, or the `PasskeyWallet` from `registerPasskeyWallet()`, which also has `create()` and `recover()` methods.
+
+`standard:connect` never creates a passkey: with no connected wallet it recovers one. Create or recover first, then call `connectWallet()` so dApp Kit marks the wallet as connected:
 
 ```tsx
-const dAppKit = useDAppKit();
-const uiWallet = useWallets().find(({ name }) => name === wallet.name);
+import { createPasskeyWallet, isPasskeyWallet } from '@sugarcasino/passkey-wallet';
 
-async function createWallet() {
-	await wallet.create();
-	await dAppKit.connectWallet({ wallet: uiWallet! });
+const dAppKit = useDAppKit();
+const wallet = useWallets().find((uiWallet) => isPasskeyWallet(uiWallet));
+
+async function createWallet(email: string) {
+	await createPasskeyWallet(wallet!, { label: email });
+	await dAppKit.connectWallet({ wallet: wallet! });
 }
 ```
 

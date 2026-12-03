@@ -9,6 +9,9 @@
 | Path | Contents |
 | --- | --- |
 | `packages/passkey-wallet/src/wallet.ts` | `PasskeyWallet`, `registerPasskeyWallet()`, options, sessions, storage and Wallet Standard features |
+| `packages/passkey-wallet/src/features.ts` | `passkey-wallet:create` and `passkey-wallet:recover` Wallet Standard features |
+| `packages/passkey-wallet/src/utils.ts` | `isPasskeyWallet()`, `createPasskeyWallet()` and `recoverPasskeyWallet()` for a `Wallet` or a dApp Kit `UiWallet` |
+| `packages/passkey-wallet/src/initializer.ts` | `passkeyWalletInitializer()` for dApp Kit's `walletInitializers` |
 | `packages/passkey-wallet/src/provider.ts` | WebAuthn `create()` and `get()` with the PRF extension, bound to one relying party ID |
 | `packages/passkey-wallet/src/key.ts` | Key derivation from the PRF output (HKDF-SHA256, then a P-256 scalar) |
 | `packages/passkey-wallet/src/errors.ts` | `PasskeyWalletError` and its subclasses, the errors a user can recover from |
@@ -29,6 +32,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 
 - Keep app-wide options flat (`clients`, `sessionDurationMs`), WebAuthn options in `webauthn` (`rpName`, `rpId`, `promptTimeoutMs`) and wallet-list appearance in `wallet` (`name`, `icon`).
 - Per-user values belong to the method that uses them, such as `create({ label })`.
+- Expose wallet actions beyond the Wallet Standard as `passkey-wallet:*` features with helpers that accept a `Wallet` or a `UiWallet`, as Enoki does. Never rename a feature: dApps detect the wallet by it.
 - Give every new option a default that keeps the current behavior, and validate numbers in the constructor.
 - Keep the package generic: no app-specific names, domains or copy in code, defaults or docs.
 

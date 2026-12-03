@@ -6,24 +6,31 @@ import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import { verifyPersonalMessageSignature, verifyTransactionSignature } from '@mysten/sui/verify';
 import {
+	getWallets,
 	StandardConnect,
 	StandardDisconnect,
 	StandardEvents,
 	SuiSignAndExecuteTransaction,
 	SuiSignPersonalMessage,
 	SuiSignTransaction,
+	type Wallet,
 	type WalletAccount,
 } from '@mysten/wallet-standard';
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
+import { getOrCreateUiWalletForStandardWallet } from '@wallet-standard/ui-registry';
 import * as idb from 'idb-keyval';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+	createPasskeyWallet,
+	isPasskeyWallet,
 	PasskeyCancelledError,
 	PasskeyPrfUnsupportedError,
 	PasskeyWallet,
+	passkeyWalletInitializer,
 	PasskeyWalletMismatchError,
 	type PasskeyWalletOptions,
+	recoverPasskeyWallet,
 } from '../src/index.js';
 
 const savedKeys = vi.hoisted(() => new Map<string, unknown>());
@@ -444,6 +451,57 @@ describe('signing', () => {
 				chain: 'sui:mainnet',
 			}),
 		).rejects.toThrow('Unsupported chain sui:mainnet');
+	});
+});
+
+describe('dApp Kit integration', () => {
+	it('registers one wallet with a client per dApp Kit network', () => {
+		const { unregister } = passkeyWalletInitializer({
+			webauthn: { rpName: 'Example', rpId: RP_ID },
+		}).initialize({ networks: ['testnet'], getClient: () => client });
+		const registered = getWallets()
+			.get()
+			.filter((wallet) => isPasskeyWallet(wallet));
+
+		expect(registered).toHaveLength(1);
+		expect(registered[0]?.chains).toEqual([CHAIN]);
+
+		unregister();
+		expect(
+			getWallets()
+				.get()
+				.filter((wallet) => isPasskeyWallet(wallet)),
+		).toEqual([]);
+	});
+
+	it('creates and recovers through a dApp Kit UiWallet', async () => {
+		const wallet = createWallet();
+		const uiWallet = getOrCreateUiWalletForStandardWallet(wallet);
+		expect(isPasskeyWallet(uiWallet)).toBe(true);
+
+		const [created] = (await createPasskeyWallet(uiWallet, { label: 'alice@example.com' }))
+			.accounts;
+		expect(authenticator.create.mock.calls[0]?.[0].publicKey).toMatchObject({
+			user: { name: 'alice@example.com' },
+		});
+
+		await wallet.features[StandardDisconnect].disconnect();
+		const [recovered] = (await recoverPasskeyWallet(uiWallet)).accounts;
+		expect(recovered?.address).toBe(created?.address);
+	});
+
+	it('rejects wallets that are not passkey wallets', async () => {
+		const other: Wallet = {
+			version: '1.0.0',
+			name: 'Other',
+			icon: createWallet().icon,
+			chains: [CHAIN],
+			accounts: [],
+			features: {},
+		};
+
+		expect(isPasskeyWallet(other)).toBe(false);
+		await expect(recoverPasskeyWallet(other)).rejects.toThrow('Other is not a passkey wallet.');
 	});
 });
 

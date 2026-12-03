@@ -40,6 +40,13 @@ import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { createStore, del, get, set, type UseStore } from 'idb-keyval';
 import { NAMESPACE } from './constants.js';
 import { PasskeyWalletMismatchError } from './errors.js';
+import {
+	type CreatePasskeyWalletOptions,
+	PasskeyWalletCreate,
+	type PasskeyWalletCreateFeature,
+	PasskeyWalletRecover,
+	type PasskeyWalletRecoverFeature,
+} from './features.js';
 import { deriveSigner } from './key.js';
 import {
 	createPasskey,
@@ -122,15 +129,6 @@ export type PasskeyWalletOptions = {
 		/** Data URL of an SVG, PNG, WebP or GIF image. Defaults to a key. */
 		icon?: WalletIcon;
 	};
-};
-
-/** Options of `PasskeyWallet.create()`. */
-export type CreatePasskeyWalletOptions = {
-	/**
-	 * Name of the new passkey in the password manager, such as the user's email, so a user with
-	 * several wallets can tell them apart. Defaults to `rpName`.
-	 */
-	label?: string;
 };
 
 /**
@@ -227,7 +225,9 @@ export class PasskeyWallet implements Wallet {
 		StandardEventsFeature &
 		SuiSignTransactionFeature &
 		SuiSignAndExecuteTransactionFeature &
-		SuiSignPersonalMessageFeature {
+		SuiSignPersonalMessageFeature &
+		PasskeyWalletCreateFeature &
+		PasskeyWalletRecoverFeature {
 		return {
 			[StandardConnect]: { version: '1.0.0', connect: this.#connect },
 			[StandardDisconnect]: { version: '1.0.0', disconnect: this.#disconnect },
@@ -241,6 +241,8 @@ export class PasskeyWallet implements Wallet {
 				version: '1.1.0',
 				signPersonalMessage: this.#signPersonalMessage,
 			},
+			[PasskeyWalletCreate]: { version: '1.0.0', create: async (input) => this.create(input) },
+			[PasskeyWalletRecover]: { version: '1.0.0', recover: async () => this.recover() },
 		};
 	}
 
