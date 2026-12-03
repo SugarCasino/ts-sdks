@@ -39,7 +39,7 @@ const { wallet, unregister } = registerPasskeyWallet({
 | `clients` | One client per supported network. They build and execute transactions. |
 | `sessionDurationMs` | How long a session lasts once the passkey unlocks the wallet. Signatures and reloads need no prompt until it ends. Defaults to 7 days. `0` keeps the key in memory only, so the session ends at the next reload. |
 | `passkey.rpName` | Name shown in the passkey prompts. |
-| `passkey.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. Fix it before users hold funds: a passkey only works on its domain. |
+| `passkey.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
 | `passkey.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
 | `wallet.name` | Name in wallet lists, such as the dApp Kit connect modal. Defaults to `Passkey`. dApp Kit reconnects a wallet by its name, so keep it stable. |
 | `wallet.icon` | Icon in wallet lists, as a data URL. Defaults to a key. |
@@ -99,3 +99,11 @@ try {
 ```
 
 Each error's `name` is its class name, so logs and error trackers show the type. `instanceof` also matches errors from another copy of the package, when npm or Yarn installs two.
+
+## Choose the relying party ID
+
+The browser only lets a page use an `rpId` equal to its own domain or a parent domain, so another site cannot open your users' wallets. Every page under the `rpId` can, though: the derivation inputs are public, so any code that gets the passkey can derive the key.
+
+- Pick the narrowest `rpId` that covers your app, such as `app.example.com` rather than `example.com`. Every subdomain of the `rpId` can ask for the passkey, and the prompt shows the same domain, so a compromised or third-party subdomain can open the wallets.
+- Choose it before users hold funds. Passkeys stay bound to it, so changing it later locks users out of their wallets.
+- Other origins and native apps get access only if the domain allows them, through `/.well-known/webauthn` (related origins) or app association files. Do not list origins you do not control.

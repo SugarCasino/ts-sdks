@@ -55,12 +55,12 @@
 		"lint:fix": "pnpm run oxlint:fix && pnpm run oxfmt:fix"
 	},
 	"dependencies": {
-		"@mysten/utils": "^0.4.2",
-		"@mysten/wallet-standard": "^0.22.1",
-		"@mysten/webcrypto-signer": "^0.3.1",
-		"@noble/curves": "^2.4.0",
-		"@noble/hashes": "^2.4.0",
-		"@scure/base": "^2.4.0",
+		"@mysten/utils": "catalog:mysten",
+		"@mysten/wallet-standard": "catalog:mysten",
+		"@mysten/webcrypto-signer": "catalog:mysten",
+		"@noble/curves": "catalog:cryptography",
+		"@noble/hashes": "catalog:cryptography",
+		"@scure/base": "catalog:cryptography",
 		"idb-keyval": "^6.3.0"
 	},
 	"devDependencies": {
