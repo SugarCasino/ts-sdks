@@ -46,7 +46,7 @@ const { wallet, unregister } = registerPasskeyWallet({
 | `passkey.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
 | `passkey.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
 | `wallet.name` | Name in wallet lists, such as the dApp Kit connect modal. Defaults to `Passkey`. dApp Kit reconnects a wallet by its name, so keep it stable. |
-| `wallet.icon` | Icon in wallet lists, as a data URL. Defaults to a key. |
+| `wallet.icon` | Icon in wallet lists, as a data URL. Defaults to a person with a key, the usual passkey symbol. |
 
 ### Create, recover, reconnect
 
