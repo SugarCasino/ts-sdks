@@ -38,7 +38,7 @@ These examples pin the current Sugar MCP release. Each release updates the versi
 
 The SDK, MCP server and display library each include an entry under `skills/`: `sugar-sdk`, `sugar-mcp`, or `suifrens-display-system`. Compatible agents discover these entries and fetch the full instructions and references from the `SugarCasino/agent-skills` repository. `pnpm run changeset:version` pins the entry URLs to the current `SugarCasino/agent-skills` commit, so each release points at fixed skill content. Packing the entries needs no install hook or network access.
 
-The MCP skill explains how to install and configure `@sugarcasino/mcp`, read Sugar config, game metadata, NFTs and claimable referral amounts, and build and simulate unsigned transactions, including SweetHouse transactions.
+The MCP skill explains how to install and configure `@sugarcasino/mcp`, read Sugar config, game metadata, NFTs and claimable referral amounts, build and simulate unsigned transactions, including SweetHouse transactions, and execute them through a paired browser wallet or a local session wallet.
 
 Install all Sugar skills with:
 
