@@ -105,6 +105,32 @@ import {
 import { cn } from '@/lib/utils';
 import { NON_NEGATIVE_INTEGER_PATTERN } from '@/lib/validation';
 
+const initialUiState: UiState = {
+	selectedCoin: 'sui',
+	status: null,
+	error: null,
+	isExecuting: false,
+	showPrivateJoinLobbies: false,
+	isGameSettingsDialogOpen: false,
+};
+
+const initialLobbyState: LobbyState = {
+	cancelSelection: null,
+	hasMore: false,
+	client: null,
+	games: [],
+	error: null,
+	isLoading: false,
+};
+
+const initialGameParametersState: GameParametersState<never, never> = {
+	source: null,
+	summary: null,
+	payload: null,
+	error: null,
+	isLoading: false,
+};
+
 type Mode = 'standard' | 'pvp';
 type UiState = {
 	selectedCoin: SupportedCoinKey;
@@ -178,30 +204,6 @@ type GameParametersState<Game, Summary> = {
 };
 type StandardParametersState = GameParametersState<StandardGameId, StandardGameParametersSummary>;
 type PvPParametersState = GameParametersState<PvPGameId, PvPGameParametersSummary>;
-
-const initialUiState: UiState = {
-	selectedCoin: 'sui',
-	status: null,
-	error: null,
-	isExecuting: false,
-	showPrivateJoinLobbies: false,
-	isGameSettingsDialogOpen: false,
-};
-const initialLobbyState: LobbyState = {
-	cancelSelection: null,
-	hasMore: false,
-	client: null,
-	games: [],
-	error: null,
-	isLoading: false,
-};
-const initialGameParametersState: GameParametersState<never, never> = {
-	source: null,
-	summary: null,
-	payload: null,
-	error: null,
-	isLoading: false,
-};
 
 type UiAction =
 	| { type: 'set-selected-coin'; value: SupportedCoinKey }

@@ -22,11 +22,22 @@ import {
 import { useEventLog } from '@/hooks/use-event-log';
 import { compactAddress } from '@/lib/sugar-app';
 
+const explorerBaseUrl = 'https://testnet.suivision.xyz';
+
+const eventTimestampFormatter = new Intl.DateTimeFormat('en-US', {
+	day: 'numeric',
+	hour: '2-digit',
+	minute: '2-digit',
+	month: 'short',
+	second: '2-digit',
+	timeZone: 'UTC',
+	timeZoneName: 'short',
+	year: 'numeric',
+});
+
 function toTitleCase(value: string) {
 	return value.replaceAll(/\b\w/gu, (character) => character.toUpperCase());
 }
-
-const explorerBaseUrl = 'https://testnet.suivision.xyz';
 
 function toExplorerUrl(path: string, identifier: string, search?: string) {
 	const url = new URL(`${path}/${encodeURIComponent(identifier)}`, explorerBaseUrl);
@@ -43,17 +54,6 @@ function toTransactionUrl(digest: string) {
 function toAccountUrl(address: string) {
 	return toExplorerUrl('/account', address);
 }
-
-const eventTimestampFormatter = new Intl.DateTimeFormat('en-US', {
-	day: 'numeric',
-	hour: '2-digit',
-	minute: '2-digit',
-	month: 'short',
-	second: '2-digit',
-	timeZone: 'UTC',
-	timeZoneName: 'short',
-	year: 'numeric',
-});
 
 function formatEventTimestamp(timestamp: string) {
 	return eventTimestampFormatter.format(new Date(timestamp));

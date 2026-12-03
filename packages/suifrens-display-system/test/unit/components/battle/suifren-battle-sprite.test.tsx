@@ -11,6 +11,14 @@ import { createTestRoot } from '../../../helpers/react-dom.js';
 
 const image = vi.hoisted(() => ({ mounted: vi.fn<() => void>(), unmounted: vi.fn<() => void>() }));
 
+const attributes = {
+	mainColor: '6fbbee',
+	secondaryColor: 'e6fbff',
+	skin: 'basic',
+	expression: 'happy',
+	earShape: 'default',
+} as const;
+
 function MockSuiFrenImage() {
 	useEffect(() => {
 		image.mounted();
@@ -35,13 +43,6 @@ afterEach(async () => {
 	await view.unmount();
 	vi.useRealTimers();
 });
-const attributes = {
-	mainColor: '6fbbee',
-	secondaryColor: 'e6fbff',
-	skin: 'basic',
-	expression: 'happy',
-	earShape: 'default',
-} as const;
 
 function renderHit(trigger?: string | number | null) {
 	return view.render(

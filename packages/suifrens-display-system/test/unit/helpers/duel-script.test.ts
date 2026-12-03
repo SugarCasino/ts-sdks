@@ -6,6 +6,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runDuelScript } from '../../../src/helpers/battle/duel-script.js';
 import type { DuelState, DuelStep } from '../../../src/types/battle.type.js';
 
+// Unknown presets have no duration, so only the scripted delays advance time.
+const attack: DuelStep = {
+	type: 'attack',
+	label: 'Punch',
+	attacker: { side: 'left', preset: 'test-attack' },
+	target: { damage: 3, preset: 'test-hit', delayMs: 40 },
+	afterMs: 10,
+};
+
 function createActions() {
 	const calls: Array<string> = [];
 	const fighter = {
@@ -36,15 +45,6 @@ function createActions() {
 		},
 	};
 }
-
-// Unknown presets have no duration, so only the scripted delays advance time.
-const attack: DuelStep = {
-	type: 'attack',
-	label: 'Punch',
-	attacker: { side: 'left', preset: 'test-attack' },
-	target: { damage: 3, preset: 'test-hit', delayMs: 40 },
-	afterMs: 10,
-};
 
 describe('runDuelScript', () => {
 	afterEach(() => {

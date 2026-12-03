@@ -24,6 +24,13 @@ const jsonRpc = '@mysten/sui/jsonRpc';
 const bcs = '@mysten/sui/bcs';
 const urlHelper = 'getJsonRpcFullnodeUrl';
 
+const decoders = new Set(['parse', 'fromBase64', 'fromBase58', 'fromHex']);
+
+const manualReview = new Map([
+	[jsonRpc, 'Migrate remaining JSON-RPC imports and calls to gRPC or GraphQL.'],
+	['@mysten/dapp-kit', 'Migrate legacy dApp Kit to @mysten/dapp-kit-react before upgrading Sui.'],
+]);
+
 function containsComment(node: Node) {
 	return Boolean(node.find({ rule: { kind: 'comment' } }));
 }
@@ -37,8 +44,6 @@ function replaceUrl(callee: Node) {
 	const url = network == null ? undefined : endpoints.get(stringValue(network));
 	return network == null || url == null ? null : call.replace(requote(network, url));
 }
-
-const decoders = new Set(['parse', 'fromBase64', 'fromBase58', 'fromHex']);
 
 function renameDecodedFields(reference: Node, indirect: Array<Node>): Array<Edit> {
 	const schema = memberOf(reference);
@@ -141,11 +146,6 @@ function migrateImport(statement: Node, source: string, edits: Array<Edit>, indi
 		!containsComment(statement)
 	);
 }
-
-const manualReview = new Map([
-	[jsonRpc, 'Migrate remaining JSON-RPC imports and calls to gRPC or GraphQL.'],
-	['@mysten/dapp-kit', 'Migrate legacy dApp Kit to @mysten/dapp-kit-react before upgrading Sui.'],
-]);
 
 // oxlint-disable-next-line typescript/require-await -- JSSG requires an asynchronous entry point.
 const codemod: Codemod<TSX> = async (root, options) => {

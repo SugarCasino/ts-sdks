@@ -75,6 +75,9 @@ const EXECUTIONS: Map<string, { execution: ExecutionStatus; updatedAt: number }>
 
 const RECEIPT_RECHECK_TIMEOUT_MS = 2000;
 
+type ReceiptLookup = { network: SugarNetwork; sender: string; digest: string; checking: boolean };
+const unconfirmedReceipts = new Map<string, ReceiptLookup>();
+
 /**
  * Records a status and drops requests not updated within the retention window. Pending requests
  * expire with their bridge, so only they are kept.
@@ -101,9 +104,6 @@ function walletError(value: unknown): string {
 export function getExecutionStatus(requestId: string): ExecutionStatus | null {
 	return EXECUTIONS.get(requestId)?.execution ?? null;
 }
-
-type ReceiptLookup = { network: SugarNetwork; sender: string; digest: string; checking: boolean };
-const unconfirmedReceipts = new Map<string, ReceiptLookup>();
 
 async function checkReceipt(
 	requestId: string,

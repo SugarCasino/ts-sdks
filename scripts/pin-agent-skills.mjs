@@ -12,6 +12,8 @@ const refPattern = /(SugarCasino\/agent-skills\/(?:tree\/)?)(?:main|[0-9a-f]{40}
 // Any agent-skills path left that is not on a full commit, such as `blob/main/` or `refs/heads/main/`.
 const unpinnedPattern = /SugarCasino\/agent-skills\/(?!(?:tree\/)?[0-9a-f]{40}\/)\S*/u;
 
+const documentationPattern = /^- Documentation: \S+$/mu;
+
 export function parseRemoteHead(output) {
 	const match = /^([0-9a-f]{40})\tHEAD$/mu.exec(output);
 	if (match == null) {
@@ -34,8 +36,6 @@ export function pinSkillUrls(source, sha) {
 	}
 	return pinned;
 }
-
-const documentationPattern = /^- Documentation: \S+$/mu;
 
 export function setDocumentationUrl(source, homepage) {
 	if (typeof homepage !== 'string' || !homepage.startsWith('https://')) {
