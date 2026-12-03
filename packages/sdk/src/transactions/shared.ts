@@ -11,6 +11,7 @@ import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
 import { resolvePriceInfoObjectId } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
+import { checkSpendingLimit } from '../helpers/spending-limit.js';
 import type {
 	SharedBetTransactionOptions,
 	TransactionSenderOptions,
@@ -52,6 +53,33 @@ export function transactionAmount(value: number | bigint): bigint {
 	return amount;
 }
 
+/** Sends a transaction result to the normalized `owner` address. */
+export function transferToOwner(tx: Transaction, result: TransactionArgument, owner: string): void {
+	tx.transferObjects([result], tx.pure.address(normalizeSuiAddress(owner)));
+}
+
+/** Withdraws `amount` of `type`, rejecting it when it exceeds the caller's spending limit. */
+export function spendingLimitedCoin(
+	tx: Transaction,
+	{
+		type,
+		amount,
+		maximum,
+		useGasCoin,
+	}: {
+		type: string;
+		amount: bigint;
+		maximum: bigint | undefined;
+		useGasCoin?: boolean | undefined;
+	},
+): TransactionResult {
+	return tx.coin({
+		type,
+		balance: checkSpendingLimit(amount, maximum),
+		...optionalOptions({ useGasCoin }),
+	});
+}
+
 /** Creates a transaction with its sender and default gas budget configured. */
 export function createBaseTransaction({ owner, gasBudget }: TransactionSenderOptions): Transaction {
 	const tx = new Transaction();
@@ -70,7 +98,6 @@ export function buildSharedStandardGameBetTransaction<
 ): Transaction {
 	const { config, owner, coinType, stake, cashStake, betCount, useGasCoin } = options;
 	const tx = createBaseTransaction(options);
-	const normalizedOwner = normalizeSuiAddress(owner);
 	const normalizedCoinType = normalizeStructTag(coinType);
 	const resolvedStake = transactionAmount(stake);
 	const resolvedCashStake = cashStake == null ? resolvedStake : transactionAmount(cashStake);
@@ -102,6 +129,6 @@ export function buildSharedStandardGameBetTransaction<
 		}),
 	);
 
-	tx.transferObjects([rewardCoin], tx.pure.address(normalizedOwner));
+	transferToOwner(tx, rewardCoin, owner);
 	return tx;
 }

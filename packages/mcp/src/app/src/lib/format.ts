@@ -54,12 +54,22 @@ export function dynamicEntries(record: AnyRecord): Array<DefinitionEntry> {
 	}, []);
 }
 
+export function baseUnitsText(display: string, raw: string): string {
+	return `${display} (${raw} base units)`;
+}
+
 export function amountText(value: unknown): unknown {
 	const amount = asRecord(value);
 	if (typeof amount['display'] === 'string' && typeof amount['raw'] === 'string') {
-		return `${amount['display']} (${amount['raw']} base units)`;
+		return baseUnitsText(amount['display'], amount['raw']);
 	}
 	return value;
+}
+
+/** A wallet balance or coin object amount followed by its coin symbol. */
+export function balanceText(balance: AnyRecord): string {
+	const symbol = typeof balance['symbol'] === 'string' ? balance['symbol'] : '';
+	return `${String(balance['balanceDisplay'] ?? balance['balance'])} ${symbol}`;
 }
 
 export function visibleDefinitionEntries(entries: Array<DefinitionEntry>): Array<DefinitionEntry> {

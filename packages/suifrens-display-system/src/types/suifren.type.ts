@@ -9,6 +9,8 @@ import type { BullsharkAttributes } from './bullshark.type.js';
 import type { CapyAttributes } from './capy.type.js';
 import type { SuiFrenGestureProps } from './gesture.type.js';
 
+export type SuiFrenSpecies = 'capy' | 'bullshark';
+
 export type SuiFrenRenderSize =
 	| number
 	| {

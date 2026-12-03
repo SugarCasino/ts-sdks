@@ -14,7 +14,7 @@ export type PresetCatalogGroup = {
 	presets: Array<PresetCatalogEntry>;
 };
 
-const LOOP = { iterations: 'infinite' as const };
+export const LOOP = { iterations: 'infinite' as const };
 
 export const PRESET_CATALOG: Array<PresetCatalogGroup> = [
 	{

@@ -47,7 +47,7 @@ pnpm turbo run build test typecheck --filter='./packages/suifrens-display-system
 | Path | Contents |
 | --- | --- |
 | `src/types/*.type.ts` | Shared types |
-| `src/helpers/animation/`, `accessories/`, `appearance/`, `kits/` | Domain helpers |
+| `src/helpers/animation/`, `accessories/`, `appearance/`, `battle/`, `kits/` | Domain helpers |
 | `src/utils/` | Generic utilities |
 | `src/animation/` | Animation state and playback |
 | `src/animation/presets/` | Animation catalogues and their resolver |

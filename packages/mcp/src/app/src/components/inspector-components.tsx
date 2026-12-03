@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { stringify, valueTone, visibleDefinitionEntries } from '../lib/format.js';
 import type { DefinitionEntry } from '../lib/types.js';
+import { isSafeActionUrl } from '../lib/url.js';
 import { cn } from '../lib/utils.js';
 
 const panelClassName =
@@ -23,9 +24,6 @@ const LIST_ITEM_CLASS_NAMES: Record<'errors' | 'notes' | 'targets', string> = {
 	targets:
 		'min-w-0 overflow-x-auto overflow-y-hidden whitespace-nowrap rounded-lg border border-border/70 bg-background/75 px-3 py-2 font-mono text-xs leading-5 text-foreground',
 };
-
-// The wallet bridge web app may be served over HTTP on loopback during local development.
-const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 export function Header({
 	coinBadge,
@@ -78,14 +76,6 @@ export function ExecutionApproval({ url }: { url: string | null }) {
 			</div>
 			<ActionLink href={url}>Sign and Execute</ActionLink>
 		</section>
-	);
-}
-
-function isSafeActionUrl(href: string): boolean {
-	const url = URL.parse(href);
-	return (
-		url?.protocol === 'https:' ||
-		(url?.protocol === 'http:' && LOOPBACK_HOSTNAMES.has(url.hostname))
 	);
 }
 

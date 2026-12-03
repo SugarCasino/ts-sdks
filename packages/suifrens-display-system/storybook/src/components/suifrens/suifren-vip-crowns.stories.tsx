@@ -2,28 +2,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { SuiFrenImage } from '@sugarcasino/suifrens-display-system';
 import { VIP_CROWN_ACCESSORIES } from '@sugarcasino/suifrens-display-system/accessories';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
+import { LOOP } from '../../animation/preset-catalog.js';
 import { accessoryLabel } from '../../utils/accessory-label.js';
-
-const LOOP = { iterations: 'infinite' as const };
-
-const RENDERERS = [
-	{ label: 'Embedded accessories', Renderer: EmbeddedSuiFrenImage },
-	{ label: 'External accessories', Renderer: SuiFrenImage },
-] as const;
+import {
+	DEFAULT_BULLSHARK_ATTRIBUTES,
+	DEFAULT_CAPY_ATTRIBUTES,
+} from '../../utils/default-attributes.js';
+import { RENDERERS } from './KitRendererComparison.js';
 
 const STATIC_VARIANTS = [
 	{
 		label: 'Capy · Soft',
-		attributes: {
-			mainColor: '6fbbee',
-			secondaryColor: 'e6fbff',
-			skin: 'basic',
-			earShape: 'default',
-			expression: 'happy',
-		} as const,
+		attributes: DEFAULT_CAPY_ATTRIBUTES,
 	},
 	{
 		label: 'Capy · Wild',
@@ -37,13 +29,7 @@ const STATIC_VARIANTS = [
 	},
 	{
 		label: 'Bullshark · Classic',
-		attributes: {
-			mainColor: '6fbbee',
-			secondaryColor: 'e6fbff',
-			skin: 'basic',
-			finStyle: 'classic',
-			expression: 'happy',
-		} as const,
+		attributes: DEFAULT_BULLSHARK_ATTRIBUTES,
 	},
 	{
 		label: 'Bullshark · Alt',

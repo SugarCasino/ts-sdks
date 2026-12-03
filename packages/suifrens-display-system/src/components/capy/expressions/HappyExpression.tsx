@@ -2,6 +2,8 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
+
 function HappyEye({
 	transform,
 	wrapCheek,
@@ -31,8 +33,6 @@ function HappyEye({
 		</g>
 	);
 }
-
-import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 
 export function HappyExpression() {
 	return (

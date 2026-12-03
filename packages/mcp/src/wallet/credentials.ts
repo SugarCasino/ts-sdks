@@ -3,10 +3,10 @@
 
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { normalizeSuiAddress } from '@mysten/sui/utils';
 import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { DEFAULT_NETWORK } from '../runtime/defaults.js';
 import { isNonArrayRecord } from '../utils/record.js';
+import { isSugarNetwork, normalizeWalletAddress } from '../utils/validation.js';
 import { FileMutex } from './file-mutex.js';
 import {
 	ensureSugarMcpDataDirectory,
@@ -36,17 +36,6 @@ type Credentials = {
 };
 
 type StoredCredentials = Omit<Credentials, 'profiles'> & { profiles: Record<string, unknown> };
-
-export function normalizeWalletAddress(value: unknown): string | undefined {
-	if (typeof value !== 'string' || !/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value.trim())) {
-		return undefined;
-	}
-	return normalizeSuiAddress(value.trim());
-}
-
-function isValidSugarNetwork(value: unknown): value is SugarNetwork {
-	return SUPPORTED_SUI_NETWORKS.some((network) => network === value);
-}
 
 /** Only version 1 files are read; any other envelope is ignored as a whole, including its network. */
 function isRecognizedCredentials(value: unknown): value is Record<string, unknown> & {
@@ -95,7 +84,7 @@ export function credentialsPath(): string {
 export function readPersistedDefaultNetwork(): SugarNetwork {
 	const value = readWalletJsonSync(CREDENTIALS_FILE);
 	const network = isRecognizedCredentials(value) ? value['defaultNetwork'] : undefined;
-	return isValidSugarNetwork(network) ? network : DEFAULT_NETWORK;
+	return isSugarNetwork(network) ? network : DEFAULT_NETWORK;
 }
 
 function emptyCredentials(): StoredCredentials {
@@ -119,7 +108,7 @@ async function readCredentials({ forUpdate = false } = {}): Promise<StoredCreden
 	return {
 		...stored,
 		version: 1,
-		defaultNetwork: isValidSugarNetwork(network) ? network : DEFAULT_NETWORK,
+		defaultNetwork: isSugarNetwork(network) ? network : DEFAULT_NETWORK,
 		profiles: stored['profiles'],
 	};
 }

@@ -1,8 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { lookup } from 'node:dns/promises';
-import { BlockList, isIP } from 'node:net';
 import type { ClientWithExtensions } from '@mysten/sui/client';
 import type { Signer } from '@mysten/sui/cryptography';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
@@ -13,7 +11,6 @@ import {
 	normalizeStructTag,
 	normalizeSuiAddress,
 	normalizeSuiNSName,
-	SUI_DECIMALS,
 } from '@mysten/sui/utils';
 import {
 	sugar,
@@ -21,63 +18,45 @@ import {
 	type SugarNetwork,
 	SUPPORTED_SUI_NETWORKS,
 } from '@sugarcasino/sdk';
-import { formatBaseUnitAmount } from '../utils/index.js';
+import type { Game } from '@sugarcasino/sdk/games';
+import { toJsonValue } from '../utils/json.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import { requireChoice } from '../utils/validation.js';
 import { readPersistedDefaultNetwork } from '../wallet/credentials.js';
+import { sugarMvrName } from './defaults.js';
 import {
 	extractDryRunErrors,
 	resolveSugarEventPackages,
 	sugarEventPackageIds,
 	summarizeDryRun,
-	toJsonValue,
 } from './dry-run.js';
+import { getProviderUrl } from './provider.js';
+import { summarizeDryRunTransaction, summarizeTransaction } from './summary.js';
 import type {
 	BuilderMode,
 	BuildTransactionResult,
 	McpConfig,
 	RawDryRunResult,
 	SugarMcpConfigInput,
-	TransactionSummary,
 	TransactionSummaryContext,
-	TransactionSummaryDetails,
 } from './types.js';
 
-const DEFAULT_PROVIDER_URLS: Record<SugarNetwork, string> = {
-	mainnet: 'https://fullnode.mainnet.sui.io:443',
-	testnet: 'https://fullnode.testnet.sui.io:443',
-};
+type PackageKey = keyof McpConfig['sdk']['packageIds'];
+type ResolvablePackage = Game | 'referral' | 'nftV1' | 'core';
 
-// IPv4 subnets also match IPv4-mapped IPv6 addresses such as ::ffff:127.0.0.1.
-const PRIVATE_PROVIDER_ADDRESSES = new BlockList();
-for (const [address, prefix] of [
-	['0.0.0.0', 8],
-	['10.0.0.0', 8],
-	['100.64.0.0', 10],
-	['127.0.0.0', 8],
-	['169.254.0.0', 16],
-	['172.16.0.0', 12],
-	['192.0.0.0', 24],
-	['192.168.0.0', 16],
-	['198.18.0.0', 15],
-	['224.0.0.0', 4],
-	['240.0.0.0', 4],
-] as const) {
-	PRIVATE_PROVIDER_ADDRESSES.addSubnet(address, prefix, 'ipv4');
-}
-// `::/96` holds IPv4-compatible addresses such as ::7f00:1, and the translation prefixes embed IPv4 addresses.
-for (const [address, prefix] of [
-	['::', 96],
-	['64:ff9b::', 96],
-	['64:ff9b:1::', 48],
-	['2002::', 16],
-	['fc00::', 7],
-	['fe80::', 10],
-	['fec0::', 10],
-	['ff00::', 8],
-] as const) {
-	PRIVATE_PROVIDER_ADDRESSES.addSubnet(address, prefix, 'ipv6');
-}
+const SUGAR_PACKAGE_KEYS: Record<ResolvablePackage, PackageKey> = {
+	coinflip: 'coinflip',
+	core: 'core',
+	keno: 'keno',
+	limbo: 'limbo',
+	nftV1: 'nftV1',
+	plinko: 'plinko',
+	range: 'range',
+	referral: 'referral',
+	soccer: 'soccer',
+	wheel: 'wheel',
+	'pvp-coinflip': 'pvpCoinflip',
+};
 
 export function normalizeNetwork(network?: string): SugarNetwork {
 	const resolvedNetwork = network ?? readPersistedDefaultNetwork();
@@ -90,62 +69,6 @@ export function normalizeNetwork(network?: string): SugarNetwork {
 				`Unsupported network: ${resolvedNetwork}. Use one of: ${SUPPORTED_SUI_NETWORKS.join(', ')}.`,
 			),
 	});
-}
-
-export function getProviderUrl({
-	network,
-	providerUrl,
-}: {
-	network: SugarNetwork;
-	providerUrl?: string | undefined;
-}): string {
-	if (providerUrl != null) {
-		const host = providerHost(providerUrl);
-		if (host === 'localhost' || host.endsWith('.localhost') || isPrivateAddress(host)) {
-			throw privateProviderError(host);
-		}
-	}
-	return providerUrl ?? DEFAULT_PROVIDER_URLS[network];
-}
-
-function providerHost(providerUrl: string): string {
-	return new URL(providerUrl).hostname.replaceAll(/^\[|\]$/gu, '').replace(/\.$/u, '');
-}
-
-function isPrivateAddress(address: string): boolean {
-	const ipVersion = isIP(address);
-	return (
-		ipVersion !== 0 && PRIVATE_PROVIDER_ADDRESSES.check(address, ipVersion === 4 ? 'ipv4' : 'ipv6')
-	);
-}
-
-function privateProviderError(host: string): RangeError {
-	return new RangeError(
-		`Invalid providerUrl: ${host} is a loopback, private or link-local address. Use a public HTTPS Sui gRPC endpoint or omit providerUrl.`,
-	);
-}
-
-/**
- * Rejects a provider URL whose host name resolves to a private address. shortcut: the gRPC client
- * resolves the name again, so DNS rebinding between the two lookups still passes; pin the resolved
- * address in the transport if that matters.
- */
-export async function assertPublicProviderUrl(providerUrl: string): Promise<void> {
-	const host = providerHost(providerUrl);
-	if (isIP(host) !== 0) {
-		getProviderUrl({ network: 'mainnet', providerUrl });
-		return;
-	}
-	let addresses: Array<{ address: string }>;
-	try {
-		addresses = await lookup(host, { all: true, order: 'verbatim' });
-	} catch {
-		// A name that does not resolve cannot reach any address either.
-		return;
-	}
-	if (addresses.some(({ address }) => isPrivateAddress(address))) {
-		throw privateProviderError(host);
-	}
 }
 
 export type SugarClientBundle = {
@@ -190,6 +113,23 @@ export function resolveDefaultCoinType({
 	coinType?: string | undefined;
 }): string {
 	return normalizeStructTag(coinType ?? config.sdk.coins.sui.coinType);
+}
+
+export function getSugarPackageId({
+	config,
+	pkg,
+}: {
+	config: McpConfig;
+	pkg: ResolvablePackage;
+}): string {
+	// nftV1 has no MVR fallback; its package id comes from the SDK config.
+	const packageId =
+		config.sdk.packageIds[SUGAR_PACKAGE_KEYS[pkg]] ??
+		(pkg === 'nftV1' ? undefined : sugarMvrName(pkg));
+	if (packageId == null || packageId === '') {
+		throw new RangeError(`Missing Sugar package id for ${pkg}.`);
+	}
+	return packageId;
 }
 
 export async function resolveOwnerAddress({
@@ -240,106 +180,6 @@ async function dryRunTransaction({
 			balanceChanges: true,
 		},
 	});
-}
-
-function summaryDetails(context: TransactionSummaryContext): TransactionSummaryDetails {
-	return {
-		...(context.game ? { game: context.game } : {}),
-		...(context.action ? { action: context.action } : {}),
-		...(context.coinType != null && context.coinType !== ''
-			? { coinType: normalizeStructTag(context.coinType) }
-			: {}),
-		...(context.cashStake == null
-			? {}
-			: { cashStake: context.cashStake, cashStakeDisplay: context.cashStakeDisplay }),
-		...(context.betCount == null ? {} : { betCount: context.betCount }),
-		...(context.stake == null ? {} : { stake: String(context.stake) }),
-		...(context.stakeDisplay != null && context.stakeDisplay !== ''
-			? { stakeDisplay: context.stakeDisplay }
-			: {}),
-		...(context.coinDecimals == null ? {} : { coinDecimals: context.coinDecimals }),
-		...(context.gameInputs ? { gameInputs: context.gameInputs } : {}),
-	};
-}
-
-function summarizeDryRunTransaction({
-	transaction,
-	context = {},
-}: {
-	transaction: Transaction;
-	context?: TransactionSummaryContext | undefined;
-}): TransactionSummary {
-	let data: ReturnType<Transaction['getData']>;
-	try {
-		data = transaction.getData();
-	} catch {
-		const gasBudget = context.gasBudget == null ? null : String(context.gasBudget);
-		return {
-			sender: null,
-			gasBudget,
-			gasBudgetDisplay:
-				gasBudget == null
-					? null
-					: formatBaseUnitAmount({ value: gasBudget, decimals: SUI_DECIMALS }),
-			gasPrice: null,
-			commandCount: 0,
-			commands: [],
-			inputs: 0,
-			objectInputs: [],
-			...summaryDetails(context),
-		};
-	}
-
-	return summarizeTransaction(data, context);
-}
-
-function summarizeTransaction(
-	data: ReturnType<Transaction['getData']>,
-	context: TransactionSummaryContext,
-): TransactionSummary {
-	const commands = (data.commands ?? []).map((command) => {
-		const kind = command.$kind ?? Object.keys(command)[0] ?? 'Unknown';
-		const moveCall = command.MoveCall;
-		const target =
-			moveCall?.package != null &&
-			moveCall?.package !== '' &&
-			moveCall?.module &&
-			moveCall?.function
-				? `${moveCall.package}::${moveCall.module}::${moveCall.function}`
-				: undefined;
-		return {
-			kind,
-			...(target != null && target !== '' ? { target } : {}),
-			...(moveCall?.typeArguments ? { typeArguments: moveCall.typeArguments } : {}),
-		};
-	});
-
-	const objectInputs: Array<string> = [];
-	for (const input of data.inputs ?? []) {
-		const objectId =
-			input.UnresolvedObject?.objectId ??
-			input.Object?.ImmOrOwnedObject?.objectId ??
-			input.Object?.Receiving?.objectId ??
-			input.Object?.SharedObject?.objectId;
-		if (objectId != null) {
-			objectInputs.push(objectId);
-		}
-	}
-
-	return {
-		sender: data.sender ?? null,
-		gasBudget: data.gasData?.budget == null ? null : String(data.gasData.budget),
-		gasBudgetDisplay:
-			data.gasData?.budget == null
-				? null
-				: formatBaseUnitAmount({ value: data.gasData.budget, decimals: SUI_DECIMALS }),
-		gasPrice: data.gasData?.price == null ? null : String(data.gasData.price),
-		commandCount: commands.length,
-		commands,
-		inputs: data.inputs?.length ?? 0,
-		objectInputs,
-		...summaryDetails(context),
-	};
 }
 
 export async function buildTransactionResult({

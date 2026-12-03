@@ -1,9 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { parseStructTag } from '@mysten/sui/utils';
 import { type AnyRecord, asRecord, isRecord } from '../../../utils/record.js';
-import { amountText, dynamicEntries } from './format.js';
+import { parseStructName } from '../../../utils/type-tag.js';
+import { amountText, baseUnitsText, dynamicEntries } from './format.js';
 import type { DefinitionEntry } from './types.js';
 
 export type InspectorViewModel = {
@@ -72,11 +72,7 @@ function coinBadgeFor(coinType: unknown): string | null {
 		return null;
 	}
 
-	try {
-		return parseStructTag(coinType).name;
-	} catch {
-		return fallbackStructName(coinType);
-	}
+	return parseStructName(coinType) ?? fallbackStructName(coinType);
 }
 
 function scalarText(value: unknown): string {
@@ -161,13 +157,13 @@ export function createInspectorViewModel({
 			[
 				amountLabel,
 				hasStakeDisplay
-					? `${scalarText(summary['stakeDisplay'])} (${scalarText(summary['stake'])} base units)`
+					? baseUnitsText(scalarText(summary['stakeDisplay']), scalarText(summary['stake']))
 					: summary['stake'],
 			],
 			[
 				'Wallet contribution',
 				summary['cashStake'] !== summary['stake'] && summary['cashStake'] != null
-					? `${scalarText(summary['cashStakeDisplay'])} (${scalarText(summary['cashStake'])} base units)`
+					? baseUnitsText(scalarText(summary['cashStakeDisplay']), scalarText(summary['cashStake']))
 					: null,
 			],
 			['Bets', summary['betCount']],
@@ -187,7 +183,7 @@ export function createInspectorViewModel({
 			[
 				'Gas budget',
 				hasGasBudgetDisplay
-					? `${scalarText(summary['gasBudgetDisplay'])} (${scalarText(summary['gasBudget'])} base units)`
+					? baseUnitsText(scalarText(summary['gasBudgetDisplay']), scalarText(summary['gasBudget']))
 					: summary['gasBudget'],
 			],
 			['Gas computation', amountText(gasUsed['computation'])],

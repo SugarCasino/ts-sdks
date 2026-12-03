@@ -6,7 +6,7 @@ import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { TransactionDataBuilder } from '@mysten/sui/transactions';
 import { fromBase64, normalizeSuiAddress } from '@mysten/sui/utils';
 import type { SugarNetwork } from '@sugarcasino/sdk';
-import { getProviderUrl } from '../runtime/client.js';
+import { getProviderUrl } from '../runtime/provider.js';
 import { TOOL_NAMES } from '../tools/names.js';
 import {
 	EXECUTION_REQUEST_ID_BYTES,
@@ -15,10 +15,15 @@ import {
 	WALLET_STATE_TOKEN_BYTES,
 } from '../utils/crypto.js';
 import { isNonArrayRecord } from '../utils/record.js';
+import { onChainText } from '../utils/text.js';
+import {
+	MAX_TIMEOUT_MS,
+	normalizeWalletAddress,
+	resolvePositiveInteger,
+} from '../utils/validation.js';
 import {
 	clearCredentials,
 	loadCredentials,
-	normalizeWalletAddress,
 	removeProfile,
 	saveProfile,
 	type WalletProfile,
@@ -30,8 +35,8 @@ import {
 	getLoopbackServerPort,
 	LOOPBACK_HOST,
 	loopbackOrigin,
+	readLimitedBody,
 } from './loopback.js';
-import { MAX_TIMEOUT_MS, resolvePositiveInteger } from './utils.js';
 
 export const DEFAULT_TIMEOUT_MS: number = 5 * 60_000;
 export const DEFAULT_MAX_BODY_BYTES: number = 16 * 1024;
@@ -88,13 +93,7 @@ function walletError(value: unknown): string {
 	if (typeof value !== 'string') {
 		return 'Wallet approval failed';
 	}
-	const text = value.replaceAll(/[\p{Cc}\p{Cf}]+/gu, ' ').trim();
-	if (text === '') {
-		return 'Wallet approval failed';
-	}
-	return text.length > MAX_WALLET_ERROR_LENGTH
-		? `${text.slice(0, MAX_WALLET_ERROR_LENGTH)}…`
-		: text;
+	return onChainText(value, MAX_WALLET_ERROR_LENGTH) || 'Wallet approval failed';
 }
 
 export function getExecutionStatus(requestId: string): ExecutionStatus | null {
@@ -166,33 +165,6 @@ function resolveBridgeOptions(options: BridgeOptions = {}): {
 	};
 }
 
-function readBody({
-	request,
-	maxBodyBytes,
-}: {
-	request: IncomingMessage;
-	maxBodyBytes: number;
-}): Promise<string> {
-	return new Promise<string>((resolve, reject) => {
-		const decoder = new TextDecoder();
-		let body = '';
-		let length = 0;
-		request.on('data', (chunk: Uint8Array) => {
-			length += chunk.length;
-			if (length > maxBodyBytes) {
-				request.destroy();
-				reject(new RangeError('Request body is too large.'));
-				return;
-			}
-			body += decoder.decode(chunk, { stream: true });
-		});
-		request.on('end', () => {
-			resolve(body + decoder.decode());
-		});
-		request.on('error', reject);
-	});
-}
-
 function isCallback(request: IncomingMessage, url: URL): boolean {
 	return request.method === 'POST' && url.pathname === '/callback';
 }
@@ -215,7 +187,13 @@ async function readCallback({
 	maxBodyBytes: number;
 	state: string;
 }): Promise<Record<string, unknown> | null> {
-	const payload: unknown = JSON.parse(await readBody({ request, maxBodyBytes }));
+	const payload: unknown = JSON.parse(
+		await readLimitedBody({
+			request,
+			maxBytes: maxBodyBytes,
+			tooLargeMessage: 'Request body is too large.',
+		}),
+	);
 	if (!isNonArrayRecord(payload)) {
 		throw new TypeError('Expected a JSON object.');
 	}

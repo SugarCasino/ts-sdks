@@ -3,6 +3,7 @@
 
 import { asRecord } from '../../../utils/record.js';
 import { DefinitionList, InspectorTable, Panel } from '../components/inspector-components.js';
+import { balanceText } from '../lib/format.js';
 
 export function WalletView({ payload }: { payload: unknown }) {
 	const result = asRecord(payload);
@@ -39,10 +40,7 @@ export function WalletView({ payload }: { payload: unknown }) {
 									>
 										{String(balance['symbol'] ?? balance['coinType'])}
 									</td>
-									<td className="px-3 py-2 font-mono">
-										{String(balance['balanceDisplay'] ?? balance['balance'])}{' '}
-										{typeof balance['symbol'] === 'string' ? balance['symbol'] : ''}
-									</td>
+									<td className="px-3 py-2 font-mono">{balanceText(balance)}</td>
 								</tr>
 							);
 						})}
@@ -60,10 +58,7 @@ export function WalletView({ payload }: { payload: unknown }) {
 							const coin = asRecord(item);
 							return (
 								<tr className="bg-card/45" key={String(coin['objectId'])}>
-									<td className="px-3 py-2 font-mono">
-										{String(coin['balanceDisplay'] ?? coin['balance'])}{' '}
-										{typeof coin['symbol'] === 'string' ? coin['symbol'] : ''}
-									</td>
+									<td className="px-3 py-2 font-mono">{balanceText(coin)}</td>
 									<td
 										className="max-w-72 truncate px-3 py-2 font-mono"
 										title={String(coin['type'])}

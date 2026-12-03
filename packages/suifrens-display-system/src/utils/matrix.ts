@@ -67,14 +67,19 @@ export function translateMatrix(x: number, y: number): Matrix {
 	return [1, 0, 0, 1, x, y];
 }
 
+/** Applies `transform` around (`pivotX`, `pivotY`) instead of the origin. */
+function aroundPivot(transform: Matrix, pivotX: number, pivotY: number): Matrix {
+	return multiplyMatrix(
+		translateMatrix(pivotX, pivotY),
+		multiplyMatrix(transform, translateMatrix(-pivotX, -pivotY)),
+	);
+}
+
 export function rotateMatrix(angleDeg: number, pivotX: number, pivotY: number): Matrix {
 	const angle = (angleDeg * Math.PI) / 180;
 	const cos = Math.cos(angle);
 	const sin = Math.sin(angle);
-	const translateToOrigin = translateMatrix(-pivotX, -pivotY);
-	const rotation: Matrix = [cos, sin, -sin, cos, 0, 0];
-	const translateBack = translateMatrix(pivotX, pivotY);
-	return multiplyMatrix(translateBack, multiplyMatrix(rotation, translateToOrigin));
+	return aroundPivot([cos, sin, -sin, cos, 0, 0], pivotX, pivotY);
 }
 
 export function scaleMatrix(
@@ -83,8 +88,5 @@ export function scaleMatrix(
 	pivotX: number,
 	pivotY: number,
 ): Matrix {
-	const translateToOrigin = translateMatrix(-pivotX, -pivotY);
-	const scale: Matrix = [scaleX, 0, 0, scaleY, 0, 0];
-	const translateBack = translateMatrix(pivotX, pivotY);
-	return multiplyMatrix(translateBack, multiplyMatrix(scale, translateToOrigin));
+	return aroundPivot([scaleX, 0, 0, scaleY, 0, 0], pivotX, pivotY);
 }

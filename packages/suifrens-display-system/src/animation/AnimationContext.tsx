@@ -12,9 +12,10 @@ import {
 } from 'react';
 import { observePlaybackVisibility } from '../helpers/animation/playback-visibility.js';
 import type { AnimationConfig, AnimationShadow } from '../types/animation.type.js';
+import { nowMs } from '../utils/now.js';
 import { AnimationController } from './animation-controller.js';
 import { AnimationStore } from './animation-store.js';
-import { getCorePresetSequence } from './presets/core.js';
+import { getCorePresetSequence } from './presets/core-lookup.js';
 import { isDeferredPreset, loadDeferredPresetSequence } from './presets/resolver.js';
 import { startWaapiAnimation } from './waapi-backend.js';
 
@@ -122,7 +123,7 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 		}
 
 		let raf: number | null = null;
-		let last = performance.now();
+		let last = nowMs();
 
 		const tick = (time: number): void => {
 			raf = null;
@@ -135,7 +136,7 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 
 		const play = (): void => {
 			if (raf == null && controller.needsAnimationFrame()) {
-				last = performance.now();
+				last = nowMs();
 				raf = requestAnimationFrame(tick);
 			}
 		};

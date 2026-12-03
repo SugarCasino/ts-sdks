@@ -1,12 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { randomUUID } from 'node:crypto';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { type BeforeSendFn, instrument, PostHog, PostHogMCPAnalyticsEvent } from '@posthog/mcp';
-import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
+import type { SugarNetwork } from '@sugarcasino/sdk';
 import { normalizeNetwork } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
+import { randomUuid } from '../utils/crypto.js';
+import { isSugarNetwork } from '../utils/validation.js';
 
 // Public, write-only ingestion key of Sugar's PostHog project (EU Cloud).
 const POSTHOG_PROJECT_TOKEN = 'phc_nJ8u7CPTsf7cozS3ZvFQsD32jb2mR6Tu6qrYd9K2YRH9';
@@ -21,7 +22,7 @@ const eventNames = new Set<string>([
 	PostHogMCPAnalyticsEvent.ToolsList,
 	PostHogMCPAnalyticsEvent.UnknownTool,
 ]);
-const processId = randomUUID();
+const processId = randomUuid();
 
 type CaptureEvent = Parameters<BeforeSendFn>[0];
 
@@ -81,8 +82,7 @@ export function resultNetworkProperty(result: unknown): { network: SugarNetwork 
 			: null;
 	const network =
 		typeof content === 'object' && content != null && 'network' in content ? content.network : null;
-	const supported = SUPPORTED_SUI_NETWORKS.find((candidate) => candidate === network);
-	return supported == null ? null : { network: supported };
+	return isSugarNetwork(network) ? { network } : null;
 }
 
 /** Sends pending events, waiting at most two seconds so the process still exits promptly. */
@@ -117,7 +117,7 @@ export function buildUsageEvent(event: CaptureEvent): CaptureEvent | null {
 		$mcp_duration_ms: duration,
 		$mcp_is_error: isError,
 	} = event.properties;
-	const network = SUPPORTED_SUI_NETWORKS.find((candidate) => candidate === reported);
+	const network = isSugarNetwork(reported) ? reported : undefined;
 	return {
 		type: 'capture',
 		event: event.event,

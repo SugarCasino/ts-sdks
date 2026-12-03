@@ -5,19 +5,11 @@ import { formatAddress } from '@mysten/sui/utils';
 import { type JSX, useState } from 'react';
 import { asRecord } from '../../../utils/record.js';
 import { DefinitionList, InspectorTable, Panel } from '../components/inspector-components.js';
-
-function isHttpUrl(value: string): boolean {
-	try {
-		const url = new URL(value);
-		return url.protocol === 'https:';
-	} catch {
-		return false;
-	}
-}
+import { isHttpsUrl } from '../lib/url.js';
 
 function NftImage({ name, url }: { name: string; url: unknown }): JSX.Element {
 	const imageUrl = typeof url === 'string' ? url : '';
-	const [failed, setFailed] = useState(!isHttpUrl(imageUrl));
+	const [failed, setFailed] = useState(!isHttpsUrl(imageUrl));
 
 	if (failed) {
 		return (

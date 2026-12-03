@@ -1,7 +1,11 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { normalizeSuiAddress } from '@mysten/sui/utils';
+import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { type Game, GAMES } from '@sugarcasino/sdk/games';
+import { POSITIVE_INTEGER_PATTERN } from './amount.js';
+
 /** Upper bound on provider pages read by one tool call, so a provider cannot paginate forever. */
 export const MAX_PROVIDER_PAGES: number = 100;
 
@@ -58,4 +62,86 @@ export function requireGame(value: unknown): Game {
 		createError: () =>
 			new RangeError(`Unsupported game: ${game}. Use one of: ${GAMES.join(', ')}.`),
 	});
+}
+
+export function toPositiveInteger({
+	value,
+	fieldName,
+}: {
+	value: unknown;
+	fieldName: string;
+}): number | bigint {
+	if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
+		return value;
+	}
+	if (typeof value === 'string' && POSITIVE_INTEGER_PATTERN.test(value)) {
+		return BigInt(value);
+	}
+	throw new TypeError(`Missing or invalid ${fieldName}. Provide a positive integer.`);
+}
+
+export function requireNumber({ value, fieldName }: { value: unknown; fieldName: string }): number {
+	if (typeof value === 'number' && Number.isFinite(value)) {
+		return value;
+	}
+	throw new TypeError(`Missing or invalid numeric field: ${fieldName}.`);
+}
+
+export function requireNumberArray({
+	value,
+	fieldName,
+}: {
+	value: unknown;
+	fieldName: string;
+}): Array<number> {
+	if (
+		Array.isArray(value) &&
+		value.length > 0 &&
+		value.every(
+			(item: unknown): item is number => typeof item === 'number' && Number.isFinite(item),
+		)
+	) {
+		return value;
+	}
+	throw new TypeError(`Missing or invalid numeric array field: ${fieldName}.`);
+}
+
+/** Whether a value names a network the Sugar SDK supports. */
+export function isSugarNetwork(value: unknown): value is SugarNetwork {
+	return SUPPORTED_SUI_NETWORKS.some((network) => network === value);
+}
+
+/** Largest delay `setTimeout` honors; larger values fire after 1 ms. */
+export const MAX_TIMEOUT_MS: number = 2_147_483_647;
+
+export function resolvePositiveInteger({
+	value,
+	name,
+	defaultValue,
+	max,
+}: {
+	value: number | string | undefined;
+	name: string;
+	defaultValue: number;
+	max?: number | undefined;
+}): number {
+	if (value == null || value === '') {
+		return defaultValue;
+	}
+	const parsed = typeof value === 'number' ? value : Number(value);
+	if (!Number.isInteger(parsed) || parsed <= 0) {
+		throw new RangeError(`${name} must be a positive integer.`);
+	}
+	if (max != null && parsed > max) {
+		throw new RangeError(`${name} must be at most ${max}.`);
+	}
+	return parsed;
+}
+
+/** Normalizes a hex Sui address, or returns `undefined` when the value is not one. */
+export function normalizeWalletAddress(value: unknown): string | undefined {
+	if (typeof value !== 'string' || !/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value.trim())) {
+		return undefined;
+	}
+	return normalizeSuiAddress(value.trim());
 }

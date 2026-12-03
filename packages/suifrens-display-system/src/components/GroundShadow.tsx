@@ -5,13 +5,14 @@
 import { useEffect, useRef } from 'react';
 import { AnimatedAccessory } from '../animation/AnimatedAccessory.js';
 import { useAnimationShadow, useAnimationStore } from '../animation/AnimationContext.js';
+import { SUIFREN_CANVAS_SIZE } from '../constants/viewport.js';
 
 const SHADOW_OPACITY = 0.3;
 const SHADOW_CENTER = { x: 1400.4, y: 2615.2 };
 const SHADOW_RADII = { x: 472.8, y: 130.6 };
 const SHADOW_PROJECTION_SCALE_Y = 0.12;
 const SHADOW_PROJECTION_TRANSLATE_Y = 2435.2;
-const SHADOW_PROJECTION_CENTER_Y = 1500;
+const SHADOW_PROJECTION_CENTER_Y = SUIFREN_CANVAS_SIZE / 2;
 
 export function StandingGroundShadow() {
 	return (

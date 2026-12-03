@@ -1714,6 +1714,8 @@ const TALK_MICROPHONE_SEQUENCE: AnimationSequence = {
 	],
 };
 
+// Kept in this file: scripts/generate-preset-catalogues.ts imports it directly with Node, which cannot
+// resolve runtime imports of other .ts sources.
 function combineSequences(name: string, items: Array<SequenceWithHold>): AnimationSequence {
 	const trackMap = new Map<AnimationPart, Array<AnimationKeyframe>>();
 	let offset = 0;
@@ -1785,8 +1787,3 @@ export const CORE_PRESET_SEQUENCES = {
 	talkMicrophone: TALK_MICROPHONE_SEQUENCE,
 	walkJumpSit: SHOWCASE_SEQUENCE,
 } satisfies AnimationPresetCatalogue;
-
-export function getCorePresetSequence(name: string): AnimationSequence | undefined {
-	const presets: AnimationPresetCatalogue = CORE_PRESET_SEQUENCES;
-	return presets[name];
-}

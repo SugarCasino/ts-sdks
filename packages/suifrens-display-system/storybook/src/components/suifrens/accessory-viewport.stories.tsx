@@ -7,15 +7,10 @@ import {
 	type AccessoryViewport,
 	VIP_CROWN_ACCESSORIES,
 } from '@sugarcasino/suifrens-display-system/accessories';
+import { DEFAULT_CAPY_ATTRIBUTES } from '../../utils/default-attributes.js';
 
 const crown = VIP_CROWN_ACCESSORIES.find(({ name }) => name === 'legend')!;
-const attributes = {
-	mainColor: '6fbbee',
-	secondaryColor: 'e6fbff',
-	skin: 'basic',
-	expression: 'happy',
-	earShape: 'default',
-} as const;
+const attributes = DEFAULT_CAPY_ATTRIBUTES;
 
 const meta = {
 	title: 'Suifrens/Accessories/Viewport',

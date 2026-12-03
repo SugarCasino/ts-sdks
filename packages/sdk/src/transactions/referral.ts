@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Transaction } from '@mysten/sui/transactions';
-import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import { normalizeStructTag } from '@mysten/sui/utils';
 import {
 	claimCommissionBalance,
 	claimReferrerLevelUpUsdRewardsV2,
@@ -13,7 +13,7 @@ import type {
 	ClaimReferralLevelUpUsdRewardsOptions,
 	WithConfig,
 } from '../types/index.js';
-import { createBaseTransaction } from './shared.js';
+import { createBaseTransaction, transferToOwner } from './shared.js';
 
 export function buildClaimReferralCommissionTransaction(
 	options: WithConfig<ClaimReferralCommissionOptions>,
@@ -29,7 +29,7 @@ export function buildClaimReferralCommissionTransaction(
 		}),
 	);
 
-	tx.transferObjects([claimedCoin], tx.pure.address(normalizeSuiAddress(owner)));
+	transferToOwner(tx, claimedCoin, owner);
 
 	return tx;
 }
@@ -48,7 +48,7 @@ export function buildClaimReferralLevelUpUsdRewardsTransaction(
 		}),
 	);
 
-	tx.transferObjects([claimedCoin], tx.pure.address(normalizeSuiAddress(owner)));
+	transferToOwner(tx, claimedCoin, owner);
 
 	return tx;
 }

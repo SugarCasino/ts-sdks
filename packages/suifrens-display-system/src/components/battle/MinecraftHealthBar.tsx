@@ -2,74 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { CSSProperties } from 'react';
+import { buildHeartPixels, HEART_HEIGHT, HEART_WIDTH } from '../../helpers/battle/heart-pixels.js';
 import type { MinecraftHealthBarProps } from '../../types/battle.type.js';
 
 type HeartFill = 0 | 0.5 | 1;
 
-type Pixel = { x: number; y: number };
-
 const DEFAULT_MAX_HEALTH = 20;
 const DEFAULT_HEART_COUNT = 10;
 const DEFAULT_HEART_SIZE_PX = 16;
-
-const HEART_SHAPE = [
-	'..##.##..',
-	'.#######.',
-	'#########',
-	'#########',
-	'.#######.',
-	'..#####..',
-	'...###...',
-	'....#....',
-	'.........',
-] as const;
-
-const HEART_WIDTH = HEART_SHAPE[0].length;
-const HEART_HEIGHT = HEART_SHAPE.length;
-
-function isFilled(x: number, y: number): boolean {
-	return HEART_SHAPE[y]?.[x] === '#';
-}
-
-function buildHeartPixels(): { outlinePixels: Array<Pixel>; fillPixels: Array<Pixel> } {
-	const shapePixels: Array<Pixel> = [];
-	for (let y = 0; y < HEART_HEIGHT; y += 1) {
-		for (let x = 0; x < HEART_WIDTH; x += 1) {
-			if (isFilled(x, y)) {
-				shapePixels.push({ x, y });
-			}
-		}
-	}
-
-	const outlinePixels: Array<Pixel> = [];
-	const fillPixels: Array<Pixel> = [];
-
-	for (const pixel of shapePixels) {
-		const { x, y } = pixel;
-		const neighbors: Array<Pixel> = [
-			{ x: x + 1, y },
-			{ x: x - 1, y },
-			{ x, y: y + 1 },
-			{ x, y: y - 1 },
-		];
-		const isOutline = neighbors.some(
-			({ x: neighborX, y: neighborY }) =>
-				neighborX < 0 ||
-				neighborX >= HEART_WIDTH ||
-				neighborY < 0 ||
-				neighborY >= HEART_HEIGHT ||
-				!isFilled(neighborX, neighborY),
-		);
-
-		if (isOutline) {
-			outlinePixels.push(pixel);
-		} else {
-			fillPixels.push(pixel);
-		}
-	}
-
-	return { outlinePixels, fillPixels };
-}
 
 const { outlinePixels, fillPixels } = buildHeartPixels();
 
@@ -109,6 +49,7 @@ export function MinecraftHealthBar({
 	showNumbers = false,
 	style,
 }: MinecraftHealthBarProps) {
+	// Not clamp(): with a negative maxHealth, clamp returns maxHealth while this returns 0.
 	const clampedHealth = Math.max(0, Math.min(health, maxHealth));
 	// Only whole hearts are drawn, so the health math uses the same whole count.
 	const resolvedHearts = Math.max(0, Math.floor(hearts));

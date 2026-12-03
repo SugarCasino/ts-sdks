@@ -7,6 +7,7 @@ import {
 	type CapyAttributes,
 	EAR_GENE_TO_EAR_SHAPE,
 } from '@sugarcasino/suifrens-display-system/attributes';
+import { DEFAULT_CAPY_ATTRIBUTES } from '../../utils/default-attributes.js';
 import { SuiLogo } from '../logos/SuiLogo.js';
 import { characterControls } from './character-controls.js';
 import {
@@ -35,12 +36,7 @@ type Story = StoryObj<typeof meta>;
 export const Basic: Story = {
 	argTypes: { expression: { table: { disable: true } } },
 	render: (props) => <CharacterPreview {...props} preview={ExpressionGallery} />,
-	args: {
-		mainColor: '6fbbee',
-		secondaryColor: 'e6fbff',
-		skin: 'basic',
-		earShape: 'default',
-	},
+	args: DEFAULT_CAPY_ATTRIBUTES,
 };
 
 export const ExpressionTransition: Story = {
@@ -120,9 +116,7 @@ export const Snake: Story = {
 
 export const WithShadow: Story = {
 	args: {
-		mainColor: '6fbbee',
-		secondaryColor: 'e6fbff',
-		skin: 'basic',
+		...DEFAULT_CAPY_ATTRIBUTES,
 		earShape: 'wild',
 		expression: 'bigSmile',
 		shadow: true,
@@ -132,9 +126,7 @@ export const WithShadow: Story = {
 export const WithLogo: Story = {
 	...WithShadow,
 	args: {
-		mainColor: '6fbbee',
-		secondaryColor: 'e6fbff',
-		skin: 'basic',
+		...DEFAULT_CAPY_ATTRIBUTES,
 		earShape: 'wild',
 		expression: 'bigSmile',
 		logo: <SuiLogo />,
@@ -144,11 +136,10 @@ export const WithLogo: Story = {
 export const Incognito: Story = {
 	...WithShadow,
 	args: {
+		...DEFAULT_CAPY_ATTRIBUTES,
 		mainColor: 'ffffff',
 		secondaryColor: 'ffffff',
-		skin: 'basic',
 		earShape: 'wild',
-		expression: 'happy',
 		incognito: true,
 	},
 };

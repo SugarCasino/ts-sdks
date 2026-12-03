@@ -6,10 +6,9 @@ import type { JSX } from 'react';
 import type { AnimationPart } from './animation.type.js';
 import type { RunnerKitOptions } from './runner-kit.type.js';
 import type { SoccerTeamCountryCode, SoccerTeamKit, SoccerTeamSide } from './soccer-kit.type.js';
+import type { SuiFrenSpecies } from './suifren.type.js';
 
 export type AccessoryAssetVariant = 'default' | 'body' | 'left' | 'right' | 'leftLeg' | 'rightLeg';
-
-export type SuiFrenSpecies = 'capy' | 'bullshark';
 
 export type AccessoryPlacement = {
 	x?: number;
@@ -59,7 +58,7 @@ export type AccessorySlots<T extends SuiFrenAccessory = SuiFrenAccessory | Acces
 	Partial<Record<string, T>>;
 
 type BodyAccessoryProps = {
-	layer?: 'body' | 'left' | 'right';
+	layer?: Extract<AccessoryAssetVariant, 'body' | 'left' | 'right'>;
 };
 
 export type AccessoryRendererProps = BodyAccessoryProps & {

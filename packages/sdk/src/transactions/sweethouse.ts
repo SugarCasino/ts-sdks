@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { coinWithBalance, type Transaction } from '@mysten/sui/transactions';
-import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import { normalizeStructTag } from '@mysten/sui/utils';
 import { StakedCoin } from '../contracts/core/house.js';
 import {
 	claimOwnRedeemRequestAfterDelay,
@@ -16,7 +16,7 @@ import type {
 	RedeemSweetHouseRequestOptions,
 	WithConfig,
 } from '../types/index.js';
-import { createBaseTransaction, transactionAmount } from './shared.js';
+import { createBaseTransaction, transactionAmount, transferToOwner } from './shared.js';
 
 export function buildDepositSweetHouseTransaction(
 	options: WithConfig<DepositSweetHouseOptions>,
@@ -40,7 +40,7 @@ export function buildDepositSweetHouseTransaction(
 		}),
 	);
 
-	tx.transferObjects([stakedCoins], tx.pure.address(normalizeSuiAddress(owner)));
+	transferToOwner(tx, stakedCoins, owner);
 
 	return tx;
 }

@@ -4,6 +4,7 @@
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { BullsharkAttributes } from '@sugarcasino/suifrens-display-system/attributes';
+import { DEFAULT_BULLSHARK_ATTRIBUTES } from '../../utils/default-attributes.js';
 import { SuiLogo } from '../logos/SuiLogo.js';
 import { characterControls } from './character-controls.js';
 import {
@@ -29,12 +30,7 @@ type Story = StoryObj<typeof meta>;
 export const Basic: Story = {
 	argTypes: { expression: { table: { disable: true } } },
 	render: (props) => <CharacterPreview {...props} preview={ExpressionGallery} />,
-	args: {
-		mainColor: '6fbbee',
-		secondaryColor: 'e6fbff',
-		skin: 'basic',
-		finStyle: 'classic',
-	},
+	args: DEFAULT_BULLSHARK_ATTRIBUTES,
 };
 
 export const ExpressionTransition: Story = {
@@ -114,10 +110,7 @@ export const Snake: Story = {
 
 export const WithShadow: Story = {
 	args: {
-		mainColor: '6fbbee',
-		secondaryColor: 'e6fbff',
-		skin: 'basic',
-		finStyle: 'classic',
+		...DEFAULT_BULLSHARK_ATTRIBUTES,
 		expression: 'grimace',
 		shadow: true,
 	},
@@ -126,10 +119,7 @@ export const WithShadow: Story = {
 export const WithLogo: Story = {
 	...WithShadow,
 	args: {
-		mainColor: '6fbbee',
-		secondaryColor: 'e6fbff',
-		skin: 'basic',
-		finStyle: 'classic',
+		...DEFAULT_BULLSHARK_ATTRIBUTES,
 		expression: 'bigSmile',
 		logo: <SuiLogo />,
 	},
@@ -138,11 +128,9 @@ export const WithLogo: Story = {
 export const Incognito: Story = {
 	...WithShadow,
 	args: {
+		...DEFAULT_BULLSHARK_ATTRIBUTES,
 		mainColor: 'ffffff',
 		secondaryColor: 'ffffff',
-		skin: 'basic',
-		finStyle: 'classic',
-		expression: 'happy',
 		incognito: true,
 	},
 };

@@ -8,8 +8,10 @@ import {
 	type PvPCoinflipAction,
 	type StandardGame,
 } from '@sugarcasino/sdk/games';
+import { coinMetadataForAmount, resolveCoinMetadata } from '../../runtime/coins.js';
 import {
 	createSugarClient,
+	getSugarPackageId,
 	type ReadOnlyPlan,
 	resolveDefaultCoinType,
 	type SugarClientBundle,
@@ -19,11 +21,18 @@ import {
 import {
 	BASE_UNIT_AMOUNT_PATTERN,
 	formatBaseUnitAmount,
-	POSITIVE_INTEGER_PATTERN,
 	toBaseUnits,
 	toCurrencyAmountText,
 } from '../../utils/index.js';
-import { requireChoice, requireString } from '../../utils/validation.js';
+import {
+	requireChoice,
+	requireNumber,
+	requireNumberArray,
+	requireString,
+	toPositiveInteger,
+} from '../../utils/validation.js';
+import { resolveTransactionOwner } from '../../wallet/owner.js';
+import { GAME_LABELS } from '../names.js';
 import {
 	COINFLIP_REQUIRED_FIELDS,
 	type CoinflipInput,
@@ -48,14 +57,9 @@ import {
 import {
 	assertTrustedExecutionConfig,
 	asTextResponse,
-	coinMetadataForAmount,
 	finishTransaction,
-	GAME_LABELS,
 	getConfigInput,
 	getMode,
-	getSugarPackageId,
-	resolveCoinMetadata,
-	resolveTransactionOwner,
 } from './shared.js';
 
 type BetTransactionToolInput =
@@ -390,48 +394,6 @@ const BET_COUNT_LIMITS: Partial<Record<Game, { parameter: string; label: string 
 	soccer: { parameter: 'max_number_of_shots', label: 'shots' },
 	wheel: { parameter: 'max_number_of_spins', label: 'spins' },
 };
-
-function toPositiveInteger({
-	value,
-	fieldName,
-}: {
-	value: unknown;
-	fieldName: string;
-}): number | bigint {
-	if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
-		return value;
-	}
-	if (typeof value === 'string' && POSITIVE_INTEGER_PATTERN.test(value)) {
-		return BigInt(value);
-	}
-	throw new TypeError(`Missing or invalid ${fieldName}. Provide a positive integer.`);
-}
-
-function requireNumber({ value, fieldName }: { value: unknown; fieldName: string }): number {
-	if (typeof value === 'number' && Number.isFinite(value)) {
-		return value;
-	}
-	throw new TypeError(`Missing or invalid numeric field: ${fieldName}.`);
-}
-
-function requireNumberArray({
-	value,
-	fieldName,
-}: {
-	value: unknown;
-	fieldName: string;
-}): Array<number> {
-	if (
-		Array.isArray(value) &&
-		value.length > 0 &&
-		value.every(
-			(item: unknown): item is number => typeof item === 'number' && Number.isFinite(item),
-		)
-	) {
-		return value;
-	}
-	throw new TypeError(`Missing or invalid numeric array field: ${fieldName}.`);
-}
 
 function gameMoveAction(game: Game, action: PvPCoinflipAction | undefined) {
 	if (game !== 'pvp-coinflip') {

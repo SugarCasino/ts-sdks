@@ -1,6 +1,8 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { Game } from '@sugarcasino/sdk/games';
+
 export const TOOL_NAMES = {
 	setupSessionWallet: 'setup_session_wallet',
 	fundSessionWallet: 'fund_session_wallet',
@@ -35,3 +37,14 @@ export const TOOL_NAMES = {
 	buildPvpCoinflipJoinTransaction: 'build_pvp_coinflip_join_transaction',
 	buildPvpCoinflipCancelTransaction: 'build_pvp_coinflip_cancel_transaction',
 } as const;
+
+export const GAME_LABELS = {
+	coinflip: 'Coinflip',
+	keno: 'Keno',
+	limbo: 'Limbo',
+	plinko: 'Plinko',
+	range: 'Range',
+	soccer: 'Soccer',
+	wheel: 'Wheel',
+	'pvp-coinflip': 'PvP Coinflip',
+} as const satisfies Record<Game, string>;

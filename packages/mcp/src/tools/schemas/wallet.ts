@@ -4,7 +4,7 @@
 import { z } from 'zod/v4';
 import { HEX_16_BYTE_PATTERN } from '../../utils/crypto.js';
 import { networkInputSchema, readInputSchema } from './config.js';
-import { COIN_TYPE_DESCRIPTION } from './shared.js';
+import { coinTypeSchema, sessionWalletIdBaseSchema } from './shared.js';
 
 export const DEFAULT_WALLET_COIN_PAGE_SIZE = 50;
 const MAX_WALLET_COIN_PAGE_SIZE = 100;
@@ -17,12 +17,9 @@ const walletOwnerSchema = z
 	.optional()
 	.describe('Optional Sui address or SuiNS name. Defaults to the connected MCP wallet.');
 
-const sessionWalletIdSchema = z
-	.uuid()
-	.optional()
-	.describe(
-		'Optional ID of the named local session wallet. Defaults to the first wallet when used by a session-wallet tool.',
-	);
+const sessionWalletIdSchema = sessionWalletIdBaseSchema.describe(
+	'Optional ID of the named local session wallet. Defaults to the first wallet when used by a session-wallet tool.',
+);
 
 export const getWalletBalancesInputSchema = readInputSchema
 	.extend({ owner: walletOwnerSchema, sessionWalletId: sessionWalletIdSchema })
@@ -32,7 +29,7 @@ export const listWalletCoinsInputSchema = readInputSchema
 	.extend({
 		owner: walletOwnerSchema,
 		sessionWalletId: sessionWalletIdSchema,
-		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
+		coinType: coinTypeSchema,
 		cursor: z.string().min(1).nullable().optional(),
 		limit: z
 			.number()

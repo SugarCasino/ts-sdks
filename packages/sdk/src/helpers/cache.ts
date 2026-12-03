@@ -20,9 +20,24 @@ type ReadCacheParams<T> = {
 	key: CacheKey;
 	load: () => T | Promise<T>;
 	options: ReadCacheOptions;
+	/** Ends this caller's wait without cancelling the read that other callers share. */
+	signal?: AbortSignal | undefined;
 };
 
-export function readCache<T>({ cache, key, load, options }: ReadCacheParams<T>): T | Promise<T> {
+export function readCache<T>({ signal, ...params }: ReadCacheParams<T>): T | Promise<T> {
+	if (signal == null) {
+		return readCacheEntry(params);
+	}
+	signal.throwIfAborted();
+	return waitForRead(readCacheEntry(params), signal);
+}
+
+function readCacheEntry<T>({
+	cache,
+	key,
+	load,
+	options,
+}: Omit<ReadCacheParams<T>, 'signal'>): T | Promise<T> {
 	if (options.ignoreCache === true) {
 		cache.clear(key);
 	}
@@ -74,4 +89,24 @@ function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
 		'then' in value &&
 		typeof value.then === 'function'
 	);
+}
+
+async function waitForRead<T>(result: T | Promise<T>, signal: AbortSignal): Promise<T> {
+	if (!(result instanceof Promise)) {
+		return result;
+	}
+
+	const aborted = Promise.withResolvers<never>();
+	const onAbort = () => {
+		aborted.reject(signal.reason);
+	};
+	signal.addEventListener('abort', onAbort, { once: true });
+	try {
+		if (signal.aborted) {
+			onAbort();
+		}
+		return await Promise.race([result, aborted.promise]);
+	} finally {
+		signal.removeEventListener('abort', onAbort);
+	}
 }

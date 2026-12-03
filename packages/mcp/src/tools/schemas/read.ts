@@ -4,14 +4,14 @@
 import { z } from 'zod/v4';
 import { GAMES } from '@sugarcasino/sdk/games';
 import { readInputSchema } from './config.js';
-import { COIN_TYPE_DESCRIPTION } from './shared.js';
+import { coinTypeSchema } from './shared.js';
 
 export const readGameMetadataInputSchema = readInputSchema
 	.extend({
 		game: z
 			.enum(GAMES)
 			.describe('Required single Sugar game id whose live on-chain parameters should be read.'),
-		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
+		coinType: coinTypeSchema,
 		ignoreCache: z
 			.boolean()
 			.optional()

@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from 'zod/v4';
-import { SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
+import { type SugarCoin, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
+import type { SugarConfig } from '../../runtime/types.js';
 
 const coinMetadataSchema = z
 	.object({
@@ -27,21 +28,21 @@ const configOverridesSchema = z
 				range: z.string().min(1).optional(),
 				soccer: z.string().min(1).optional(),
 				wheel: z.string().min(1).optional(),
-			})
+			} satisfies Record<keyof SugarConfig['packageIds'], z.ZodType>)
 			.strict()
 			.optional(),
 		objectIds: z
 			.object({
 				sweetHouse: z.string().min(1).optional(),
 				nftV1Factory: z.string().min(1).optional(),
-			})
+			} satisfies Record<keyof SugarConfig['objectIds'], z.ZodType>)
 			.strict()
 			.optional(),
 		coins: z
 			.object({
 				sui: coinMetadataSchema.optional(),
 				usdc: coinMetadataSchema.optional(),
-			})
+			} satisfies Record<SugarCoin, z.ZodType>)
 			.strict()
 			.optional(),
 	})

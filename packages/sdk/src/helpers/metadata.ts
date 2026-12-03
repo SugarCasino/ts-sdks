@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { fromHex, isValidSuiAddress } from '@mysten/sui/utils';
+import { fromHex, isValidSuiAddress, normalizeSuiAddress } from '@mysten/sui/utils';
 import type {
 	BetMetadataInput,
 	BetMetadataValue,
@@ -64,4 +64,22 @@ export function encodeBetMetadata({
 		keys,
 		values,
 	};
+}
+
+export function resolvePartnerAddress(partner: string | undefined): string | undefined {
+	if (partner === undefined) {
+		return undefined;
+	}
+
+	if (typeof partner !== 'string' || partner.trim().length === 0) {
+		throw new TypeError('Partner must be a non-empty string');
+	}
+
+	const normalizedPartner = normalizeSuiAddress(partner);
+
+	if (!isValidSuiAddress(normalizedPartner)) {
+		throw new TypeError('Invalid partner address');
+	}
+
+	return normalizedPartner;
 }

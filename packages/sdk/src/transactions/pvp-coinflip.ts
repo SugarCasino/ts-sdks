@@ -16,15 +16,14 @@ import {
 import { resolvePriceInfoObjectId } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
-import { checkSpendingLimit } from '../helpers/spending-limit.js';
 import type {
 	PvPCoinflipTransactionOptions,
 	WithClient,
 	WithConfig,
 	WithPartner,
 } from '../types/index.js';
-import { parseCoinType } from '../utils/parser.js';
-import { createBaseTransaction, transactionAmount } from './shared.js';
+import { parseCoinType } from '../utils/type-tag.js';
+import { createBaseTransaction, spendingLimitedCoin, transactionAmount } from './shared.js';
 
 /**
  * Creates the asynchronous coin-selection thunk used when joining a PvP game.
@@ -47,10 +46,11 @@ function buildPvPCoinflipJoinBetCoin(
 		if (coinType !== options.coinType) {
 			throw new RangeError('The selected coin type does not match the PvP lobby currency.');
 		}
-		return tx.coin({
+		return spendingLimitedCoin(tx, {
 			type: coinType,
-			balance: checkSpendingLimit(BigInt(json.stake_per_player), options.maxStake),
-			...optionalOptions({ useGasCoin: options.useGasCoin }),
+			amount: BigInt(json.stake_per_player),
+			maximum: options.maxStake,
+			useGasCoin: options.useGasCoin,
 		});
 	};
 }

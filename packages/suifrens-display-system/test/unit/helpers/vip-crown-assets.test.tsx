@@ -5,12 +5,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ACCESSORIES } from '../../../src/constants/accessories.js';
-import {
-	VIP_CROWN_ACCESSORIES,
-	VIP_CROWN_ACCESSORY_NAMES,
-} from '../../../src/constants/vip-crowns.js';
+import { VIP_CROWN_ACCESSORY_NAMES } from '../../../src/constants/vip-crowns.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../src/embed.js';
+import {
+	ACCESSORIES,
+	VIP_CROWN_ACCESSORIES,
+} from '../../../src/helpers/accessories/accessory-catalogue.js';
 import { getVipCrownAssetSrc } from '../../../src/helpers/accessories/vip-crown-assets.js';
 import { SuiFrenImage } from '../../../src/index.js';
 

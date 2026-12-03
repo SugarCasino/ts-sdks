@@ -49,3 +49,12 @@ export function composePartTransform(
 	}
 	return matrixToString(composed);
 }
+
+/** Restores `transform`, removing the attribute when there is none. */
+export function setTransformAttribute(element: Element, transform: string | undefined): void {
+	if (transform == null) {
+		element.removeAttribute('transform');
+	} else {
+		element.setAttribute('transform', transform);
+	}
+}

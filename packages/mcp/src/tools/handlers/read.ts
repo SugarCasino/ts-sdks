@@ -1,34 +1,70 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { optionalOptions } from '@sugarcasino/sdk/utils';
+import { coinMetadataForAmount } from '../../runtime/coins.js';
 import {
 	createSugarClient,
+	getSugarPackageId,
 	type ListNftsResult,
 	type ReadGameMetadataResult,
 	resolveOwnerAddress,
-	toJsonValue,
 	type ToolTextResult,
 } from '../../runtime/index.js';
-import { formatBaseUnitAmount } from '../../utils/index.js';
-import { optionalOptions } from '../../utils/options.js';
+import { formatBaseUnitAmount, isAmountFieldName, isRecord } from '../../utils/index.js';
+import { toJsonValue } from '../../utils/json.js';
+import { onChainText } from '../../utils/text.js';
 import { requireGame, requireNextCursor, requireString } from '../../utils/validation.js';
+import { GAME_LABELS } from '../names.js';
 import type { ListNftsInput, ReadGameMetadataInput } from '../schemas/index.js';
-import {
-	asTextResponse,
-	coinMetadataForAmount,
-	formatGameParameters,
-	GAME_LABELS,
-	getConfigInput,
-	getSugarPackageId,
-	onChainText,
-	supportedFeatures,
-	supportedGames,
-} from './shared.js';
+import { supportedFeatures, supportedGames } from './config.js';
+import { asTextResponse, getConfigInput } from './shared.js';
 
 // NFT text is returned to the model, so it is kept single-purpose and bounded.
 const MAX_NFT_NAME_LENGTH = 100;
 const MAX_NFT_DESCRIPTION_LENGTH = 1000;
 const MAX_NFT_URL_LENGTH = 2048;
+
+function formatGameParameterValue({
+	key,
+	value,
+	decimals,
+}: {
+	key: string;
+	value: unknown;
+	decimals: number;
+}): unknown {
+	if (Array.isArray(value)) {
+		return value.map((item) => formatGameParameterValue({ key, value: item, decimals }));
+	}
+	if (isRecord(value)) {
+		return formatGameParameters({
+			parameters: value,
+			decimals,
+		});
+	}
+	return isAmountFieldName(key) &&
+		(typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint')
+		? {
+				raw: String(value),
+				display: formatBaseUnitAmount({ value, decimals }),
+			}
+		: value;
+}
+
+function formatGameParameters({
+	parameters,
+	decimals,
+}: {
+	parameters: Record<string, unknown>;
+	decimals: number;
+}): Record<string, unknown> {
+	const formatted: Record<string, ReturnType<typeof formatGameParameterValue>> = {};
+	for (const key of Object.keys(parameters)) {
+		formatted[key] = formatGameParameterValue({ key, value: parameters[key], decimals });
+	}
+	return formatted;
+}
 
 export async function readGameMetadataTool(
 	input: Partial<ReadGameMetadataInput> = {},

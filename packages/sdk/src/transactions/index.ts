@@ -11,5 +11,6 @@ export * from './range.js';
 export * from './referral.js';
 export * from './shared.js';
 export * from './soccer.js';
+export * from './standard-game.js';
 export * from './sweethouse.js';
 export * from './wheel.js';

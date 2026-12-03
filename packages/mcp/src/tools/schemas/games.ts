@@ -6,12 +6,13 @@ import { COIN_SIDES } from '@sugarcasino/sdk/games';
 import { POSITIVE_INTEGER_PATTERN } from '../../utils/index.js';
 import { configInputSchema } from './config.js';
 import {
-	ADDRESS_DESCRIPTION,
-	BUILDER_MODES,
-	COIN_TYPE_DESCRIPTION,
+	builderModeSchema,
+	coinTypeSchema,
 	CURRENCY_AMOUNT_DESCRIPTION,
 	currencyAmountSchema,
 	executionWalletFields,
+	gasBudgetSchema,
+	optionalOwnerSchema,
 	requireTransactionFields,
 	suiObjectIdSchema,
 } from './shared.js';
@@ -37,14 +38,11 @@ const moveU8Schema = z.number().int().min(0).max(MOVE_U8_MAX);
 
 const commonBuildInputSchema = configInputSchema
 	.extend({
-		mode: z
-			.enum(BUILDER_MODES)
-			.default('build')
-			.describe('Build, dry-run, or return a read-only plan.'),
-		owner: z.string().min(1).optional().describe(ADDRESS_DESCRIPTION),
-		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
+		mode: builderModeSchema,
+		owner: optionalOwnerSchema,
+		coinType: coinTypeSchema,
 		metadata: metadataSchema.optional().describe('Metadata values encoded by @sugarcasino/sdk.'),
-		gasBudget: z.number().int().positive().optional().describe('Optional gas budget in MIST.'),
+		gasBudget: gasBudgetSchema,
 		useGasCoin: z
 			.boolean()
 			.optional()
@@ -173,7 +171,6 @@ export const pvpCoinflipJoinInputSchema = commonBuildInputSchema
 			.optional()
 			.describe('Maximum stake in the selected currency. Required for session execution.'),
 		gameId: suiObjectIdSchema.optional().describe('PvP Coinflip game object id.'),
-		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
 	})
 	.strict()
 	.superRefine((input, context) => {
@@ -183,7 +180,6 @@ export const pvpCoinflipJoinInputSchema = commonBuildInputSchema
 export const pvpCoinflipCancelInputSchema = cancelBuildInputSchema
 	.extend({
 		gameId: suiObjectIdSchema.optional().describe('PvP Coinflip game object id.'),
-		coinType: z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION),
 	})
 	.strict()
 	.superRefine((input, context) => {

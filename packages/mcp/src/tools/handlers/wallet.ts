@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SugarNetwork } from '@sugarcasino/sdk';
+import { optionalOptions } from '@sugarcasino/sdk/utils';
+import { resolveCoinDisplayMetadata } from '../../runtime/coins.js';
 import {
 	createSugarClient,
 	type SugarClientBundle,
 	type ToolTextResult,
 } from '../../runtime/index.js';
 import { createQrCodeDataUrl, formatCoinBalance, runSugarCommand } from '../../utils/index.js';
-import { optionalOptions } from '../../utils/options.js';
 import { requireNextCursor } from '../../utils/validation.js';
 import {
 	createSessionWalletSetup,
@@ -18,6 +19,7 @@ import {
 	refreshExecutionStatus,
 	resolveWebOrigin,
 } from '../../wallet/index.js';
+import { resolveWalletOwner } from '../../wallet/owner.js';
 import { selectSessionWallet } from '../../wallet/session-storage.js';
 import { TOOL_NAMES } from '../names.js';
 import type {
@@ -29,12 +31,7 @@ import type {
 	SessionWalletInput,
 } from '../schemas/index.js';
 import { DEFAULT_WALLET_COIN_PAGE_SIZE } from '../schemas/wallet.js';
-import {
-	asTextResponse,
-	getConfigInput,
-	resolveCoinDisplayMetadata,
-	resolveWalletOwner,
-} from './shared.js';
+import { asTextResponse, getConfigInput } from './shared.js';
 const COIN_METADATA_BATCH_SIZE = 8;
 /** Unconfigured coin types whose metadata one balance read looks up; others show their type name. */
 const MAX_COIN_METADATA_LOOKUPS = 50;

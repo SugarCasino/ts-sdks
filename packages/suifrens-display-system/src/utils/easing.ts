@@ -21,3 +21,8 @@ export function getEasing(name: EasingName | undefined): EasingFunction {
 	}
 	return EASINGS[name] ?? EASINGS.linear;
 }
+
+/** Hermite smoothstep for progress in [0, 1]. */
+export function smoothstep(progress: number): number {
+	return progress * progress * (3 - 2 * progress);
+}

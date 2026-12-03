@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ACCESSORIES, type AccessoryKit } from '@sugarcasino/suifrens-display-system/accessories';
+import type { AccessoryKit } from '@sugarcasino/suifrens-display-system/accessories';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import {
 	resolveSoccerCountryCode,
@@ -10,28 +10,20 @@ import {
 	type SoccerTeamCountryCode,
 	type SoccerTeamSide,
 } from '@sugarcasino/suifrens-display-system/kits';
+import {
+	DEFAULT_BULLSHARK_ATTRIBUTES,
+	DEFAULT_CAPY_ATTRIBUTES,
+} from '../../utils/default-attributes.js';
+import { findAccessory } from '../../utils/find-accessory.js';
 import { KitRendererComparison } from './KitRendererComparison.js';
 
-const capyAttributes = {
-	mainColor: '6fbbee',
-	secondaryColor: 'e6fbff',
-	skin: 'basic',
-	earShape: 'default',
-	expression: 'happy',
-} as const;
+const capyAttributes = DEFAULT_CAPY_ATTRIBUTES;
+const bullsharkAttributes = DEFAULT_BULLSHARK_ATTRIBUTES;
 
-const bullsharkAttributes = {
-	mainColor: '6fbbee',
-	secondaryColor: 'e6fbff',
-	skin: 'basic',
-	finStyle: 'classic',
-	expression: 'happy',
-} as const;
-
-const teamShirt = ACCESSORIES.find((accessory) => accessory.name === 'soccer team shirt')!;
-const teamTrunks = ACCESSORIES.find((accessory) => accessory.name === 'soccer team swim trunks')!;
-const leftGothBoot = ACCESSORIES.find((accessory) => accessory.name === 'left goth boot')!;
-const rightGothBoot = ACCESSORIES.find((accessory) => accessory.name === 'right goth boot')!;
+const teamShirt = findAccessory('soccer team shirt')!;
+const teamTrunks = findAccessory('soccer team swim trunks')!;
+const leftGothBoot = findAccessory('left goth boot')!;
+const rightGothBoot = findAccessory('right goth boot')!;
 
 const countries = Object.keys(SOCCER_TEAM_KITS)
 	.filter((code) => code !== 'GLOBAL')

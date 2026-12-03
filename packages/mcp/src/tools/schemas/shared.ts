@@ -8,7 +8,7 @@ import { CURRENCY_AMOUNT_PATTERN } from '../../utils/index.js';
 export const BUILDER_MODES = ['build', 'dry-run', 'read-only', 'execute'] as const;
 export const ADDRESS_DESCRIPTION: string =
 	'Sui address or SuiNS name such as 0xabc..., name.sui, or sub.name.sui; required for build and dry-run modes.';
-export const COIN_TYPE_DESCRIPTION: string =
+const COIN_TYPE_DESCRIPTION =
 	'Move coin type such as 0x2::sui::SUI. Defaults to the SDK-configured SUI coin type.';
 export const CURRENCY_AMOUNT_DESCRIPTION: string =
 	'Currency amount in the chosen coin, converted to base units using the configured coin decimals.';
@@ -18,6 +18,21 @@ export const currencyAmountSchema = z.union([
 	z.string().regex(CURRENCY_AMOUNT_PATTERN),
 ]);
 
+export const builderModeSchema = z
+	.enum(BUILDER_MODES)
+	.default('build')
+	.describe('Build, dry-run, or return a read-only plan.');
+export const optionalOwnerSchema = z.string().min(1).optional().describe(ADDRESS_DESCRIPTION);
+export const coinTypeSchema = z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION);
+export const gasBudgetSchema = z
+	.number()
+	.int()
+	.positive()
+	.optional()
+	.describe('Optional gas budget in MIST.');
+/** Each tool describes the session wallet id for its own use. */
+export const sessionWalletIdBaseSchema = z.uuid().optional();
+
 export const executionWalletFields = {
 	executionWallet: z
 		.enum(['connected', 'session'])
@@ -25,10 +40,9 @@ export const executionWalletFields = {
 		.describe(
 			'For execute mode, use connected for browser approval or session to sign and submit with the local session wallet. Session execution requires an explicit network.',
 		),
-	sessionWalletId: z
-		.uuid()
-		.optional()
-		.describe('Named local session wallet used when executionWallet is session.'),
+	sessionWalletId: sessionWalletIdBaseSchema.describe(
+		'Named local session wallet used when executionWallet is session.',
+	),
 };
 
 export const suiObjectIdSchema = z

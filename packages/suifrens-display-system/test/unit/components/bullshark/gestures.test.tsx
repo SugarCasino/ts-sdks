@@ -3,12 +3,12 @@
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ACCESSORIES } from '../../../../src/constants/accessories.js';
 import {
 	ANIMATION_PART_ATTRIBUTE,
 	GESTURE_ATTRIBUTE,
 } from '../../../../src/constants/data-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../../src/embed.js';
+import { ACCESSORIES } from '../../../../src/helpers/accessories/accessory-catalogue.js';
 import { SuiFrenImage } from '../../../../src/index.js';
 import type { AnimationConfig } from '../../../../src/types/animation.type.js';
 import { parseMatrix } from '../../../../src/utils/matrix.js';

@@ -3,4 +3,6 @@
 
 export * from './client.js';
 export * from './dry-run.js';
+export * from './provider.js';
 export * from './types.js';
+export { toJsonValue } from '../utils/json.js';

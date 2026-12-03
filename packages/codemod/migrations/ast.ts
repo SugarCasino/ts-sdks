@@ -19,6 +19,25 @@ export function sourceName(root: SgRoot<TSX>) {
 	return (root.relativeFilename() || root.filename()).replaceAll(/\p{Cc}/gu, '?');
 }
 
+/** Returns a function that warns with the file name and the node's line. */
+export function reporter(root: SgRoot<TSX>) {
+	const filename = sourceName(root);
+	return (node: Node, message: string) => {
+		console.warn(`${filename}:${node.range().start.line + 1} ${message}`);
+	};
+}
+
+/** Wraps `value` in the quote character that `literal` uses. */
+export function requote(literal: Node, value: string) {
+	const quote = literal.text().charAt(0);
+	return quote + value + quote;
+}
+
+/** Named children without comments. */
+export function codeChildren(node: Node | null | undefined) {
+	return node?.children().filter((child) => child.isNamed() && !child.is('comment')) ?? [];
+}
+
 export function hasTypeModifier(node: Node) {
 	return node.children().some((part) => part.kind() === 'type');
 }

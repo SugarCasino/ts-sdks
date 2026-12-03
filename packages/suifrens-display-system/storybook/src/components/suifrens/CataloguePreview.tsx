@@ -4,10 +4,14 @@
 import type { SuiFrenImageProps } from '@sugarcasino/suifrens-display-system';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
+import {
+	DEFAULT_BULLSHARK_ATTRIBUTES,
+	DEFAULT_CAPY_ATTRIBUTES,
+} from '../../utils/default-attributes.js';
 
 const species = [
-	{ label: 'Bullshark', traits: { finStyle: 'classic' } },
-	{ label: 'Capy', traits: { earShape: 'default' } },
+	{ label: 'Bullshark', attributes: DEFAULT_BULLSHARK_ATTRIBUTES },
+	{ label: 'Capy', attributes: DEFAULT_CAPY_ATTRIBUTES },
 ] as const;
 
 type Props = Pick<SuiFrenImageProps, 'accessories' | 'animation'> & {
@@ -28,18 +32,12 @@ export function CataloguePreview({ title, subtitle, expression = 'happy', ...pro
 				)}
 			</div>
 			<div className="mt-4 grid grid-cols-2 gap-3">
-				{species.map(({ label, traits }) => (
+				{species.map(({ label, attributes }) => (
 					<figure key={label} className="flex flex-col items-center gap-2">
 						<div className="aspect-square w-full max-w-44">
 							<SuiFrenImage
 								{...props}
-								attributes={{
-									...traits,
-									mainColor: '6fbbee',
-									secondaryColor: 'e6fbff',
-									skin: 'basic',
-									expression,
-								}}
+								attributes={{ ...attributes, expression }}
 								shadow
 								style={{ width: '100%', height: '100%' }}
 							/>

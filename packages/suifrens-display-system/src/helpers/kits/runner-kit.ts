@@ -2,19 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { HEX_COLOR_PATTERN } from '../../constants/patterns.js';
+import {
+	DEFAULT_BIB_NUMBER,
+	DEFAULT_RUNNER_COLOR,
+	MAX_BIB_NUMBER,
+	MIN_BIB_NUMBER,
+	RUNNER_ACCESSORY_NAMES,
+} from '../../constants/runner-kit.js';
 import type { AccessoryMetadata } from '../../types/accessory.type.js';
 import type { RunnerKitOptions } from '../../types/runner-kit.type.js';
-
-const DEFAULT_BIB_NUMBER = 1;
-const MIN_BIB_NUMBER = 1;
-const MAX_BIB_NUMBER = 99;
-
-export const RUNNER_ACCESSORY_NAMES = new Set([
-	'runner singlet',
-	'runner shorts',
-	'runner headband',
-	'runner shoes',
-]);
 
 export function resolveRunnerKit(value: unknown): Required<RunnerKitOptions> {
 	const {
@@ -23,7 +19,8 @@ export function resolveRunnerKit(value: unknown): Required<RunnerKitOptions> {
 		mirrorBib,
 	} = value != null && typeof value === 'object' ? (value as RunnerKitOptions) : {};
 	return {
-		color: typeof color === 'string' && HEX_COLOR_PATTERN.test(color) ? color : '#ef8fae',
+		color:
+			typeof color === 'string' && HEX_COLOR_PATTERN.test(color) ? color : DEFAULT_RUNNER_COLOR,
 		number:
 			typeof bibNumber === 'number' &&
 			Number.isInteger(bibNumber) &&

@@ -5,16 +5,15 @@ import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { Transaction } from '@mysten/sui/transactions';
 import { describe, expect, it, vi } from 'vitest';
 import {
-	assertPublicProviderUrl,
 	buildTransactionResult,
 	createSugarClient,
 	executeSessionTransaction,
-	getProviderUrl,
 	normalizeNetwork,
 	resolveDefaultCoinType,
 	resolveOwnerAddress,
 	type SugarClientBundle,
 } from '../../src/runtime/client.js';
+import { assertPublicProviderUrl, getProviderUrl } from '../../src/runtime/provider.js';
 
 const { dnsLookup } = vi.hoisted(() => ({
 	dnsLookup: vi.fn<(host: string) => Promise<Array<{ address: string; family: number }>>>(),
