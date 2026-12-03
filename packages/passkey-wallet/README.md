@@ -9,7 +9,7 @@ Self-custodial Sui wallet unlocked by a passkey, exposed as a [Wallet Standard](
 
 Browser only. Requires a secure context (`https://` or `localhost`) and a passkey with PRF support. Passkeys without it are rejected with an error.
 
-## Install
+## Installation
 
 ```bash
 pnpm add @sugarcasino/passkey-wallet @mysten/sui
@@ -116,7 +116,7 @@ The browser only lets a page use an `rpId` equal to its own domain or a parent d
 
 The package includes [an agent skill](skills/passkey-wallet/SKILL.md) that loads full instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. Install the full skills with `npx skills add SugarCasino/agent-skills --skill passkey-wallet`.
 
-## Development
+## Demo
 
 [`demo/`](demo) creates or recovers a passkey wallet, signs a message, signs a transaction and executes it on testnet.
 
