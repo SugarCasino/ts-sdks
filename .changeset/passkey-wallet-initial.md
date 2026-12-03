@@ -1,0 +1,5 @@
+---
+'@sugarcasino/passkey-wallet': minor
+---
+
+- Add `registerPasskeyWallet()` and `PasskeyWallet`, a Wallet Standard wallet unlocked by a passkey. It derives a secp256r1 key with the WebAuthn PRF extension, so a synced passkey opens the same wallet on every device. The unlocked key is a non-extractable WebCrypto key kept in IndexedDB for `sessionDurationMs` (7 days by default, `0` for memory only), so it signs personal messages and transactions and executes them without further prompts, even after a reload. `passkey.promptTimeoutMs` (60 seconds by default) sets how long a passkey prompt waits, `create({ label })` names the passkey in the password manager, and `wallet.name` and `wallet.icon` set how the wallet appears in wallet lists. Reconnecting after a disconnect asks for the passkey once, and an expired key asks again at the next signature. Recoverable failures throw `PasskeyCancelledError`, `PasskeyPrfUnsupportedError` or `PasskeyWalletMismatchError`, all extending `PasskeyWalletError`. `recover()` opens an existing wallet with a single prompt. `localStorage` holds only the public key and credential ID, and connection changes follow across tabs.

@@ -5,13 +5,14 @@
 
 ## Workspace map
 
-This private pnpm workspace has four ESM-only publishable packages, an integration app, Storybook and a Fastify example.
+This private pnpm workspace has five ESM-only publishable packages, an integration app, Storybook and a Fastify example.
 
 | Scoped instructions | Scope |
 | --- | --- |
 | [`packages/codemod/AGENTS.md`](packages/codemod/AGENTS.md) | `@sugarcasino/codemod`: migration CLI, workflow registration, fixture tests |
 | [`packages/sdk/AGENTS.md`](packages/sdk/AGENTS.md) | `@sugarcasino/sdk`: public SDK APIs, transaction builders, generated Move bindings, configuration, SDK tests |
 | [`packages/mcp/AGENTS.md`](packages/mcp/AGENTS.md) | `@sugarcasino/mcp`: stdio protocol, tools, wallet bridges, inspector App, MCP tests |
+| [`packages/passkey-wallet/AGENTS.md`](packages/passkey-wallet/AGENTS.md) | `@sugarcasino/passkey-wallet`: Wallet Standard passkey wallet, WebAuthn provider |
 | [`packages/suifrens-display-system/AGENTS.md`](packages/suifrens-display-system/AGENTS.md) | Display rendering, compatibility, release validation |
 | [`playground/AGENTS.md`](playground/AGENTS.md) | Private `@sugarcasino/sdk-playground` Next.js integration app |
 

@@ -1,0 +1,101 @@
+# `@sugarcasino/passkey-wallet`
+
+Self-custodial Sui wallet unlocked by a passkey, exposed as a [Wallet Standard](https://docs.sui.io/standards/wallet-standard) wallet so dApp Kit lists it with the other wallets.
+
+- The wallet key is a secp256r1 key derived from the passkey with the [WebAuthn PRF extension](https://w3c.github.io/webauthn/#prf-extension). A synced passkey (iCloud Keychain, Google Password Manager, a password manager) opens the same wallet on every device. A lost, unsynced passkey cannot be recovered.
+- Once unlocked, the key is a non-extractable WebCrypto key kept in IndexedDB for `sessionDurationMs` (7 days by default), so signatures and page reloads need no prompt. The browser cannot export it. Once it expires, the next signature asks for the passkey again, even if the page stayed open. A disconnect deletes it.
+- `localStorage` holds only the public key and credential ID.
+- A script injected into the page can sign while the wallet is unlocked, as with a zkLogin session key.
+
+Browser only. Requires a secure context (`https://` or `localhost`) and a passkey with PRF support. Passkeys without it are rejected with an error.
+
+## Install
+
+```bash
+pnpm add @sugarcasino/passkey-wallet @mysten/sui
+```
+
+## Usage
+
+```ts
+import { createDAppKit } from '@mysten/dapp-kit-react';
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { registerPasskeyWallet } from '@sugarcasino/passkey-wallet';
+
+const dAppKit = createDAppKit({
+	networks: ['testnet'],
+	createClient: (network) =>
+		new SuiGrpcClient({ network, baseUrl: 'https://fullnode.testnet.sui.io:443' }),
+});
+
+const { wallet, unregister } = registerPasskeyWallet({
+	clients: [dAppKit.getClient('testnet')],
+	passkey: { rpName: 'My App', rpId: 'example.com' },
+});
+```
+
+| Option | Description |
+| --- | --- |
+| `clients` | One client per supported network. They build and execute transactions. |
+| `sessionDurationMs` | How long a session lasts once the passkey unlocks the wallet. Signatures and reloads need no prompt until it ends. Defaults to 7 days. `0` keeps the key in memory only, so the session ends at the next reload. |
+| `passkey.rpName` | Name shown in the passkey prompts. |
+| `passkey.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. Fix it before users hold funds: a passkey only works on its domain. |
+| `passkey.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
+| `wallet.name` | Name in wallet lists, such as the dApp Kit connect modal. Defaults to `Passkey`. dApp Kit reconnects a wallet by its name, so keep it stable. |
+| `wallet.icon` | Icon in wallet lists, as a data URL. Defaults to a key. |
+
+### Create, recover, reconnect
+
+| Action | Call | Passkey prompts |
+| --- | --- | --- |
+| Create a new wallet | `await wallet.create({ label })` | 1 (2 if the authenticator cannot evaluate PRF at creation) |
+| Open an existing passkey wallet on a new browser | `await wallet.recover()` | 1 |
+| Reconnect after a disconnect | `standard:connect`, such as `dAppKit.connectWallet({ wallet })` | 1 |
+| Reload the page | dApp Kit auto-connect | 0 while the saved key is valid, else 1 at the first signature |
+| Sign after unlocking | Any signing feature | 0 |
+
+`label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `passkey.rpName`.
+
+`standard:connect` never creates a passkey: with no known wallet it runs `recover()`. Call `create()` or `recover()` first, then `connectWallet()` so dApp Kit marks the wallet as connected:
+
+```tsx
+const dAppKit = useDAppKit();
+const uiWallet = useWallets().find(({ name }) => name === wallet.name);
+
+async function createWallet() {
+	await wallet.create();
+	await dAppKit.connectWallet({ wallet: uiWallet! });
+}
+```
+
+`wallet.knownAddress` returns the address last used on this browser, or `null`, so the UI can offer to reconnect instead of creating a wallet.
+
+Connections and disconnections follow across tabs. If the browser blocks storage or IndexedDB, the wallet stays connected and unlocked until the page reloads. `unregister()` also stops following other tabs.
+
+### Sign and execute
+
+The wallet implements `sui:signPersonalMessage`, `sui:signTransaction` and `sui:signAndExecuteTransaction`. Use them through dApp Kit as with any wallet. Signatures are standard secp256r1 Sui signatures, verified, for example with `verifyPersonalMessageSignature()` from `@mysten/sui/verify`.
+
+### Errors
+
+Errors the user can recover from extend `PasskeyWalletError`:
+
+| Error | Cause | What to show |
+| --- | --- | --- |
+| `PasskeyCancelledError` | The passkey prompt was closed, refused or timed out. The wallet stays connected but locked. | Offer to try again: the next action asks for the passkey. |
+| `PasskeyPrfUnsupportedError` | The passkey manager does not support the PRF extension. | Suggest iCloud Keychain, Google Password Manager or another passkey manager. |
+| `PasskeyWalletMismatchError` | The chosen passkey opens another wallet than the connected one. | Ask for the passkey of the connected wallet, or disconnect. |
+
+```ts
+import { PasskeyCancelledError } from '@sugarcasino/passkey-wallet';
+
+try {
+	await dAppKit.signPersonalMessage({ message });
+} catch (error) {
+	if (error instanceof PasskeyCancelledError) {
+		// Show a retry button.
+	}
+}
+```
+
+Each error's `name` is its class name, so logs and error trackers show the type. `instanceof` also matches errors from another copy of the package, when npm or Yarn installs two.

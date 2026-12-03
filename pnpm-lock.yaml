@@ -443,6 +443,49 @@ importers:
         specifier: catalog:tooling
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/passkey-wallet:
+    dependencies:
+      '@mysten/utils':
+        specifier: ^0.4.2
+        version: 0.4.2
+      '@mysten/wallet-standard':
+        specifier: ^0.22.1
+        version: 0.22.1(@mysten/sui@3.0.1(typescript@7.0.2))
+      '@mysten/webcrypto-signer':
+        specifier: ^0.3.1
+        version: 0.3.1(@mysten/sui@3.0.1(typescript@7.0.2))
+      '@noble/curves':
+        specifier: ^2.4.0
+        version: 2.4.0
+      '@noble/hashes':
+        specifier: ^2.4.0
+        version: 2.4.0
+      '@scure/base':
+        specifier: ^2.4.0
+        version: 2.4.0
+      idb-keyval:
+        specifier: ^6.3.0
+        version: 6.3.0
+    devDependencies:
+      '@mysten/sui':
+        specifier: catalog:mysten
+        version: 3.0.1(typescript@7.0.2)
+      '@types/node':
+        specifier: catalog:typescript
+        version: 24.19.4
+      '@vitest/coverage-v8':
+        specifier: catalog:tooling
+        version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      tsdown:
+        specifier: catalog:tooling
+        version: 0.23.7(oxc-resolver@11.24.2)(typescript@7.0.2)
+      typescript:
+        specifier: catalog:typescript
+        version: 7.0.2
+      vitest:
+        specifier: catalog:tooling
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   packages/sdk:
     devDependencies:
       '@mysten/bcs':
@@ -1538,6 +1581,12 @@ packages:
 
   '@mysten/wallet-standard@0.22.1':
     resolution: {integrity: sha512-k4qucZUjRZWZ7jswZLUOdJ/PhTg7UeQuTzLvxb6JkG9rL4DfDYJTv1dSXS6EhvNoNno4ouGwozdNxBsSncX2Sw==}
+    peerDependencies:
+      '@mysten/sui': ^3.0.0
+
+  '@mysten/webcrypto-signer@0.3.1':
+    resolution: {integrity: sha512-BBbKSpkeW69nMg/sxmQ3PfVPa8eom9SzBodzO+HrThxbUS6O+6gMeOQ76X2ZqUKfwqn58OUxQWlDXZE7UzbaQQ==}
+    engines: {node: '>=22'}
     peerDependencies:
       '@mysten/sui': ^3.0.0
 
@@ -4343,6 +4392,9 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
+  idb-keyval@6.3.0:
+    resolution: {integrity: sha512-um+2dgAWmYsu615EXpWVwSmapJhON0G43t3Ka/EVaohzPQXSMqKEqeDK/oIW3Ow+BXaF2PvSc+oBTFp793A5Ow==}
+
   import-in-the-middle@3.7.1:
     resolution: {integrity: sha512-Bxnb2pIpS1C2PdtpQH6rar03EPLcOWUSb1xH+3MLKcEBwe/OiKide3RzMYbTAiasYjzJriehz5rdPZ5KFJSN6w==}
     engines: {node: '>=18'}
@@ -6448,6 +6500,11 @@ snapshots:
     dependencies:
       '@mysten/sui': 3.0.1(typescript@7.0.2)
       '@wallet-standard/core': 1.1.2
+
+  '@mysten/webcrypto-signer@0.3.1(@mysten/sui@3.0.1(typescript@7.0.2))':
+    dependencies:
+      '@mysten/sui': 3.0.1(typescript@7.0.2)
+      '@noble/curves': 2.4.0
 
   '@mysten/window-wallet-core@0.4.1(typescript@7.0.2)':
     dependencies:
@@ -8657,6 +8714,8 @@ snapshots:
   human-id@4.2.2: {}
 
   husky@9.1.7: {}
+
+  idb-keyval@6.3.0: {}
 
   import-in-the-middle@3.7.1:
     dependencies:
