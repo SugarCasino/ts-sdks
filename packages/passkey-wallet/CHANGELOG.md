@@ -1,5 +1,14 @@
 # @sugarcasino/passkey-wallet
 
+## 0.1.0-beta.1
+
+### Minor Changes
+
+- [#122](https://github.com/SugarCasino/ts-sdks/pull/122) [`c00d612`](https://github.com/SugarCasino/ts-sdks/commit/c00d6120097eb37bad39904c57515fae0b39f12b) - Ask for the passkey at every signature by default.
+
+  - `sessionDurationMs` now defaults to `0`, which keeps no session. Concurrent signatures queue, so each gets its own prompt. Set it, for example to 7 days, to keep the unlocked key in IndexedDB so signatures need no prompt until it expires, even after a reload.
+  - `0` no longer keeps the key in memory until the next reload. A key saved by an earlier session is deleted when sessions are off.
+
 ## 0.1.0-beta.0
 
 ### Minor Changes
