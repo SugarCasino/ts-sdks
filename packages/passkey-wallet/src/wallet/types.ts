@@ -35,10 +35,10 @@ export type PasskeyWalletOptions = {
 	clients: Array<ClientWithCoreApi>;
 	/**
 	 * How long a session lasts once the passkey unlocks the wallet: signatures and page reloads need
-	 * no prompt until it ends. The key is kept in IndexedDB for this time. `0` keeps it in memory
-	 * only, so the session ends at the next reload.
+	 * no prompt until it ends. The key is kept in IndexedDB for this time. `0` keeps no session, so
+	 * every signature asks for the passkey.
 	 *
-	 * @default 7 days
+	 * @default 0
 	 */
 	sessionDurationMs?: number;
 	/** Relying party and prompts of the passkeys. */

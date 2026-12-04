@@ -49,6 +49,8 @@ const STORAGE_KEY = `sui-passkey-wallet:v1:${RP_ID}`;
 
 const CHAIN = 'sui:testnet';
 
+const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+
 const RECIPIENT = `0x${'2'.repeat(64)}`;
 
 // 32 zero bytes in base58.
@@ -168,18 +170,32 @@ describe('standard:connect', () => {
 		expect(authenticator.get).not.toHaveBeenCalled();
 	});
 
-	it('asks once at the first signature after a reload when the key is kept in memory only', async () => {
-		await createPasskeyWallet(createWallet({ sessionDurationMs: 0 }));
-		const reloaded = createWallet({ sessionDurationMs: 0 });
+	it('asks for the passkey at every signature by default and saves no key', async () => {
+		const wallet = new PasskeyWallet({
+			clients: [client],
+			webauthn: { rpName: 'Example', rpId: RP_ID },
+		});
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 
-		await signMessage(reloaded, reloaded.accounts[0]);
-		await signMessage(reloaded, reloaded.accounts[0]);
+		await signMessage(wallet, account);
+		await signMessage(wallet, account);
+		await Promise.all([signMessage(wallet, account), signMessage(wallet, account)]);
 
 		expect(savedKeys.size).toBe(0);
-		expect(authenticator.get).toHaveBeenCalledTimes(1);
+		expect(authenticator.get).toHaveBeenCalledTimes(3);
 		expect(authenticator.get.mock.calls[0]?.[0].publicKey.allowCredentials).toEqual([
 			{ type: 'public-key', id: authenticator.credentialId },
 		]);
+	});
+
+	it('deletes a key saved by an earlier session when sessions are off', async () => {
+		await createPasskeyWallet(createWallet());
+		expect(savedKeys.size).toBe(1);
+
+		createWallet({ sessionDurationMs: 0 });
+		await vi.waitFor(() => {
+			expect(savedKeys.size).toBe(0);
+		});
 	});
 
 	it('asks again once the saved key has expired', async () => {
@@ -512,6 +528,7 @@ function createWallet({
 } = {}) {
 	return new PasskeyWallet({
 		clients: [client],
+		sessionDurationMs: SESSION_DURATION_MS,
 		...options,
 		webauthn: { rpName: 'Example', rpId: RP_ID, ...webauthn },
 	});
