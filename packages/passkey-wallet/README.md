@@ -3,9 +3,9 @@
 A self-custodial Sui wallet unlocked by a passkey. It is a [Wallet Standard](https://docs.sui.io/standards/wallet-standard) wallet, so dApp Kit lists it with the other wallets.
 
 - The wallet key is a secp256r1 key derived from the passkey with the [WebAuthn PRF extension](https://w3c.github.io/webauthn/#prf-extension). A synced passkey, in iCloud Keychain, Google Password Manager or another password manager, opens the same wallet on every device. A passkey that was lost and never synced cannot be recovered.
-- By default, every signature asks for the passkey. Set `sessionDurationMs` to open a session instead: after an unlock, the key is a non-extractable WebCrypto key that the browser keeps in IndexedDB for that time and cannot export. Signatures and page reloads need no prompt until it expires. After that, the next signature asks for the passkey again, even if the page stayed open. A disconnect deletes the key.
+- By default, every signature asks for the passkey. Set `sessionDurationMs` to open a session instead: after an unlock, the key is a non-extractable WebCrypto key that the browser keeps in IndexedDB for that time and cannot export. Signatures need no prompt until it expires, even after a page reload. After that, the next signature asks for the passkey again, even if the page stayed open. A disconnect deletes the key.
 - `localStorage` holds only the public key and credential ID of the connected wallet. A disconnect deletes them too, so the next user of a shared browser cannot see which wallet was used.
-- During a session, a script injected into the page can sign, as it can with a zkLogin session key.
+- During a session, a script injected into the page can sign, as it can with a zkLogin session key. Without a session, it can still open a passkey prompt, and the prompt does not show what is signed.
 
 It runs only in the browser, in a secure context (`https://` or `localhost`), and needs a passkey with PRF support. Other passkeys fail with `PasskeyPrfUnsupportedError`.
 
@@ -41,7 +41,7 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 | Option | Description |
 | --- | --- |
 | `clients` | `registerPasskeyWallet()` only: one client per supported network. They build and execute transactions. |
-| `sessionDurationMs` | How long a session lasts once the passkey unlocks the wallet. Signatures and reloads need no prompt until it ends. Defaults to `0`: no session, every signature asks for the passkey. Use the same value on every page that shares an `rpId`: with `0`, a page deletes the session saved by the others. |
+| `sessionDurationMs` | How long a session lasts once the passkey unlocks the wallet. Signatures need no prompt until it ends, even after a reload. Defaults to `0`: no session, every signature asks for the passkey. Use the same value on every page that shares an `rpId`: with `0`, a page deletes the session saved by the others. |
 | `webauthn.rpName` | Name shown in the passkey prompts. |
 | `webauthn.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
 | `webauthn.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
