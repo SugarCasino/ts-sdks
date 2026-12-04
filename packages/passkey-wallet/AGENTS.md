@@ -2,25 +2,6 @@
 
 `@sugarcasino/passkey-wallet` is an ESM-only, browser-only Wallet Standard wallet for any Sui app. Its secp256r1 key is derived from a passkey with the WebAuthn PRF extension and held as a non-extractable `WebCryptoSigner`. The [workspace instructions](../../AGENTS.md) also apply.
 
-## Package structure
-
-- `tsdown` builds the package into `packages/passkey-wallet/dist/`.
-
-| Path | Contents |
-| --- | --- |
-| `packages/passkey-wallet/src/wallet/wallet.ts` | `PasskeyWallet`: sessions, storage and Wallet Standard features |
-| `packages/passkey-wallet/src/wallet/types.ts` | `PasskeyWalletOptions` and the internal state, session and event types |
-| `packages/passkey-wallet/src/wallet/register.ts` | `registerPasskeyWallet()` |
-| `packages/passkey-wallet/src/wallet/initializer.ts` | `passkeyWalletInitializer()` for dApp Kit's `walletInitializers` |
-| `packages/passkey-wallet/src/wallet/features.ts` | `passkey-wallet:create` Wallet Standard feature |
-| `packages/passkey-wallet/src/wallet/utils.ts` | `isPasskeyWallet()` and `createPasskeyWallet()` for a `Wallet` or a dApp Kit `UiWallet` |
-| `packages/passkey-wallet/src/provider.ts` | WebAuthn `create()` and `get()` with the PRF extension, bound to one relying party ID |
-| `packages/passkey-wallet/src/key.ts` | Key derivation from the PRF output (HKDF-SHA256, then a P-256 scalar) |
-| `packages/passkey-wallet/src/errors.ts` | `PasskeyWalletError` and its subclasses, the errors a user can recover from |
-| `packages/passkey-wallet/src/constants.ts` | `NAMESPACE`, the prefix of the derivation inputs and storage keys |
-| `packages/passkey-wallet/test/` | Vitest tests with a software authenticator whose PRF is HMAC-SHA256 |
-| `packages/passkey-wallet/demo/` | Private Vite demo: create, connect, sign and execute on testnet |
-
 ## Commands
 
 ```bash
@@ -29,6 +10,19 @@ pnpm turbo run build test typecheck --filter=@sugarcasino/passkey-wallet
 # Demo on http://localhost:5173, served from the package source
 pnpm --dir packages/passkey-wallet/demo dev
 ```
+
+## Package structure
+
+- `tsdown` builds the package into `dist/`.
+
+| Path | Contents |
+| --- | --- |
+| `src/wallet/` | The Wallet Standard wallet, split as in Enoki: `PasskeyWallet`, its types, registration, the dApp Kit initializer and the `passkey-wallet:create` feature with its helpers |
+| `src/provider.ts` | WebAuthn `create()` and `get()` with the PRF extension, bound to one relying party ID |
+| `src/key.ts` | Key derivation from the PRF output (HKDF-SHA256, then a P-256 scalar) |
+| `src/constants.ts` | `NAMESPACE`, the prefix of the derivation inputs and storage keys |
+| `test/` | Vitest tests with a software authenticator whose PRF is HMAC-SHA256 |
+| `demo/` | Private Vite demo: create, connect, sign and execute on testnet |
 
 ## Public API
 

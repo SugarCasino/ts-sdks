@@ -2,20 +2,6 @@
 
 `@sugarcasino/mcp` is an ESM-only stdio MCP server with a bundled inspector App. The [workspace instructions](../../AGENTS.md) also apply.
 
-## Package structure
-
-- `tsdown` builds the stdio server into `packages/mcp/dist/`.
-- Vite builds the single-file inspector App into `packages/mcp/dist/app/`.
-
-| Path | Contents |
-| --- | --- |
-| `packages/mcp/src/server/` | Server construction, tool registration, App resource registration |
-| `packages/mcp/src/tools/handlers/` | SDK-backed tool handlers |
-| `packages/mcp/src/tools/schemas/` | Tool input and output schemas |
-| `packages/mcp/src/runtime/` | SDK client setup and transaction runtime support |
-| `packages/mcp/src/wallet/` | Wallet bridges and session setup |
-| `packages/mcp/src/app/` | Inspector UI |
-
 ## Commands
 
 ```bash
@@ -24,6 +10,20 @@ pnpm turbo run build --filter=@sugarcasino/mcp
 # Run the built stdio server for manual testing
 node packages/mcp/dist/bin.mjs
 ```
+
+## Package structure
+
+- `tsdown` builds the stdio server into `dist/`.
+- Vite builds the single-file inspector App into `dist/app/`.
+
+| Path                  | Contents                                                          |
+| --------------------- | ----------------------------------------------------------------- |
+| `src/server/`         | Server construction, tool registration, App resource registration |
+| `src/tools/handlers/` | SDK-backed tool handlers                                          |
+| `src/tools/schemas/`  | Tool input and output schemas                                     |
+| `src/runtime/`        | SDK client setup and transaction runtime support                  |
+| `src/wallet/`         | Wallet bridges and session setup                                  |
+| `src/app/`            | Inspector UI                                                      |
 
 ## SDK boundary
 
@@ -79,7 +79,7 @@ Error cases:
 
 ## Wallet and shared utilities
 
-- Compare wallet bridge and session setup state with `sameState()` from `packages/mcp/src/utils/crypto.ts`.
+- Compare wallet bridge and session setup state with `sameState()` from `src/utils/crypto.ts`.
 - Keep hex decoding and strict 32-byte state validation in `sameState()`.
 - Import shared validators from `src/utils/validation.ts`.
 - Import browser-safe object guards from `src/utils/record.ts`.
@@ -101,7 +101,7 @@ Error cases:
 
 ## Tests
 
-- Keep tests in `packages/mcp/test/`, grouped into `tools/handlers/`, `tools/schemas/`, `runtime/`, `server/`, `wallet/`, `app/` and `utils/`, with CLI and package-export coverage alongside them.
+- Keep tests in `test/`, grouped into `tools/handlers/`, `tools/schemas/`, `runtime/`, `server/`, `wallet/`, `app/` and `utils/`, with CLI and package-export coverage alongside them.
 - `test/setup.ts` gives the PostHog client the mocked `analyticsFetch`, so analytics run in tests without reaching PostHog.
 - Assert sent events through the `analyticsFetch` mock calls.
 

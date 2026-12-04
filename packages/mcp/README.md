@@ -11,11 +11,7 @@ MCP server for agents working with Sugar's provably fair casino games on Sui, Sw
 
 Transactions are unsigned unless you use `mode: "execute"`, which asks the user to approve in the paired Sugar browser wallet. With `executionWallet: "session"`, the server signs and submits with the local session-wallet key stored in the operating-system keychain and returns the final transaction digest without an approval URL.
 
-## Agent skills
-
-The package includes [an agent skill](skills/sugar-mcp/SKILL.md) that loads full instructions, and references as needed, from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. Install the full skills with `npx skills add SugarCasino/agent-skills`.
-
-## Install
+## Installation
 
 Requires Node.js `^24.0.0 || ^26.0.0`.
 
@@ -92,15 +88,6 @@ Inside an interactive Claude Code session, use `/plugin marketplace add SugarCas
 To test locally in ChatGPT desktop, open the repository, restart the app, open the Plugins directory in Work mode or Codex, and install `sugar-mcp` from the `Sugar` source.
 
 For local Cursor development, you can also copy or symlink `packages/mcp/plugin` into Cursor's local plugin directory and reload Cursor. If you only need the MCP tools, use the manual stdio configuration above.
-
-### Local development
-
-The package uses the shared strict TypeScript checks with `isolatedDeclarations` disabled so Zod can infer schema and handler types. From the repository root, build the local workspace dependencies, MCP server, and bundled MCP App, then run the stdio entrypoint for manual client testing:
-
-```bash
-pnpm turbo run build --filter=@sugarcasino/mcp
-node packages/mcp/dist/bin.mjs
-```
 
 ## Tools
 
@@ -293,3 +280,7 @@ The server excludes tool arguments, results, errors and stack traces, RPC URLs, 
 To disable telemetry, append `--no-telemetry` to the server command (for example, `npx -y @sugarcasino/mcp@1.0.0-beta.6 --no-telemetry`), or set `SUGAR_MCP_TELEMETRY=0` in the server process environment. The environment variable accepts `0` or `false` to disable telemetry and `1` or `true` to enable it (case-insensitive). An explicit opt-out through the environment, CLI, or embedded server option takes precedence. Restart the MCP server after changing its launch configuration.
 
 For embedded servers, pass `{ telemetry: false }` to `createSugarMcpServer` or `startSugarMcpServer`. The same environment opt-out applies.
+
+## Documentation
+
+The package includes [an agent skill](skills/sugar-mcp/SKILL.md) that loads full instructions, and references as needed, from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. Install the full skills with `npx skills add SugarCasino/agent-skills`.

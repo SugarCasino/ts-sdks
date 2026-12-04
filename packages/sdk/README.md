@@ -2,16 +2,6 @@
 
 Use this TypeScript SDK to build transactions for Sugar's provably fair casino games on Sui, SweetHouse pools, NFTs, and referral claims.
 
-## Agent skills
-
-The package includes [an agent skill](skills/sugar-sdk/SKILL.md) that loads full instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. It fetches references as needed.
-
-Install the full skills with `npx skills add SugarCasino/agent-skills`.
-
-## Documentation
-
-For Sui client, transaction and network APIs, see the [Sui TypeScript SDK docs](https://sdk.mystenlabs.com/).
-
 ## Installation
 
 Install Sugar SDK from npm.
@@ -32,6 +22,30 @@ To use a prerelease, install its exact version, for example `npm install @sugarc
 Before updating an existing app's Mysten packages, check the release's peer dependencies, for example with `npm view @sugarcasino/sdk@latest peerDependencies`.
 
 When moving an app to Sui 3, update every Mysten package that shares the Sui client, including dApp Kit if you use it. Follow the [Sui 3 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-3.0) for JSON-RPC and other API changes.
+
+## Usage
+
+```ts
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { sugar } from '@sugarcasino/sdk';
+
+const client = new SuiGrpcClient({
+	baseUrl: 'https://fullnode.testnet.sui.io:443',
+	network: 'testnet',
+}).$extend(sugar());
+
+const tx = client.sugar.tx.createGameBet({
+	game: 'coinflip',
+	owner: '0x123',
+	coinType: '0x2::sui::SUI',
+	stake: 1_000_000_000n,
+	side: 'heads',
+});
+
+const base64 = await client.sugar.serializeTransactionToBase64({
+	transaction: tx,
+});
+```
 
 ## Public exports
 
@@ -109,30 +123,6 @@ import type {
 The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`.
 
 `COIN_SIDES` is the readonly list `['heads', 'tails']`; `CoinSide` is its element type. `PVP_COINFLIP_ACTIONS` lists `['create', 'join', 'cancel']` and defines `PvPCoinflipAction`. Reuse these lists for validation and selectors.
-
-## Quick start
-
-```ts
-import { SuiGrpcClient } from '@mysten/sui/grpc';
-import { sugar } from '@sugarcasino/sdk';
-
-const client = new SuiGrpcClient({
-	baseUrl: 'https://fullnode.testnet.sui.io:443',
-	network: 'testnet',
-}).$extend(sugar());
-
-const tx = client.sugar.tx.createGameBet({
-	game: 'coinflip',
-	owner: '0x123',
-	coinType: '0x2::sui::SUI',
-	stake: 1_000_000_000n,
-	side: 'heads',
-});
-
-const base64 = await client.sugar.serializeTransactionToBase64({
-	transaction: tx,
-});
-```
 
 ## Extension registration
 
@@ -756,34 +746,10 @@ Decode each PvP Coinflip event payload in `transactionResult.events` with its ma
 - `client.sugar.bcs.PvPCoinflipGameResolvedEvent`
 - `client.sugar.bcs.PvPCoinflipGameCancelledEvent`
 
-## Development
+## Documentation
 
-The SDK uses the shared strict TypeScript checks, including `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`. The shared configuration disables `isolatedDeclarations` because the Move code generator does not emit the explicit type annotations it needs. Do not edit `src/contracts` by hand to satisfy that check.
+For Sui client, transaction and network APIs, see the [Sui TypeScript SDK docs](https://sdk.mystenlabs.com/).
 
-From the repository root:
+The package includes [an agent skill](skills/sugar-sdk/SKILL.md) that loads full instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. It fetches references as needed.
 
-```bash
-pnpm install
-pnpm --dir packages/sdk run build
-pnpm --dir packages/sdk run typecheck
-pnpm --dir packages/sdk run test
-```
-
-Build without regenerating contract bindings:
-
-```bash
-pnpm --dir packages/sdk run build:ci
-```
-
-Refresh package configuration and regenerate Move contract bindings:
-
-```bash
-pnpm --dir packages/sdk run codegen
-```
-
-Run linting and formatting checks:
-
-```bash
-pnpm --dir packages/sdk run lint
-pnpm --dir packages/sdk run lint:fix
-```
+Install the full skills with `npx skills add SugarCasino/agent-skills`.

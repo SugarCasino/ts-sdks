@@ -12,7 +12,7 @@ pnpm add @sugarcasino/suifrens-display-system
 
 Use ESM imports and install React and React DOM `^18.2.0 || ^19.0.0` as peer dependencies.
 
-## Quick start
+## Usage
 
 The same `SuiFrenImage` component renders both species. It recognizes a capy by its `earShape` and a bullshark by its `finStyle`.
 
@@ -95,22 +95,10 @@ Omit `animation` or pass `null` for a static image. Animations play once at thei
 
 In the `/battle` duel script hook, disabling a duel or turning off automatic playback during an automatic run stops playback and clears the running flag. Unmounting the hook cancels pending duel timers, including timers started by a manual restart.
 
-## Documentation and agent skills
+## Documentation
 
 - [Changelog](CHANGELOG.md)
 - [Rendering and accessories skill](https://github.com/SugarCasino/agent-skills/tree/main/skills/suifrens-display)
 - [Animation and duels skill](https://raw.githubusercontent.com/SugarCasino/agent-skills/main/skills/suifrens-animation/SKILL.md)
 
 The included [agent skill](skills/suifrens-display-system/SKILL.md) loads its instructions from [SugarCasino/agent-skills](https://github.com/SugarCasino/agent-skills) at the commit pinned for this release. To install the full skills, run `npx skills add SugarCasino/agent-skills`.
-
-## Development
-
-From the repository root, using the Node.js version in `.node-version`:
-
-```bash
-pnpm install
-pnpm --dir packages/suifrens-display-system run build
-pnpm --dir packages/suifrens-display-system run test
-pnpm --dir packages/suifrens-display-system run typecheck
-pnpm --dir packages/suifrens-display-system run lint
-```
