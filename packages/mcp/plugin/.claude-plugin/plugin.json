@@ -1,7 +1,7 @@
 {
 	"name": "sugar-mcp",
 	"displayName": "Sugar MCP",
-	"version": "1.0.0-beta.6",
+	"version": "1.0.0-beta.7",
 	"description": "Build, dry-run, sign, and submit Sugar casino, SweetHouse, NFT, and referral transactions on Sui.",
 	"author": {
 		"name": "Sugar",
