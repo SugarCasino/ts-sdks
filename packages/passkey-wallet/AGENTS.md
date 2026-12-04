@@ -47,7 +47,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 - `standard:connect` never creates a passkey. With no connected wallet it opens the wallet of the passkey the user picks. Only `passkey-wallet:create` makes a new address, so do not add a separate recover action.
 - With the default `sessionDurationMs` of `0`, every signature asks for the passkey. With a session, a connected wallet asks only at the first signature after it expires. A silent connect never prompts.
 - An expired key is never used, even from memory. Disconnecting drops the key from memory and IndexedDB and the record from `localStorage`.
-- Concurrent signatures share one prompt.
+- With a session, concurrent signatures share one prompt. Without one, they queue and each gets its own prompt, so one prompt never approves two signatures.
 
 ## Errors
 

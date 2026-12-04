@@ -87,7 +87,7 @@ export class PasskeyWallet implements Wallet {
 	readonly #keyStore: UseStore;
 	#state: WalletState | null = null;
 	#session: Promise<Session> | null = null;
-	#prompt: Promise<WebCryptoSigner> | null = null;
+	#promptQueue: Promise<unknown> = Promise.resolve();
 	#accounts: Array<ReadonlyWalletAccount> = [];
 	#removeStorageListener: (() => void) | null = null;
 
@@ -317,10 +317,13 @@ export class PasskeyWallet implements Wallet {
 	/** Returns the session key from memory or IndexedDB, or asks for the passkey once. */
 	async #getSessionSigner(state: WalletState): Promise<WebCryptoSigner> {
 		if (this.#sessionDurationMs === 0) {
-			// No session: every signature asks for the passkey. Concurrent signatures share one prompt.
-			return (this.#prompt ??= this.#unlock(state).finally(() => {
-				this.#prompt = null;
-			}));
+			// No session: every signature asks for the passkey. Concurrent signatures wait their turn,
+			// so one prompt never approves two of them.
+			const signer = this.#promptQueue.then(() =>
+				this.#unlock(this.#assertConnected(state.address)),
+			);
+			this.#promptQueue = signer.catch(() => {});
+			return signer;
 		}
 
 		const fresh = this.#session == null;

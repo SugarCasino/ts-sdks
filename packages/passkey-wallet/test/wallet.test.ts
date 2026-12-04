@@ -182,10 +182,45 @@ describe('standard:connect', () => {
 		await Promise.all([signMessage(wallet, account), signMessage(wallet, account)]);
 
 		expect(savedKeys.size).toBe(0);
-		expect(authenticator.get).toHaveBeenCalledTimes(3);
+		expect(authenticator.get).toHaveBeenCalledTimes(4);
 		expect(authenticator.get.mock.calls[0]?.[0].publicKey.allowCredentials).toEqual([
 			{ type: 'public-key', id: authenticator.credentialId },
 		]);
+	});
+
+	it('queues concurrent signatures without a session, one prompt each', async () => {
+		const wallet = createWallet({ sessionDurationMs: 0 });
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const answer = authenticator.get.getMockImplementation()!;
+		const refused = new DOMException('Not allowed', 'NotAllowedError');
+		let open = 0;
+		let maxOpen = 0;
+		// Each prompt stays open for a moment to expose overlaps. The first one is refused.
+		const holdOpen = async () => {
+			maxOpen = Math.max(maxOpen, ++open);
+			await new Promise<void>((resolve) => {
+				setTimeout(resolve, 1);
+			});
+			open--;
+		};
+		authenticator.get
+			.mockImplementationOnce(async () => {
+				await holdOpen();
+				throw refused;
+			})
+			.mockImplementation(async (options) => {
+				await holdOpen();
+				return answer(options);
+			});
+
+		const results = await Promise.allSettled([
+			signMessage(wallet, account),
+			signMessage(wallet, account),
+		]);
+
+		expect(results.map(({ status }) => status)).toEqual(['rejected', 'fulfilled']);
+		expect(authenticator.get).toHaveBeenCalledTimes(2);
+		expect(maxOpen).toBe(1);
 	});
 
 	it('deletes a key saved by an earlier session when sessions are off', async () => {
