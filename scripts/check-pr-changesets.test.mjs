@@ -140,7 +140,10 @@ void describe('Per-package Changesets policy', () => {
 		const f = fixture(t);
 		f.write(sdkSource, '// modified SDK\n');
 		f.write(displaySource, '// modified display\n');
-		f.write('.changeset/sdk.md', `---\n"${sdk}": patch\n---\n\n- First change.\n- Second change.\n`);
+		f.write(
+			'.changeset/sdk.md',
+			`---\n"${sdk}": patch\n---\n\n- First change.\n- Second change.\n`,
+		);
 		f.write(
 			'.changeset/display.md',
 			`---\n"${display}": patch\n---\n\nSummary sentence.\n\n- First change.\n- Second change.\n`,
