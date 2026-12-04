@@ -238,7 +238,7 @@ export class PasskeyWallet implements Wallet {
 			account.address,
 			this.#getClient(chain),
 		);
-		const signer = await this.#getSigner(account.address);
+		const signer = await this.#getSigner(account.address, signal);
 		return signer.signTransaction(bytes);
 	};
 
@@ -256,7 +256,7 @@ export class PasskeyWallet implements Wallet {
 			account.address,
 			client,
 		);
-		const signer = await this.#getSigner(account.address);
+		const signer = await this.#getSigner(account.address, signal);
 		const result = await signer.signAndExecuteTransaction({
 			transaction: parsedTransaction,
 			client,
@@ -310,18 +310,20 @@ export class PasskeyWallet implements Wallet {
 		return this.#state;
 	}
 
-	async #getSigner(address: string) {
-		return this.#getSessionSigner(this.#assertConnected(address));
+	async #getSigner(address: string, signal?: AbortSignal) {
+		return this.#getSessionSigner(this.#assertConnected(address), signal);
 	}
 
 	/** Returns the session key from memory or IndexedDB, or asks for the passkey once. */
-	async #getSessionSigner(state: WalletState): Promise<WebCryptoSigner> {
+	async #getSessionSigner(state: WalletState, signal?: AbortSignal): Promise<WebCryptoSigner> {
 		if (this.#sessionDurationMs === 0) {
 			// No session: every signature asks for the passkey. Concurrent signatures wait their turn,
 			// so one prompt never approves two of them.
-			const signer = this.#promptQueue.then(() =>
-				this.#unlock(this.#assertConnected(state.address)),
-			);
+			const signer = this.#promptQueue.then(async () => {
+				// The dApp may have aborted or disconnected while this signature waited.
+				signal?.throwIfAborted();
+				return this.#unlock(this.#assertConnected(state.address));
+			});
 			// Settles without the signer, so the queue never keeps the key in memory.
 			this.#promptQueue = signer.then(
 				() => null,
@@ -356,7 +358,7 @@ export class PasskeyWallet implements Wallet {
 			this.#session = null;
 		}
 
-		return this.#getSessionSigner(state);
+		return this.#getSessionSigner(state, signal);
 	}
 
 	/** Asks for the passkey of the connected wallet and returns its key. */

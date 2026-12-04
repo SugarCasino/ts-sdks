@@ -223,6 +223,30 @@ describe('standard:connect', () => {
 		expect(maxOpen).toBe(1);
 	});
 
+	it('skips the prompt of a queued signature aborted while it waits', async () => {
+		const wallet = createWallet({ sessionDurationMs: 0 });
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const controller = new AbortController();
+		const answer = authenticator.get.getMockImplementation()!;
+		authenticator.get.mockImplementationOnce(async (options) => {
+			controller.abort();
+			return answer(options);
+		});
+
+		const results = await Promise.allSettled([
+			signMessage(wallet, account),
+			wallet.features[SuiSignTransaction].signTransaction({
+				transaction: resolvedTransaction(account!.address),
+				account: account!,
+				chain: CHAIN,
+				signal: controller.signal,
+			}),
+		]);
+
+		expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'rejected']);
+		expect(authenticator.get).toHaveBeenCalledTimes(1);
+	});
+
 	it('deletes a key saved by an earlier session when sessions are off', async () => {
 		await createPasskeyWallet(createWallet());
 		expect(savedKeys.size).toBe(1);
