@@ -61,8 +61,13 @@ export function checkChangesets(base, cwd = process.cwd()) {
 	);
 	const noteFiles = [];
 	function markAffected(file, inventory) {
-		const owner = inventory.find(({ prefix }) => file.startsWith(prefix))?.packageJson;
-		if (owner != null && !owner.private && publishable.has(owner.name)) {
+		const workspace = inventory.find(({ prefix }) => file.startsWith(prefix));
+		// A generated changelog fix ships with the next release; it needs no release of its own.
+		if (workspace == null || file === `${workspace.prefix}CHANGELOG.md`) {
+			return;
+		}
+		const owner = workspace.packageJson;
+		if (!owner.private && publishable.has(owner.name)) {
 			affected.add(owner.name);
 		}
 	}

@@ -2,7 +2,9 @@
 '@sugarcasino/mcp': major
 ---
 
-- Require a currency-denominated `maxStake` for session PvP joins and report the lobby stake.
-- Show the wallet contribution in standard wager summaries and the inspector.
-- Format simulated balance changes using each asset’s decimals.
-- Mark spend-capable tools as destructive in MCP discovery.
+Cap session PvP joins and show spending more clearly.
+
+- Session PvP joins require a currency-denominated `maxStake` and report the lobby stake.
+- Standard wager summaries and the inspector show the wallet contribution.
+- Simulated balance changes use each asset’s decimals.
+- MCP discovery marks spend-capable tools as destructive.

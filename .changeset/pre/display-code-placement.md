@@ -2,6 +2,8 @@
 '@sugarcasino/suifrens-display-system': patch
 ---
 
-- Internal reorganization of animation, accessory, kit and battle helpers. Rendering, animation timing and public exports are unchanged.
+Lighten the embed bundle and rendered markup.
+
 - The `/embed` entry no longer bundles the VIP crown accessory list.
-- Rendered expression markup is lighter: nested expression `<svg>` elements no longer repeat `xmlns` (the root `<svg>` keeps it), Bullshark Dizzy drops its unused `version`, `x` and `y` attributes, and Capy Dizzy, Goofy and Grimace gain the canvas `viewBox` like the other expressions. Rendering is unchanged.
+- Nested expression `<svg>` elements drop the repeated `xmlns` (the root keeps it), Bullshark Dizzy drops its unused `version`, `x` and `y`, and Capy Dizzy, Goofy and Grimace gain the canvas `viewBox` like the other expressions. Rendering is unchanged.
+- Internal reorganization of animation, accessory, kit and battle helpers. Rendering, timing and public exports are unchanged.
