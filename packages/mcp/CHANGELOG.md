@@ -1,5 +1,11 @@
 # @sugarcasino/mcp
 
+## 1.0.0-beta.7
+
+### Patch Changes
+
+- [#118](https://github.com/SugarCasino/ts-sdks/pull/118) [`583585f`](https://github.com/SugarCasino/ts-sdks/commit/583585f5a3346f16a41ca2bd84162f064fb243c5) - Update dependencies.
+
 ## 1.0.0-beta.6
 
 ### Patch Changes
