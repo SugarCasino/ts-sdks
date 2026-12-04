@@ -12,7 +12,7 @@ Browser only. Requires a secure context (`https://` or `localhost`) and a passke
 ## Installation
 
 ```bash
-pnpm add @sugarcasino/passkey-wallet @mysten/sui
+pnpm add @sugarcasino/passkey-wallet@beta @mysten/sui @mysten/dapp-kit-react
 ```
 
 ## Usage
