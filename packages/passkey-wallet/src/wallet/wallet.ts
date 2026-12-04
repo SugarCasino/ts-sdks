@@ -322,7 +322,11 @@ export class PasskeyWallet implements Wallet {
 			const signer = this.#promptQueue.then(() =>
 				this.#unlock(this.#assertConnected(state.address)),
 			);
-			this.#promptQueue = signer.catch(() => {});
+			// Settles without the signer, so the queue never keeps the key in memory.
+			this.#promptQueue = signer.then(
+				() => {},
+				() => {},
+			);
 			return signer;
 		}
 
