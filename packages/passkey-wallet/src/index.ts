@@ -12,4 +12,4 @@ export { passkeyWalletInitializer } from './wallet/initializer.js';
 export { registerPasskeyWallet } from './wallet/register.js';
 export { createPasskeyWallet, isPasskeyWallet } from './wallet/utils.js';
 export { PasskeyWallet } from './wallet/wallet.js';
-export type { PasskeyWalletOptions } from './wallet/wallet.js';
+export type { PasskeyWalletOptions } from './wallet/types.js';

@@ -18,7 +18,6 @@ import {
 	type StandardDisconnectMethod,
 	StandardEvents,
 	type StandardEventsFeature,
-	type StandardEventsListeners,
 	type StandardEventsOnMethod,
 	SuiSignAndExecuteTransaction,
 	type SuiSignAndExecuteTransactionFeature,
@@ -34,7 +33,7 @@ import {
 	type WalletAccount,
 	type WalletIcon,
 } from '@mysten/wallet-standard';
-import { type ExportedWebCryptoKeypair, WebCryptoSigner } from '@mysten/webcrypto-signer';
+import { WebCryptoSigner } from '@mysten/webcrypto-signer';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { createStore, del, get, set, type UseStore } from 'idb-keyval';
 import { NAMESPACE } from '../constants.js';
@@ -51,6 +50,14 @@ import {
 	PasskeyWalletCreate,
 	type PasskeyWalletCreateFeature,
 } from './features.js';
+import type {
+	PasskeyWalletOptions,
+	Session,
+	StoredSession,
+	StoredState,
+	WalletEventsMap,
+	WalletState,
+} from './types.js';
 
 const STORAGE_KEY_PREFIX = `${NAMESPACE}:v1:`;
 
@@ -62,71 +69,6 @@ const ICON_SVG =
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 180 180"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#afbdce"/><stop offset="1" stop-color="#7d88a1"/></linearGradient><g id="k"><path fill-rule="evenodd" d="M116.5 91a19.5 19.5 0 1 0 39 0 19.5 19.5 0 1 0-39 0zm13.5-6a6.5 6.5 0 1 0 13 0 6.5 6.5 0 1 0-13 0z"/><path d="M130.5 104h11.5v8l8 10-8 8v3l5 5.5v1.5l-4 4-6.5 7h-.5l-5.5-6.5z"/></g><mask id="m"><rect x="6" y="6" width="180" height="180" fill="#fff"/><use href="#k" stroke="#000" stroke-width="22" stroke-linejoin="round"/></mask></defs><rect x="6" y="6" width="180" height="180" rx="40" fill="url(#g)"/><g fill="#fff" stroke="#fff"><circle cx="82.5" cy="66.5" r="23.5" stroke="none"/><path mask="url(#m)" stroke="none" d="M35 137c0-21 21-36 47.5-36S130 116 130 137v2a4 4 0 0 1-4 4H39a4 4 0 0 1-4-4z"/><use href="#k" stroke-width="1.5" stroke-linejoin="round"/></g></svg>';
 
 const ICON: WalletIcon = `data:image/svg+xml;base64,${toBase64(utf8ToBytes(ICON_SVG))}`;
-
-type WalletEventsMap = {
-	[E in keyof StandardEventsListeners]: Parameters<StandardEventsListeners[E]>[0];
-};
-
-/** Public data of the connected wallet. */
-type WalletState = {
-	address: string;
-	publicKey: Secp256r1PublicKey;
-	/** Lets the next unlock ask for this passkey directly. */
-	credentialId: Uint8Array;
-};
-
-/** `WalletState` as kept in `localStorage`. */
-type StoredState = {
-	publicKey: string;
-	credentialId: string;
-};
-
-/** Unlocked key, ready to sign until `expiresAt`. */
-type Session = { signer: WebCryptoSigner; expiresAt: number };
-
-/** `Session` as kept in IndexedDB. `privateKey` is a non-extractable CryptoKey. */
-type StoredSession = ExportedWebCryptoKeypair & { expiresAt: number };
-
-export type PasskeyWalletOptions = {
-	/** One client per supported network, used to build and execute transactions. */
-	clients: Array<ClientWithCoreApi>;
-	/**
-	 * How long a session lasts once the passkey unlocks the wallet: signatures and page reloads need
-	 * no prompt until it ends. The key is kept in IndexedDB for this time. `0` keeps it in memory
-	 * only, so the session ends at the next reload.
-	 *
-	 * @default 7 days
-	 */
-	sessionDurationMs?: number;
-	/** Relying party and prompts of the passkeys. */
-	webauthn: {
-		/** Name shown in the passkey prompts, such as `My App`. */
-		rpName: string;
-		/**
-		 * Domain the passkeys are bound to. Defaults to the current hostname. A passkey only works on
-		 * its domain, so fix this value before users hold funds.
-		 */
-		rpId?: string;
-		/**
-		 * How long a passkey prompt waits for the user before it fails with `PasskeyCancelledError`.
-		 * Browsers may clamp it.
-		 *
-		 * @default 60 seconds
-		 */
-		promptTimeoutMs?: number;
-	};
-	/** How the wallet appears in wallet lists, such as the dApp Kit connect modal. */
-	wallet?: {
-		/**
-		 * Wallet name. dApp Kit reconnects a wallet by its name, so keep it stable.
-		 *
-		 * @default 'Passkey'
-		 */
-		name?: string;
-		/** Data URL of an SVG, PNG, WebP or GIF image. Defaults to a key. */
-		icon?: WalletIcon;
-	};
-};
 
 /**
  * Wallet Standard wallet unlocked by a passkey.

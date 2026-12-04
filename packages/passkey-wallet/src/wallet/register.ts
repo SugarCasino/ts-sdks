@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { getWallets } from '@mysten/wallet-standard';
-import { PasskeyWallet, type PasskeyWalletOptions } from './wallet.js';
+import type { PasskeyWalletOptions } from './types.js';
+import { PasskeyWallet } from './wallet.js';
 
 /** Registers a passkey wallet with the Wallet Standard, so dApp Kit lists it with the other wallets. */
 export function registerPasskeyWallet(options: PasskeyWalletOptions) {

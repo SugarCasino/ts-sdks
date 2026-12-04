@@ -8,7 +8,8 @@
 
 | Path | Contents |
 | --- | --- |
-| `packages/passkey-wallet/src/wallet/wallet.ts` | `PasskeyWallet`: options, sessions, storage and Wallet Standard features |
+| `packages/passkey-wallet/src/wallet/wallet.ts` | `PasskeyWallet`: sessions, storage and Wallet Standard features |
+| `packages/passkey-wallet/src/wallet/types.ts` | `PasskeyWalletOptions` and the internal state, session and event types |
 | `packages/passkey-wallet/src/wallet/register.ts` | `registerPasskeyWallet()` |
 | `packages/passkey-wallet/src/wallet/initializer.ts` | `passkeyWalletInitializer()` for dApp Kit's `walletInitializers` |
 | `packages/passkey-wallet/src/wallet/features.ts` | `passkey-wallet:create` Wallet Standard feature |
