@@ -80,32 +80,48 @@ describe('setDocumentationUrl', () => {
 });
 
 describe('pinStubs', () => {
-	it('rewrites every package SKILL.md stub', (t) => {
+	function writeStubs(t, versions) {
 		const root = mkdtempSync(path.join(tmpdir(), 'pin-agent-skills-test-'));
 		t.after(() => rmSync(root, { recursive: true, force: true }));
-		const files = ['packages/a/skills/one/SKILL.md', 'packages/b/skills/two/SKILL.md'];
-		for (const file of files) {
-			mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-			writeFileSync(path.join(root, file), documented);
-			const homepage = `https://sugar.win/docs/${file.split('/')[1]}`;
-			writeFileSync(path.join(root, file, '../../../package.json'), JSON.stringify({ homepage }));
-		}
-
-		assert.deepEqual(pinStubs(root, sha).toSorted(), files);
-		for (const file of files) {
-			assert.equal(
-				readFileSync(path.join(root, file), 'utf8'),
-				setDocumentationUrl(
-					pinSkillUrls(documented, sha),
-					`https://sugar.win/docs/${file.split('/')[1]}`,
-				),
+		for (const [name, version] of Object.entries(versions)) {
+			const file = path.join(root, `packages/${name}/skills/${name}/SKILL.md`);
+			mkdirSync(path.dirname(file), { recursive: true });
+			writeFileSync(file, documented);
+			const homepage = `https://sugar.win/docs/${name}`;
+			writeFileSync(
+				path.join(file, '../../../package.json'),
+				JSON.stringify({ homepage, version }),
 			);
 		}
+		return root;
+	}
+
+	it('rewrites the stubs of bumped and new packages only', (t) => {
+		const root = writeStubs(t, { bumped: '1.1.0', added: '0.1.0', unchanged: '2.0.0' });
+		const committed = {
+			'packages/bumped/package.json': '1.0.0',
+			'packages/unchanged/package.json': '2.0.0',
+		};
+		const committedVersion = (manifest) => committed[manifest.split(path.sep).join('/')] ?? null;
+
+		assert.deepEqual(pinStubs(root, sha, committedVersion).toSorted(), [
+			path.join('packages/added/skills/added/SKILL.md'),
+			path.join('packages/bumped/skills/bumped/SKILL.md'),
+		]);
+		for (const name of ['added', 'bumped']) {
+			assert.equal(
+				readFileSync(path.join(root, `packages/${name}/skills/${name}/SKILL.md`), 'utf8'),
+				setDocumentationUrl(pinSkillUrls(documented, sha), `https://sugar.win/docs/${name}`),
+			);
+		}
+		assert.equal(
+			readFileSync(path.join(root, 'packages/unchanged/skills/unchanged/SKILL.md'), 'utf8'),
+			documented,
+		);
 	});
 
 	it('fails when no stubs exist', (t) => {
-		const root = mkdtempSync(path.join(tmpdir(), 'pin-agent-skills-test-'));
-		t.after(() => rmSync(root, { recursive: true, force: true }));
-		assert.throws(() => pinStubs(root, sha), /No SKILL\.md stubs/u);
+		const root = writeStubs(t, {});
+		assert.throws(() => pinStubs(root, sha, () => null), /No SKILL\.md stubs/u);
 	});
 });
