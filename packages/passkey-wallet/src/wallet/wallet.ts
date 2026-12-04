@@ -324,8 +324,8 @@ export class PasskeyWallet implements Wallet {
 			);
 			// Settles without the signer, so the queue never keeps the key in memory.
 			this.#promptQueue = signer.then(
-				() => {},
-				() => {},
+				() => null,
+				() => null,
 			);
 			return signer;
 		}
