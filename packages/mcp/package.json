@@ -105,7 +105,7 @@
 		"@sugarcasino/sdk": "workspace:^",
 		"clsx": "catalog:frontend",
 		"open": "^11.0.4",
-		"posthog-node": "^6.2.1",
+		"posthog-node": "^6.2.3",
 		"qr": "^0.7.2",
 		"react": "catalog:frontend",
 		"react-dom": "catalog:frontend",
