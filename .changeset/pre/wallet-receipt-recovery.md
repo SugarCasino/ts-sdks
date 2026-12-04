@@ -2,7 +2,7 @@
 '@sugarcasino/mcp': minor
 ---
 
-Recover wallet receipts and profile updates more reliably.
+Recover wallet receipts and profile updates reliably.
 
-- Retain the digest of an unconfirmed wallet submission and retry receipt lookup through the execution status tool.
-- Preserve concurrent wallet profile updates using locked atomic writes.
+- An unconfirmed wallet submission keeps its digest, and the execution status tool retries the receipt lookup.
+- Concurrent wallet profile updates are preserved through locked atomic writes.

@@ -4,6 +4,6 @@
 
 Make wallet storage resilient to malformed or interrupted writes.
 
-- Validate and normalize connected wallet addresses during pairing and keep healthy profiles available when another profile is malformed.
-- Keep the empty-profile fallback when reading unrecognized connected-wallet metadata and preserve the file when a profile update is refused.
-- Recover session wallet saves interrupted between the system keychain and the local index, and use one index snapshot to list and select session wallets.
+- Pairing validates and normalizes connected wallet addresses, and a malformed profile no longer makes healthy ones unavailable.
+- Unrecognized connected-wallet metadata still reads as an empty profile, and a refused profile update leaves the file intact.
+- Session wallet saves interrupted between the system keychain and the local index are recovered, and listing and selection use one index snapshot.

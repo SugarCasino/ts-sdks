@@ -4,38 +4,38 @@
 
 ### Patch Changes
 
-- [#110](https://github.com/SugarCasino/ts-sdks/pull/110) [`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd) - Reorganize internal helpers and lighten rendered markup.
+- [#110](https://github.com/SugarCasino/ts-sdks/pull/110) [`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd) - Lighten the embed bundle and rendered markup.
 
-  - Internal reorganization of animation, accessory, kit and battle helpers. Rendering, animation timing and public exports are unchanged.
   - The `/embed` entry no longer bundles the VIP crown accessory list.
-  - Rendered expression markup is lighter: nested expression `<svg>` elements no longer repeat `xmlns` (the root `<svg>` keeps it), Bullshark Dizzy drops its unused `version`, `x` and `y` attributes, and Capy Dizzy, Goofy and Grimace gain the canvas `viewBox` like the other expressions. Rendering is unchanged.
+  - Nested expression `<svg>` elements drop the repeated `xmlns` (the root keeps it), Bullshark Dizzy drops its unused `version`, `x` and `y`, and Capy Dizzy, Goofy and Grimace gain the canvas `viewBox` like the other expressions. Rendering is unchanged.
+  - Internal reorganization of animation, accessory, kit and battle helpers. Rendering, timing and public exports are unchanged.
 
-- [#112](https://github.com/SugarCasino/ts-sdks/pull/112) [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af) - Adds blank lines between top-level declarations and moves module constants to the top of their files. Behavior is unchanged.
+- [#112](https://github.com/SugarCasino/ts-sdks/pull/112) [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af) - Formatting only: blank lines between top-level declarations and module constants at the top of their files.
 
 ## 0.1.0-beta.5
 
 ### Minor Changes
 
-- [#107](https://github.com/SugarCasino/ts-sdks/pull/107) [`c5fa722`](https://github.com/SugarCasino/ts-sdks/commit/c5fa722cde12c55278ee080ba199e04d677969d0) - Clean up animation internals and export `SoccerTeamPattern`.
+- [#107](https://github.com/SugarCasino/ts-sdks/pull/107) [`c5fa722`](https://github.com/SugarCasino/ts-sdks/commit/c5fa722cde12c55278ee080ba199e04d677969d0) - Export `SoccerTeamPattern` and tighten asset handling.
 
-  - Internal animation cleanup with no change to rendering: removed an unused pivot override path and simplified element registration.
-  - Export the `SoccerTeamPattern` type from `@sugarcasino/suifrens-display-system/kits`. It is the type of `SoccerTeamKit.pattern`, which was already public.
-  - The external renderer ignores accessory names that only match inherited object keys, such as `constructor`, instead of passing them on as asset sources.
-  - The README warns that `renderOptions.assetSrc` loads any URL, so it must not come from untrusted input.
+  - Export `SoccerTeamPattern`, the type of the already public `SoccerTeamKit.pattern`, from `@sugarcasino/suifrens-display-system/kits`.
+  - The external renderer ignores accessory names that only match inherited object keys, such as `constructor`, instead of using them as asset sources.
+  - The README warns that `renderOptions.assetSrc` loads any URL and must not come from untrusted input.
+  - Internal: remove an unused pivot override path and simplify element registration. Rendering is unchanged.
 
 ### Patch Changes
 
-- [#102](https://github.com/SugarCasino/ts-sdks/pull/102) [`43e322f`](https://github.com/SugarCasino/ts-sdks/commit/43e322fd8872b0acf1e7085723418ca02670bef7) - Lighten rendered markup and fix several rendering bugs, with one breaking markup change.
+- [#102](https://github.com/SugarCasino/ts-sdks/pull/102) [`43e322f`](https://github.com/SugarCasino/ts-sdks/commit/43e322fd8872b0acf1e7085723418ca02670bef7) - Name animated parts in the markup (breaking), lighten the markup and fix rendering bugs.
 
-  - Remove the `_d5cbb1` key from `COLORS` and the SuiFren color types. It duplicated Chino (`d5cbb1`) and rendered an invalid fill. Use `d5cbb1` instead.
-  - `useDuelScript` no longer restarts the duel on every render when it receives an inline `script` object whose steps have not changed.
-  - `SuiFrenBattleSprite` gives each sprite its own hit-flash filter id, so several sprites on one page no longer share a DOM id. The filter id is now generated per instance and referenced as `url("#…")`.
-  - `MinecraftHealthBar` rounds a fractional `hearts` value down once and uses that count both to draw the hearts and to split health between them. Whole heart counts behave as before.
-  - **Breaking (rendered SVG markup):** Animated body parts are now named instead of detected from their transform matrix. Every native body, head, arm, leg, tail and fin group, and the matching limb groups in the built-in accessory artwork, carries `data-suifren-animation-part="<part>"`. Animation no longer recognises groups by matrix strings, so custom SVG content must name its animated groups with that attribute. Redundant identity transforms (`matrix(1, 0, 0, 1, 0, 0)`) and the groups that only held them are removed from the markup and the accessory artwork. Rendering and animation look the same.
-  - Rendered markup is smaller: redundant whitespace inside path data is removed, and so are unused `id` attributes from the character and accessory artwork. Ids that are still referenced (clip paths, filters, kit templates, symbol fragments and accessory limb groups) are kept. Rendering is unchanged.
-  - Rendered markup no longer carries `data-runner-kit` on runner kit artwork, and goth boots name their sides with `data-suifren-boot-side` instead of `data-boot-side`. The kit pattern slot placeholder is now `data-suifren-pattern-slot`; it is replaced before rendering and never appears in the output.
+  - **Breaking (rendered SVG markup):** animated groups are named with `data-suifren-animation-part="<part>"` instead of detected from their transform matrix. This covers every native body, head, arm, leg, tail and fin group and the matching limb groups in built-in accessory artwork. Custom SVG content must add the attribute to its animated groups. Identity transforms (`matrix(1, 0, 0, 1, 0, 0)`) and the groups that only held them are removed. Rendering and animation look the same.
+  - Remove the `_d5cbb1` key from `COLORS` and the SuiFren color types; it duplicated Chino and rendered an invalid fill. Use `d5cbb1`.
+  - `useDuelScript` no longer restarts the duel on every render when an inline `script` object keeps the same steps.
+  - `SuiFrenBattleSprite` generates its hit-flash filter id per instance, referenced as `url("#…")`, so sprites on one page no longer share a DOM id.
+  - `MinecraftHealthBar` rounds a fractional `hearts` value down once and uses that count to draw the hearts and split health. Whole counts are unchanged.
+  - Smaller markup: path data loses redundant whitespace, and character and accessory artwork lose unused `id` attributes. Referenced ids (clip paths, filters, kit templates, symbol fragments, accessory limb groups) stay. Rendering is unchanged.
+  - Runner kit artwork drops `data-runner-kit`, goth boots use `data-suifren-boot-side` instead of `data-boot-side`, and the kit pattern slot placeholder becomes `data-suifren-pattern-slot`, which is replaced before rendering.
 
-- [#95](https://github.com/SugarCasino/ts-sdks/pull/95) [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32) - Pin the bundled agent skill links to a fixed `SugarCasino/agent-skills` commit for each release instead of the moving `main` branch.
+- [#95](https://github.com/SugarCasino/ts-sdks/pull/95) [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32) - Bundled agent skill links point to a fixed `SugarCasino/agent-skills` commit per release instead of the moving `main` branch.
 
 ## 0.1.0-beta.4
 
@@ -44,8 +44,8 @@
 - [#68](https://github.com/SugarCasino/ts-sdks/pull/68) [`7ea7f9f`](https://github.com/SugarCasino/ts-sdks/commit/7ea7f9f8f588acb18fdadf815e48c7439bbf95f0) - Fix animation playback edge cases and rename a shadow mode.
 
   - Keep newly registered parts in phase with playback, retain elapsed fallback time and settle zero-duration sequences.
-  - Restore SVG transforms on detach so reattaching an element in React Strict Mode applies its animation pose only once.
-  - Rename the `AnimationSequence.shadow` mode `falling` to `projected`. Update custom sequences to use the new name. The death presets retain their existing visuals.
+  - Restore SVG transforms on detach, so reattaching in React Strict Mode applies the animation pose once.
+  - Rename the `AnimationSequence.shadow` mode `falling` to `projected`; update custom sequences. Death presets look the same.
 
 ### Patch Changes
 
@@ -55,7 +55,7 @@
 
 - [#27](https://github.com/SugarCasino/ts-sdks/pull/27) [`b5dc1f6`](https://github.com/SugarCasino/ts-sdks/commit/b5dc1f656f5ed281bf2d841aff98539566d151eb) - Name the rendering settings for soccer labels, runner bibs, gestures, and shadows, and the defaults for battle and animation playback.
 
-- [#45](https://github.com/SugarCasino/ts-sdks/pull/45) [`36e8b65`](https://github.com/SugarCasino/ts-sdks/commit/36e8b654a43136de0ddc6100cc004a7dc08a316a) - Preserve the built-in GLOBAL soccer kit when a resolved kit object is passed back to the resolver or used for rendering.
+- [#45](https://github.com/SugarCasino/ts-sdks/pull/45) [`36e8b65`](https://github.com/SugarCasino/ts-sdks/commit/36e8b654a43136de0ddc6100cc004a7dc08a316a) - Keep the built-in GLOBAL soccer kit when a resolved kit object is passed back to the resolver or rendered.
 
 - [#83](https://github.com/SugarCasino/ts-sdks/pull/83) [`eb78fc1`](https://github.com/SugarCasino/ts-sdks/commit/eb78fc1ad4662cd93449831a313b7d3406f12d4f) - Centralize the SVG animation-part and gesture attributes and the transformed-group selector.
 

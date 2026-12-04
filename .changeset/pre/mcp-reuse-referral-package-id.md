@@ -2,7 +2,7 @@
 '@sugarcasino/mcp': patch
 ---
 
-Simplify referral plans and pagination checks.
+Internal cleanup of read-only plans and cursor checks.
 
-- Resolve each referral or SweetHouse package ID once per read-only plan and reuse it in the transaction target and package metadata.
-- Share continuation cursor validation between NFT and wallet balance reads.
+- Resolve each referral or SweetHouse package ID once per read-only plan, for both the transaction target and package metadata.
+- NFT and wallet balance reads share continuation cursor validation.
