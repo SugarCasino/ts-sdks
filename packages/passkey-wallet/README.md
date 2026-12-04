@@ -41,7 +41,7 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 | Option | Description |
 | --- | --- |
 | `clients` | `registerPasskeyWallet()` only: one client per supported network. They build and execute transactions. |
-| `sessionDurationMs` | How long a session lasts once the passkey unlocks the wallet. Signatures and reloads need no prompt until it ends. Defaults to `0`: no session, every signature asks for the passkey. |
+| `sessionDurationMs` | How long a session lasts once the passkey unlocks the wallet. Signatures and reloads need no prompt until it ends. Defaults to `0`: no session, every signature asks for the passkey. Use the same value on every page that shares an `rpId`: with `0`, a page deletes the session saved by the others. |
 | `webauthn.rpName` | Name shown in the passkey prompts. |
 | `webauthn.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
 | `webauthn.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
