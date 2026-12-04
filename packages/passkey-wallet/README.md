@@ -31,12 +31,12 @@ const dAppKit = createDAppKit({
 	networks: ['mainnet', 'testnet'],
 	createClient: (network) => new SuiGrpcClient({ network, baseUrl: GRPC_URLS[network] }),
 	walletInitializers: [
-		passkeyWalletInitializer({ webauthn: { rpName: 'My App', rpId: 'example.com' } }),
+		passkeyWalletInitializer({ webauthn: { rpName: 'My App', rpId: 'app.example.com' } }),
 	],
 });
 ```
 
-The initializer registers the wallet with one dApp Kit client per network. Without dApp Kit, register it yourself: `const { wallet, unregister } = registerPasskeyWallet({ clients, webauthn })` returns the `PasskeyWallet` and a function that removes it.
+The initializer registers the wallet with one dApp Kit client per network. Without dApp Kit, register it yourself: `const { wallet, unregister } = registerPasskeyWallet({ clients, webauthn })` returns the wallet and a function that removes it.
 
 | Option | Description |
 | --- | --- |
@@ -59,11 +59,12 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 
 `label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `webauthn.rpName`.
 
-`wallet` is the passkey wallet from dApp Kit's `useWallets()`, found with `isPasskeyWallet()`, or the `PasskeyWallet` from `registerPasskeyWallet()`, which also has a `create()` method.
+`wallet` is the passkey wallet from dApp Kit's `useWallets()`, found with `isPasskeyWallet()`, or the `wallet` returned by `registerPasskeyWallet()`.
 
 `standard:connect` never creates a passkey: with no connected wallet it opens the wallet of the passkey the user picks. After creating one, call `connectWallet()` so dApp Kit marks the wallet as connected:
 
 ```tsx
+import { useDAppKit, useWallets } from '@mysten/dapp-kit-react';
 import { createPasskeyWallet, isPasskeyWallet } from '@sugarcasino/passkey-wallet';
 
 const dAppKit = useDAppKit();

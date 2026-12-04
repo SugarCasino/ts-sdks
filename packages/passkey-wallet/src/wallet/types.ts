@@ -66,7 +66,7 @@ export type PasskeyWalletOptions = {
 		 * @default 'Passkey'
 		 */
 		name?: string;
-		/** Data URL of an SVG, PNG, WebP or GIF image. Defaults to a key. */
+		/** Data URL of an SVG, PNG, WebP or GIF image. Defaults to a person with a key. */
 		icon?: WalletIcon;
 	};
 };

@@ -26,11 +26,11 @@ import {
 	isPasskeyWallet,
 	PasskeyCancelledError,
 	PasskeyPrfUnsupportedError,
-	PasskeyWallet,
 	passkeyWalletInitializer,
 	PasskeyWalletMismatchError,
 	type PasskeyWalletOptions,
 } from '../src/index.js';
+import { PasskeyWallet } from '../src/wallet/wallet.js';
 
 const savedKeys = vi.hoisted(() => new Map<string, unknown>());
 
@@ -73,9 +73,9 @@ beforeEach(() => {
 	client = new SuiGrpcClient({ network: 'testnet', baseUrl: 'http://127.0.0.1:1' });
 });
 
-describe('PasskeyWallet.create', () => {
+describe('createPasskeyWallet', () => {
 	it('connects a new wallet with one passkey prompt and stores only public data', async () => {
-		const [account] = (await createWallet().create()).accounts;
+		const [account] = (await createPasskeyWallet(createWallet())).accounts;
 
 		expect(account?.chains).toEqual([CHAIN]);
 		expect(authenticator.create).toHaveBeenCalledTimes(1);
@@ -99,8 +99,8 @@ describe('PasskeyWallet.create', () => {
 	});
 
 	it('names the passkey with the label, or the relying party name by default', async () => {
-		await createWallet().create({ label: 'alice@example.com' });
-		await createWallet().create();
+		await createPasskeyWallet(createWallet(), { label: 'alice@example.com' });
+		await createPasskeyWallet(createWallet());
 
 		expect(authenticator.create.mock.calls[0]?.[0].publicKey).toMatchObject({
 			user: { name: 'alice@example.com', displayName: 'alice@example.com' },
@@ -124,7 +124,7 @@ describe('PasskeyWallet.create', () => {
 	it('asks once more when the passkey cannot evaluate PRF at creation', async () => {
 		authenticator = stubAuthenticator({ prfOnCreate: false });
 
-		const { accounts } = await createWallet().create();
+		const { accounts } = await createPasskeyWallet(createWallet());
 
 		expect(accounts).toHaveLength(1);
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
@@ -137,14 +137,14 @@ describe('PasskeyWallet.create', () => {
 		authenticator = stubAuthenticator({ prfSupported: false });
 		const wallet = createWallet();
 
-		await expect(wallet.create()).rejects.toBeInstanceOf(PasskeyPrfUnsupportedError);
+		await expect(createPasskeyWallet(wallet)).rejects.toBeInstanceOf(PasskeyPrfUnsupportedError);
 		expect(wallet.accounts).toEqual([]);
 	});
 });
 
 describe('recovery on a new browser', () => {
 	it('opens the wallet created on another device with one passkey prompt', async () => {
-		const [created] = (await createWallet().create()).accounts;
+		const [created] = (await createPasskeyWallet(createWallet())).accounts;
 		vi.stubGlobal('localStorage', memoryStorage());
 
 		const [recovered] = (await createWallet().features[StandardConnect].connect()).accounts;
@@ -158,7 +158,7 @@ describe('recovery on a new browser', () => {
 
 describe('standard:connect', () => {
 	it('restores the wallet after a reload and signs without a prompt', async () => {
-		const [created] = (await createWallet().create()).accounts;
+		const [created] = (await createPasskeyWallet(createWallet())).accounts;
 
 		const reloaded = createWallet();
 		const [account] = (await reloaded.features[StandardConnect].connect({ silent: true })).accounts;
@@ -169,7 +169,7 @@ describe('standard:connect', () => {
 	});
 
 	it('asks once at the first signature after a reload when the key is kept in memory only', async () => {
-		await createWallet({ sessionDurationMs: 0 }).create();
+		await createPasskeyWallet(createWallet({ sessionDurationMs: 0 }));
 		const reloaded = createWallet({ sessionDurationMs: 0 });
 
 		await signMessage(reloaded, reloaded.accounts[0]);
@@ -183,7 +183,7 @@ describe('standard:connect', () => {
 	});
 
 	it('asks again once the saved key has expired', async () => {
-		await createWallet({ sessionDurationMs: 1000 }).create();
+		await createPasskeyWallet(createWallet({ sessionDurationMs: 1000 }));
 		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1001);
 		const reloaded = createWallet({ sessionDurationMs: 1000 });
 
@@ -195,7 +195,7 @@ describe('standard:connect', () => {
 
 	it('asks again when the key expires while the page stays open', async () => {
 		const wallet = createWallet({ sessionDurationMs: 1000 });
-		const [account] = (await wallet.create()).accounts;
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 		await signMessage(wallet, account);
 		expect(authenticator.get).not.toHaveBeenCalled();
 
@@ -207,7 +207,7 @@ describe('standard:connect', () => {
 	});
 
 	it('stays connected and asks again at the next action when the passkey prompt is refused', async () => {
-		await createWallet({ sessionDurationMs: 1000 }).create();
+		await createPasskeyWallet(createWallet({ sessionDurationMs: 1000 }));
 		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1001);
 		const reloaded = createWallet({ sessionDurationMs: 1000 });
 		const refused = new DOMException('Not allowed', 'NotAllowedError');
@@ -226,7 +226,7 @@ describe('standard:connect', () => {
 	});
 
 	it('shares one passkey prompt between concurrent signatures', async () => {
-		await createWallet().create();
+		await createPasskeyWallet(createWallet());
 		savedKeys.clear();
 		const reloaded = createWallet();
 		const [account] = reloaded.accounts;
@@ -238,7 +238,7 @@ describe('standard:connect', () => {
 
 	it('forgets the wallet on disconnect and asks for a passkey at reconnect', async () => {
 		const wallet = createWallet();
-		const [account] = (await wallet.create()).accounts;
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 		await wallet.features[StandardDisconnect].disconnect();
 		expect(savedKeys.size).toBe(0);
 		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
@@ -257,7 +257,7 @@ describe('standard:connect', () => {
 
 	it('stays disconnected when the passkey prompt is cancelled at reconnect', async () => {
 		const wallet = createWallet();
-		await wallet.create();
+		await createPasskeyWallet(wallet);
 		await wallet.features[StandardDisconnect].disconnect();
 		authenticator.get.mockResolvedValueOnce(null);
 
@@ -275,7 +275,7 @@ describe('standard:connect', () => {
 	});
 
 	it('rejects a passkey that opens another wallet', async () => {
-		await createWallet().create();
+		await createPasskeyWallet(createWallet());
 		savedKeys.clear();
 		const reloaded = createWallet();
 		authenticator.replaceSecret();
@@ -294,7 +294,7 @@ describe('standard:connect', () => {
 			webauthn: { promptTimeoutMs: 120_000 },
 			sessionDurationMs: 0,
 		});
-		await wallet.create();
+		await createPasskeyWallet(wallet);
 		await wallet.features[StandardDisconnect].disconnect();
 		await wallet.features[StandardConnect].connect();
 
@@ -320,7 +320,7 @@ describe('storage', () => {
 		});
 		const wallet = createWallet();
 
-		const [account] = (await wallet.create()).accounts;
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 
 		await expect(signMessage(wallet, account)).resolves.toBeTypeOf('string');
 	});
@@ -330,7 +330,7 @@ describe('storage', () => {
 		vi.mocked(idb.get).mockRejectedValueOnce(new DOMException('Blocked', 'SecurityError'));
 		const wallet = createWallet();
 
-		const [account] = (await wallet.create()).accounts;
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 		await signMessage(wallet, account);
 		const reloaded = createWallet();
 		await signMessage(reloaded, reloaded.accounts[0]);
@@ -341,7 +341,7 @@ describe('storage', () => {
 
 	it('follows a disconnect made in another tab', async () => {
 		const firstTab = createWallet();
-		await firstTab.create();
+		await createPasskeyWallet(firstTab);
 		const secondTab = createWallet();
 		const onChange = vi.fn<(input: { accounts?: ReadonlyArray<unknown> }) => void>();
 		secondTab.features[StandardEvents].on('change', onChange);
@@ -355,7 +355,7 @@ describe('storage', () => {
 
 	it('ignores storage events for other keys and after dispose', async () => {
 		const firstTab = createWallet();
-		await firstTab.create();
+		await createPasskeyWallet(firstTab);
 		const secondTab = createWallet();
 		await firstTab.features[StandardDisconnect].disconnect();
 
@@ -370,7 +370,7 @@ describe('storage', () => {
 describe('signing', () => {
 	it('signs a personal message verifiable for the wallet address', async () => {
 		const wallet = createWallet();
-		const [account] = (await wallet.create()).accounts;
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 		const message = new TextEncoder().encode('Sign in');
 
 		const { signature } = await wallet.features[SuiSignPersonalMessage].signPersonalMessage({
@@ -388,7 +388,7 @@ describe('signing', () => {
 
 	it('signs a transaction verifiable for the wallet address', async () => {
 		const wallet = createWallet();
-		const [account] = (await wallet.create()).accounts;
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 
 		const { bytes, signature } = await wallet.features[SuiSignTransaction].signTransaction({
 			transaction: resolvedTransaction(account!.address),
@@ -405,7 +405,7 @@ describe('signing', () => {
 
 	it('executes the signed transaction on the client of the requested chain', async () => {
 		const wallet = createWallet();
-		const [account] = (await wallet.create()).accounts;
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 		const effects = Uint8Array.from([1, 2, 3]);
 		const execute = vi
 			.spyOn(client.core, 'executeTransaction')
@@ -431,7 +431,7 @@ describe('signing', () => {
 
 	it('rejects accounts that are not connected', async () => {
 		const wallet = createWallet();
-		const [account] = (await wallet.create()).accounts;
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 		await wallet.features[StandardDisconnect].disconnect();
 
 		await expect(signMessage(wallet, account)).rejects.toThrow(
@@ -441,7 +441,7 @@ describe('signing', () => {
 
 	it('rejects chains without a client', async () => {
 		const wallet = createWallet();
-		const [account] = (await wallet.create()).accounts;
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
 
 		await expect(
 			wallet.features[SuiSignTransaction].signTransaction({

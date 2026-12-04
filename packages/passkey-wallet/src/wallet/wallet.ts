@@ -12,7 +12,6 @@ import {
 	StandardConnect,
 	type StandardConnectFeature,
 	type StandardConnectMethod,
-	type StandardConnectOutput,
 	StandardDisconnect,
 	type StandardDisconnectFeature,
 	type StandardDisconnectMethod,
@@ -46,9 +45,9 @@ import {
 	type WebAuthnOptions,
 } from '../provider.js';
 import {
-	type CreatePasskeyWalletOptions,
 	PasskeyWalletCreate,
 	type PasskeyWalletCreateFeature,
+	type PasskeyWalletCreateMethod,
 } from './features.js';
 import type {
 	PasskeyWalletOptions,
@@ -179,7 +178,7 @@ export class PasskeyWallet implements Wallet {
 				version: '1.1.0',
 				signPersonalMessage: this.#signPersonalMessage,
 			},
-			[PasskeyWalletCreate]: { version: '1.0.0', create: async (input) => this.create(input) },
+			[PasskeyWalletCreate]: { version: '1.0.0', create: this.#create },
 		};
 	}
 
@@ -190,10 +189,10 @@ export class PasskeyWallet implements Wallet {
 	}
 
 	/** Creates a new passkey, which gives a new address, and connects it unlocked. */
-	async create({ label }: CreatePasskeyWalletOptions = {}): Promise<StandardConnectOutput> {
+	#create: PasskeyWalletCreateMethod = async ({ label } = {}) => {
 		await this.#connectSecret(await createPasskey(this.#webauthn, label));
 		return { accounts: this.accounts };
-	}
+	};
 
 	#connect: StandardConnectMethod = async (input) => {
 		// Opens the wallet of any passkey of the relying party, such as one synced from another

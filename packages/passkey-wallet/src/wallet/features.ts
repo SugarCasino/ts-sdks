@@ -9,7 +9,7 @@ export const PasskeyWalletCreate = 'passkey-wallet:create';
 /** The latest API version of the create API. */
 export type PasskeyWalletCreateVersion = '1.0.0';
 
-/** Options of `create()`. */
+/** Options of `createPasskeyWallet()`. */
 export type CreatePasskeyWalletOptions = {
 	/**
 	 * Name of the new passkey in the password manager, such as the user's email, so a user with
