@@ -36,18 +36,18 @@ pnpm --dir packages/passkey-wallet/demo dev
 
 - Never change `NAMESPACE`, `PRF_INPUT` or `KEY_INFO`: they define every address, pinned in `test/key.test.ts`. A new derivation needs a new storage key version and a migration plan.
 - `localStorage` holds only public data of the connected wallet: the compressed public key and the credential ID. A disconnect removes it. Never store, export or log the PRF output or the raw key.
-- The only persisted secret is the non-extractable `CryptoKey` in IndexedDB, with an expiry of `sessionDurationMs`.
+- The only persisted secret is the non-extractable `CryptoKey` in IndexedDB, with an expiry of `sessionDurationMs`. With the default `0`, nothing is persisted and a key left by an earlier session is deleted.
 - Keep the storage keys and stored shapes backward compatible: users rely on them to reconnect.
-- A failed `localStorage` or IndexedDB operation must not fail the action: the wallet stays connected and unlocked in memory. Other tabs follow changes through the `storage` event.
+- A failed `localStorage` or IndexedDB operation must not fail the action: the wallet stays connected, and with a session unlocked in memory. Other tabs follow changes through the `storage` event.
 
 ## Sessions and prompts
 
 - Unlocking requires user verification (`userVerification: 'required'`).
 - Pass `rpId` to both `navigator.credentials.create()` and `get()`. A passkey only works for its relying party ID, and changing it after launch locks users out of their funds.
 - `standard:connect` never creates a passkey. With no connected wallet it opens the wallet of the passkey the user picks. Only `passkey-wallet:create` makes a new address, so do not add a separate recover action.
-- A connected wallet asks for the passkey only at the first signature after its session expires. A silent connect never prompts.
+- With the default `sessionDurationMs` of `0`, every signature asks for the passkey. With a session, a connected wallet asks only at the first signature after it expires. A silent connect never prompts.
 - An expired key is never used, even from memory. Disconnecting drops the key from memory and IndexedDB and the record from `localStorage`.
-- Concurrent signatures share one prompt.
+- With a session, concurrent signatures share one prompt. Without one, they queue and each gets its own prompt, so one prompt never approves two signatures. The queue settles with `null` so it keeps no key, and a queued signature checks its abort signal and the connection before it prompts.
 
 ## Errors
 

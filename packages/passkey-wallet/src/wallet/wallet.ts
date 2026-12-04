@@ -60,8 +60,6 @@ import type {
 
 const STORAGE_KEY_PREFIX = `${NAMESPACE}:v1:`;
 
-const DEFAULT_SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
-
 const DEFAULT_PROMPT_TIMEOUT_MS = 60_000;
 
 const ICON_SVG =
@@ -73,10 +71,10 @@ const ICON: WalletIcon = `data:image/svg+xml;base64,${toBase64(utf8ToBytes(ICON_
  * Wallet Standard wallet unlocked by a passkey.
  *
  * The wallet key is a secp256r1 key derived from the passkey with the WebAuthn PRF extension, so a
- * synced passkey opens the same wallet on every device. Once unlocked, the key is a non-extractable
- * WebCrypto key kept in IndexedDB for `sessionDurationMs`, so signatures and reloads need no
- * prompt. `localStorage` holds only the public key and credential ID. Disconnecting deletes both.
- * Browser only.
+ * synced passkey opens the same wallet on every device. By default every signature asks for the
+ * passkey. With a `sessionDurationMs`, the unlocked key is a non-extractable WebCrypto key kept in
+ * IndexedDB for that time, so signatures and reloads need no prompt. `localStorage` holds only the
+ * public key and credential ID. Disconnecting deletes both. Browser only.
  */
 export class PasskeyWallet implements Wallet {
 	readonly #events: Emitter<WalletEventsMap> = mitt();
@@ -86,15 +84,16 @@ export class PasskeyWallet implements Wallet {
 	readonly #icon: WalletIcon;
 	readonly #storageKey: string;
 	readonly #sessionDurationMs: number;
-	readonly #keyStore: UseStore | null;
+	readonly #keyStore: UseStore;
 	#state: WalletState | null = null;
 	#session: Promise<Session> | null = null;
+	#promptQueue: Promise<unknown> = Promise.resolve();
 	#accounts: Array<ReadonlyWalletAccount> = [];
 	#removeStorageListener: (() => void) | null = null;
 
 	constructor({
 		clients,
-		sessionDurationMs = DEFAULT_SESSION_DURATION_MS,
+		sessionDurationMs = 0,
 		webauthn: { rpName, rpId = location.hostname, promptTimeoutMs = DEFAULT_PROMPT_TIMEOUT_MS },
 		wallet: { name = 'Passkey', icon = ICON } = {},
 	}: PasskeyWalletOptions) {
@@ -116,7 +115,12 @@ export class PasskeyWallet implements Wallet {
 		this.#icon = icon;
 		this.#storageKey = `${STORAGE_KEY_PREFIX}${rpId}`;
 		this.#sessionDurationMs = sessionDurationMs;
-		this.#keyStore = sessionDurationMs > 0 ? createStore(NAMESPACE, 'keys') : null;
+		this.#keyStore = createStore(NAMESPACE, 'keys');
+		if (sessionDurationMs === 0) {
+			// Drops a key saved while the app used sessions.
+			void this.#deleteStoredSession();
+		}
+
 		this.#accounts = this.#loadState();
 
 		if (typeof window !== 'undefined') {
@@ -234,7 +238,7 @@ export class PasskeyWallet implements Wallet {
 			account.address,
 			this.#getClient(chain),
 		);
-		const signer = await this.#getSigner(account.address);
+		const signer = await this.#getSigner(account.address, signal);
 		return signer.signTransaction(bytes);
 	};
 
@@ -252,7 +256,7 @@ export class PasskeyWallet implements Wallet {
 			account.address,
 			client,
 		);
-		const signer = await this.#getSigner(account.address);
+		const signer = await this.#getSigner(account.address, signal);
 		const result = await signer.signAndExecuteTransaction({
 			transaction: parsedTransaction,
 			client,
@@ -306,16 +310,32 @@ export class PasskeyWallet implements Wallet {
 		return this.#state;
 	}
 
-	async #getSigner(address: string) {
-		return this.#getSessionSigner(this.#assertConnected(address));
+	async #getSigner(address: string, signal?: AbortSignal) {
+		return this.#getSessionSigner(this.#assertConnected(address), signal);
 	}
 
 	/** Returns the session key from memory or IndexedDB, or asks for the passkey once. */
-	async #getSessionSigner(state: WalletState): Promise<WebCryptoSigner> {
+	async #getSessionSigner(state: WalletState, signal?: AbortSignal): Promise<WebCryptoSigner> {
+		if (this.#sessionDurationMs === 0) {
+			// No session: every signature asks for the passkey. Concurrent signatures wait their turn,
+			// so one prompt never approves two of them.
+			const signer = this.#promptQueue.then(async () => {
+				// The dApp may have aborted or disconnected while this signature waited.
+				signal?.throwIfAborted();
+				return this.#unlock(this.#assertConnected(state.address));
+			});
+			// Settles without the signer, so the queue never keeps the key in memory.
+			this.#promptQueue = signer.then(
+				() => null,
+				() => null,
+			);
+			return signer;
+		}
+
 		const fresh = this.#session == null;
 		// Concurrent signatures share one passkey prompt.
 		const session = (this.#session ??= this.#readStoredSession(state).then(
-			(stored) => stored ?? this.#createSession(state),
+			(stored) => stored ?? this.#unlock(state).then((signer) => this.#storeSession(signer)),
 		));
 		let result: Session;
 		try {
@@ -338,11 +358,11 @@ export class PasskeyWallet implements Wallet {
 			this.#session = null;
 		}
 
-		return this.#getSessionSigner(state);
+		return this.#getSessionSigner(state, signal);
 	}
 
-	/** Asks for the passkey and starts a new session for the connected wallet. */
-	async #createSession(state: WalletState): Promise<Session> {
+	/** Asks for the passkey of the connected wallet and returns its key. */
+	async #unlock(state: WalletState): Promise<WebCryptoSigner> {
 		const secret = await getPasskeySecret(this.#webauthn, state.credentialId);
 		const signer = await deriveSigner(secret.prfOutput);
 		if (signer.toSuiAddress() !== state.address) {
@@ -351,21 +371,20 @@ export class PasskeyWallet implements Wallet {
 			);
 		}
 
-		return this.#storeSession(signer);
+		return signer;
 	}
 
 	async #connectSecret({ credentialId, prfOutput }: PasskeySecret) {
 		const signer = await deriveSigner(prfOutput);
 		const publicKey = signer.getPublicKey();
-		this.#session = Promise.resolve(await this.#storeSession(signer));
+		if (this.#sessionDurationMs > 0) {
+			this.#session = Promise.resolve(await this.#storeSession(signer));
+		}
+
 		this.#setState({ address: publicKey.toSuiAddress(), publicKey, credentialId });
 	}
 
 	async #readStoredSession(state: WalletState): Promise<Session | null> {
-		if (this.#keyStore == null) {
-			return null;
-		}
-
 		try {
 			const stored = await get<StoredSession>(this.#storageKey, this.#keyStore);
 			if (stored == null) {
@@ -384,15 +403,8 @@ export class PasskeyWallet implements Wallet {
 		return null;
 	}
 
-	/**
-	 * Saves the key in IndexedDB and returns it with its expiry. A memory-only key lasts until
-	 * reload.
-	 */
+	/** Saves the key in IndexedDB and returns it with its expiry. */
 	async #storeSession(signer: WebCryptoSigner): Promise<Session> {
-		if (this.#keyStore == null) {
-			return { signer, expiresAt: Infinity };
-		}
-
 		const expiresAt = Date.now() + this.#sessionDurationMs;
 		try {
 			await set(
@@ -408,10 +420,6 @@ export class PasskeyWallet implements Wallet {
 	}
 
 	async #deleteStoredSession() {
-		if (this.#keyStore == null) {
-			return;
-		}
-
 		try {
 			await del(this.#storageKey, this.#keyStore);
 		} catch {

@@ -10,11 +10,13 @@ import { createPasskeyWallet, isPasskeyWallet } from '@sugarcasino/passkey-walle
 
 const EXPLORER_URL = 'https://suiscan.xyz/testnet';
 
-/** Sends 1 MIST to the connected address, the smallest transaction that needs a signature. */
+/**
+ * Sends 1 MIST to the connected address, the smallest transaction that needs a signature. The coin
+ * and gas come from the address balance when it has enough, so no coin object is locked.
+ */
 function selfTransfer(address: string) {
 	const transaction = new Transaction();
-	const [coin] = transaction.splitCoins(transaction.gas, [1]);
-	transaction.transferObjects([coin], address);
+	transaction.transferObjects([transaction.coin({ balance: 1 })], address);
 	return transaction;
 }
 
