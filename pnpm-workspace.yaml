@@ -1,10 +1,17 @@
 packages:
   - packages/*
+  - packages/*/demo
   - packages/*/examples/*
   - packages/*/storybook
   - playground
 
 catalogs:
+  cryptography:
+    '@noble/ciphers': ^2.4.0
+    '@noble/curves': ^2.4.0
+    '@noble/hashes': ^2.4.0
+    '@scure/base': ^2.4.0
+    '@scure/bip39': ^2.4.0
   frontend:
     'clsx': ^2.1.1
     'lucide-react': ^1.84.0
@@ -17,9 +24,13 @@ catalogs:
     '@mysten/dapp-kit-core': ^2.0.1
     '@mysten/dapp-kit-react': ^3.0.1
     '@mysten/sui': ^3.0.1
+    '@mysten/utils': ^0.4.2
+    '@mysten/wallet-standard': ^0.22.1
+    '@mysten/webcrypto-signer': ^0.3.1
   tooling:
     '@tailwindcss/postcss': ^4.3.5
     '@tailwindcss/vite': ^4.3.5
+    '@vitejs/plugin-react': ^6.3.0
     '@vitest/coverage-v8': ^5.1.2
     'happy-dom': ^21.0.4
     'react-doctor': ^0.9.23

@@ -7,6 +7,7 @@ Build Sugar transactions on Sui with the TypeScript SDK or MCP server, and rende
 - [Sugar SDK documentation](packages/sdk/README.md)
 - [Sugar MCP documentation](packages/mcp/README.md)
 - [Suifrens documentation](packages/suifrens-display-system/README.md)
+- [Passkey wallet documentation](packages/passkey-wallet/README.md)
 - [Sui TypeScript SDK documentation](https://sdk.mystenlabs.com/)
 
 ## Install the MCP server
@@ -36,7 +37,7 @@ These examples pin the current Sugar MCP release. Each release updates the versi
 
 ## Agent skills
 
-The SDK, MCP server and display library each include an entry under `skills/`: `sugar-sdk`, `sugar-mcp`, or `suifrens-display-system`. Compatible agents discover these entries and fetch the full instructions and references from the `SugarCasino/agent-skills` repository. `pnpm run changeset:version` pins the entry URLs to the current `SugarCasino/agent-skills` commit, so each release points at fixed skill content. Packing the entries needs no install hook or network access.
+The SDK, MCP server, passkey wallet and display library each include an entry under `skills/`: `sugar-sdk`, `sugar-mcp`, `passkey-wallet`, or `suifrens-display-system`. Compatible agents discover these entries and fetch the full instructions and references from the `SugarCasino/agent-skills` repository. `pnpm run changeset:version` pins the entry URLs to the current `SugarCasino/agent-skills` commit, so each release points at fixed skill content. Packing the entries needs no install hook or network access.
 
 The MCP skill explains how to install and configure `@sugarcasino/mcp`, read Sugar config, game metadata, NFTs and claimable referral amounts, build and simulate unsigned transactions, including SweetHouse transactions, and execute them through a paired browser wallet or a local session wallet.
 
@@ -59,6 +60,7 @@ The npm scope is `@sugarcasino`. Use it for package installation and all public 
 - [`@sugarcasino/codemod`](packages/codemod/README.md) migrates application source between Sui SDK versions. After the beta is published, run `npx @sugarcasino/codemod@beta --list` to see the available migrations.
 - [`@sugarcasino/sdk`](packages/sdk/README.md) in `packages/sdk`: ESM-only TypeScript SDK for transactions involving Sugar's provably fair casino games on Sui, SweetHouse, NFTs and referrals.
 - [`@sugarcasino/mcp`](packages/mcp/README.md) in `packages/mcp`: MCP stdio server and MCP App for reading Sugar config, game metadata, NFTs, and referral claim amounts, plus building, simulating, and executing Sugar and SweetHouse transactions through the SDK.
+- [`@sugarcasino/passkey-wallet`](packages/passkey-wallet/README.md) in `packages/passkey-wallet`: Wallet Standard wallet unlocked by a passkey: one prompt, then signatures without prompts for 7 days by default.
 - [`@sugarcasino/suifrens-display-system`](packages/suifrens-display-system/README.md) in `packages/suifrens-display-system`: React components for rendering Suifrens.
 
 ## Development
