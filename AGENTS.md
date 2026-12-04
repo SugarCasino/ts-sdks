@@ -125,7 +125,8 @@ Rules:
 - When the PR changes several packages, give each package its own file.
 - Describe only the published behavior of the package listed in the changeset frontmatter. Do not mention root-only, workspace-only, playground-only or tooling-only changes unless they directly affect that package's published behavior.
 - Update the same file as the PR evolves.
-- Open the summary with one short sentence that says what changed, never with a bullet. The changelog already puts the summary on a bullet, so a leading `- ` renders as `- - …`. When the PR makes several distinct user-facing changes, list them below that sentence, one short bullet each. Keep it concise.
+- Open the summary with one short sentence that says what changed, never with a bullet. The changelog already puts the summary on a bullet, so a leading `- ` renders as `- - …`. When the PR makes several distinct user-facing changes, list them below that sentence, one short bullet each. Changesets CI rejects a summary that opens with a bullet.
+- Keep it concise. Each bullet states what changes for the user, with the identifiers, values and migration steps they need. Do not repeat the opening sentence, and give a reason only when it changes what the user must do.
 - Select the highest release level required by any change to that package.
 - Count only changeset files the PR introduces relative to its base branch. Preserve changesets inherited from the base branch for their original releases.
 - Before opening or updating a PR, check its diff against the base branch for exactly one changeset per affected publishable package.

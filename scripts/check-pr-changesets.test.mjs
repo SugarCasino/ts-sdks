@@ -136,6 +136,20 @@ void describe('Per-package Changesets policy', () => {
 		assert.match(f.check().join('\n'), /grouped\.md.*exactly one package/);
 	});
 
+	void it('rejects a summary that opens with a bullet', (t) => {
+		const f = fixture(t);
+		f.write(sdkSource, '// modified SDK\n');
+		f.write(displaySource, '// modified display\n');
+		f.write('.changeset/sdk.md', `---\n"${sdk}": patch\n---\n\n- First change.\n- Second change.\n`);
+		f.write(
+			'.changeset/display.md',
+			`---\n"${display}": patch\n---\n\nSummary sentence.\n\n- First change.\n- Second change.\n`,
+		);
+		assert.deepEqual(f.check(), [
+			'".changeset/sdk.md" must open its summary with a sentence, not a bullet. List changes below it.',
+		]);
+	});
+
 	void it('excludes changes confined to nested private workspaces and the root', (t) => {
 		const f = fixture(t);
 		f.write(exampleSource, '// modified private example\n');

@@ -94,7 +94,7 @@ jobs:
               process.env.CHANGESET_COMMENT_MARKER,
               '⚠️ **Changesets CI failed the per-package release note check.**',
               '',
-              'Add exactly one new file under `.changeset/` for each directly affected publishable workspace. Each file must list only that package. Existing notes inherited from the base branch do not count. Remove duplicate notes and notes for unaffected packages.',
+              'Add exactly one new file under `.changeset/` for each directly affected publishable workspace. Each file must list only that package. Existing notes inherited from the base branch do not count. Remove duplicate notes and notes for unaffected packages. Open each summary with a sentence, not a bullet.',
               '',
               'Run `pnpm run changeset` from the repository root and select one affected package at a time. See the Changesets CI log for the files or packages that need attention. This warning clears after Changesets CI succeeds on the current PR head.',
             ].join('\n');

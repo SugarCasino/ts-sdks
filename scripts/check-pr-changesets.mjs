@@ -91,11 +91,18 @@ export function checkChangesets(base, cwd = process.cwd()) {
 	for (const file of noteFiles) {
 		const contents = git('show', `HEAD:${file}`);
 		let releases;
+		let summary;
 		try {
-			({ releases } = parseChangesetFile(contents));
+			({ releases, summary } = parseChangesetFile(contents));
 		} catch {
 			issues.push(`${JSON.stringify(file)} has invalid Changesets frontmatter.`);
 			continue;
+		}
+		// The changelog already renders the summary as a bullet, so a leading bullet shows as `- - `.
+		if (/^[-*+]\s/u.test(summary)) {
+			issues.push(
+				`${JSON.stringify(file)} must open its summary with a sentence, not a bullet. List changes below it.`,
+			);
 		}
 		if (releases.length !== 1 || releases[0].type === 'none') {
 			issues.push(
@@ -132,7 +139,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const issues = checkChangesets(process.env.BASE_SHA);
 	if (issues.length > 0) {
 		console.log(
-			'Changesets CI requires exactly one new single-package changeset per directly affected publishable workspace.',
+			'Changesets CI requires exactly one new single-package changeset per directly affected publishable workspace, opening with a sentence.',
 		);
 		console.log(issues.join('\n'));
 		if (process.env.GITHUB_OUTPUT) {
