@@ -4,35 +4,43 @@
 
 ### Minor Changes
 
-- [#110](https://github.com/SugarCasino/ts-sdks/pull/110) [`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd) - - `@sugarcasino/sdk/utils` now exports `optionalOptions`, which copies options without their `undefined` fields for APIs that need absent optional fields, and `DEFAULT_CACHE_TTL_MS`, the default `cacheTtl` of 30 minutes.
+- [#110](https://github.com/SugarCasino/ts-sdks/pull/110) [`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd) - `@sugarcasino/sdk/utils` now exports `optionalOptions`, which copies options without their `undefined` fields for APIs that need absent optional fields, and `DEFAULT_CACHE_TTL_MS`, the default `cacheTtl` of 30 minutes.
 
 ### Patch Changes
 
-- [#112](https://github.com/SugarCasino/ts-sdks/pull/112) [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af) - - Adds blank lines between top-level declarations and moves module constants to the top of their files. Behavior is unchanged.
+- [#112](https://github.com/SugarCasino/ts-sdks/pull/112) [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af) - Adds blank lines between top-level declarations and moves module constants to the top of their files. Behavior is unchanged.
 
 ## 1.0.0-beta.5
 
 ### Patch Changes
 
-- [#90](https://github.com/SugarCasino/ts-sdks/pull/90) [`7335e9b`](https://github.com/SugarCasino/ts-sdks/commit/7335e9b27f00764d75f79e5644b37a67d6174a33) - - With `packageIds`, `parseGameEvent` and `parseSugarEvent` now read the game from the event type alone. The reported `module` no longer selects the game, a core bet result takes its game from the module of its game witness type argument (for example `coinflip::CoinFlip`), and a PvP event must be defined by the `pvp_coinflip` module.
+- [#90](https://github.com/SugarCasino/ts-sdks/pull/90) [`7335e9b`](https://github.com/SugarCasino/ts-sdks/commit/7335e9b27f00764d75f79e5644b37a67d6174a33) - Bind parsed game events to the game named by their type.
+
+  - With `packageIds`, `parseGameEvent` and `parseSugarEvent` now read the game from the event type alone. The reported `module` no longer selects the game, a core bet result takes its game from the module of its game witness type argument (for example `coinflip::CoinFlip`), and a PvP event must be defined by the `pvp_coinflip` module.
   - Recognize the real game witness type argument of a core `BetResultEvent`, such as `coinflip::CoinFlip` or `limbo::Limbo`, instead of only a type named `Game`. With `packageIds`, the witness package must also be listed; before, it was never checked for real events.
 
-- [#91](https://github.com/SugarCasino/ts-sdks/pull/91) [`95e0b12`](https://github.com/SugarCasino/ts-sdks/commit/95e0b128f4e8f876f904d1d8a3050ec08bf81ba7) - - Reject transaction amounts and bet counts that are not numbers or `bigint` with `TypeError`, and values above the Move `u64` maximum with `RangeError`.
+- [#91](https://github.com/SugarCasino/ts-sdks/pull/91) [`95e0b12`](https://github.com/SugarCasino/ts-sdks/commit/95e0b128f4e8f876f904d1d8a3050ec08bf81ba7) - Reject invalid transaction inputs and failed referral reads.
+
+  - Reject transaction amounts and bet counts that are not numbers or `bigint` with `TypeError`, and values above the Move `u64` maximum with `RangeError`.
   - Reject `view.referral` claim reads when the claim transaction cannot be built or the provider fails, instead of returning `0n`. Claims that abort during simulation still return `0n`.
 
-- [#96](https://github.com/SugarCasino/ts-sdks/pull/96) [`bff751a`](https://github.com/SugarCasino/ts-sdks/commit/bff751a984c448e1ee28ce42e67781a45ca52d8f) - - Encode bet metadata strings as hex bytes only when they are full 32-byte Sui addresses. Numbers and other strings, including hex-looking values such as `'42'`, `42` or `'0x10'`, are now written as their UTF-8 text instead of decoded hex bytes. Partner addresses and full-address metadata values are unchanged.
+- [#96](https://github.com/SugarCasino/ts-sdks/pull/96) [`bff751a`](https://github.com/SugarCasino/ts-sdks/commit/bff751a984c448e1ee28ce42e67781a45ca52d8f) - Tighten the game option types and input validation.
+
+  - Encode bet metadata strings as hex bytes only when they are full 32-byte Sui addresses. Numbers and other strings, including hex-looking values such as `'42'`, `42` or `'0x10'`, are now written as their UTF-8 text instead of decoded hex bytes. Partner addresses and full-address metadata values are unchanged.
   - Remove the internal `config` field from the public game option types exported from `@sugarcasino/sdk/games` (`CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions` and `CancelPvPCoinflipTransactionOptions`). They now match the options accepted by `createGameBet` and the `pvpCoinflip` builders.
   - Reject typed `game_details` values that leave unread or non-canonical BCS bytes, such as a `u8` detail of `[1, 2]`, with `TypeError`, as vector details already did. String details that are not exactly one BCS string now decode as raw UTF-8, so `[1, 65, 66]` becomes `'\u0001AB'` instead of `'A'`.
   - Validate Limbo and Range inputs before building the transaction. Limbo throws `RangeError` unless `scale` is a positive safe integer and `Math.round(targetMultiplier * scale)` is above 0. Range throws `RangeError` unless the scaled points satisfy `0 <= leftPoint < rightPoint <= RANGE_POINT_LIMIT`, the bounds the contract enforces.
 
-- [#95](https://github.com/SugarCasino/ts-sdks/pull/95) [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32) - - Pin the bundled agent skill links to a fixed `SugarCasino/agent-skills` commit for each release instead of the moving `main` branch.
+- [#95](https://github.com/SugarCasino/ts-sdks/pull/95) [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32) - Pin release references to fixed versions.
+
+  - Pin the bundled agent skill links to a fixed `SugarCasino/agent-skills` commit for each release instead of the moving `main` branch.
   - Recommend an exact version instead of the moving `beta` tag for prerelease installs.
 
 ## 1.0.0-beta.4
 
 ### Minor Changes
 
-- [#87](https://github.com/SugarCasino/ts-sdks/pull/87) [`e2bfb52`](https://github.com/SugarCasino/ts-sdks/commit/e2bfb52218b36bd3e443de612b5aaf5f7522457a) - - Add an optional `packageIds` option to `parseGameEvent` and `parseSugarEvent`. When it is set, events whose type or `Game` type argument comes from another package return `null`.
+- [#87](https://github.com/SugarCasino/ts-sdks/pull/87) [`e2bfb52`](https://github.com/SugarCasino/ts-sdks/commit/e2bfb52218b36bd3e443de612b5aaf5f7522457a) - Add an optional `packageIds` option to `parseGameEvent` and `parseSugarEvent`. When it is set, events whose type or `Game` type argument comes from another package return `null`.
 
 ## 1.0.0-beta.3
 
@@ -56,7 +64,9 @@
 
 - [#31](https://github.com/SugarCasino/ts-sdks/pull/31) [`c85378b`](https://github.com/SugarCasino/ts-sdks/commit/c85378b6852ebba0b0bc55ae036d5eef58bf168b) - Verify that the selected coin matches the PvP lobby currency before sourcing the join stake.
 
-- [#50](https://github.com/SugarCasino/ts-sdks/pull/50) [`5700888`](https://github.com/SugarCasino/ts-sdks/commit/5700888cd3dc36442634afb1504362c6a6685925) - - Share referral claim simulation and decoding between the commission and level-up reward views, preserving their zero fallback.
+- [#50](https://github.com/SugarCasino/ts-sdks/pull/50) [`5700888`](https://github.com/SugarCasino/ts-sdks/commit/5700888cd3dc36442634afb1504362c6a6685925) - Internal cleanup of the referral views and integer coercion.
+
+  - Share referral claim simulation and decoding between the commission and level-up reward views, preserving their zero fallback.
   - Clarify unsigned integer coercion and how PvP Coinflip lobby reads fall back to bulk object fetching.
 
 - [#56](https://github.com/SugarCasino/ts-sdks/pull/56) [`a4b6e1b`](https://github.com/SugarCasino/ts-sdks/commit/a4b6e1bafe09c9b46884d32be3a0b7045daf22d9) - Decode the claim amount from the first simulated command while preserving the zero fallback.

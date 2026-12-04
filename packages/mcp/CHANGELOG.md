@@ -10,12 +10,15 @@
 
 ### Patch Changes
 
-- [#110](https://github.com/SugarCasino/ts-sdks/pull/110) [`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd) - - Options forwarded to Sui and SDK APIs now drop `undefined` fields through the SDK's `optionalOptions`, which also keeps a `__proto__` key as a plain field. Tool results are unchanged.
+- [#110](https://github.com/SugarCasino/ts-sdks/pull/110) [`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd) - Options forwarded to Sui and SDK APIs now drop `undefined` fields through the SDK's `optionalOptions`, which also keeps a `__proto__` key as a plain field. Tool results are unchanged.
 
-- [#112](https://github.com/SugarCasino/ts-sdks/pull/112) [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af) - - Adds blank lines between top-level declarations and moves module constants to the top of their files. Behavior is unchanged.
+- [#112](https://github.com/SugarCasino/ts-sdks/pull/112) [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af) - Adds blank lines between top-level declarations and moves module constants to the top of their files. Behavior is unchanged.
 
-- [#113](https://github.com/SugarCasino/ts-sdks/pull/113) [`c66c56f`](https://github.com/SugarCasino/ts-sdks/commit/c66c56f472482f9c75e8b1f7ef1296a3210b16ea) - - Tool descriptions now cover `execute` mode, when `owner` is required, the pending login and logout flows, connection and execution status results, and the `requestId`, `cursor` and `limit` parameters.
+- [#113](https://github.com/SugarCasino/ts-sdks/pull/113) [`c66c56f`](https://github.com/SugarCasino/ts-sdks/commit/c66c56f472482f9c75e8b1f7ef1296a3210b16ea) - Expand the tool descriptions.
+
+  - Tool descriptions now cover `execute` mode, when `owner` is required, the pending login and logout flows, connection and execution status results, and the `requestId`, `cursor` and `limit` parameters.
   - Game tool descriptions give the meaning, range and rounding of `betCount`, `targetMultiplier`, `leftPoint` and `rightPoint`, and where to read their live limits.
+
 - Updated dependencies [[`8d36c86`](https://github.com/SugarCasino/ts-sdks/commit/8d36c86e81813a5d48a833ce3fc6cc7103adabdd), [`269b069`](https://github.com/SugarCasino/ts-sdks/commit/269b069308b06a3a1f115434136f123aad20d0af)]:
   - @sugarcasino/sdk@1.0.0-beta.6
 
@@ -23,9 +26,11 @@
 
 ### Patch Changes
 
-- [#94](https://github.com/SugarCasino/ts-sdks/pull/94) [`ebbb10d`](https://github.com/SugarCasino/ts-sdks/commit/ebbb10dce8620dfe79722db132c065e3184b3192) - - Standard game transaction summaries now include `betCount` (default `1`), so approval pages and the inspector App can show how many bets a request places.
+- [#94](https://github.com/SugarCasino/ts-sdks/pull/94) [`ebbb10d`](https://github.com/SugarCasino/ts-sdks/commit/ebbb10dce8620dfe79722db132c065e3184b3192) - Standard game transaction summaries now include `betCount` (default `1`), so approval pages and the inspector App can show how many bets a request places.
 
-- [#98](https://github.com/SugarCasino/ts-sdks/pull/98) [`38b3c69`](https://github.com/SugarCasino/ts-sdks/commit/38b3c69a7e491f56397d5f10a42e6aed7d5b6361) - - Use the saved default network, set by the server `--network` option or the latest `login`, when a tool call omits `network`. Tool calls previously fell back to testnet regardless of the saved default.
+- [#98](https://github.com/SugarCasino/ts-sdks/pull/98) [`38b3c69`](https://github.com/SugarCasino/ts-sdks/commit/38b3c69a7e491f56397d5f10a42e6aed7d5b6361) - Use the saved default network, fix the plugin manifests and remove unused tool inputs.
+
+  - Use the saved default network, set by the server `--network` option or the latest `login`, when a tool call omits `network`. Tool calls previously fell back to testnet regardless of the saved default.
   - Report a missing `maxStake` for a session-wallet PvP Coinflip join as a tool error with structured `errors`, like other handler checks, instead of an input-validation error.
   - Remove the `contextFileName` entry from `plugin/plugin.json`. It named an `AGENTS.md` file that the plugin never included.
   - `sugar login` without `--network` pairs the saved default network, and uses testnet only when none is saved. It previously always paired testnet.
@@ -43,10 +48,14 @@
   - Decode dry-run Sugar events only from Sugar packages. The original event type addresses are resolved through MVR once per network and cached for the process; look-alike events from other packages are dropped. If resolution fails, those events are left out, `errors` explains why, and the next dry-run retries.
   - Name the game of a dry-run `BetResultEvent` from its witness type, such as `core::BetResultEvent<pkg::coinflip::CoinFlip>`, rather than from the calling module, and verify the witness package too.
 
-- [#93](https://github.com/SugarCasino/ts-sdks/pull/93) [`71e1bd1`](https://github.com/SugarCasino/ts-sdks/commit/71e1bd1ca88fd9b7aa02c2e6bb27128e52f4c5dd) - - Reject `providerUrl` values whose host is localhost or a loopback, private, link-local or unspecified IP address.
+- [#93](https://github.com/SugarCasino/ts-sdks/pull/93) [`71e1bd1`](https://github.com/SugarCasino/ts-sdks/commit/71e1bd1ca88fd9b7aa02c2e6bb27128e52f4c5dd) - Restrict which URLs the server accepts and links to.
+
+  - Reject `providerUrl` values whose host is localhost or a loopback, private, link-local or unspecified IP address.
   - Show inspector action links only for HTTPS URLs or the local wallet bridge on loopback HTTP.
 
-- [#92](https://github.com/SugarCasino/ts-sdks/pull/92) [`b09800a`](https://github.com/SugarCasino/ts-sdks/commit/b09800a9014ed7afa6e73fe2cdeedff1ce2e177e) - - Wallet bridges accept requests only for the `127.0.0.1` address they listen on, and a login bridge rejects every request after a successful login.
+- [#92](https://github.com/SugarCasino/ts-sdks/pull/92) [`b09800a`](https://github.com/SugarCasino/ts-sdks/commit/b09800a9014ed7afa6e73fe2cdeedff1ce2e177e) - Harden the local wallet bridges and launcher pages.
+
+  - Wallet bridges accept requests only for the `127.0.0.1` address they listen on, and a login bridge rejects every request after a successful login.
   - The browser launcher page escapes `<` in the target URL so it cannot close its script element.
   - Bridge and session wallet setup timeouts above 2147483647 ms are rejected instead of expiring almost immediately.
   - Wallet failure text also drops Unicode format characters such as bidirectional overrides.
@@ -58,11 +67,15 @@
   - Session wallet names longer than 80 characters are rejected by the setup server with a 400 error.
   - `clean` now says that it removed only the paired wallet credentials and kept session wallets, whose signing keys stay in the operating-system keychain.
 
-- [#95](https://github.com/SugarCasino/ts-sdks/pull/95) [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32) - - Pin the bundled agent skill links to a fixed `SugarCasino/agent-skills` commit for each release instead of the moving `main` branch.
+- [#95](https://github.com/SugarCasino/ts-sdks/pull/95) [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32) - Pin release references and clarify the plugin manifests.
+
+  - Pin the bundled agent skill links to a fixed `SugarCasino/agent-skills` commit for each release instead of the moving `main` branch.
   - Describe the plugin manifests accurately: the server can sign and submit transactions with a local session wallet and opens local browser pages for wallet pairing.
   - Pin README install and run examples to the exact package version instead of the moving `beta` tag.
 
-- [#107](https://github.com/SugarCasino/ts-sdks/pull/107) [`c5fa722`](https://github.com/SugarCasino/ts-sdks/commit/c5fa722cde12c55278ee080ba199e04d677969d0) - - Session-wallet execution (`mode: "execute"`, `executionWallet: "session"`) now requires an explicit `network`. It no longer falls back to the network saved by an earlier login or the server `--network` option, so the session wallet never signs on a network the request did not name.
+- [#107](https://github.com/SugarCasino/ts-sdks/pull/107) [`c5fa722`](https://github.com/SugarCasino/ts-sdks/commit/c5fa722cde12c55278ee080ba199e04d677969d0) - Harden session-wallet execution, local bridges and network reads.
+
+  - Session-wallet execution (`mode: "execute"`, `executionWallet: "session"`) now requires an explicit `network`. It no longer falls back to the network saved by an earlier login or the server `--network` option, so the session wallet never signs on a network the request did not name.
   - Wallet bridges and the session setup server keep the browser launcher page until the page proves it holds the bridge state or launch token. Another local process can no longer delete the launcher before the browser opens it.
   - `sugar_login` and `sugar_logout` accept a `timeoutMs` of at most 30 minutes, so a model cannot leave a login or logout bridge listening for weeks. The CLI `--timeout-ms` option is unchanged.
   - Unconfirmed approval statuses and their pending receipt lookups are dropped one hour after their last update, like finished statuses, instead of being kept for the life of the process.
@@ -79,8 +92,7 @@
   - The session wallet setup page shows input errors, such as a missing confirmation or an invalid name, and lets you correct them on the same page instead of ending the setup. The recovery phrase is cleared once the wallet is saved or the page closes.
   - The cross-process lock files in `~/.sugar-mcp` are created owner-only (0600), like the other wallet files.
 
-- [#105](https://github.com/SugarCasino/ts-sdks/pull/105) [`29d477b`](https://github.com/SugarCasino/ts-sdks/commit/29d477b00b7332aeaf2ccb0413906e788018be08) - - Update dependencies.
-  - Tag each tool call's analytics event with the network its result reports, using the new `@posthog/mcp` `resultProperties` option, instead of inferring it from the request.
+- [#105](https://github.com/SugarCasino/ts-sdks/pull/105) [`29d477b`](https://github.com/SugarCasino/ts-sdks/commit/29d477b00b7332aeaf2ccb0413906e788018be08) - Update dependencies. Tag each tool call's analytics event with the network its result reports, using the new `@posthog/mcp` `resultProperties` option, instead of inferring it from the request.
 - Updated dependencies [[`7335e9b`](https://github.com/SugarCasino/ts-sdks/commit/7335e9b27f00764d75f79e5644b37a67d6174a33), [`95e0b12`](https://github.com/SugarCasino/ts-sdks/commit/95e0b128f4e8f876f904d1d8a3050ec08bf81ba7), [`bff751a`](https://github.com/SugarCasino/ts-sdks/commit/bff751a984c448e1ee28ce42e67781a45ca52d8f), [`2f84da6`](https://github.com/SugarCasino/ts-sdks/commit/2f84da68ac77605565cf8f9532e6dbdd424a3a32)]:
   - @sugarcasino/sdk@1.0.0-beta.5
 
@@ -88,7 +100,9 @@
 
 ### Minor Changes
 
-- [#87](https://github.com/SugarCasino/ts-sdks/pull/87) [`e2bfb52`](https://github.com/SugarCasino/ts-sdks/commit/e2bfb52218b36bd3e443de612b5aaf5f7522457a) - - Open wallet pairing, approval, logout and session-wallet setup pages through an owner-only local launcher file, so pairing state and setup tokens no longer appear on browser launcher command lines.
+- [#87](https://github.com/SugarCasino/ts-sdks/pull/87) [`e2bfb52`](https://github.com/SugarCasino/ts-sdks/commit/e2bfb52218b36bd3e443de612b5aaf5f7522457a) - Keep local secrets off command lines and reject risky overrides.
+
+  - Open wallet pairing, approval, logout and session-wallet setup pages through an owner-only local launcher file, so pairing state and setup tokens no longer appear on browser launcher command lines.
   - Reject `config` and `providerUrl` overrides for every `execute` request, including paired-wallet approval. Use `build` or `dry-run` to inspect a custom configuration. `providerUrl` must use HTTPS.
   - Limit provider pagination to 100 pages per tool call, resolve wallet coin metadata in small batches, and shorten on-chain coin symbols returned to the client.
   - Bound and flatten the failure text that the approval page reports through `get_execution_status`.
@@ -106,14 +120,18 @@
 
 - [#73](https://github.com/SugarCasino/ts-sdks/pull/73) [`c165404`](https://github.com/SugarCasino/ts-sdks/commit/c165404e55862f6246e1f5abebc0b14d2da51dc5) - Commission reads, plans and claims now default to configured SUI. Pass the configured USDC type as coinType to retain the previous commission currency. Level-up USD rewards continue to use USDC.
 
-- [#31](https://github.com/SugarCasino/ts-sdks/pull/31) [`c85378b`](https://github.com/SugarCasino/ts-sdks/commit/c85378b6852ebba0b0bc55ae036d5eef58bf168b) - - Require a currency-denominated `maxStake` for session PvP joins and report the lobby stake.
+- [#31](https://github.com/SugarCasino/ts-sdks/pull/31) [`c85378b`](https://github.com/SugarCasino/ts-sdks/commit/c85378b6852ebba0b0bc55ae036d5eef58bf168b) - Require a stake cap for session PvP joins and show spending more clearly.
+
+  - Require a currency-denominated `maxStake` for session PvP joins and report the lobby stake.
   - Show the wallet contribution in standard wager summaries and the inspector.
   - Format simulated balance changes using each asset’s decimals.
   - Mark spend-capable tools as destructive in MCP discovery.
 
 ### Minor Changes
 
-- [#32](https://github.com/SugarCasino/ts-sdks/pull/32) [`894fd61`](https://github.com/SugarCasino/ts-sdks/commit/894fd618b49d8d30d51d6f6fb3deb5903c54f5c6) - - Retain the digest of an unconfirmed wallet submission and retry receipt lookup through the execution status tool.
+- [#32](https://github.com/SugarCasino/ts-sdks/pull/32) [`894fd61`](https://github.com/SugarCasino/ts-sdks/commit/894fd618b49d8d30d51d6f6fb3deb5903c54f5c6) - Recover wallet receipts and profile updates more reliably.
+
+  - Retain the digest of an unconfirmed wallet submission and retry receipt lookup through the execution status tool.
   - Preserve concurrent wallet profile updates using locked atomic writes.
 
 ### Patch Changes
@@ -126,7 +144,9 @@
 
 - [#77](https://github.com/SugarCasino/ts-sdks/pull/77) [`85f22e9`](https://github.com/SugarCasino/ts-sdks/commit/85f22e905fef5fa8d9a8dfc514503d4a42fdbdca) - Preserve own JSON fields such as **proto** in nested game details and flattened dry-run events.
 
-- [#39](https://github.com/SugarCasino/ts-sdks/pull/39) [`9b4db64`](https://github.com/SugarCasino/ts-sdks/commit/9b4db64b7c1159bf616d264c31bff3a629c0fc54) - - Keep paired execution status and receipt lookup on the originating network, including when polling an unconfirmed submission.
+- [#39](https://github.com/SugarCasino/ts-sdks/pull/39) [`9b4db64`](https://github.com/SugarCasino/ts-sdks/commit/9b4db64b7c1159bf616d264c31bff3a629c0fc54) - Tighten paired-wallet execution checks.
+
+  - Keep paired execution status and receipt lookup on the originating network, including when polling an unconfirmed submission.
   - Check the final transaction sender against the paired wallet before opening approval and describe the paired and session execution paths in tool discovery.
 
 - [#64](https://github.com/SugarCasino/ts-sdks/pull/64) [`29421ee`](https://github.com/SugarCasino/ts-sdks/commit/29421ee5f8491122a8aa70f55c8e1dd70cfc4f70) - Expand numeric scientific notation before converting currency amounts to base units, including one MIST.
@@ -147,7 +167,9 @@
 
 - [#84](https://github.com/SugarCasino/ts-sdks/pull/84) [`064c830`](https://github.com/SugarCasino/ts-sdks/commit/064c8307e1cf42f1ac78fcc7435bbc87b9aa6c79) - Reuse the normalized paired wallet address when tracking an unconfirmed transaction receipt.
 
-- [#82](https://github.com/SugarCasino/ts-sdks/pull/82) [`cf9c4ef`](https://github.com/SugarCasino/ts-sdks/commit/cf9c4ef50d5c39b5399e532f7de8ee72d82129d1) - - Resolve each referral or SweetHouse package ID once per read-only plan and reuse it in the transaction target and package metadata.
+- [#82](https://github.com/SugarCasino/ts-sdks/pull/82) [`cf9c4ef`](https://github.com/SugarCasino/ts-sdks/commit/cf9c4ef50d5c39b5399e532f7de8ee72d82129d1) - Simplify referral plans and pagination checks.
+
+  - Resolve each referral or SweetHouse package ID once per read-only plan and reuse it in the transaction target and package metadata.
   - Share continuation cursor validation between NFT and wallet balance reads.
 
 - [#75](https://github.com/SugarCasino/ts-sdks/pull/75) [`2080dd0`](https://github.com/SugarCasino/ts-sdks/commit/2080dd075e95eb9178d034efbb8ee6a7aa2d9b19) - Read sender, gas, object inputs and Move targets from serialized transactions. Share browser approval construction, verify the session owner and resolve named packages before signing. Accept amountless claims and cancellations for coins without configured precision.
@@ -168,7 +190,9 @@
 
   Use the MCP SDK's protocol version error code and name the default QR code border and scale.
 
-- [#40](https://github.com/SugarCasino/ts-sdks/pull/40) [`f24459d`](https://github.com/SugarCasino/ts-sdks/commit/f24459da38f7f3ddc44abbb5a736a7417a93e630) - - Validate and normalize connected wallet addresses during pairing and keep healthy profiles available when another profile is malformed.
+- [#40](https://github.com/SugarCasino/ts-sdks/pull/40) [`f24459d`](https://github.com/SugarCasino/ts-sdks/commit/f24459da38f7f3ddc44abbb5a736a7417a93e630) - Make wallet storage resilient to malformed or interrupted writes.
+
+  - Validate and normalize connected wallet addresses during pairing and keep healthy profiles available when another profile is malformed.
   - Keep the empty-profile fallback when reading unrecognized connected-wallet metadata and preserve the file when a profile update is refused.
   - Recover session wallet saves interrupted between the system keychain and the local index, and use one index snapshot to list and select session wallets.
 
