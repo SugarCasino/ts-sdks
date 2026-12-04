@@ -14,29 +14,29 @@ catalogs:
     '@scure/bip39': ^2.4.0
   frontend:
     'clsx': ^2.1.1
-    'lucide-react': ^1.85.0
+    'lucide-react': ^1.86.0
     'react': ^19.3.1
     'react-dom': ^19.3.1
     'tailwind-merge': ^3.7.3
   mysten:
     '@mysten/bcs': ^2.1.4
-    '@mysten/codegen': ^0.12.26
-    '@mysten/dapp-kit-core': ^2.0.1
-    '@mysten/dapp-kit-react': ^3.0.1
-    '@mysten/sui': ^3.0.1
+    '@mysten/codegen': ^0.12.28
+    '@mysten/dapp-kit-core': ^2.0.3
+    '@mysten/dapp-kit-react': ^3.0.3
+    '@mysten/sui': ^3.1.0
     '@mysten/utils': ^0.4.2
-    '@mysten/wallet-standard': ^0.22.1
-    '@mysten/webcrypto-signer': ^0.3.1
+    '@mysten/wallet-standard': ^0.22.3
+    '@mysten/webcrypto-signer': ^0.3.3
   tooling:
     '@tailwindcss/postcss': ^4.3.5
     '@tailwindcss/vite': ^4.3.5
-    '@vitejs/plugin-react': ^6.3.0
+    '@vitejs/plugin-react': ^6.3.1
     '@vitest/coverage-v8': ^5.1.2
     'happy-dom': ^21.0.4
     'react-doctor': ^0.9.23
     'tailwindcss': ^4.3.5
-    'tsdown': ^0.23.7
-    'vite': ^8.4.0
+    'tsdown': ^0.23.8
+    'vite': ^8.4.1
     'vitest': ^5.1.2
     'yargs': ^18.2.0
   typescript:
