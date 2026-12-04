@@ -144,6 +144,13 @@ void describe('Per-package Changesets policy', () => {
 		assert.deepEqual(f.check(), []);
 	});
 
+	void it('excludes a package changelog edit but not other package documentation', (t) => {
+		const f = fixture(t);
+		f.write('packages/sdk/CHANGELOG.md', '# @sugarcasino/sdk\n');
+		f.write('packages/suifrens-display-system/docs/CHANGELOG.md', 'Nested file\n');
+		assert.deepEqual(f.check(), [`Missing a newly introduced changeset for "${display}".`]);
+	});
+
 	void it('excludes a deleted nested private workspace', (t) => {
 		const f = fixture(t);
 		f.git('rm', '-r', path.dirname(path.dirname(exampleSource)));
