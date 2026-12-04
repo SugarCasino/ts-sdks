@@ -17,15 +17,9 @@ pnpm --dir packages/passkey-wallet/demo dev
 
 | Path | Contents |
 | --- | --- |
-| `src/wallet/wallet.ts` | `PasskeyWallet`: sessions, storage and Wallet Standard features |
-| `src/wallet/types.ts` | `PasskeyWalletOptions` and the internal state, session and event types |
-| `src/wallet/register.ts` | `registerPasskeyWallet()` |
-| `src/wallet/initializer.ts` | `passkeyWalletInitializer()` for dApp Kit's `walletInitializers` |
-| `src/wallet/features.ts` | `passkey-wallet:create` Wallet Standard feature |
-| `src/wallet/utils.ts` | `isPasskeyWallet()` and `createPasskeyWallet()` for a `Wallet` or a dApp Kit `UiWallet` |
+| `src/wallet/` | The Wallet Standard wallet, split as in Enoki: `PasskeyWallet`, its types, registration, the dApp Kit initializer and the `passkey-wallet:create` feature with its helpers |
 | `src/provider.ts` | WebAuthn `create()` and `get()` with the PRF extension, bound to one relying party ID |
 | `src/key.ts` | Key derivation from the PRF output (HKDF-SHA256, then a P-256 scalar) |
-| `src/errors.ts` | `PasskeyWalletError` and its subclasses, the errors a user can recover from |
 | `src/constants.ts` | `NAMESPACE`, the prefix of the derivation inputs and storage keys |
 | `test/` | Vitest tests with a software authenticator whose PRF is HMAC-SHA256 |
 | `demo/` | Private Vite demo: create, connect, sign and execute on testnet |
