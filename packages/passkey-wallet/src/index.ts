@@ -6,6 +6,7 @@ export {
 	PasskeyPrfUnsupportedError,
 	PasskeyWalletError,
 	PasskeyWalletMismatchError,
+	PasskeyWalletPopupBlockedError,
 } from './errors.js';
 export type { CreatePasskeyWalletOptions } from './wallet/features.js';
 export { passkeyWalletInitializer } from './wallet/initializer.js';

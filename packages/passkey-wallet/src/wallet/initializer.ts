@@ -19,10 +19,8 @@ export function passkeyWalletInitializer(options: Omit<PasskeyWalletOptions, 'cl
 			networks: ReadonlyArray<SuiClientTypes.Network>;
 			getClient: (network?: SuiClientTypes.Network) => ClientWithCoreApi;
 		}) {
-			const { unregister } = registerPasskeyWallet({
-				...options,
-				clients: networks.map((network) => getClient(network)),
-			});
+			const clients = networks.map((network) => getClient(network));
+			const { unregister } = registerPasskeyWallet({ ...options, clients });
 
 			return { unregister };
 		},

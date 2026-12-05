@@ -5,6 +5,7 @@
 	"scripts": {
 		"build": "vite build",
 		"dev": "vite",
+		"dev:host": "vite --config vite.host.config.ts",
 		"typecheck": "tsc"
 	},
 	"dependencies": {

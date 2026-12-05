@@ -27,6 +27,7 @@ catalogs:
     '@mysten/utils': ^0.4.2
     '@mysten/wallet-standard': ^0.22.3
     '@mysten/webcrypto-signer': ^0.3.3
+    '@mysten/window-wallet-core': ^0.4.1
   tooling:
     '@tailwindcss/postcss': ^4.3.5
     '@tailwindcss/vite': ^4.3.5

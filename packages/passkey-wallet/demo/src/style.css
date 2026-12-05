@@ -1,0 +1,208 @@
+/* Copyright (c) Sugar */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* Same Sui palette as the wallet page, so the demo and its popup look like one product. */
+:root {
+	--demo-accent: #4da2ff;
+	--demo-accent-hover: #298dff;
+	--demo-on-accent: #030f1c;
+	--demo-background: #030f1c;
+	--demo-surface: #0b1f33;
+	--demo-surface-raised: #11304d;
+	--demo-border: rgb(192 230 255 / 14%);
+	--demo-text: #f4f9ff;
+	--demo-muted: #8fa6ba;
+	--demo-danger: #ff7a7a;
+	--demo-success: #4fd18b;
+
+	color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+	:root {
+		--demo-background: #eef6ff;
+		--demo-surface: #ffffff;
+		--demo-surface-raised: #f2f8ff;
+		--demo-border: #d5e6f5;
+		--demo-text: #0a1a2b;
+		--demo-muted: #5b7084;
+		--demo-danger: #d63c3c;
+		--demo-success: #1d8a52;
+
+		color-scheme: light;
+	}
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	min-height: 100vh;
+	margin: 0;
+	background:
+		radial-gradient(circle at 50% -20%, rgb(77 162 255 / 22%), transparent 60%),
+		var(--demo-background);
+	color: var(--demo-text);
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+a {
+	color: var(--demo-accent);
+}
+
+.demo {
+	display: flex;
+	width: min(100% - 32px, 640px);
+	flex-direction: column;
+	margin: 48px auto;
+	gap: 20px;
+}
+
+.demo-header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-weight: 600;
+}
+
+.demo-header img {
+	width: 32px;
+	height: 32px;
+}
+
+.demo-chip {
+	margin-left: auto;
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: rgb(77 162 255 / 16%);
+	color: var(--demo-accent);
+	font-size: 12px;
+}
+
+.demo-card {
+	display: flex;
+	flex-direction: column;
+	padding: 24px;
+	gap: 16px;
+	border: 1px solid var(--demo-border);
+	border-radius: 20px;
+	background: var(--demo-surface);
+	box-shadow: 0 24px 64px rgb(0 0 0 / 28%);
+}
+
+.demo-card h1 {
+	margin: 0;
+	font-size: 24px;
+	line-height: 1.25;
+}
+
+.demo-card p {
+	margin: 0;
+}
+
+.demo-muted {
+	color: var(--demo-muted);
+}
+
+.demo-account {
+	display: flex;
+	align-items: center;
+	padding: 12px 12px 12px 16px;
+	gap: 12px;
+	border-radius: 14px;
+	background: var(--demo-surface-raised);
+}
+
+.demo-account > div {
+	min-width: 0;
+	flex: 1;
+}
+
+.demo-account a {
+	display: block;
+	font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+
+.demo-label {
+	color: var(--demo-muted);
+	font-size: 12px;
+}
+
+.demo-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.demo-actions .demo-button {
+	flex: 1 1 160px;
+}
+
+.demo-button {
+	min-height: 44px;
+	padding: 0 16px;
+	border: 1px solid var(--demo-border);
+	border-radius: 12px;
+	background: transparent;
+	color: var(--demo-text);
+	cursor: pointer;
+	font: inherit;
+	font-weight: 600;
+}
+
+.demo-button:hover:not(:disabled) {
+	background: var(--demo-surface-raised);
+}
+
+.demo-button:focus-visible {
+	outline: 3px solid rgb(77 162 255 / 55%);
+	outline-offset: 2px;
+}
+
+.demo-button:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+.demo-primary {
+	border-color: transparent;
+	background: var(--demo-accent);
+	color: var(--demo-on-accent);
+}
+
+.demo-primary:hover:not(:disabled) {
+	background: var(--demo-accent-hover);
+}
+
+.demo-small {
+	min-height: 36px;
+	font-size: 14px;
+}
+
+.demo-status {
+	display: block;
+	padding: 12px 16px;
+	border: 1px solid var(--demo-border);
+	border-radius: 14px;
+	background: var(--demo-surface);
+	color: var(--demo-muted);
+	font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+	font-size: 13px;
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.demo-success {
+	border-color: var(--demo-success);
+	color: var(--demo-success);
+}
+
+.demo-error {
+	border-color: var(--demo-danger);
+	color: var(--demo-danger);
+}

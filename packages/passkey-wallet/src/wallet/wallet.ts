@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ClientWithCoreApi } from '@mysten/sui/client';
-import { Secp256r1PublicKey } from '@mysten/sui/keypairs/secp256r1';
 import { Transaction } from '@mysten/sui/transactions';
-import { fromBase64, toBase64 } from '@mysten/sui/utils';
+import { toBase64 } from '@mysten/sui/utils';
 import { type Emitter, mitt } from '@mysten/utils';
 import {
 	type IdentifierString,
@@ -32,113 +31,86 @@ import {
 	type WalletAccount,
 	type WalletIcon,
 } from '@mysten/wallet-standard';
-import { WebCryptoSigner } from '@mysten/webcrypto-signer';
-import { utf8ToBytes } from '@noble/hashes/utils.js';
-import { createStore, del, get, set, type UseStore } from 'idb-keyval';
+import { DappPostMessageChannel } from '@mysten/window-wallet-core';
 import { NAMESPACE } from '../constants.js';
-import { PasskeyWalletMismatchError } from '../errors.js';
-import { deriveSigner } from '../key.js';
+import { PasskeyWalletPopupBlockedError } from '../errors.js';
 import {
-	createPasskey,
-	getPasskeySecret,
-	type PasskeySecret,
-	type WebAuthnOptions,
-} from '../provider.js';
+	FRAME_SOURCE,
+	type FrameRequest,
+	type FrameResponse,
+	type FrameSignRequest,
+	isFrameResponse,
+	type PopupRequestOptions,
+} from '../host/protocol.js';
+import { ICON } from '../icon.js';
+import { type Connection, parseConnection } from './connection.js';
 import {
 	PasskeyWalletCreate,
 	type PasskeyWalletCreateFeature,
 	type PasskeyWalletCreateMethod,
 } from './features.js';
-import type {
-	PasskeyWalletOptions,
-	Session,
-	StoredSession,
-	StoredState,
-	WalletEventsMap,
-	WalletState,
-} from './types.js';
+import { openWalletWindow, withCancellation } from './popup.js';
+import type { PasskeyWalletOptions, WalletEventsMap } from './types.js';
 
-const STORAGE_KEY_PREFIX = `${NAMESPACE}:v1:`;
+/** How long the hidden frame may take to answer before the popup opens instead. */
+const FRAME_TIMEOUT_MS = 10_000;
 
-const DEFAULT_PROMPT_TIMEOUT_MS = 60_000;
-
-const ICON_SVG =
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 180 180"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#afbdce"/><stop offset="1" stop-color="#7d88a1"/></linearGradient><g id="k"><path fill-rule="evenodd" d="M116.5 91a19.5 19.5 0 1 0 39 0 19.5 19.5 0 1 0-39 0zm13.5-6a6.5 6.5 0 1 0 13 0 6.5 6.5 0 1 0-13 0z"/><path d="M130.5 104h11.5v8l8 10-8 8v3l5 5.5v1.5l-4 4-6.5 7h-.5l-5.5-6.5z"/></g><mask id="m"><rect x="6" y="6" width="180" height="180" fill="#fff"/><use href="#k" stroke="#000" stroke-width="22" stroke-linejoin="round"/></mask></defs><rect x="6" y="6" width="180" height="180" rx="40" fill="url(#g)"/><g fill="#fff" stroke="#fff"><circle cx="82.5" cy="66.5" r="23.5" stroke="none"/><path mask="url(#m)" stroke="none" d="M35 137c0-21 21-36 47.5-36S130 116 130 137v2a4 4 0 0 1-4 4H39a4 4 0 0 1-4-4z"/><use href="#k" stroke-width="1.5" stroke-linejoin="round"/></g></svg>';
-
-const ICON: WalletIcon = `data:image/svg+xml;base64,${toBase64(utf8ToBytes(ICON_SVG))}`;
+type SignPayload =
+	| { type: 'sign-transaction'; bytes: string }
+	| { type: 'sign-personal-message'; message: string };
 
 /**
- * Wallet Standard wallet unlocked by a passkey.
- *
- * The wallet key is a secp256r1 key derived from the passkey with the WebAuthn PRF extension, so a
- * synced passkey opens the same wallet on every device. By default every signature asks for the
- * passkey. With a `sessionDurationMs`, the unlocked key is a non-extractable WebCrypto key kept in
- * IndexedDB for that time, so signatures and reloads need no prompt. `localStorage` holds only the
- * public key and credential ID. Disconnecting deletes both. Browser only.
+ * Wallet Standard wallet whose passkey and key stay on a separate wallet origin. A hidden frame of
+ * that origin signs what its policy allows during a session. Anything else opens a popup where the
+ * user reviews the request and unlocks with the passkey. The dApp never holds the key, so a script
+ * injected into it can ask for signatures but cannot take the key. Browser only.
  */
 export class PasskeyWallet implements Wallet {
 	readonly #events: Emitter<WalletEventsMap> = mitt();
 	readonly #clients: Array<ClientWithCoreApi>;
-	readonly #webauthn: WebAuthnOptions;
+	readonly #hostUrl: string;
+	readonly #hostOrigin: string;
+	readonly #hostPathname: string;
+	readonly #appName: string;
+	readonly #appIcon: WalletIcon | null;
 	readonly #name: string;
 	readonly #icon: WalletIcon;
 	readonly #storageKey: string;
-	readonly #sessionDurationMs: number;
-	readonly #keyStore: UseStore;
-	#state: WalletState | null = null;
-	#session: Promise<Session> | null = null;
-	#promptQueue: Promise<unknown> = Promise.resolve();
-	#accounts: Array<ReadonlyWalletAccount> = [];
-	#removeStorageListener: (() => void) | null = null;
+	readonly #pending = new Map<string, (response: FrameResponse) => void>();
+	#connection: Connection | null;
+	#frame: Promise<HTMLIFrameElement> | null = null;
 
 	constructor({
 		clients,
-		sessionDurationMs = 0,
-		webauthn: { rpName, rpId = location.hostname, promptTimeoutMs = DEFAULT_PROMPT_TIMEOUT_MS },
+		host: { url, appName = location.hostname, appIcon },
 		wallet: { name = 'Passkey', icon = ICON } = {},
 	}: PasskeyWalletOptions) {
 		if (clients.length === 0) {
 			throw new Error('At least one Sui client is required.');
 		}
 
-		if (!Number.isFinite(sessionDurationMs) || sessionDurationMs < 0) {
-			throw new Error('sessionDurationMs must be a finite number of milliseconds, 0 or more.');
+		const hostUrl = URL.parse(url);
+		if (hostUrl == null) {
+			throw new Error(`host.url ${url} is not a URL.`);
 		}
 
-		if (!Number.isFinite(promptTimeoutMs) || promptTimeoutMs <= 0) {
-			throw new Error('promptTimeoutMs must be a finite number of milliseconds, more than 0.');
+		if (hostUrl.origin === location.origin) {
+			throw new Error(
+				'host.url must be on another origin than the dApp, so the dApp never holds the key.',
+			);
 		}
 
 		this.#clients = clients;
-		this.#webauthn = { rpId, rpName, timeoutMs: promptTimeoutMs };
+		this.#hostUrl = hostUrl.href.split('#')[0]!;
+		this.#hostOrigin = hostUrl.origin;
+		this.#hostPathname = `${hostUrl.pathname.slice(1)}${hostUrl.search}`;
+		this.#appName = appName;
+		this.#appIcon = appIcon ?? null;
 		this.#name = name;
 		this.#icon = icon;
-		this.#storageKey = `${STORAGE_KEY_PREFIX}${rpId}`;
-		this.#sessionDurationMs = sessionDurationMs;
-		this.#keyStore = createStore(NAMESPACE, 'keys');
-		if (sessionDurationMs === 0) {
-			// Drops a key saved while the app used sessions.
-			void this.#deleteStoredSession();
-		}
-
-		this.#accounts = this.#loadState();
-
-		if (typeof window !== 'undefined') {
-			// Follow connections and disconnections made in other tabs.
-			const onStorage = (event: StorageEvent) => {
-				if (event.key === this.#storageKey || event.key === null) {
-					const address = this.#state?.address;
-					this.#setAccounts(this.#loadState());
-					if (this.#state?.address !== address) {
-						this.#session = null;
-					}
-				}
-			};
-			window.addEventListener('storage', onStorage);
-			this.#removeStorageListener = () => {
-				window.removeEventListener('storage', onStorage);
-			};
-		}
+		this.#storageKey = `${NAMESPACE}:v1:host:${hostUrl.origin}`;
+		this.#connection = this.#readConnection();
+		window.addEventListener('message', this.#onMessage);
 	}
 
 	get version() {
@@ -158,8 +130,19 @@ export class PasskeyWallet implements Wallet {
 	}
 
 	get accounts(): ReadonlyArray<WalletAccount> {
+		if (this.#connection == null) {
+			return [];
+		}
+
+		const account = new ReadonlyWalletAccount({
+			address: this.#connection.address,
+			chains: this.chains,
+			icon: this.icon,
+			features: [SuiSignPersonalMessage, SuiSignTransaction, SuiSignAndExecuteTransaction],
+			publicKey: this.#connection.publicKey.toRawBytes(),
+		});
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Same shape: only `label?: string` differs under exactOptionalPropertyTypes.
-		return this.#accounts as ReadonlyArray<WalletAccount>;
+		return [account] as ReadonlyArray<WalletAccount>;
 	}
 
 	get features(): StandardConnectFeature &
@@ -186,41 +169,44 @@ export class PasskeyWallet implements Wallet {
 		};
 	}
 
-	/** Stops following other tabs. `registerPasskeyWallet()` calls it on unregister. */
+	/** Stops listening and removes the hidden frame. `registerPasskeyWallet()` calls it on unregister. */
 	dispose() {
-		this.#removeStorageListener?.();
-		this.#removeStorageListener = null;
+		window.removeEventListener('message', this.#onMessage);
+		void this.#frame?.then((frame) => {
+			frame.remove();
+		});
+		this.#frame = null;
 	}
 
-	/** Creates a new passkey, which gives a new address, and connects it unlocked. */
+	/** Creates a new passkey in the wallet popup, which gives a new address, and connects it. */
 	#create: PasskeyWalletCreateMethod = async ({ label } = {}) => {
-		await this.#connectSecret(await createPasskey(this.#webauthn, label));
+		await this.#connectInPopup({ create: true, ...(label != null && { label }) });
 		return { accounts: this.accounts };
 	};
 
 	#connect: StandardConnectMethod = async (input) => {
-		// Opens the wallet of any passkey of the relying party, such as one synced from another
-		// device. Never create one implicitly: an unexpected new address would look like lost funds.
-		if (input?.silent !== true && this.#state == null) {
-			await this.#connectSecret(await getPasskeySecret(this.#webauthn));
+		if (input?.silent !== true && this.#connection == null) {
+			await this.#connectInPopup();
 		}
 
 		return { accounts: this.accounts };
 	};
 
-	// Forgets the wallet on this browser, so the next user of a shared browser cannot see
-	// which address was used.
 	#disconnect: StandardDisconnectMethod = async () => {
-		this.#session = null;
-		this.#state = null;
+		this.#connection = null;
 		try {
 			localStorage.removeItem(this.#storageKey);
 		} catch {
 			// Storage is blocked: nothing was saved.
 		}
 
-		this.#setAccounts([]);
-		await this.#deleteStoredSession();
+		this.#emitChange();
+		// Also ends the session on the wallet origin, for the next user of a shared browser.
+		const frame = await this.#getFrame().catch(() => null);
+		frame?.contentWindow?.postMessage(
+			{ source: FRAME_SOURCE, id: crypto.randomUUID(), type: 'disconnect' } satisfies FrameRequest,
+			this.#hostOrigin,
+		);
 	};
 
 	#on: StandardEventsOnMethod = (event, listener) => {
@@ -233,13 +219,12 @@ export class PasskeyWallet implements Wallet {
 	#signTransaction: SuiSignTransactionMethod = async ({ transaction, account, chain, signal }) => {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
-		const { bytes } = await this.#buildTransaction(
+		const bytes = await this.#buildTransaction(
 			transaction,
 			account.address,
 			this.#getClient(chain),
 		);
-		const signer = await this.#getSigner(account.address, signal);
-		return signer.signTransaction(bytes);
+		return this.#sign(account.address, chain, { type: 'sign-transaction', bytes: toBase64(bytes) });
 	};
 
 	#signAndExecuteTransaction: SuiSignAndExecuteTransactionMethod = async ({
@@ -251,23 +236,20 @@ export class PasskeyWallet implements Wallet {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
 		const client = this.#getClient(chain);
-		const { parsedTransaction, bytes } = await this.#buildTransaction(
-			transaction,
-			account.address,
-			client,
-		);
-		const signer = await this.#getSigner(account.address, signal);
-		const result = await signer.signAndExecuteTransaction({
-			transaction: parsedTransaction,
-			client,
+		const bytes = await this.#buildTransaction(transaction, account.address, client);
+		const { signature } = await this.#sign(account.address, chain, {
+			type: 'sign-transaction',
+			bytes: toBase64(bytes),
+		});
+		const result = await client.core.executeTransaction({
+			transaction: bytes,
+			signatures: [signature],
+			include: { transaction: true, effects: true },
 		});
 		const executed = result.Transaction ?? result.FailedTransaction;
-		const [signature] = executed.signatures;
 
-		if (signature == null || executed.effects.bcs == null) {
-			throw new Error(
-				`Transaction ${executed.digest} was executed but returned no signature or effects.`,
-			);
+		if (executed.effects.bcs == null) {
+			throw new Error(`Transaction ${executed.digest} was executed but returned no effects.`);
 		}
 
 		return {
@@ -278,9 +260,137 @@ export class PasskeyWallet implements Wallet {
 		};
 	};
 
-	#signPersonalMessage: SuiSignPersonalMessageMethod = async ({ message, account }) => {
-		const signer = await this.#getSigner(account.address);
-		return signer.signPersonalMessage(message);
+	#signPersonalMessage: SuiSignPersonalMessageMethod = async ({ message, account, chain }) => {
+		this.#assertConnected(account.address);
+		return this.#sign(account.address, chain ?? this.chains[0]!, {
+			type: 'sign-personal-message',
+			message: toBase64(message),
+		});
+	};
+
+	/** Asks the hidden frame first, then the popup when the frame needs the user's approval. */
+	async #sign(address: string, chain: IdentifierString, payload: SignPayload) {
+		const { session } = this.#assertConnected(address);
+		const request = { ...payload, address, chain, session } satisfies FrameSignRequest;
+		const response = await this.#askFrame(request).catch(() => null);
+		if (response?.ok === true) {
+			return { bytes: response.bytes, signature: response.signature };
+		}
+
+		const channel = this.#openPopup();
+		const { bytes, signature } = await withCancellation<{ bytes: string; signature: string }>(
+			request.type === 'sign-transaction'
+				? channel.send({
+						type: 'sign-transaction',
+						transaction: request.bytes,
+						address,
+						chain,
+						session,
+					})
+				: channel.send({
+						type: 'sign-personal-message',
+						message: request.message,
+						address,
+						chain,
+						session,
+					}),
+		);
+		return { bytes, signature };
+	}
+
+	async #connectInPopup(options?: PopupRequestOptions) {
+		const { session } = await withCancellation(this.#openPopup(options).send({ type: 'connect' }));
+		const connection = parseConnection(session);
+		if (connection == null) {
+			throw new Error('The wallet answered with an invalid connection.');
+		}
+
+		this.#connection = connection;
+		try {
+			localStorage.setItem(this.#storageKey, session);
+		} catch {
+			// Storage is blocked or full: connected until the page reloads.
+		}
+
+		this.#emitChange();
+	}
+
+	/** Opens the wallet popup. Call it from a click: browsers block popups opened otherwise. */
+	#openPopup(options?: PopupRequestOptions) {
+		const extraRequestOptions = {
+			...(this.#appIcon != null && { appIcon: this.#appIcon }),
+			...options,
+		};
+		try {
+			return new DappPostMessageChannel({
+				// A small window, like an extension popup, instead of the full tab Mysten opens by default.
+				popupWindow: openWalletWindow(),
+				appName: this.#appName,
+				hostOrigin: this.#hostOrigin,
+				hostPathname: this.#hostPathname,
+				...(Object.keys(extraRequestOptions).length > 0 && { extraRequestOptions }),
+			});
+		} catch (error) {
+			throw new PasskeyWalletPopupBlockedError(
+				'The browser blocked the wallet window. Allow popups for this site or try again.',
+				{ cause: error },
+			);
+		}
+	}
+
+	async #askFrame(request: FrameSignRequest): Promise<FrameResponse> {
+		const frame = await this.#getFrame();
+		const id = crypto.randomUUID();
+		return new Promise<FrameResponse>((resolve, reject) => {
+			const timeout = setTimeout(() => {
+				this.#pending.delete(id);
+				reject(new Error('The wallet frame did not answer.'));
+			}, FRAME_TIMEOUT_MS);
+			this.#pending.set(id, (response) => {
+				clearTimeout(timeout);
+				this.#pending.delete(id);
+				resolve(response);
+			});
+			frame.contentWindow?.postMessage(
+				{ source: FRAME_SOURCE, id, ...request } satisfies FrameRequest,
+				this.#hostOrigin,
+			);
+		});
+	}
+
+	#getFrame() {
+		this.#frame ??= new Promise<HTMLIFrameElement>((resolve, reject) => {
+			const frame = document.createElement('iframe');
+			frame.src = this.#hostUrl;
+			frame.hidden = true;
+			frame.setAttribute('aria-hidden', 'true');
+			frame.addEventListener(
+				'load',
+				() => {
+					resolve(frame);
+				},
+				{ once: true },
+			);
+			frame.addEventListener(
+				'error',
+				() => {
+					reject(new Error('The wallet frame did not load.'));
+				},
+				{
+					once: true,
+				},
+			);
+			document.body.append(frame);
+		});
+		return this.#frame;
+	}
+
+	#onMessage = (event: MessageEvent) => {
+		if (event.origin !== this.#hostOrigin || !isFrameResponse(event.data)) {
+			return;
+		}
+
+		this.#pending.get(event.data.id)?.(event.data);
 	};
 
 	async #buildTransaction(
@@ -290,7 +400,7 @@ export class PasskeyWallet implements Wallet {
 	) {
 		const parsedTransaction = Transaction.from(await transaction.toJSON());
 		parsedTransaction.setSenderIfNotSet(sender);
-		return { parsedTransaction, bytes: await parsedTransaction.build({ client }) };
+		return parsedTransaction.build({ client });
 	}
 
 	#getClient(chain: IdentifierString) {
@@ -303,193 +413,23 @@ export class PasskeyWallet implements Wallet {
 	}
 
 	#assertConnected(address: string) {
-		if (this.#state?.address !== address) {
+		if (this.#connection?.address !== address) {
 			throw new Error(`Account ${address} is not connected to the passkey wallet.`);
 		}
 
-		return this.#state;
+		return this.#connection;
 	}
 
-	async #getSigner(address: string, signal?: AbortSignal) {
-		return this.#getSessionSigner(this.#assertConnected(address), signal);
-	}
-
-	/** Returns the session key from memory or IndexedDB, or asks for the passkey once. */
-	async #getSessionSigner(state: WalletState, signal?: AbortSignal): Promise<WebCryptoSigner> {
-		if (this.#sessionDurationMs === 0) {
-			// No session: every signature asks for the passkey. Concurrent signatures wait their turn,
-			// so one prompt never approves two of them.
-			const signer = this.#promptQueue.then(async () => {
-				// The dApp may have aborted or disconnected while this signature waited.
-				signal?.throwIfAborted();
-				return this.#unlock(this.#assertConnected(state.address));
-			});
-			// Settles without the signer, so the queue never keeps the key in memory.
-			this.#promptQueue = signer.then(
-				() => null,
-				() => null,
-			);
-			return signer;
-		}
-
-		const fresh = this.#session == null;
-		// Concurrent signatures share one passkey prompt.
-		const session = (this.#session ??= this.#readStoredSession(state).then(
-			(stored) => stored ?? this.#unlock(state).then((signer) => this.#storeSession(signer)),
-		));
-		let result: Session;
+	#readConnection() {
 		try {
-			result = await session;
-		} catch (error) {
-			if (this.#session === session) {
-				this.#session = null;
-			}
-
-			throw error;
-		}
-
-		// A key just unlocked always signs once, even with a tiny sessionDurationMs.
-		if (fresh || result.expiresAt > Date.now()) {
-			return result.signer;
-		}
-
-		// Expired while the page stayed open: ask for the passkey again.
-		if (this.#session === session) {
-			this.#session = null;
-		}
-
-		return this.#getSessionSigner(state, signal);
-	}
-
-	/** Asks for the passkey of the connected wallet and returns its key. */
-	async #unlock(state: WalletState): Promise<WebCryptoSigner> {
-		const secret = await getPasskeySecret(this.#webauthn, state.credentialId);
-		const signer = await deriveSigner(secret.prfOutput);
-		if (signer.toSuiAddress() !== state.address) {
-			throw new PasskeyWalletMismatchError(
-				'This passkey opens a different wallet than the connected one.',
-			);
-		}
-
-		return signer;
-	}
-
-	async #connectSecret({ credentialId, prfOutput }: PasskeySecret) {
-		const signer = await deriveSigner(prfOutput);
-		const publicKey = signer.getPublicKey();
-		if (this.#sessionDurationMs > 0) {
-			this.#session = Promise.resolve(await this.#storeSession(signer));
-		}
-
-		this.#setState({ address: publicKey.toSuiAddress(), publicKey, credentialId });
-	}
-
-	async #readStoredSession(state: WalletState): Promise<Session | null> {
-		try {
-			const stored = await get<StoredSession>(this.#storageKey, this.#keyStore);
-			if (stored == null) {
-				return null;
-			}
-
-			const signer = WebCryptoSigner.import(stored);
-			if (stored.expiresAt > Date.now() && signer.toSuiAddress() === state.address) {
-				return { signer, expiresAt: stored.expiresAt };
-			}
+			const session = localStorage.getItem(this.#storageKey);
+			return session == null ? null : parseConnection(session);
 		} catch {
 			return null;
 		}
-
-		await this.#deleteStoredSession();
-		return null;
 	}
 
-	/** Saves the key in IndexedDB and returns it with its expiry. */
-	async #storeSession(signer: WebCryptoSigner): Promise<Session> {
-		const expiresAt = Date.now() + this.#sessionDurationMs;
-		try {
-			await set(
-				this.#storageKey,
-				{ ...signer.export(), expiresAt } satisfies StoredSession,
-				this.#keyStore,
-			);
-		} catch {
-			// IndexedDB is blocked: the key stays in memory until it expires or the page reloads.
-		}
-
-		return { signer, expiresAt };
-	}
-
-	async #deleteStoredSession() {
-		try {
-			await del(this.#storageKey, this.#keyStore);
-		} catch {
-			// Nothing to delete when IndexedDB is blocked.
-		}
-	}
-
-	#setState(state: WalletState) {
-		this.#state = state;
-		this.#writeStoredState(state);
-		this.#setAccounts([this.#createAccount(state)]);
-	}
-
-	#setAccounts(accounts: Array<ReadonlyWalletAccount>) {
-		this.#accounts = accounts;
+	#emitChange() {
 		this.#events.emit('change', { accounts: this.accounts });
-	}
-
-	#createAccount({ address, publicKey }: WalletState) {
-		return new ReadonlyWalletAccount({
-			address,
-			chains: this.chains,
-			icon: this.icon,
-			features: [SuiSignPersonalMessage, SuiSignTransaction, SuiSignAndExecuteTransaction],
-			publicKey: publicKey.toRawBytes(),
-		});
-	}
-
-	/** Loads the connected wallet from storage and returns its accounts. */
-	#loadState() {
-		this.#state = this.#readStoredState();
-		return this.#state == null ? [] : [this.#createAccount(this.#state)];
-	}
-
-	#readStoredState(): WalletState | null {
-		try {
-			const stored: unknown = JSON.parse(localStorage.getItem(this.#storageKey) ?? 'null');
-			if (
-				typeof stored !== 'object' ||
-				stored == null ||
-				!('publicKey' in stored) ||
-				!('credentialId' in stored) ||
-				typeof stored.publicKey !== 'string' ||
-				typeof stored.credentialId !== 'string'
-			) {
-				return null;
-			}
-
-			// Rejects malformed public keys before they are shown as an address.
-			const publicKey = new Secp256r1PublicKey(fromBase64(stored.publicKey));
-			return {
-				address: publicKey.toSuiAddress(),
-				publicKey,
-				credentialId: fromBase64(stored.credentialId),
-			};
-		} catch {
-			return null;
-		}
-	}
-
-	#writeStoredState({ publicKey, credentialId }: WalletState) {
-		const stored: StoredState = {
-			publicKey: publicKey.toBase64(),
-			credentialId: toBase64(credentialId),
-		};
-
-		try {
-			localStorage.setItem(this.#storageKey, JSON.stringify(stored));
-		} catch {
-			// Storage is blocked or full: the wallet stays connected in memory until the page reloads.
-		}
 	}
 }

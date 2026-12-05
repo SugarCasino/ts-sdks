@@ -32,6 +32,9 @@ export class PasskeyPrfUnsupportedError extends PasskeyWalletError {}
 /** The chosen passkey opens another wallet than the connected one. */
 export class PasskeyWalletMismatchError extends PasskeyWalletError {}
 
+/** The browser blocked the wallet popup. Retrying from a click opens it. */
+export class PasskeyWalletPopupBlockedError extends PasskeyWalletError {}
+
 Object.defineProperty(PasskeyWalletError.prototype, ERROR_BRAND, { value: true });
 
 // Literal names, as on built-in errors: minifiers rename classes.
@@ -39,3 +42,4 @@ PasskeyWalletError.prototype.name = 'PasskeyWalletError';
 PasskeyCancelledError.prototype.name = 'PasskeyCancelledError';
 PasskeyPrfUnsupportedError.prototype.name = 'PasskeyPrfUnsupportedError';
 PasskeyWalletMismatchError.prototype.name = 'PasskeyWalletMismatchError';
+PasskeyWalletPopupBlockedError.prototype.name = 'PasskeyWalletPopupBlockedError';

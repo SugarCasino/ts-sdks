@@ -6,6 +6,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import { dAppKit } from './dapp-kit.js';
+import './style.css';
 
 createRoot(document.querySelector('#root')!).render(
 	<StrictMode>

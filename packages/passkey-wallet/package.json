@@ -28,7 +28,9 @@
 		"skills"
 	],
 	"type": "module",
-	"sideEffects": false,
+	"sideEffects": [
+		"*.css"
+	],
 	"main": "./dist/index.mjs",
 	"types": "./dist/index.d.mts",
 	"exports": {
@@ -36,7 +38,18 @@
 			"types": "./dist/index.d.mts",
 			"import": "./dist/index.mjs",
 			"default": "./dist/index.mjs"
-		}
+		},
+		"./host": {
+			"types": "./dist/host/index.d.mts",
+			"import": "./dist/host/index.mjs",
+			"default": "./dist/host/index.mjs"
+		},
+		"./host/react": {
+			"types": "./dist/host/react.d.mts",
+			"import": "./dist/host/react.mjs",
+			"default": "./dist/host/react.mjs"
+		},
+		"./host/style.css": "./dist/host/style.css"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -59,6 +72,7 @@
 		"@mysten/utils": "catalog:mysten",
 		"@mysten/wallet-standard": "catalog:mysten",
 		"@mysten/webcrypto-signer": "catalog:mysten",
+		"@mysten/window-wallet-core": "catalog:mysten",
 		"@noble/curves": "catalog:cryptography",
 		"@noble/hashes": "catalog:cryptography",
 		"@scure/base": "catalog:cryptography",
@@ -68,14 +82,22 @@
 	"devDependencies": {
 		"@mysten/sui": "catalog:mysten",
 		"@types/node": "catalog:typescript",
+		"@types/react": "catalog:typescript",
 		"@vitest/coverage-v8": "catalog:tooling",
 		"@wallet-standard/ui-registry": "^1.1.1",
+		"react": "catalog:frontend",
 		"tsdown": "catalog:tooling",
 		"typescript": "catalog:typescript",
 		"vitest": "catalog:tooling"
 	},
 	"peerDependencies": {
-		"@mysten/sui": "catalog:mysten"
+		"@mysten/sui": "catalog:mysten",
+		"react": "catalog:frontend"
+	},
+	"peerDependenciesMeta": {
+		"react": {
+			"optional": true
+		}
 	},
 	"engines": {
 		"node": "^24.0.0 || ^26.0.0"

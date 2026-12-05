@@ -2,61 +2,29 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ClientWithCoreApi } from '@mysten/sui/client';
-import type { Secp256r1PublicKey } from '@mysten/sui/keypairs/secp256r1';
 import type { StandardEventsListeners, WalletIcon } from '@mysten/wallet-standard';
-import type { ExportedWebCryptoKeypair, WebCryptoSigner } from '@mysten/webcrypto-signer';
 
 export type WalletEventsMap = {
 	[E in keyof StandardEventsListeners]: Parameters<StandardEventsListeners[E]>[0];
 };
 
-/** Public data of the connected wallet. */
-export type WalletState = {
-	address: string;
-	publicKey: Secp256r1PublicKey;
-	/** Lets the next unlock ask for this passkey directly. */
-	credentialId: Uint8Array;
-};
-
-/** `WalletState` as kept in `localStorage`. */
-export type StoredState = {
-	publicKey: string;
-	credentialId: string;
-};
-
-/** Unlocked key, ready to sign until `expiresAt`. */
-export type Session = { signer: WebCryptoSigner; expiresAt: number };
-
-/** `Session` as kept in IndexedDB. `privateKey` is a non-extractable CryptoKey. */
-export type StoredSession = ExportedWebCryptoKeypair & { expiresAt: number };
-
+/**
+ * Options of the passkey wallet. The passkey and the key stay on a separate wallet origin, served
+ * by `createPasskeyWalletHost()`. The dApp only asks for signatures.
+ */
 export type PasskeyWalletOptions = {
 	/** One client per supported network, used to build and execute transactions. */
 	clients: Array<ClientWithCoreApi>;
-	/**
-	 * How long a session lasts once the passkey unlocks the wallet: signatures and page reloads need
-	 * no prompt until it ends. The key is kept in IndexedDB for this time. `0` keeps no session, so
-	 * every signature asks for the passkey.
-	 *
-	 * @default 0
-	 */
-	sessionDurationMs?: number;
-	/** Relying party and prompts of the passkeys. */
-	webauthn: {
-		/** Name shown in the passkey prompts, such as `My App`. */
-		rpName: string;
+	host: {
 		/**
-		 * Domain the passkeys are bound to. Defaults to the current hostname. A passkey only works on
-		 * its domain, so fix this value before users hold funds.
+		 * URL of the wallet page, on another origin than the dApp, such as
+		 * `https://wallet.example.com/`.
 		 */
-		rpId?: string;
-		/**
-		 * How long a passkey prompt waits for the user before it fails with `PasskeyCancelledError`.
-		 * Browsers may clamp it.
-		 *
-		 * @default 60 seconds
-		 */
-		promptTimeoutMs?: number;
+		url: string;
+		/** Name of the dApp shown in the wallet's approval screens. Defaults to the dApp's hostname. */
+		appName?: string;
+		/** Icon of the dApp shown in the wallet's approval screens, as a data URL. */
+		appIcon?: WalletIcon;
 	};
 	/** How the wallet appears in wallet lists, such as the dApp Kit connect modal. */
 	wallet?: {

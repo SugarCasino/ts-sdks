@@ -239,6 +239,9 @@ catalogs:
     '@mysten/webcrypto-signer':
       specifier: ^0.3.3
       version: 0.3.3
+    '@mysten/window-wallet-core':
+      specifier: ^0.4.1
+      version: 0.4.1
   tooling:
     '@tailwindcss/postcss':
       specifier: ^4.3.5
@@ -482,6 +485,9 @@ importers:
       '@mysten/webcrypto-signer':
         specifier: catalog:mysten
         version: 0.3.3(@mysten/sui@3.1.0(typescript@7.0.2))
+      '@mysten/window-wallet-core':
+        specifier: catalog:mysten
+        version: 0.4.1(typescript@7.0.2)
       '@noble/curves':
         specifier: catalog:cryptography
         version: 2.4.0
@@ -504,12 +510,18 @@ importers:
       '@types/node':
         specifier: catalog:typescript
         version: 24.19.4
+      '@types/react':
+        specifier: catalog:typescript
+        version: 19.3.3
       '@vitest/coverage-v8':
         specifier: catalog:tooling
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       '@wallet-standard/ui-registry':
         specifier: ^1.1.1
         version: 1.1.1
+      react:
+        specifier: catalog:frontend
+        version: 19.3.1
       tsdown:
         specifier: catalog:tooling
         version: 0.23.8(oxc-resolver@11.24.2)(typescript@7.0.2)
