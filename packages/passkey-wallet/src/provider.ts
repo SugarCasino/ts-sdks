@@ -116,3 +116,8 @@ async function requestCredential<T>(
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- DOM types return Credential; publicKey options always yield a PublicKeyCredential with the matching response.
 	return credential as T;
 }
+
+/** A random WebAuthn challenge, for signatures that are only checked locally, such as a recovery. */
+export function randomChallenge(): Uint8Array {
+	return crypto.getRandomValues(new Uint8Array(32));
+}

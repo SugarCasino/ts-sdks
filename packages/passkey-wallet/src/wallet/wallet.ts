@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ClientWithCoreApi } from '@mysten/sui/client';
-import {
-	findCommonPublicKey,
-	PasskeyKeypair,
-	PasskeyPublicKey,
-} from '@mysten/sui/keypairs/passkey';
+import { findCommonPublicKey, PasskeyKeypair } from '@mysten/sui/keypairs/passkey';
 import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64, normalizeSuiAddress, toBase64 } from '@mysten/sui/utils';
 import { type Emitter, mitt } from '@mysten/utils';
@@ -37,13 +33,14 @@ import {
 } from '@mysten/wallet-standard';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { NAMESPACE } from '../constants.js';
-import { type WebAuthnOptions, WebAuthnProvider } from '../provider.js';
+import { randomChallenge, type WebAuthnOptions, WebAuthnProvider } from '../provider.js';
 import {
 	type PasskeyConnectInput,
 	PasskeyWalletCreate,
 	type PasskeyWalletCreateFeature,
 	type PasskeyWalletCreateMethod,
 } from './features.js';
+import { toWalletState } from './state.js';
 import type { PasskeyWalletOptions, StoredState, WalletEventsMap, WalletState } from './types.js';
 
 const STORAGE_KEY_PREFIX = `${NAMESPACE}:v2:`;
@@ -163,7 +160,7 @@ export class PasskeyWallet implements Wallet {
 	#create: PasskeyWalletCreateMethod = async ({ label } = {}) => {
 		const provider = new WebAuthnProvider(this.#webauthn, { label });
 		const signer = await PasskeyKeypair.getPasskeyInstance(provider);
-		this.#setState(toState(signer.getPublicKey().toRawBytes(), provider.credentialId!));
+		this.#setState(toWalletState(signer.getPublicKey().toRawBytes(), provider.credentialId!));
 		return { accounts: this.accounts };
 	};
 
@@ -206,7 +203,7 @@ export class PasskeyWallet implements Wallet {
 			account.address,
 			this.#getClient(chain),
 		);
-		return this.#sign(account.address, signal, async (signer) => signer.signTransaction(bytes));
+		return this.#sign(account.address, signal, (signer) => signer.signTransaction(bytes));
 	};
 
 	#signAndExecuteTransaction: SuiSignAndExecuteTransactionMethod = async ({
@@ -219,7 +216,7 @@ export class PasskeyWallet implements Wallet {
 		this.#assertConnected(account.address);
 		const client = this.#getClient(chain);
 		const { bytes } = await this.#buildTransaction(transaction, account.address, client);
-		const { signature } = await this.#sign(account.address, signal, async (signer) =>
+		const { signature } = await this.#sign(account.address, signal, (signer) =>
 			signer.signTransaction(bytes),
 		);
 		const result = await client.core.executeTransaction({
@@ -242,7 +239,7 @@ export class PasskeyWallet implements Wallet {
 	};
 
 	#signPersonalMessage: SuiSignPersonalMessageMethod = async ({ message, account }) =>
-		this.#sign(account.address, undefined, async (signer) => signer.signPersonalMessage(message));
+		this.#sign(account.address, undefined, (signer) => signer.signPersonalMessage(message));
 
 	async #buildTransaction(
 		transaction: SuiSignTransactionInput['transaction'],
@@ -308,7 +305,7 @@ export class PasskeyWallet implements Wallet {
 	 */
 	async #recover(findAddress: PasskeyConnectInput['findAddress']): Promise<WalletState> {
 		const provider = new WebAuthnProvider(this.#webauthn);
-		const candidates = await PasskeyKeypair.signAndRecover(provider, challenge());
+		const candidates = await PasskeyKeypair.signAndRecover(provider, randomChallenge());
 		const found =
 			typeof findAddress === 'function'
 				? await findAddress(candidates.map((candidate) => candidate.toSuiAddress()))
@@ -318,9 +315,12 @@ export class PasskeyWallet implements Wallet {
 				(candidate) =>
 					typeof found === 'string' && candidate.toSuiAddress() === normalizeSuiAddress(found),
 			) ??
-			findCommonPublicKey(candidates, await PasskeyKeypair.signAndRecover(provider, challenge()));
+			findCommonPublicKey(
+				candidates,
+				await PasskeyKeypair.signAndRecover(provider, randomChallenge()),
+			);
 
-		return toState(publicKey.toRawBytes(), provider.credentialId!);
+		return toWalletState(publicKey.toRawBytes(), provider.credentialId!);
 	}
 
 	#setState(state: WalletState) {
@@ -365,7 +365,7 @@ export class PasskeyWallet implements Wallet {
 			}
 
 			// Rejects malformed public keys before they are shown as an address.
-			return toState(fromBase64(stored.publicKey), fromBase64(stored.credentialId));
+			return toWalletState(fromBase64(stored.publicKey), fromBase64(stored.credentialId));
 		} catch {
 			return null;
 		}
@@ -383,14 +383,4 @@ export class PasskeyWallet implements Wallet {
 			// Storage is blocked or full: the wallet stays connected in memory until the page reloads.
 		}
 	}
-}
-
-function toState(publicKey: Uint8Array, credentialId: Uint8Array): WalletState {
-	const passkeyPublicKey = new PasskeyPublicKey(publicKey);
-	return { address: passkeyPublicKey.toSuiAddress(), publicKey: passkeyPublicKey, credentialId };
-}
-
-/** A random WebAuthn challenge: recovery signatures are only checked locally. */
-function challenge() {
-	return crypto.getRandomValues(new Uint8Array(32));
 }
