@@ -35,8 +35,6 @@ const RP_ID = 'example.test';
 
 const STORAGE_KEY = `sui-passkey-wallet:v2:${RP_ID}`;
 
-const LEGACY_STORAGE_KEY = `sui-passkey-wallet:v1:${RP_ID}`;
-
 const CHAIN = 'sui:testnet';
 
 const RECIPIENT = `0x${'2'.repeat(64)}`;
@@ -74,7 +72,6 @@ let client: SuiGrpcClient;
 
 beforeEach(() => {
 	vi.stubGlobal('localStorage', memoryStorage());
-	vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn<(name: string) => void>() });
 	vi.stubGlobal('window', new EventTarget());
 	authenticator = stubAuthenticator();
 	client = new SuiGrpcClient({ network: 'testnet', baseUrl: 'http://127.0.0.1:1' });
@@ -226,17 +223,6 @@ describe('standard:connect', () => {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify({ publicKey: 'AAAA', credentialId: 'AAAA' }));
 
 		expect(createWallet().accounts).toEqual([]);
-	});
-
-	it('removes the PRF wallet kept by 0.1.0-beta.0', () => {
-		const deleteDatabase = vi.fn<(name: string) => void>();
-		vi.stubGlobal('indexedDB', { deleteDatabase });
-		localStorage.setItem(LEGACY_STORAGE_KEY, '{}');
-
-		createWallet();
-
-		expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
-		expect(deleteDatabase).toHaveBeenCalledWith('sui-passkey-wallet');
 	});
 });
 

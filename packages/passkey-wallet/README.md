@@ -8,8 +8,6 @@ A self-custodial Sui wallet whose account is a [native Sui passkey](https://docs
 
 It runs only in the browser, in a secure context (`https://` or `localhost`), and needs a passkey that supports ES256 (P-256), which every major passkey manager does.
 
-Version 0.1.0-beta.0 derived a different key from the passkey with the PRF extension, so the same passkey has another address here. This version removes what 0.1.0-beta.0 kept in the browser. Move funds from the old address with 0.1.0-beta.0 before upgrading.
-
 ## Installation
 
 ```bash

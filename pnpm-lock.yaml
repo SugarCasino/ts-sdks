@@ -473,6 +473,9 @@ importers:
       '@mysten/wallet-standard':
         specifier: catalog:mysten
         version: 0.22.3(@mysten/sui@3.1.0(typescript@7.0.2))
+      '@noble/hashes':
+        specifier: catalog:cryptography
+        version: 2.4.0
       '@wallet-standard/ui':
         specifier: ^1.0.3
         version: 1.0.3
@@ -481,9 +484,6 @@ importers:
         specifier: catalog:mysten
         version: 3.1.0(typescript@7.0.2)
       '@noble/curves':
-        specifier: catalog:cryptography
-        version: 2.4.0
-      '@noble/hashes':
         specifier: catalog:cryptography
         version: 2.4.0
       '@types/node':

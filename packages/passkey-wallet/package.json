@@ -58,12 +58,12 @@
 	"dependencies": {
 		"@mysten/utils": "catalog:mysten",
 		"@mysten/wallet-standard": "catalog:mysten",
+		"@noble/hashes": "catalog:cryptography",
 		"@wallet-standard/ui": "^1.0.3"
 	},
 	"devDependencies": {
 		"@mysten/sui": "catalog:mysten",
 		"@noble/curves": "catalog:cryptography",
-		"@noble/hashes": "catalog:cryptography",
 		"@types/node": "catalog:typescript",
 		"@vitest/coverage-v8": "catalog:tooling",
 		"@wallet-standard/ui-registry": "^1.1.1",

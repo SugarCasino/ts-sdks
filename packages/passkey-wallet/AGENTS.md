@@ -34,7 +34,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 ## Keys and storage
 
 - The address is the native passkey address of the credential's public key. Never derive another key from the passkey.
-- `localStorage` holds only public data of the connected wallet under the `v2` key: the compressed public key and the credential ID. A disconnect removes it. `v1` held the PRF-derived wallets of 0.1.0-beta.0; the constructor removes that record and the IndexedDB database of their keys.
+- `localStorage` holds only public data of the connected wallet under the `v2` key: the compressed public key and the credential ID. A disconnect removes it.
 - Keep the storage keys and stored shapes backward compatible: users rely on them to reconnect.
 - A failed `localStorage` operation must not fail the action: the wallet stays connected in memory. Other tabs follow changes through the `storage` event.
 
