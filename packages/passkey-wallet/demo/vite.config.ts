@@ -12,8 +12,8 @@ export const packageSourceAliases = [
 	{ find: /^@sugarcasino\/passkey-wallet\/host$/u, replacement: source('host/index.ts') },
 	{ find: /^@sugarcasino\/passkey-wallet\/host\/react$/u, replacement: source('host/react.tsx') },
 	{
-		find: /^@sugarcasino\/passkey-wallet\/host\/style\.css$/u,
-		replacement: source('host/style.css'),
+		find: /^@sugarcasino\/passkey-wallet\/host\/element$/u,
+		replacement: source('host/element.ts'),
 	},
 ];
 

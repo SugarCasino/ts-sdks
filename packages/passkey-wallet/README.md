@@ -20,7 +20,6 @@ Serve one page on the wallet origin that renders `PasskeyWalletHost` alone:
 
 ```tsx
 import { SuiGrpcClient } from '@mysten/sui/grpc';
-import '@sugarcasino/passkey-wallet/host/style.css';
 import { PasskeyWalletHost } from '@sugarcasino/passkey-wallet/host/react';
 
 <PasskeyWalletHost
@@ -28,7 +27,7 @@ import { PasskeyWalletHost } from '@sugarcasino/passkey-wallet/host/react';
 		new SuiGrpcClient({ network: 'mainnet', baseUrl: 'https://fullnode.mainnet.sui.io:443' }),
 	]}
 	allowedOrigins={['https://app.example.com']}
-	policy={(request) => isMyGameplay(request)}
+	policy={(request) => isAllowedWithoutPrompt(request)}
 	sessionDurationMs={7 * 24 * 60 * 60 * 1000}
 	webauthn={{ rpName: 'My App' }}
 />;
@@ -38,18 +37,28 @@ import { PasskeyWalletHost } from '@sugarcasino/passkey-wallet/host/react';
 | --- | --- |
 | `clients` | One client per network the dApps use. The popup simulates each transaction with the client of its chain and shows the balance changes and the network fee before the user approves it. |
 | `allowedOrigins` | Exact origins of the dApps that use the wallet. Never the wallet's own origin. |
-| `policy` | Required. Receives each signature request (`kind`, `origin`, `address`, and the parsed `transaction` or the `message`) and returns whether the hidden frame may sign it without a prompt during a session. Allow only what may be signed unseen, such as bets on your own packages with a limit, and leave withdrawals and transfers to the popup. |
+| `policy` | Required when `sessionDurationMs` is more than `0`. Receives each signature request (`kind`, `origin`, `address`, and the parsed `transaction` or the `message`) and returns whether the hidden frame may sign it without a prompt during a session. Allow only what may be signed unseen, such as calls to your own packages with a limit, and leave withdrawals and transfers to the popup. Without sessions the frame never signs, so it is unused. |
 | `sessionDurationMs` | How long an unlock lasts. Defaults to `0`: no session, every signature opens the popup and asks for the passkey. |
 | `webauthn.rpName` | Name shown in the passkey prompts and at the top of the wallet page. |
-| `icon` | `PasskeyWalletHost` only: logo at the top of the wallet page, as a URL on the wallet origin or a data URL. Defaults to the passkey symbol. |
+| `icon` | `PasskeyWalletHost` and `<passkey-wallet-host>` only: logo at the top of the wallet page, as a URL on the wallet origin or a data URL. Defaults to the passkey symbol. |
 | `webauthn.rpId` | Domain the passkeys are bound to. Defaults to the wallet's hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
 | `webauthn.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
 
-The stylesheet uses Sui colors and follows the system light or dark mode. Without React, `createPasskeyWalletHost()` from `@sugarcasino/passkey-wallet/host` returns the same states for your own screens.
+The component renders the `<passkey-wallet-host>` web component, which carries its own styles: Sui colors, following the system light or dark mode. Without React, import the element and set its options, read once:
+
+```ts
+import '@sugarcasino/passkey-wallet/host/element';
+
+const wallet = document.createElement('passkey-wallet-host');
+wallet.options = { clients, allowedOrigins, webauthn: { rpName: 'My App' } };
+document.body.append(wallet);
+```
+
+For screens of your own, `createPasskeyWalletHost()` from `@sugarcasino/passkey-wallet/host` returns the same states.
 
 ### Colors
 
-Only the wallet page sets its colors: dApps send their name and icon, never styles, so they cannot disguise an approval screen. To match your brand, import a stylesheet of your own after the package's one and override the `--pkw-*` variables on `:root`. The light mode sets its own values in `@media (prefers-color-scheme: light)`, so override both modes.
+Only the wallet page sets its colors: dApps send their name and icon, never styles, so they cannot disguise an approval screen. To match your brand, set the `--pkw-*` variables on `:root` or on `passkey-wallet-host` in a stylesheet of the page. They reach the element's shadow root. The light mode sets its own values in `@media (prefers-color-scheme: light)`, so override both modes.
 
 ```css
 :root {
@@ -77,7 +86,7 @@ Only the wallet page sets its colors: dApps send their name and icon, never styl
 
 - Serve the wallet page with `connect-src` limited to the fullnodes of `clients`, `script-src 'self'`, `style-src 'self'`, `img-src 'self' data:`, no third-party scripts, and `frame-ancestors` limited to `allowedOrigins`. Add the wallet origin to the dApp's `frame-src`.
 - Keep the wallet on the same site as the dApp, such as `wallet.example.com` for `app.example.com`. Browsers partition the storage of cross-site frames, so the frame would not see the session opened in the popup.
-- The host refuses to start without `policy`, outside a secure context, or when `allowedOrigins` contains its own origin.
+- The host refuses to start with sessions but without `policy`, outside a secure context, or when `allowedOrigins` contains its own origin.
 
 ## The dApp
 
@@ -195,7 +204,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 pnpm --dir packages/passkey-wallet/demo dev:host
 ```
 
-Open http://localhost:5173. The demo host signs messages and self-transfers without a prompt for 7 days; set `VITE_SESSION_DURATION_MS=0` to prompt every time. Both run on `localhost`, so this demo does not isolate the relying party ID: in production, use a separate hostname for the wallet.
+Open http://localhost:5173. The demo host signs messages and self-transfers without a prompt for 7 days, and Sign and execute sends 1 MIST to another address, so it opens the popup; set `VITE_SESSION_DURATION_MS=0` to prompt every time. Both run on `localhost`, so this demo does not isolate the relying party ID: in production, use a separate hostname for the wallet.
 
 Get testnet SUI for gas from the [Sui faucet](https://faucet.sui.io/).
 

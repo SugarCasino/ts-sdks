@@ -8,7 +8,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { PasskeyWalletHostSignRequest } from '@sugarcasino/passkey-wallet/host';
 import { PasskeyWalletHost } from '@sugarcasino/passkey-wallet/host/react';
-import '@sugarcasino/passkey-wallet/host/style.css';
 
 const APP_ORIGIN = import.meta.env.VITE_APP_ORIGIN ?? 'http://localhost:5173';
 

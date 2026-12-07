@@ -73,10 +73,21 @@ describe('createHostContext', () => {
 		expect(() => createHostContext(hostOptions({ allowedOrigins }))).toThrow(message);
 	});
 
-	it('refuses a missing policy', () => {
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Deliberately invalid, as from JavaScript.
-		const options = { ...hostOptions(), policy: undefined } as unknown as PasskeyWalletHostOptions;
-		expect(() => createHostContext(options)).toThrow('policy must decide');
+	it('refuses sessions without a policy', () => {
+		expect(() => createHostContext(withoutPolicy(hostOptions()))).toThrow('policy must decide');
+	});
+
+	it('refuses every silent signature without sessions and a policy', () => {
+		const context = createHostContext(withoutPolicy(hostOptions({ sessionDurationMs: 0 })));
+		expect(
+			context.policy({
+				kind: 'personal-message',
+				message: new Uint8Array(),
+				origin: APP_ORIGIN,
+				address: '0x1',
+				chain: 'sui:testnet',
+			}),
+		).toBe(false);
 	});
 
 	it('refuses an insecure context', () => {
@@ -116,7 +127,7 @@ describe('popup', () => {
 
 describe('handleFrameRequest', () => {
 	it('signs without a prompt during a session when the policy allows it', async () => {
-		const policy = vi.fn<PasskeyWalletHostOptions['policy']>(() => true);
+		const policy = vi.fn<NonNullable<PasskeyWalletHostOptions['policy']>>(() => true);
 		const { context, signer, request } = await openSession({ policy });
 
 		const response = await handleFrameRequest(context, APP_ORIGIN, request);
@@ -191,6 +202,11 @@ function hostOptions(overrides: Partial<PasskeyWalletHostOptions> = {}): Passkey
 		webauthn: { rpName: 'Example' },
 		...overrides,
 	};
+}
+
+function withoutPolicy(options: PasskeyWalletHostOptions) {
+	delete options.policy;
+	return options;
 }
 
 /** Starts a session for a new key and returns a frame request to sign `MESSAGE` with it. */

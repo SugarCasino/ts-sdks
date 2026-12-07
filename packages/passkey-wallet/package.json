@@ -29,7 +29,7 @@
 	],
 	"type": "module",
 	"sideEffects": [
-		"*.css"
+		"./dist/host/element.mjs"
 	],
 	"main": "./dist/index.mjs",
 	"types": "./dist/index.d.mts",
@@ -44,12 +44,16 @@
 			"import": "./dist/host/index.mjs",
 			"default": "./dist/host/index.mjs"
 		},
+		"./host/element": {
+			"types": "./dist/host/element.d.mts",
+			"import": "./dist/host/element.mjs",
+			"default": "./dist/host/element.mjs"
+		},
 		"./host/react": {
 			"types": "./dist/host/react.d.mts",
 			"import": "./dist/host/react.mjs",
 			"default": "./dist/host/react.mjs"
-		},
-		"./host/style.css": "./dist/host/style.css"
+		}
 	},
 	"publishConfig": {
 		"access": "public"
@@ -69,6 +73,7 @@
 		"lint:fix": "pnpm run oxlint:fix && pnpm run oxfmt:fix"
 	},
 	"dependencies": {
+		"@lit/task": "^1.0.3",
 		"@mysten/utils": "catalog:mysten",
 		"@mysten/wallet-standard": "catalog:mysten",
 		"@mysten/webcrypto-signer": "catalog:mysten",
@@ -77,7 +82,8 @@
 		"@noble/hashes": "catalog:cryptography",
 		"@scure/base": "catalog:cryptography",
 		"@wallet-standard/ui": "^1.0.3",
-		"idb-keyval": "^6.3.0"
+		"idb-keyval": "^6.3.0",
+		"lit": "^3.3.3"
 	},
 	"devDependencies": {
 		"@mysten/sui": "catalog:mysten",

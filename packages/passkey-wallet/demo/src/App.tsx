@@ -11,13 +11,16 @@ import { APP_ICON } from './dapp-kit.js';
 
 const EXPLORER_URL = 'https://suiscan.xyz/testnet';
 
+/** Receives the demo's executed transfer. The wallet's demo policy only signs self-transfers. */
+const RECIPIENT = '0x7a9d19d4c210663926eb549da59a54e25777fef63161bfccda08277b58b4212e';
+
 /**
- * Sends 1 MIST to the connected address, the smallest transaction that needs a signature. The coin
- * and gas come from the address balance when it has enough, so no coin object is locked.
+ * Sends 1 MIST to `recipient`, the smallest transaction that needs a signature. The coin and gas
+ * come from the address balance when it has enough, so no coin object is locked.
  */
-function selfTransfer(address: string) {
+function transfer(recipient: string) {
 	const transaction = new Transaction();
-	transaction.transferObjects([transaction.coin({ balance: 1 })], address);
+	transaction.transferObjects([transaction.coin({ balance: 1 })], recipient);
 	return transaction;
 }
 
@@ -71,7 +74,7 @@ export function App() {
 						pending: 'Signing transaction',
 						action: async () => {
 							const { bytes, signature } = await dAppKit.signTransaction({
-								transaction: selfTransfer(account.address),
+								transaction: transfer(account.address),
 							});
 							await verifyTransactionSignature(fromBase64(bytes), signature, {
 								address: account.address,
@@ -84,8 +87,9 @@ export function App() {
 						label: 'Sign and execute',
 						pending: 'Executing transaction',
 						action: async () => {
+							// Sends to another address, so the wallet's policy asks for approval.
 							const result = await dAppKit.signAndExecuteTransaction({
-								transaction: selfTransfer(account.address),
+								transaction: transfer(RECIPIENT),
 							});
 							const executed = result.Transaction ?? result.FailedTransaction;
 							const outcome = executed.status.success ? 'succeeded' : 'failed';
@@ -107,8 +111,9 @@ export function App() {
 					<h1>Sign in with a passkey</h1>
 					<p className="demo-muted">
 						Your wallet lives on its own origin. Your passkey unlocks it in a popup, then the wallet
-						signs messages and self-transfers without a prompt for 7 days. Anything else opens the
-						popup again. This app never sees the key and cannot recover a lost passkey.
+						signs messages and self-transfers without a prompt for 7 days. Anything else, such as
+						sending to another address with Sign and execute, opens the popup again. This app never
+						sees the key and cannot recover a lost passkey.
 					</p>
 					<div className="demo-actions">
 						<button

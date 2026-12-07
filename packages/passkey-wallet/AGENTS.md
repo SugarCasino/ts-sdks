@@ -19,7 +19,7 @@ pnpm --dir packages/passkey-wallet/demo dev:host
 | Path | Contents |
 | --- | --- |
 | `src/wallet/` | The dApp side, split as in Enoki: `PasskeyWallet` (hidden frame first, `window-wallet-core` popup when the user must approve), the connection token (`connection.ts`), the wallet window (`popup.ts`), its types, registration, the dApp Kit initializer and the `passkey-wallet:create` feature with its helpers |
-| `src/host/` | The wallet page: `createPasskeyWalletHost()` (passkey, key and session), the `PasskeyWalletHost` React component (`./host/react`), its stylesheet (`./host/style.css`) and the frame protocol |
+| `src/host/` | The wallet page: `createPasskeyWalletHost()` (passkey, key and session), the `<passkey-wallet-host>` Lit element (`./host/element`, its inner elements in `internal/` and their styles in `styles/`), the `PasskeyWalletHost` React wrapper (`./host/react`) and the frame protocol |
 | `src/provider.ts` | WebAuthn `create()` and `get()` with the PRF extension, bound to one relying party ID |
 | `src/key.ts` | Key derivation from the PRF output (HKDF-SHA256, then a P-256 scalar) |
 | `src/constants.ts` | `NAMESPACE`, the prefix of the derivation inputs and storage keys |
@@ -53,7 +53,7 @@ pnpm --dir packages/passkey-wallet/demo dev:host
 
 ## Wallet host
 
-- The host must never run on an origin in `allowedOrigins`, and `policy` stays required: both keep the key away from the dApp's scripts.
+- The host must never run on an origin in `allowedOrigins`, and `policy` stays required whenever `sessionDurationMs` is more than `0`: both keep the key away from the dApp's scripts. Without sessions, a missing `policy` refuses every silent signature.
 - The frame signs only with an unexpired session and when `policy` allows it. Everything else answers `approval-required`, so the dApp opens the popup.
 - A popup answer goes only to the request's `appUrl`, through `window-wallet-core`. Check its origin against `allowedOrigins` before showing anything.
 

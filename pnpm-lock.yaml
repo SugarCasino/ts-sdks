@@ -476,6 +476,9 @@ importers:
 
   packages/passkey-wallet:
     dependencies:
+      '@lit/task':
+        specifier: ^1.0.3
+        version: 1.0.3
       '@mysten/utils':
         specifier: catalog:mysten
         version: 0.4.2
@@ -503,6 +506,9 @@ importers:
       idb-keyval:
         specifier: ^6.3.0
         version: 6.3.0
+      lit:
+        specifier: ^3.3.3
+        version: 3.3.3
     devDependencies:
       '@mysten/sui':
         specifier: catalog:mysten

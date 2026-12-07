@@ -80,9 +80,10 @@ export type PasskeyWalletHostOptions = {
 	 * Decides which signatures the hidden frame gives without a prompt while a session is open.
 	 * Anything it refuses opens the popup, where the user reviews the request and unlocks with the
 	 * passkey. A script injected in an allowed dApp can send any request, so allow only what it may
-	 * sign unseen, such as bets on your own packages.
+	 * sign unseen, such as calls to your own packages with a limit. Required when `sessionDurationMs`
+	 * is more than `0`. Without sessions the frame never signs, so it is unused.
 	 */
-	policy: (request: PasskeyWalletHostSignRequest) => boolean | Promise<boolean>;
+	policy?: (request: PasskeyWalletHostSignRequest) => boolean | Promise<boolean>;
 	/**
 	 * How long an unlock lasts. The frame signs only during a session. `0` keeps no session, so every
 	 * signature opens the popup.
@@ -125,7 +126,7 @@ export type PasskeyWalletHost =
 export type HostContext = {
 	clients: ReadonlyArray<ClientWithCoreApi>;
 	allowedOrigins: ReadonlyArray<string>;
-	policy: PasskeyWalletHostOptions['policy'];
+	policy: NonNullable<PasskeyWalletHostOptions['policy']>;
 	sessionDurationMs: number;
 	webauthn: WebAuthnOptions;
 	storageKey: string;
@@ -210,12 +211,18 @@ export function createHostContext({
 		}
 	}
 
-	if (typeof policy !== 'function') {
-		throw new TypeError('policy must decide which signatures the wallet gives without a prompt.');
-	}
-
 	if (!Number.isFinite(sessionDurationMs) || sessionDurationMs < 0) {
 		throw new Error('sessionDurationMs must be a finite number of milliseconds, 0 or more.');
+	}
+
+	if (policy != null && typeof policy !== 'function') {
+		throw new TypeError('policy must be a function.');
+	}
+
+	if (sessionDurationMs > 0 && policy == null) {
+		throw new TypeError(
+			'policy must decide which signatures the wallet gives without a prompt during a session.',
+		);
 	}
 
 	if (!Number.isFinite(promptTimeoutMs) || promptTimeoutMs <= 0) {
@@ -226,7 +233,8 @@ export function createHostContext({
 	return {
 		clients,
 		allowedOrigins,
-		policy,
+		// Without a policy, every signature opens the popup.
+		policy: policy ?? (() => false),
 		sessionDurationMs,
 		webauthn: { rpId, rpName, timeoutMs: promptTimeoutMs },
 		storageKey: `${STORAGE_KEY_PREFIX}${rpId}`,
