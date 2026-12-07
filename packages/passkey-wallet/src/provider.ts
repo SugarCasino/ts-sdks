@@ -51,7 +51,7 @@ export class WebAuthnProvider implements PasskeyProvider {
 							displayName: this.#label,
 						},
 						// No server verifies the attestation: the public key alone defines the wallet.
-						challenge: crypto.getRandomValues(new Uint8Array(32)),
+						challenge: randomChallenge(),
 						// Sui passkey signatures are secp256r1 (ES256) only.
 						pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
 						authenticatorSelection: {
@@ -117,7 +117,7 @@ async function requestCredential<T>(
 	return credential as T;
 }
 
-/** A random WebAuthn challenge, for signatures that are only checked locally, such as a recovery. */
-export function randomChallenge(): Uint8Array {
+/** A random WebAuthn challenge: no server checks the registrations or signatures it goes into. */
+export function randomChallenge(): Uint8Array<ArrayBuffer> {
 	return crypto.getRandomValues(new Uint8Array(32));
 }
