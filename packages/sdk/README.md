@@ -210,6 +210,7 @@ The extension exposes:
 - `serializeTransactionToBase64({ transaction, ...options })`
 - `getPvPCoinflipGames(options?)`
 - `getPvPCoinflipGamesPage(options?)`
+- `getPlaySessionAllowances({ owner })` and `getOpenedPlaySession({ digest })`, see [Play sessions](#play-sessions)
 - `bcs`
 - `tx`
 - `view`
@@ -398,6 +399,91 @@ Scaling:
 - `range` converts each point with `Math.round(value * scale)`. Converted points must satisfy `0 <= leftPoint < rightPoint <= RANGE_POINT_LIMIT` (the contract limit), or the builder throws `RangeError`
 - With the default `range` scale `1_000_000` (`DEFAULT_RANGE_SCALE`), valid UI values are `0` to `100`. With `scale: 10_000_000`, they are `0` to `10`
 - Pass `range` points as human values; the SDK scales them once, so do not pre-scale them
+
+### Play sessions
+
+A play session lets a key held by your app place standard game bets without a wallet prompt. The player's wallet (the owner) signs one opening transaction. It creates the session's terms and, for each coin, a native Sui allowance bound to Sugar whose spender is the session key. Each bet then draws its stake from the owner's address balance through that allowance, and the game pays the owner. The session key only pays gas.
+
+The play session package is not published yet, so the SDK has no default ids. Configure them:
+
+```ts
+const client = new SuiGrpcClient({ network, baseUrl }).$extend(
+	sugar({
+		config: {
+			packageIds: { playSession: '0xPLAY_SESSION' },
+			objectIds: { playSessionRegistry: '0xREGISTRY' },
+		},
+	}),
+);
+```
+
+After an upgrade of the play session package, set `packageIds.playSession` to the latest version and `packageIds.playSessionOriginal` to the first one, which defines the `SugarPlay` app type. Without these ids, every play session builder and read throws `TypeError`.
+
+Open a session with the owner's wallet:
+
+```ts
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+
+const sessionKey = new Ed25519Keypair();
+const session = sessionKey.toSuiAddress();
+const earlier = await client.sugar.getPlaySessionAllowances({ owner });
+
+const openTx = client.sugar.tx.playSession.open({
+	owner,
+	session,
+	coins: [{ coinType: '0x2::sui::SUI', stakeLimit: 10_000_000_000n, deposit: 2_000_000_000n }],
+	expiresAtMs: Date.now() + 24 * 60 * 60 * 1000,
+	revoke: earlier,
+	gasFloat: 500_000_000n,
+});
+// Sign and execute openTx with the owner's wallet, then:
+const { termsId, allowances } = await client.sugar.getOpenedPlaySession({ digest });
+```
+
+- `coins` takes one entry per coin type. `stakeLimit` caps what the session may stake over its life; omit it for no limit.
+- Session stakes draw only from the owner's address balance. `deposit` makes sure it holds at least that amount, moving coin objects into it when it holds less.
+- `expiresAtMs` is optional. Without it, the SDK adds a daily rate limit that never binds, because Sui rejects an allowance with neither expiry nor rate limit.
+- `gasFloat` sends SUI to the session key so that it can pay gas.
+- `revoke` deletes earlier allowances in the same transaction.
+- `metadata` and the extension's `partner` are pinned in the terms and added to every bet of the session. A session bet cannot carry `partner` itself.
+
+Bet with the session key by passing `session` to `createGameBet`:
+
+```ts
+const { allowanceId } = allowances.find(({ coinType }) => coinType === suiCoinType)!;
+const betTx = client.sugar.tx.createGameBet({
+	game: 'coinflip',
+	owner,
+	coinType: suiCoinType,
+	stake: 1_000_000_000n,
+	side: 'tails',
+	metadata: { suigar_round_nonce: nonce },
+	session: { address: session, termsId, allowanceId },
+});
+await client.signAndExecuteTransaction({ signer: sessionKey, transaction: betTx });
+```
+
+- The transaction sender is the session key. `owner` stays the player: the stake comes from the owner's address balance and the payout goes to the owner.
+- `cashStake: 0` makes a bet paid only by the owner's free bet.
+- Metadata keys must be allowed by the session registry. Every other key aborts the bet.
+- The bet calls the game's `play_with_session`, which exists only in game package versions upgraded for play sessions.
+
+End and revoke:
+
+```ts
+// Session key, at logout: stops its allowances and can return the rest of the gas float.
+const endTx = client.sugar.tx.playSession.end({
+	session,
+	termsId,
+	allowances,
+	refund: { owner, amount: 400_000_000n },
+});
+
+// Owner's wallet, at any time: deletes allowances, which ends their sessions at once.
+const revokeTx = client.sugar.tx.playSession.revoke({ owner, allowances: earlier });
+```
+
+`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or ended, with `capId`, `spender` (`null` once ended), `stakeLimit`, `spent` and `expiresAtMs`.
 
 ### PvP games
 

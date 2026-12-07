@@ -12,7 +12,11 @@ export function buildWheelTransaction(
 ): Transaction {
 	const configId = toU8(options.configId);
 
-	return buildSharedStandardGameBetTransaction(options, playV2, options.config.packageIds.wheel, [
-		configId,
-	]);
+	return buildSharedStandardGameBetTransaction(
+		options,
+		'wheel',
+		playV2,
+		options.config.packageIds.wheel,
+		[configId],
+	);
 }

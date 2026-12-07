@@ -83,6 +83,14 @@ Layers:
 - PvP games use dedicated per-game transaction properties, such as `client.sugar.tx.pvpCoinflip`, each with its own action builders.
 - To read one live PvP Coinflip game object outside the registry list, use the exported generated helper `client.sugar.bcs.PvPCoinflipGame.get({ client, objectId })`.
 
+## Play sessions
+
+- A session bet is a standard game bet with the `session` option, routed by the shared builder to the game's `play_with_session`. Do not add a second bet entry point.
+- The play session package and the upgraded games are not on chain, so codegen cannot read them. Their calls are hand-written in `src/helpers/play-session.ts` and `src/transactions/play-session.ts`, and the `0x2::allowance` layouts in `src/bcs/allowance.ts`. Once they are published, generate the calls with the other bindings and remove the hand-written ones.
+- `PLAY_SESSION_GAME_ARGUMENT_TYPES` must match each game's `play_with_session` arguments between the round count and the metadata.
+- Session bets send only their own metadata: the registry rejects every other key, and `partner` is pinned in the terms when the session opens.
+- `SugarPlay` and `SessionTerms` keep the address of the package version that defined them (`packageIds.playSessionOriginal`); calls use the latest version (`packageIds.playSession`).
+
 Unresolved PvP Coinflip lobbies: `client.sugar.getPvPCoinflipGames(options?)`.
 
 - Omitted `limit` -> `DEFAULT_QUERY_LIMIT` (`50`), including when a cursor or abort signal is passed.

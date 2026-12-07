@@ -26,13 +26,16 @@ import {
 	ReferrerClaimLevelUpUsdRewardsEvent,
 } from './contracts/referral/referral.js';
 import {
+	listPlaySessionAllowances,
 	listPvPCoinflipGameObjects,
 	optionalOptions,
 	parsePvPCoinflipGames,
 	type PvPCoinflipGameWithCoinType,
 	readCache,
 	readGameParameters,
+	readOpenedPlaySession,
 	resolvePartnerAddress,
+	resolvePlaySessionConfig,
 	resolveSugarConfig,
 } from './helpers/index.js';
 import {
@@ -42,9 +45,12 @@ import {
 	buildClaimReferralLevelUpUsdRewardsTransaction,
 	buildCreatePvPCoinflipTransaction,
 	buildDepositSweetHouseTransaction,
+	buildEndPlaySessionTransaction,
 	buildJoinPvPCoinflipTransaction,
 	buildMintNftV1Transaction,
+	buildOpenPlaySessionTransaction,
 	buildRedeemSweetHouseRequestTransaction,
+	buildRevokePlaySessionTransaction,
 	buildStandardGameBet,
 } from './transactions/index.js';
 import type {
@@ -53,12 +59,17 @@ import type {
 	ClaimReferralLevelUpUsdRewardsOptions,
 	CreateGameBetOptions,
 	DepositSweetHouseOptions,
+	EndPlaySessionOptions,
 	Game,
 	GameParameters,
 	GetGameParametersOptions,
 	MintNftV1Options,
+	OpenedPlaySession,
+	OpenPlaySessionOptions,
+	PlaySessionAllowance,
 	PvPCoinflipGameOptions,
 	RedeemSweetHouseRequestOptions,
+	RevokePlaySessionOptions,
 	SugarConfig,
 	SugarExtensionOptions,
 	WithThrowOnError,
@@ -289,6 +300,43 @@ export class SugarClient {
 		return { games: parsePvPCoinflipGames(objects, throwOnError), cursor, hasNextPage };
 	}
 
+	/**
+	 * Lists the owner's play session allowances, live or ended, through the `AllowanceCap` objects
+	 * the owner holds. Use it to find the allowances to revoke before opening a new session.
+	 *
+	 * @param options Owner address and optional abort signal.
+	 * @returns Allowances bound to the configured play session package, with their cap, session key,
+	 *   stake limit, amount staked and expiry.
+	 */
+	async getPlaySessionAllowances({
+		owner,
+		signal,
+	}: {
+		owner: string;
+		signal?: AbortSignal | undefined;
+	}): Promise<Array<PlaySessionAllowance>> {
+		const { appType } = resolvePlaySessionConfig(this.#config);
+		return listPlaySessionAllowances(this.#client, { owner, appType, signal });
+	}
+
+	/**
+	 * Reads what an executed `tx.playSession.open` transaction created: the session's terms and one
+	 * allowance with its cap per coin. Waits for the transaction to be indexed.
+	 *
+	 * @param options Digest of the opening transaction and optional abort signal.
+	 * @returns The terms id and the allowances the session key bets with.
+	 */
+	async getOpenedPlaySession({
+		digest,
+		signal,
+	}: {
+		digest: string;
+		signal?: AbortSignal | undefined;
+	}): Promise<OpenedPlaySession> {
+		const { termsType } = resolvePlaySessionConfig(this.#config);
+		return readOpenedPlaySession(this.#client, { digest, termsType, signal });
+	}
+
 	async #getSimulatedReferralClaimAmount(buildTransaction: () => Transaction): Promise<bigint> {
 		const result = await this.#client.core.simulateTransaction({
 			transaction: buildTransaction(),
@@ -358,6 +406,32 @@ export class SugarClient {
 					client: this.#client,
 					config: this.#config,
 				});
+			},
+		},
+		/**
+		 * Play session transaction builders. The owner's wallet signs `open` once; then a session key
+		 * signs bets through `createGameBet({ ..., session })` without a wallet prompt, and `end` at
+		 * logout. Requires `packageIds.playSession` and `objectIds.playSessionRegistry` in the config.
+		 */
+		playSession: {
+			/**
+			 * Owner: revokes earlier sessions, opens this one and authorizes each coin, in one
+			 * transaction.
+			 */
+			open: (options: OpenPlaySessionOptions): Transaction => {
+				return buildOpenPlaySessionTransaction({
+					...options,
+					config: this.#config,
+					partner: this.#partner,
+				});
+			},
+			/** Session key: stops its allowances and can send SUI back to the owner. */
+			end: (options: EndPlaySessionOptions): Transaction => {
+				return buildEndPlaySessionTransaction({ ...options, config: this.#config });
+			},
+			/** Owner: deletes allowances, which ends their sessions at once. */
+			revoke: (options: RevokePlaySessionOptions): Transaction => {
+				return buildRevokePlaySessionTransaction(options);
 			},
 		},
 		/** SweetHouse public pool transaction builders. */

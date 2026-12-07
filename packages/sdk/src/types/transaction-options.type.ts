@@ -5,6 +5,7 @@ import type { ClientWithCoreApi } from '@mysten/sui/client';
 import type { Transaction } from '@mysten/sui/transactions';
 import type { BetMetadataInput } from './bet-metadata.type.js';
 import type { CoinSide, Game, PvPCoinflipAction } from './game.type.js';
+import type { PlaySessionBetOptions } from './play-session.type.js';
 import type { SugarConfig } from './sugar-config.type.js';
 
 export type WithPartner<T> = T & {
@@ -53,7 +54,14 @@ export type StakeTransactionOptions = {
 
 export type SharedBetTransactionOptions = BaseTransactionOptions &
 	CoinTransactionOptions &
-	StakeTransactionOptions;
+	StakeTransactionOptions & {
+		/**
+		 * Places the bet with a play session: the session key signs, the stake comes from `owner`'s
+		 * address balance through the session's allowance and the payout goes to `owner`. Metadata keys
+		 * must be allowed by the session registry. `useGasCoin` does not apply.
+		 */
+		session?: PlaySessionBetOptions | undefined;
+	};
 
 export type CoinflipTransactionOptions = SharedBetTransactionOptions & {
 	side: CoinSide;

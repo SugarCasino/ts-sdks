@@ -26,9 +26,11 @@ export function buildRangeTransaction(
 		);
 	}
 
-	return buildSharedStandardGameBetTransaction(options, playV2, options.config.packageIds.range, [
-		BigInt(leftPoint),
-		BigInt(rightPoint),
-		Boolean(options.outOfRange),
-	]);
+	return buildSharedStandardGameBetTransaction(
+		options,
+		'range',
+		playV2,
+		options.config.packageIds.range,
+		[BigInt(leftPoint), BigInt(rightPoint), Boolean(options.outOfRange)],
+	);
 }

@@ -21,8 +21,11 @@ export function buildLimboTransaction(
 		);
 	}
 
-	return buildSharedStandardGameBetTransaction(options, playV2, options.config.packageIds.limbo, [
-		BigInt(numerator),
-		BigInt(scale),
-	]);
+	return buildSharedStandardGameBetTransaction(
+		options,
+		'limbo',
+		playV2,
+		options.config.packageIds.limbo,
+		[BigInt(numerator), BigInt(scale)],
+	);
 }

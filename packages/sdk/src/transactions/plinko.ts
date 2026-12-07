@@ -12,7 +12,11 @@ export function buildPlinkoTransaction(
 ): Transaction {
 	const configId = toU8(options.configId);
 
-	return buildSharedStandardGameBetTransaction(options, playV2, options.config.packageIds.plinko, [
-		configId,
-	]);
+	return buildSharedStandardGameBetTransaction(
+		options,
+		'plinko',
+		playV2,
+		options.config.packageIds.plinko,
+		[configId],
+	);
 }

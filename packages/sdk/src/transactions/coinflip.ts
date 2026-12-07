@@ -11,6 +11,7 @@ export function buildCoinflipTransaction(
 ): Transaction {
 	return buildSharedStandardGameBetTransaction(
 		options,
+		'coinflip',
 		playV2,
 		options.config.packageIds.coinflip,
 		[options.side === 'tails'],
