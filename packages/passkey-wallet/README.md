@@ -90,7 +90,7 @@ A passkey signature does not carry the public key. One signature narrows it down
 import type { PasskeyConnectInput } from '@sugarcasino/passkey-wallet';
 
 const input: PasskeyConnectInput = {
-	findAddress: async (candidates) => (await findKnownAddress(candidates)) ?? null,
+	findAddress: findKnownAddress,
 };
 await dAppKit.connectWallet({ wallet, ...input });
 ```
