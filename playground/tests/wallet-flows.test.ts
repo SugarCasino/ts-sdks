@@ -1,11 +1,13 @@
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { normalizeStructTag } from '@mysten/sui/utils';
-import { act, type ComponentType, createElement } from 'react';
+import { act, type ComponentType, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SugarClient } from '@sugarcasino/sdk';
 import { AppHeader } from '@/components/app-header';
 import { PvPIntegrationPage, StandardIntegrationPage } from '@/components/integration-shell';
 import { NftPage } from '@/components/nft-page';
+import { type StoredPlaySession, usePlaySessionStore } from '@/lib/play-session-store';
 
 const wallet = vi.hoisted(() => ({
 	account: { address: '' },
@@ -107,7 +109,7 @@ function mockClient() {
 				.mockResolvedValue(lobbyPage([lobby])),
 			tx: {
 				createGameBet:
-					vi.fn<(options: Parameters<SugarClient['tx']['createGameBet']>[0]) => void>(),
+					vi.fn<(options: Parameters<SugarClient['tx']['createGameBet']>[0]) => unknown>(),
 				pvpCoinflip: {
 					cancelGame: vi
 						.fn<
@@ -806,6 +808,65 @@ describe('Playground wallet flows', () => {
 		expect(client.sugar.tx.createGameBet).toHaveBeenLastCalledWith(
 			expect.objectContaining({ stake: 9_007_199_254_740_992_003n }),
 		);
+	});
+});
+
+function PlaySessionSetter({ value }: { value: StoredPlaySession }) {
+	const [, setValue] = usePlaySessionStore();
+	useEffect(() => {
+		setValue(value);
+	}, [setValue, value]);
+	return null;
+}
+
+function storePlaySession(value: StoredPlaySession) {
+	return flush(() => {
+		root.render(createElement(PlaySessionSetter, { value }));
+	});
+}
+
+describe('play session bets', () => {
+	afterEach(async () => {
+		await storePlaySession({ key: null, opened: null });
+	});
+
+	it('signs a standard bet with the session key instead of the wallet', async () => {
+		window.history.replaceState(null, '', '/standard?game=coinflip');
+		const keypair = Ed25519Keypair.generate();
+		const session = { address: keypair.toSuiAddress(), termsId: accountB, allowanceId: accountC };
+		const objectIds = { nftV1Factory: accountB, playSessionRegistry: accountB };
+		const packageIds = { nftV1: accountC, playSession: accountC };
+		vi.spyOn(client.sugar, 'getConfig').mockReturnValue({ coins, objectIds, packageIds });
+		const unsignedBet = { kind: 'unsigned session bet' };
+		client.sugar.tx.createGameBet.mockReturnValue(unsignedBet);
+		const signWithSessionKey = vi
+			.spyOn(Ed25519Keypair.prototype, 'signAndExecuteTransaction')
+			.mockRejectedValue(new Error('Mock session key stopped execution.'));
+		await storePlaySession({
+			key: { address: session.address, secretKey: keypair.getSecretKey() },
+			opened: {
+				owner: accountA,
+				digest: 'digest',
+				termsId: session.termsId,
+				allowances: [{ coinType: coins.sui.coinType, allowanceId: accountC, capId: accountB }],
+			},
+		});
+		await render(StandardIntegrationPage);
+		expect(container.textContent).not.toContain('session: {');
+
+		await flush(() => container.querySelector<HTMLButtonElement>('#use-play-session')?.click());
+		expect(client.sugar.tx.createGameBet).toHaveBeenLastCalledWith(
+			expect.objectContaining({ owner: accountA, session }),
+		);
+		expect(container.textContent).toContain(`termsId: '${session.termsId}',`);
+		expect(container.textContent).toContain('await sessionKeypair.signAndExecuteTransaction(');
+
+		await flush(() => button('Sign and execute transaction')?.click());
+		expect(signWithSessionKey).toHaveBeenCalledWith(
+			expect.objectContaining({ transaction: unsignedBet }),
+		);
+		expect(wallet.sign).not.toHaveBeenCalled();
+		expect(container.textContent).toContain('Mock session key stopped execution.');
 	});
 });
 

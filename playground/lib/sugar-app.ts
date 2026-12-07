@@ -1,6 +1,7 @@
 import { formatAddress, parseToUnits } from '@mysten/sui/utils';
 import { RANGE_POINT_LIMIT } from '@sugarcasino/sdk/utils';
 import type {
+	PlaySessionForm,
 	PvPCoinflipForms,
 	SharedFields,
 	StakeRangeSummary,
@@ -69,6 +70,17 @@ export const DEFAULT_PVP_FORMS: PvPCoinflipForms = {
 	},
 };
 
+export const DEFAULT_PLAY_SESSION_FORM: PlaySessionForm = {
+	coins: {
+		sui: { enabled: true, stakeLimit: '10', deposit: '' },
+		usdc: { enabled: false, stakeLimit: '10', deposit: '' },
+	},
+	expiresInMinutes: '60',
+	gasFloat: '0.1',
+	revokeEarlier: true,
+	refund: '',
+};
+
 export function parseOptionalNumber(value?: string) {
 	const trimmed = value?.trim().replace(',', '.') ?? '';
 	return trimmed ? Number(trimmed) : undefined;
@@ -82,21 +94,21 @@ export function getRangePointMax(scale: number) {
 	return RANGE_POINT_LIMIT / scale;
 }
 
-export function toAtomicAmount(value: string | undefined, decimals: number) {
+export function toAtomicAmount(value: string | undefined, decimals: number, label = 'Stake') {
 	const trimmed = value?.trim().replace(',', '.') ?? '';
 	if (!trimmed) {
-		throw new TypeError('Stake is required.');
+		throw new TypeError(`${label} is required.`);
 	}
 
 	if (!DECIMAL_AMOUNT_PATTERN.test(trimmed)) {
-		throw new TypeError('Stake must be a positive number.');
+		throw new TypeError(`${label} must be a positive number.`);
 	}
 
 	try {
 		return parseToUnits(trimmed, decimals);
 	} catch (error) {
 		if (error instanceof Error && error.message.startsWith('Too many decimal')) {
-			throw new RangeError(`Stake supports up to ${decimals} decimal places for this coin.`, {
+			throw new RangeError(`${label} supports up to ${decimals} decimal places for this coin.`, {
 				cause: error,
 			});
 		}

@@ -16,6 +16,7 @@ pnpm --dir playground run build
 - Keep the Next.js settings for bundler resolution and DOM libraries in `tsconfig.json`.
 - Optional app props can accept explicit `undefined` when passed between components.
 - Preserve the app's testnet configuration.
+- Read optional `NEXT_PUBLIC_*` settings with literal `process.env['NAME']` reads in `lib/dapp-kit.ts`. Next.js does not inline dynamic lookups. Without them, keep the SDK's testnet defaults.
 
 ## SDK integration
 
@@ -23,6 +24,7 @@ pnpm --dir playground run build
 - Import only from the public `@sugarcasino/sdk`, `@sugarcasino/sdk/games` and `@sugarcasino/sdk/utils` entrypoints. Do not import SDK internals.
 - Do not copy transaction builders into the app.
 - Send standard bets through `client.sugar.tx.createGameBet`.
+- Send play session bets through `createGameBet({ session })`. The session keypair signs them and `playSession.end`; the wallet signs `playSession.open` and `revoke`.
 - Use dedicated properties such as `client.sugar.tx.pvpCoinflip` for PvP flows.
 - Read join and cancel lobbies with `getPvPCoinflipGamesPage()`.
 - Keep the continuation available when local filters hide a whole page.

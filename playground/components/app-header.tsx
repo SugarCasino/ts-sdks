@@ -41,6 +41,11 @@ const links = [
 		isActive: (pathname: string) => pathname.endsWith('/standard') || pathname.endsWith('/pvp'),
 	},
 	{
+		href: '/session',
+		label: 'Sessions',
+		isActive: (pathname: string) => pathname.endsWith('/session'),
+	},
+	{
 		href: '/nft',
 		label: 'NFTs',
 		isActive: (pathname: string) => pathname.endsWith('/nft'),
