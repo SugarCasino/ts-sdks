@@ -55,8 +55,8 @@ export function App() {
 			{account == null ? (
 				<section>
 					<p>
-						Your passkey unlocks your wallet for 7 days on this browser, then actions need no more
-						prompts. This app never sees the key and cannot recover a lost passkey.
+						Your passkey is your wallet: you confirm each action with it. This app never sees the
+						key and cannot recover a lost passkey.
 					</p>
 					<button
 						type="button"

@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ClientWithCoreApi } from '@mysten/sui/client';
-import type { Secp256r1PublicKey } from '@mysten/sui/keypairs/secp256r1';
+import type { PasskeyPublicKey } from '@mysten/sui/keypairs/passkey';
 import type { StandardEventsListeners, WalletIcon } from '@mysten/wallet-standard';
-import type { ExportedWebCryptoKeypair, WebCryptoSigner } from '@mysten/webcrypto-signer';
 
 export type WalletEventsMap = {
 	[E in keyof StandardEventsListeners]: Parameters<StandardEventsListeners[E]>[0];
@@ -13,8 +12,8 @@ export type WalletEventsMap = {
 /** Public data of the connected wallet. */
 export type WalletState = {
 	address: string;
-	publicKey: Secp256r1PublicKey;
-	/** Lets the next unlock ask for this passkey directly. */
+	publicKey: PasskeyPublicKey;
+	/** Lets every signature ask for this passkey directly. */
 	credentialId: Uint8Array;
 };
 
@@ -24,23 +23,9 @@ export type StoredState = {
 	credentialId: string;
 };
 
-/** Unlocked key, ready to sign until `expiresAt`. */
-export type Session = { signer: WebCryptoSigner; expiresAt: number };
-
-/** `Session` as kept in IndexedDB. `privateKey` is a non-extractable CryptoKey. */
-export type StoredSession = ExportedWebCryptoKeypair & { expiresAt: number };
-
 export type PasskeyWalletOptions = {
 	/** One client per supported network, used to build and execute transactions. */
 	clients: Array<ClientWithCoreApi>;
-	/**
-	 * How long a session lasts once the passkey unlocks the wallet: signatures and page reloads need
-	 * no prompt until it ends. The key is kept in IndexedDB for this time. `0` keeps no session, so
-	 * every signature asks for the passkey.
-	 *
-	 * @default 0
-	 */
-	sessionDurationMs?: number;
 	/** Relying party and prompts of the passkeys. */
 	webauthn: {
 		/** Name shown in the passkey prompts, such as `My App`. */
