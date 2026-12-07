@@ -43,7 +43,7 @@ import {
 import { toWalletState } from './state.js';
 import type { PasskeyWalletOptions, StoredState, WalletEventsMap, WalletState } from './types.js';
 
-const STORAGE_KEY_PREFIX = `${NAMESPACE}:v2:`;
+const STORAGE_KEY_PREFIX = `${NAMESPACE}:`;
 
 const DEFAULT_PROMPT_TIMEOUT_MS = 60_000;
 

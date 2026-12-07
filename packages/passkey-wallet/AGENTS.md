@@ -34,7 +34,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 ## Keys and storage
 
 - The address is the native passkey address of the credential's public key. Never derive another key from the passkey.
-- `localStorage` holds only public data of the connected wallet under the `v2` key: the compressed public key and the credential ID. A disconnect removes it.
+- `localStorage` holds only public data of the connected wallet under `sui-passkey-wallet:<rpId>`: the compressed public key and the credential ID. A disconnect removes it.
 - Keep the storage keys and stored shapes backward compatible: users rely on them to reconnect.
 - A failed `localStorage` operation must not fail the action: the wallet stays connected in memory. Other tabs follow changes through the `storage` event.
 

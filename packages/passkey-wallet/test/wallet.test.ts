@@ -33,7 +33,7 @@ import { PasskeyWallet } from '../src/wallet/wallet.js';
 
 const RP_ID = 'example.test';
 
-const STORAGE_KEY = `sui-passkey-wallet:v2:${RP_ID}`;
+const STORAGE_KEY = `sui-passkey-wallet:${RP_ID}`;
 
 const CHAIN = 'sui:testnet';
 
