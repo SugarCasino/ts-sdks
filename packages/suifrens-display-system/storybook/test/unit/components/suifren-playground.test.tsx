@@ -2,11 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // @vitest-environment happy-dom
-import { composeStory } from '@storybook/react-vite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import meta, {
-	ControlPadPlayground,
-} from '../../../src/components/suifrens/suifren-playground.stories.js';
+import { ControlPadPlayground } from '../../../src/components/suifrens/suifren-playground.stories.js';
 import type { SuiFrenActorPose } from '../../../src/utils/use-suifren-actor.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
 
@@ -40,7 +37,7 @@ vi.mock('@sugarcasino/suifrens-display-system/embed', () => ({
 	SuiFrenImage: () => <svg />,
 }));
 
-const Playground = composeStory(ControlPadPlayground, meta);
+const Playground = ControlPadPlayground.Component;
 let view: ReturnType<typeof createTestRoot>;
 
 beforeEach(() => {
@@ -62,7 +59,7 @@ describe('SuiFren playground', () => {
 		expect(actor.controls.requestJump).toHaveBeenCalledOnce();
 		const sprite = view.container.querySelector<HTMLElement>('[style*="will-change"]')!;
 		const pose = { position: { x: 480, y: 420 }, elevation: 0, facing: 'right' } as const;
-		const { onPose } = useActor.mock.calls[0]![0];
+		const { onPose } = useActor.mock.lastCall![0];
 		onPose(pose);
 		const grounded = sprite.style.transform;
 		onPose({ ...pose, elevation: 80 });
@@ -92,7 +89,7 @@ describe('SuiFren playground', () => {
 		const label = Array.from(sprite.querySelectorAll<HTMLDivElement>('div:not(:has(*))')).find(
 			(element) => element.textContent === 'heartEyes',
 		)!;
-		const { onPose } = useActor.mock.calls[0]![0];
+		const { onPose } = useActor.mock.lastCall![0];
 		const pose = { position: { x: 480, y: 420 }, elevation: 0 };
 		for (const [facing, expected] of [
 			['left', '-1'],

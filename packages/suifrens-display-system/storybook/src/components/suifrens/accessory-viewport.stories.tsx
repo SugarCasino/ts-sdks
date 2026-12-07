@@ -1,18 +1,18 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system';
 import {
 	type AccessoryViewport,
 	VIP_CROWN_ACCESSORIES,
 } from '@sugarcasino/suifrens-display-system/accessories';
+import preview from '../../../.storybook/preview.js';
 import { DEFAULT_CAPY_ATTRIBUTES } from '../../utils/default-attributes.js';
 
 const crown = VIP_CROWN_ACCESSORIES.find(({ name }) => name === 'legend')!;
 const attributes = DEFAULT_CAPY_ATTRIBUTES;
 
-const meta = {
+const meta = preview.type<{ args: AccessoryViewport }>().meta({
 	title: 'Suifrens/Accessories/Viewport',
 	tags: ['0.1.0'],
 	parameters: {
@@ -68,7 +68,5 @@ const meta = {
 			</div>
 		);
 	},
-} satisfies Meta<AccessoryViewport>;
-
-export default meta;
-export const LegendCrown: StoryObj<typeof meta> = {};
+});
+export const LegendCrown = meta.story();

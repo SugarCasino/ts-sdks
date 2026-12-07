@@ -1,22 +1,19 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps } from 'react';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import { buildRunnerAccessories } from '@sugarcasino/suifrens-display-system/kits';
+import preview from '../../../.storybook/preview.js';
 import { imageControls } from './character-controls.js';
 import { KitRendererComparison } from './KitRendererComparison.js';
 
-const meta = {
+const meta = preview.meta({
 	title: 'Suifrens/Accessories/Kits/Runner Kit',
 	component: RunnerKitPreview,
 	argTypes: imageControls,
 	tags: ['0.0.1'],
-} satisfies Meta<typeof RunnerKitPreview>;
-
-export default meta;
-type Story = StoryObj<typeof meta>;
+});
 
 const runners = [
 	{
@@ -65,9 +62,9 @@ function RunnerKitPreview(
 	);
 }
 
-export const Runners: Story = {};
+export const Runners = meta.story();
 
-export const CompareSvgRenderers: Story = {
+export const CompareSvgRenderers = meta.story({
 	name: 'Compare SVG Renderers',
 	render: (props) => (
 		<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -79,4 +76,4 @@ export const CompareSvgRenderers: Story = {
 			))}
 		</div>
 	),
-};
+});
