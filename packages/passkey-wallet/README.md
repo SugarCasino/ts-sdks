@@ -1,13 +1,14 @@
 # `@sugarcasino/passkey-wallet`
 
-A self-custodial Sui wallet unlocked by a passkey. It is a [Wallet Standard](https://docs.sui.io/standards/wallet-standard) wallet, so dApp Kit lists it with the other wallets.
+A self-custodial Sui wallet whose account is a [native Sui passkey](https://docs.sui.io/develop/cryptography/passkeys). It is a [Wallet Standard](https://docs.sui.io/standards/wallet-standard) wallet, so dApp Kit lists it with the other wallets.
 
-- The wallet key is a secp256r1 key derived from the passkey with the [WebAuthn PRF extension](https://w3c.github.io/webauthn/#prf-extension). A synced passkey, in iCloud Keychain, Google Password Manager or another password manager, opens the same wallet on every device. A passkey that was lost and never synced cannot be recovered.
-- By default, every signature asks for the passkey. Set `sessionDurationMs` to open a session instead: after an unlock, the key is a non-extractable WebCrypto key that the browser keeps in IndexedDB for that time and cannot export. Signatures need no prompt until it expires, even after a page reload. After that, the next signature asks for the passkey again, even if the page stayed open. A disconnect deletes the key.
-- `localStorage` holds only the public key and credential ID of the connected wallet. A disconnect deletes them too, so the next user of a shared browser cannot see which wallet was used.
-- During a session, a script injected into the page can sign, as it can with a zkLogin session key. Without a session, it can still open a passkey prompt, and the prompt does not show what is signed.
+- The passkey's own secp256r1 key is the wallet key and the passkey signs every transaction, as defined by [SIP-9](https://github.com/sui-foundation/sips/blob/main/sips/sip-9.md). No key ever exists in the page. A synced passkey, in iCloud Keychain, Google Password Manager or another password manager, opens the same wallet on every device. A passkey that was lost and never synced cannot be recovered.
+- Every signature asks for the passkey. A script injected into the page can open a passkey prompt, and the prompt does not show what is signed.
+- `localStorage` holds only the public key and credential ID of the connected wallet. A disconnect deletes them, so the next user of a shared browser cannot see which wallet was used.
 
-It runs only in the browser, in a secure context (`https://` or `localhost`), and needs a passkey with PRF support. Other passkeys fail with `PasskeyPrfUnsupportedError`.
+It runs only in the browser, in a secure context (`https://` or `localhost`), and needs a passkey that supports ES256 (P-256), which every major passkey manager does.
+
+Version 0.1.0-beta.0 derived a different key from the passkey with the PRF extension, so the same passkey has another address here. This version removes what 0.1.0-beta.0 kept in the browser. Move funds from the old address with 0.1.0-beta.0 before upgrading.
 
 ## Installation
 
@@ -41,7 +42,6 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 | Option | Description |
 | --- | --- |
 | `clients` | `registerPasskeyWallet()` only: one client per supported network. They build and execute transactions. |
-| `sessionDurationMs` | How long a session lasts once the passkey unlocks the wallet. Signatures need no prompt until it ends, even after a reload. Defaults to `0`: no session, every signature asks for the passkey. Use the same value on every page that shares an `rpId`: with `0`, a page deletes the session saved by the others. |
 | `webauthn.rpName` | Name shown in the passkey prompts. |
 | `webauthn.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
 | `webauthn.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
@@ -52,10 +52,10 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 
 | Action | Call | Passkey prompts |
 | --- | --- | --- |
-| Create a new wallet | `await createPasskeyWallet(wallet, { label })` | 1 (2 if the authenticator cannot evaluate PRF at creation) |
-| Use an existing passkey, on a new browser or after a disconnect | `await dAppKit.connectWallet({ wallet })` | 1, in the passkey picker |
+| Create a new wallet | `await createPasskeyWallet(wallet, { label })` | 1 |
+| Use an existing passkey, on a new browser or after a disconnect | `await dAppKit.connectWallet({ wallet })` | 2, the first in the passkey picker. 1 with `findAddress` when it recognizes the address |
 | Reload the page | dApp Kit auto-connect | 0 |
-| Sign | Any signing feature | 1 per signature by default. With `sessionDurationMs`, 0 while the session is valid, else 1 |
+| Sign | Any signing feature | 1 per signature |
 
 `label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `webauthn.rpName`.
 
@@ -82,11 +82,24 @@ async function useExistingPasskey() {
 
 A disconnect forgets the wallet on this browser, so offer both creating a wallet and using an existing passkey to a disconnected user.
 
-Connections and disconnections follow across tabs. If the browser blocks storage or IndexedDB, the wallet stays connected and unlocked until the page reloads. `unregister()` also stops following other tabs.
+#### Open an existing passkey with one prompt
+
+A passkey signature does not carry the public key. One signature narrows it down to a few candidate addresses, and a second signature with the same passkey identifies the address. If your app can tell which candidate is the user's, such as the one with transactions on chain or a known account, pass `findAddress`: when it returns one of the candidates, opening the passkey takes one prompt. When it returns `null`, the wallet asks a second time. dApp Kit passes the extra arguments of `connectWallet()` to the wallet:
+
+```ts
+import type { PasskeyConnectInput } from '@sugarcasino/passkey-wallet';
+
+const input: PasskeyConnectInput = {
+	findAddress: async (candidates) => (await findKnownAddress(candidates)) ?? null,
+};
+await dAppKit.connectWallet({ wallet, ...input });
+```
+
+Connections and disconnections follow across tabs. If the browser blocks storage, the wallet stays connected until the page reloads. `unregister()` also stops following other tabs.
 
 ### Sign and execute
 
-The wallet implements `sui:signPersonalMessage`, `sui:signTransaction` and `sui:signAndExecuteTransaction`. Use them through dApp Kit as with any other wallet. Signatures are standard secp256r1 Sui signatures, so `verifyPersonalMessageSignature()` from `@mysten/sui/verify` verifies them.
+The wallet implements `sui:signPersonalMessage`, `sui:signTransaction` and `sui:signAndExecuteTransaction`. Use them through dApp Kit as with any other wallet. Signatures are Sui passkey signatures, so `verifyPersonalMessageSignature()` from `@mysten/sui/verify` verifies them.
 
 ### Errors
 
@@ -94,9 +107,7 @@ Errors the user can recover from extend `PasskeyWalletError`:
 
 | Error | Cause | What to show |
 | --- | --- | --- |
-| `PasskeyCancelledError` | The passkey prompt was closed, refused or timed out. The wallet stays connected but locked. | Offer to try again: the next action asks for the passkey. |
-| `PasskeyPrfUnsupportedError` | The passkey manager does not support the PRF extension. | Suggest iCloud Keychain, Google Password Manager or another passkey manager. |
-| `PasskeyWalletMismatchError` | The chosen passkey opens another wallet than the connected one. | Ask for the passkey of the connected wallet, or disconnect. |
+| `PasskeyCancelledError` | The passkey prompt was closed, refused or timed out. The wallet stays connected. | Offer to try again: the next action asks for the passkey. |
 
 ```ts
 import { PasskeyCancelledError } from '@sugarcasino/passkey-wallet';
@@ -114,7 +125,7 @@ Each error's `name` is its class name, so logs and error trackers show the type.
 
 ## Choose the relying party ID
 
-The browser only lets a page use an `rpId` equal to its own domain or a parent domain, so another site cannot open your users' wallets. Any page under the `rpId` can, because the derivation inputs are public: code that gets the passkey can derive the key.
+The browser only lets a page use an `rpId` equal to its own domain or a parent domain, so another site cannot open your users' wallets. Any page under the `rpId` can ask the passkey to sign.
 
 - Pick the narrowest `rpId` that covers your app, such as `app.example.com` rather than `example.com`. Every subdomain of the `rpId` can ask for the passkey, and the prompt shows the same domain, so a compromised or third-party subdomain can open the wallets.
 - Choose it before users hold funds. Passkeys stay bound to it, so changing it later locks users out of their wallets.

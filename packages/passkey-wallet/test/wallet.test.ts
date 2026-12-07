@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { PasskeyPublicKey } from '@mysten/sui/keypairs/passkey';
 import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64, toBase64 } from '@mysten/sui/utils';
 import { verifyPersonalMessageSignature, verifyTransactionSignature } from '@mysten/sui/verify';
@@ -16,50 +17,54 @@ import {
 	type Wallet,
 	type WalletAccount,
 } from '@mysten/wallet-standard';
-import { hmac } from '@noble/hashes/hmac.js';
+import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { getOrCreateUiWalletForStandardWallet } from '@wallet-standard/ui-registry';
-import * as idb from 'idb-keyval';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	createPasskeyWallet,
 	isPasskeyWallet,
 	PasskeyCancelledError,
-	PasskeyPrfUnsupportedError,
+	type PasskeyConnectInput,
 	passkeyWalletInitializer,
-	PasskeyWalletMismatchError,
 	type PasskeyWalletOptions,
 } from '../src/index.js';
 import { PasskeyWallet } from '../src/wallet/wallet.js';
 
-const savedKeys = vi.hoisted(() => new Map<string, unknown>());
-
-vi.mock('idb-keyval', () => ({
-	createStore: () => 'store',
-	get: vi.fn<(key: string) => Promise<unknown>>((key) => Promise.resolve(savedKeys.get(key))),
-	set: vi.fn<(key: string, value: unknown) => Promise<void>>((key, value) =>
-		Promise.resolve(void savedKeys.set(key, value)),
-	),
-	del: vi.fn<(key: string) => Promise<void>>((key) => Promise.resolve(void savedKeys.delete(key))),
-}));
-
 const RP_ID = 'example.test';
 
-const STORAGE_KEY = `sui-passkey-wallet:v1:${RP_ID}`;
+const STORAGE_KEY = `sui-passkey-wallet:v2:${RP_ID}`;
+
+const LEGACY_STORAGE_KEY = `sui-passkey-wallet:v1:${RP_ID}`;
 
 const CHAIN = 'sui:testnet';
-
-const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 const RECIPIENT = `0x${'2'.repeat(64)}`;
 
 // 32 zero bytes in base58.
 const GAS_COIN_DIGEST = '1'.repeat(32);
 
-type PrfRequest = {
+// DER header of a P-256 SubjectPublicKeyInfo, before the uncompressed point.
+const SPKI_HEADER = Uint8Array.from([
+	0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a,
+	0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
+]);
+
+type CreateRequest = {
 	publicKey: {
-		allowCredentials?: Array<{ id: Uint8Array }>;
-		extensions: { prf: { eval: { first: Uint8Array } } };
+		rp: { id: string; name: string };
+		user: { name: string; displayName: string };
+		pubKeyCredParams: Array<{ alg: number }>;
+		timeout: number;
+	};
+};
+
+type GetRequest = {
+	publicKey: {
+		rpId: string;
+		challenge: Uint8Array;
+		timeout: number;
+		allowCredentials?: Array<{ type: string; id: Uint8Array }>;
 	};
 };
 
@@ -68,8 +73,8 @@ let authenticator: ReturnType<typeof stubAuthenticator>;
 let client: SuiGrpcClient;
 
 beforeEach(() => {
-	savedKeys.clear();
 	vi.stubGlobal('localStorage', memoryStorage());
+	vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn<(name: string) => void>() });
 	vi.stubGlobal('window', new EventTarget());
 	authenticator = stubAuthenticator();
 	client = new SuiGrpcClient({ network: 'testnet', baseUrl: 'http://127.0.0.1:1' });
@@ -80,6 +85,7 @@ describe('createPasskeyWallet', () => {
 		const [account] = (await createPasskeyWallet(createWallet())).accounts;
 
 		expect(account?.chains).toEqual([CHAIN]);
+		expect(account?.address).toBe(authenticator.address);
 		expect(authenticator.create).toHaveBeenCalledTimes(1);
 		expect(authenticator.get).not.toHaveBeenCalled();
 		expect(localStorage.getItem(STORAGE_KEY)).toBe(
@@ -92,12 +98,10 @@ describe('createPasskeyWallet', () => {
 			publicKey: {
 				rp: { id: RP_ID, name: 'Example' },
 				timeout: 60_000,
-				authenticatorSelection: { userVerification: 'required' },
+				pubKeyCredParams: [{ alg: -7, type: 'public-key' }],
+				authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
 			},
 		});
-		expect(authenticator.create.mock.calls[0]?.[0].publicKey.extensions.prf.eval.first).toEqual(
-			new TextEncoder().encode('sui-passkey-wallet/v1'),
-		);
 	});
 
 	it('names the passkey with the label, or the relying party name by default', async () => {
@@ -123,73 +127,135 @@ describe('createPasskeyWallet', () => {
 		expect(createWallet().icon).toMatch(/^data:image\/svg\+xml;base64,/u);
 	});
 
-	it('asks once more when the passkey cannot evaluate PRF at creation', async () => {
-		authenticator = stubAuthenticator({ prfOnCreate: false });
-
-		const { accounts } = await createPasskeyWallet(createWallet());
-
-		expect(accounts).toHaveLength(1);
-		expect(authenticator.get).toHaveBeenCalledTimes(1);
-		expect(authenticator.get.mock.calls[0]?.[0].publicKey.allowCredentials).toEqual([
-			{ type: 'public-key', id: authenticator.credentialId },
-		]);
-	});
-
-	it('rejects passkeys without PRF support', async () => {
-		authenticator = stubAuthenticator({ prfSupported: false });
+	it('stays disconnected when the creation prompt is cancelled', async () => {
+		const refused = new DOMException('Not allowed', 'NotAllowedError');
+		authenticator.create.mockRejectedValueOnce(refused);
 		const wallet = createWallet();
 
-		await expect(createPasskeyWallet(wallet)).rejects.toBeInstanceOf(PasskeyPrfUnsupportedError);
+		const error = await createPasskeyWallet(wallet).catch((caught: unknown) => caught);
+
+		expect(error).toBeInstanceOf(PasskeyCancelledError);
+		expect(error).toHaveProperty('cause', refused);
 		expect(wallet.accounts).toEqual([]);
 	});
 });
 
-describe('recovery on a new browser', () => {
-	it('opens the wallet created on another device with one passkey prompt', async () => {
-		const [created] = (await createPasskeyWallet(createWallet())).accounts;
-		vi.stubGlobal('localStorage', memoryStorage());
+describe('standard:connect', () => {
+	it('opens an existing passkey with two prompts, the second one for the same passkey', async () => {
+		const [recovered] = (await connect(createWallet())).accounts;
 
-		const [recovered] = (await createWallet().features[StandardConnect].connect()).accounts;
-
-		expect(recovered?.address).toBe(created?.address);
-		expect(authenticator.get).toHaveBeenCalledTimes(1);
+		expect(recovered?.address).toBe(authenticator.address);
+		expect(authenticator.create).not.toHaveBeenCalled();
+		expect(authenticator.get).toHaveBeenCalledTimes(2);
 		expect(authenticator.get.mock.calls[0]?.[0].publicKey).toMatchObject({ rpId: RP_ID });
 		expect(authenticator.get.mock.calls[0]?.[0].publicKey).not.toHaveProperty('allowCredentials');
+		expect(authenticator.get.mock.calls[1]?.[0].publicKey.allowCredentials).toEqual([
+			{ type: 'public-key', id: authenticator.credentialId },
+		]);
 	});
-});
 
-describe('standard:connect', () => {
-	it('restores the wallet after a reload and signs without a prompt', async () => {
+	it('opens an existing passkey with one prompt when findAddress picks the address', async () => {
+		const findAddress = vi.fn<(candidates: ReadonlyArray<string>) => Promise<string | null>>(() =>
+			Promise.resolve(authenticator.address),
+		);
+
+		const [recovered] = (await connect(createWallet(), { findAddress })).accounts;
+
+		expect(recovered?.address).toBe(authenticator.address);
+		expect(authenticator.get).toHaveBeenCalledTimes(1);
+		expect(findAddress.mock.calls[0]?.[0]).toContain(authenticator.address);
+		expect(findAddress.mock.calls[0]?.[0].length).toBeGreaterThan(1);
+	});
+
+	it('asks a second time when findAddress knows none of the candidates', async () => {
+		const [recovered] = (
+			await connect(createWallet(), { findAddress: () => Promise.resolve(null) })
+		).accounts;
+		vi.stubGlobal('localStorage', memoryStorage());
+		const [ignored] = (
+			await connect(createWallet(), { findAddress: () => Promise.resolve(RECIPIENT) })
+		).accounts;
+
+		expect(recovered?.address).toBe(authenticator.address);
+		expect(ignored?.address).toBe(authenticator.address);
+		expect(authenticator.get).toHaveBeenCalledTimes(4);
+	});
+
+	it('restores the wallet after a reload without a prompt', async () => {
 		const [created] = (await createPasskeyWallet(createWallet())).accounts;
 
-		const reloaded = createWallet();
-		const [account] = (await reloaded.features[StandardConnect].connect({ silent: true })).accounts;
-		await signMessage(reloaded, account);
+		const [account] = (await connect(createWallet(), { silent: true })).accounts;
 
 		expect(account?.address).toBe(created?.address);
 		expect(authenticator.get).not.toHaveBeenCalled();
 	});
 
-	it('asks for the passkey at every signature by default and saves no key', async () => {
-		const wallet = new PasskeyWallet({
-			clients: [client],
-			webauthn: { rpName: 'Example', rpId: RP_ID },
-		});
+	it('forgets the wallet on disconnect and asks for a passkey at reconnect', async () => {
+		const wallet = createWallet();
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		await wallet.features[StandardDisconnect].disconnect();
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+		expect(createWallet().accounts).toEqual([]);
+
+		await connect(wallet);
+
+		expect(authenticator.get).toHaveBeenCalledTimes(2);
+		expect(wallet.accounts[0]?.address).toBe(account?.address);
+	});
+
+	it('stays disconnected when the passkey prompt is cancelled at reconnect', async () => {
+		authenticator.get.mockResolvedValueOnce(null);
+		const wallet = createWallet();
+
+		await expect(connect(wallet)).rejects.toBeInstanceOf(PasskeyCancelledError);
+		expect(wallet.accounts).toEqual([]);
+	});
+
+	it('passes the passkey timeout to every prompt', async () => {
+		const wallet = createWallet({ webauthn: { promptTimeoutMs: 120_000 } });
+		await createPasskeyWallet(wallet);
+		await wallet.features[StandardDisconnect].disconnect();
+		await connect(wallet);
+
+		expect(authenticator.create.mock.calls[0]?.[0].publicKey).toMatchObject({ timeout: 120_000 });
+		expect(authenticator.get.mock.calls[0]?.[0].publicKey).toMatchObject({ timeout: 120_000 });
+		expect(() => createWallet({ webauthn: { promptTimeoutMs: 0 } })).toThrow('promptTimeoutMs');
+	});
+
+	it('ignores malformed stored data', () => {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify({ publicKey: 'AAAA', credentialId: 'AAAA' }));
+
+		expect(createWallet().accounts).toEqual([]);
+	});
+
+	it('removes the PRF wallet kept by 0.1.0-beta.0', () => {
+		const deleteDatabase = vi.fn<(name: string) => void>();
+		vi.stubGlobal('indexedDB', { deleteDatabase });
+		localStorage.setItem(LEGACY_STORAGE_KEY, '{}');
+
+		createWallet();
+
+		expect(localStorage.getItem(LEGACY_STORAGE_KEY)).toBeNull();
+		expect(deleteDatabase).toHaveBeenCalledWith('sui-passkey-wallet');
+	});
+});
+
+describe('prompts', () => {
+	it('asks for the passkey of the wallet at every signature', async () => {
+		const wallet = createWallet();
 		const [account] = (await createPasskeyWallet(wallet)).accounts;
 
 		await signMessage(wallet, account);
 		await signMessage(wallet, account);
-		await Promise.all([signMessage(wallet, account), signMessage(wallet, account)]);
 
-		expect(savedKeys.size).toBe(0);
-		expect(authenticator.get).toHaveBeenCalledTimes(4);
+		expect(authenticator.get).toHaveBeenCalledTimes(2);
 		expect(authenticator.get.mock.calls[0]?.[0].publicKey.allowCredentials).toEqual([
 			{ type: 'public-key', id: authenticator.credentialId },
 		]);
 	});
 
-	it('queues concurrent signatures without a session, one prompt each', async () => {
-		const wallet = createWallet({ sessionDurationMs: 0 });
+	it('queues concurrent signatures, one prompt each', async () => {
+		const wallet = createWallet();
 		const [account] = (await createPasskeyWallet(wallet)).accounts;
 		const answer = authenticator.get.getMockImplementation()!;
 		const refused = new DOMException('Not allowed', 'NotAllowedError');
@@ -224,7 +290,7 @@ describe('standard:connect', () => {
 	});
 
 	it('skips the prompt of a queued signature aborted while it waits', async () => {
-		const wallet = createWallet({ sessionDurationMs: 0 });
+		const wallet = createWallet();
 		const [account] = (await createPasskeyWallet(wallet)).accounts;
 		const controller = new AbortController();
 		const answer = authenticator.get.getMockImplementation()!;
@@ -247,141 +313,19 @@ describe('standard:connect', () => {
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
 	});
 
-	it('deletes a key saved by an earlier session when sessions are off', async () => {
-		await createPasskeyWallet(createWallet());
-		expect(savedKeys.size).toBe(1);
-
-		createWallet({ sessionDurationMs: 0 });
-		await vi.waitFor(() => {
-			expect(savedKeys.size).toBe(0);
-		});
-	});
-
-	it('asks again once the saved key has expired', async () => {
-		await createPasskeyWallet(createWallet({ sessionDurationMs: 1000 }));
-		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1001);
-		const reloaded = createWallet({ sessionDurationMs: 1000 });
-
-		await signMessage(reloaded, reloaded.accounts[0]);
-
-		expect(authenticator.get).toHaveBeenCalledTimes(1);
-		expect(savedKeys.size).toBe(1);
-	});
-
-	it('asks again when the key expires while the page stays open', async () => {
-		const wallet = createWallet({ sessionDurationMs: 1000 });
+	it('stays connected and asks again at the next action when the prompt is refused', async () => {
+		const wallet = createWallet();
 		const [account] = (await createPasskeyWallet(wallet)).accounts;
-		await signMessage(wallet, account);
-		expect(authenticator.get).not.toHaveBeenCalled();
-
-		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1001);
-		await signMessage(wallet, account);
-		await signMessage(wallet, account);
-
-		expect(authenticator.get).toHaveBeenCalledTimes(1);
-	});
-
-	it('stays connected and asks again at the next action when the passkey prompt is refused', async () => {
-		await createPasskeyWallet(createWallet({ sessionDurationMs: 1000 }));
-		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1001);
-		const reloaded = createWallet({ sessionDurationMs: 1000 });
 		const refused = new DOMException('Not allowed', 'NotAllowedError');
 		authenticator.get.mockRejectedValueOnce(refused);
 
-		const error = await signMessage(reloaded, reloaded.accounts[0]).catch(
-			(caught: unknown) => caught,
-		);
+		const error = await signMessage(wallet, account).catch((caught: unknown) => caught);
+
 		expect(error).toBeInstanceOf(PasskeyCancelledError);
 		expect(error).toHaveProperty('cause', refused);
 		expect(error).toHaveProperty('name', 'PasskeyCancelledError');
-		expect(reloaded.accounts).toHaveLength(1);
-
-		await expect(signMessage(reloaded, reloaded.accounts[0])).resolves.toBeTypeOf('string');
-		expect(authenticator.get).toHaveBeenCalledTimes(2);
-	});
-
-	it('shares one passkey prompt between concurrent signatures', async () => {
-		await createPasskeyWallet(createWallet());
-		savedKeys.clear();
-		const reloaded = createWallet();
-		const [account] = reloaded.accounts;
-
-		await Promise.all([signMessage(reloaded, account), signMessage(reloaded, account)]);
-
-		expect(authenticator.get).toHaveBeenCalledTimes(1);
-	});
-
-	it('forgets the wallet on disconnect and asks for a passkey at reconnect', async () => {
-		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
-		await wallet.features[StandardDisconnect].disconnect();
-		expect(savedKeys.size).toBe(0);
-		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
-
-		const reloaded = createWallet();
-		expect(reloaded.accounts).toEqual([]);
-
-		await wallet.features[StandardConnect].connect();
-		expect(authenticator.get).toHaveBeenCalledTimes(1);
-		expect(authenticator.get.mock.calls[0]?.[0].publicKey).not.toHaveProperty('allowCredentials');
-		expect(wallet.accounts[0]?.address).toBe(account?.address);
-
-		await signMessage(wallet, wallet.accounts[0]);
-		expect(authenticator.get).toHaveBeenCalledTimes(1);
-	});
-
-	it('stays disconnected when the passkey prompt is cancelled at reconnect', async () => {
-		const wallet = createWallet();
-		await createPasskeyWallet(wallet);
-		await wallet.features[StandardDisconnect].disconnect();
-		authenticator.get.mockResolvedValueOnce(null);
-
-		await expect(wallet.features[StandardConnect].connect()).rejects.toBeInstanceOf(
-			PasskeyCancelledError,
-		);
-		expect(wallet.accounts).toEqual([]);
-	});
-
-	it('recovers instead of creating a wallet when none is known', async () => {
-		const { accounts } = await createWallet().features[StandardConnect].connect();
-
-		expect(accounts).toHaveLength(1);
-		expect(authenticator.create).not.toHaveBeenCalled();
-	});
-
-	it('rejects a passkey that opens another wallet', async () => {
-		await createPasskeyWallet(createWallet());
-		savedKeys.clear();
-		const reloaded = createWallet();
-		authenticator.replaceSecret();
-
-		await expect(signMessage(reloaded, reloaded.accounts[0])).rejects.toBeInstanceOf(
-			PasskeyWalletMismatchError,
-		);
-	});
-
-	it('rejects an invalid session duration', () => {
-		expect(() => createWallet({ sessionDurationMs: -1 })).toThrow('sessionDurationMs');
-	});
-
-	it('passes the passkey timeout to every prompt', async () => {
-		const wallet = createWallet({
-			webauthn: { promptTimeoutMs: 120_000 },
-			sessionDurationMs: 0,
-		});
-		await createPasskeyWallet(wallet);
-		await wallet.features[StandardDisconnect].disconnect();
-		await wallet.features[StandardConnect].connect();
-
-		expect(authenticator.create.mock.calls[0]?.[0].publicKey).toMatchObject({ timeout: 120_000 });
-		expect(authenticator.get.mock.calls[0]?.[0].publicKey).toMatchObject({ timeout: 120_000 });
-		expect(() => createWallet({ webauthn: { promptTimeoutMs: 0 } })).toThrow('promptTimeoutMs');
-	});
-
-	it('ignores malformed stored data', () => {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify({ publicKey: 'AAAA', credentialId: 'AAAA' }));
-
-		expect(createWallet().accounts).toEqual([]);
+		expect(wallet.accounts).toHaveLength(1);
+		await expect(signMessage(wallet, account)).resolves.toBeTypeOf('string');
 	});
 });
 
@@ -392,26 +336,13 @@ describe('storage', () => {
 			setItem: () => {
 				throw new DOMException('Storage is disabled', 'SecurityError');
 			},
+			removeItem: () => null,
 		});
 		const wallet = createWallet();
 
 		const [account] = (await createPasskeyWallet(wallet)).accounts;
 
 		await expect(signMessage(wallet, account)).resolves.toBeTypeOf('string');
-	});
-
-	it('keeps the key in memory when IndexedDB fails', async () => {
-		vi.mocked(idb.set).mockRejectedValueOnce(new DOMException('Blocked', 'SecurityError'));
-		vi.mocked(idb.get).mockRejectedValueOnce(new DOMException('Blocked', 'SecurityError'));
-		const wallet = createWallet();
-
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
-		await signMessage(wallet, account);
-		const reloaded = createWallet();
-		await signMessage(reloaded, reloaded.accounts[0]);
-
-		expect(savedKeys.size).toBe(1);
-		expect(authenticator.get).toHaveBeenCalledTimes(1);
 	});
 
 	it('follows a disconnect made in another tab', async () => {
@@ -560,7 +491,7 @@ describe('dApp Kit integration', () => {
 		});
 
 		await wallet.features[StandardDisconnect].disconnect();
-		const [recovered] = (await wallet.features[StandardConnect].connect()).accounts;
+		const [recovered] = (await connect(wallet)).accounts;
 		expect(recovered?.address).toBe(created?.address);
 	});
 
@@ -587,10 +518,13 @@ function createWallet({
 } = {}) {
 	return new PasskeyWallet({
 		clients: [client],
-		sessionDurationMs: SESSION_DURATION_MS,
 		...options,
 		webauthn: { rpName: 'Example', rpId: RP_ID, ...webauthn },
 	});
+}
+
+async function connect(wallet: PasskeyWallet, input?: PasskeyConnectInput) {
+	return wallet.features[StandardConnect].connect(input);
 }
 
 async function signMessage(wallet: PasskeyWallet, account: WalletAccount | undefined) {
@@ -629,42 +563,62 @@ function resolvedTransaction(sender: string) {
 	return { toJSON: async () => transaction.toJSON() };
 }
 
-/** Software WebAuthn authenticator with one synced passkey whose PRF is HMAC-SHA256. */
-function stubAuthenticator({ prfOnCreate = true, prfSupported = true } = {}) {
+/** Software WebAuthn authenticator with one synced P-256 passkey that signs like a browser. */
+function stubAuthenticator() {
 	const credentialId = Uint8Array.from([7, 8, 9]);
-	let secret = crypto.getRandomValues(new Uint8Array(32));
-	const prf = ({ publicKey }: PrfRequest) =>
-		hmac(sha256, secret, publicKey.extensions.prf.eval.first);
-	const create = vi.fn<(options: PrfRequest) => Promise<unknown>>((options) =>
+	const secretKey = p256.utils.randomSecretKey();
+	const publicKey = p256.getPublicKey(secretKey, false);
+	const create = vi.fn<(options: CreateRequest) => Promise<unknown>>(() =>
 		Promise.resolve({
 			rawId: credentialId.slice().buffer,
-			getClientExtensionResults: () => {
-				if (!prfSupported) {
-					return {};
-				}
-
-				return {
-					prf: { enabled: true, ...(prfOnCreate && { results: { first: prf(options) } }) },
-				};
+			response: { getPublicKey: () => new Uint8Array([...SPKI_HEADER, ...publicKey]).buffer },
+		}),
+	);
+	const get = vi.fn<(options: GetRequest) => Promise<unknown>>(({ publicKey: request }) =>
+		Promise.resolve(assertion(request)),
+	);
+	// Signs the challenge like a browser: over authenticatorData and the hash of clientDataJSON.
+	const assertion = (request: GetRequest['publicKey']) => {
+		// rpIdHash, flags (user present and verified), then a zero signature counter.
+		const authenticatorData = new Uint8Array([
+			...sha256(new TextEncoder().encode(request.rpId)),
+			0x05,
+			0,
+			0,
+			0,
+			0,
+		]);
+		const clientDataJSON = new TextEncoder().encode(
+			JSON.stringify({
+				type: 'webauthn.get',
+				challenge: toBase64(request.challenge)
+					.replaceAll('+', '-')
+					.replaceAll('/', '_')
+					.replace(/=+$/u, ''),
+				origin: `https://${request.rpId}`,
+			}),
+		);
+		const signature = p256.sign(
+			new Uint8Array([...authenticatorData, ...sha256(clientDataJSON)]),
+			secretKey,
+			{ format: 'der' },
+		);
+		return {
+			rawId: credentialId.slice().buffer,
+			response: {
+				authenticatorData: authenticatorData.buffer,
+				clientDataJSON: clientDataJSON.buffer,
+				signature: signature.slice().buffer,
 			},
-		}),
-	);
-	const get = vi.fn<(options: PrfRequest) => Promise<unknown>>((options) =>
-		Promise.resolve({
-			rawId: credentialId.slice().buffer,
-			getClientExtensionResults: () =>
-				prfSupported ? { prf: { results: { first: prf(options).buffer } } } : {},
-		}),
-	);
+		};
+	};
 	vi.stubGlobal('navigator', { credentials: { create, get } });
 
 	return {
 		create,
 		get,
 		credentialId,
-		/** Simulates the user picking a passkey of another wallet. */
-		replaceSecret: () => {
-			secret = crypto.getRandomValues(new Uint8Array(32));
-		},
+		/** Address of the passkey: blake2b of the passkey flag and the compressed public key. */
+		address: new PasskeyPublicKey(p256.Point.fromBytes(publicKey).toBytes(true)).toSuiAddress(),
 	};
 }
