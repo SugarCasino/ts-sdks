@@ -1,13 +1,12 @@
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { normalizeStructTag, SUI_TYPE_ARG } from '@mysten/sui/utils';
-import { act, type ComponentType, createElement, useEffect } from 'react';
+import { act, type ComponentType, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SugarClient } from '@sugarcasino/sdk';
 import { AppHeader } from '@/components/app-header';
 import { PvPIntegrationPage, StandardIntegrationPage } from '@/components/integration-shell';
 import { NftPage } from '@/components/nft-page';
-import { type StoredPlaySession, usePlaySessionStore } from '@/lib/play-session-store';
 
 const wallet = vi.hoisted(() => ({
 	account: { address: '' },
@@ -31,8 +30,13 @@ const sessionSigner = vi.hoisted(() => ({
 }));
 
 // The session key lives in IndexedDB, which happy-dom lacks: stand in for its store.
+const sessionKeys = vi.hoisted(() => ({ addresses: [] as Array<string> }));
+
 vi.mock('@/lib/session-key-store', () => ({
 	loadSessionSigner: vi.fn<() => Promise<typeof sessionSigner>>().mockResolvedValue(sessionSigner),
+	listSessionKeys: vi.fn<() => Promise<Array<string>>>(() =>
+		Promise.resolve(sessionKeys.addresses),
+	),
 }));
 
 vi.mock('next/dynamic', () => ({ default: () => () => null }));
@@ -109,6 +113,7 @@ function mockClient() {
 			getGameParameters: vi
 				.fn<() => Promise<{ min_stake: string; max_stake: string; house_edge_bps?: number }>>()
 				.mockResolvedValue({ min_stake: '1', max_stake: '10', house_edge_bps: 0 }),
+			getPlaySession: vi.fn<() => Promise<unknown>>().mockResolvedValue(null),
 			getPvPCoinflipGamesPage: vi
 				.fn<
 					(
@@ -820,23 +825,9 @@ describe('Playground wallet flows', () => {
 	});
 });
 
-function PlaySessionSetter({ value }: { value: StoredPlaySession }) {
-	const [, setValue] = usePlaySessionStore();
-	useEffect(() => {
-		setValue(value);
-	}, [setValue, value]);
-	return null;
-}
-
-function storePlaySession(value: StoredPlaySession) {
-	return flush(() => {
-		root.render(createElement(PlaySessionSetter, { value }));
-	});
-}
-
 describe('play session bets', () => {
-	afterEach(async () => {
-		await storePlaySession({ key: null, opened: null });
+	afterEach(() => {
+		sessionKeys.addresses = [];
 	});
 
 	it('signs a standard bet with the session key instead of the wallet', async () => {
@@ -852,15 +843,13 @@ describe('play session bets', () => {
 		sessionSigner.signAndExecuteTransaction.mockRejectedValue(
 			new Error('Mock session key stopped execution.'),
 		);
-		await storePlaySession({
-			key: { address: session.address },
-			opened: {
-				owner: accountA,
-				digest: 'digest',
-				expiresAtMs: 1,
-				termsId: session.termsId,
-				allowances,
-			},
+		// After a reload, the session is found again from the browser's key and the chain.
+		sessionKeys.addresses = [session.address];
+		client.sugar.getPlaySession.mockResolvedValue({
+			termsId: session.termsId,
+			allowances,
+			expiresAtMs: 1,
+			name: 'Laptop',
 		});
 		await render(StandardIntegrationPage);
 		expect(container.textContent).not.toContain('session: {');

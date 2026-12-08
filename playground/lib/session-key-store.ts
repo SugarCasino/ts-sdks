@@ -1,5 +1,5 @@
 import { type ExportedWebCryptoKeypair, WebCryptoSigner } from '@mysten/webcrypto-signer';
-import { createStore, del, get, set } from 'idb-keyval';
+import { createStore, del, get, keys, set } from 'idb-keyval';
 
 const KEY_STORE = createStore('sugar-playground:session-keys', 'keys');
 
@@ -25,4 +25,9 @@ export async function loadSessionSigner(address: string): Promise<WebCryptoSigne
 
 export function deleteSessionKey(address: string): Promise<void> {
 	return del(address, KEY_STORE);
+}
+
+/** Addresses of the session keys this browser holds. */
+export function listSessionKeys(): Promise<Array<string>> {
+	return keys<string>(KEY_STORE);
 }

@@ -2,18 +2,34 @@
 
 import { useCurrentAccount, useCurrentClient, useDAppKit } from '@mysten/dapp-kit-react';
 import type { Signer } from '@mysten/sui/cryptography';
-import { parseToMist } from '@mysten/sui/utils';
-import { CheckCircle2, LogOut, RefreshCw, ShieldX, Timer } from 'lucide-react';
+import {
+	CheckCircle2,
+	FileCode2,
+	LogOut,
+	MonitorSmartphone,
+	RefreshCw,
+	ShieldX,
+	Timer,
+} from 'lucide-react';
 import * as React from 'react';
 import { SUGAR_COINS, type SugarClient } from '@sugarcasino/sdk';
 import type { PlaySessionAllowance } from '@sugarcasino/sdk/games';
 import { AppHeader } from '@/components/app-header';
+import { CodeBlock } from '@/components/code-block';
 import { CoinIcon } from '@/components/coins';
 import { formatBalance, resolveCoinKeyForType } from '@/components/integration-shell/helpers/coin';
 import { getErrorMessage } from '@/components/integration-shell/helpers/errors';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from '@/components/ui/dialog';
 import { Field, FieldCode, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -27,20 +43,21 @@ import {
 	TableRow,
 } from '@/components/ui/table';
 import {
+	allowancesToRevoke,
 	buildOpenPlaySessionOptions,
+	buildPlaySessionCode,
 	DEFAULT_PLAY_SESSION_FORM,
+	otherLiveSessions,
+	type OtherPlaySession,
 	type PlaySessionCoinForm,
 	type PlaySessionForm,
 } from '@/lib/play-session-form';
-import { usePlaySessionStore } from '@/lib/play-session-store';
+import { type LivePlaySession, usePlaySession } from '@/lib/play-session-store';
 import { createSessionKey, deleteSessionKey, loadSessionSigner } from '@/lib/session-key-store';
 
 type Execution = Awaited<ReturnType<Signer['signAndExecuteTransaction']>>;
 
 type Status = { title: string; digest: string };
-
-/** Gas budget of the closing transaction: the rest of the session key's SUI goes back to the owner. */
-const END_GAS_BUDGET = parseToMist('0.02');
 
 const timeFormatter = new Intl.DateTimeFormat('en-US', {
 	day: 'numeric',
@@ -110,14 +127,20 @@ type AllowanceReads = {
 	owner: string;
 	allowances: Array<PlaySessionAllowance>;
 	error: string | null;
+	/** When the allowances were read, to tell expired ones. */
+	readAtMs: number;
 };
 
 /** The owner's play session allowances, live or ended, reloaded with `refresh`. */
-function useAllowances(
-	client: { sugar: SugarClient },
-	isConfigured: boolean,
-	owner: string | null,
-) {
+function useAllowances({
+	client,
+	isConfigured,
+	owner,
+}: {
+	client: { sugar: SugarClient };
+	isConfigured: boolean;
+	owner: string | null;
+}) {
 	const [reads, setReads] = React.useState<AllowanceReads | null>(null);
 
 	const load = React.useCallback(
@@ -127,9 +150,15 @@ function useAllowances(
 					owner: address,
 					allowances: await client.sugar.getPlaySessionAllowances({ owner: address }),
 					error: null,
+					readAtMs: Date.now(),
 				};
 			} catch (loadError) {
-				return { owner: address, allowances: [], error: getErrorMessage(loadError) };
+				return {
+					owner: address,
+					allowances: [],
+					error: getErrorMessage(loadError),
+					readAtMs: Date.now(),
+				};
 			}
 		},
 		[client],
@@ -257,6 +286,21 @@ function SessionSettings({
 }) {
 	return (
 		<div className="space-y-4">
+			<Field>
+				<FieldLabel htmlFor="session-name">Session name</FieldLabel>
+				<Input
+					id="session-name"
+					className="bg-background/55 h-11 rounded-2xl px-4"
+					value={form.name}
+					placeholder="Sugar play session"
+					onChange={(event) => {
+						setForm((current) => ({ ...current, name: event.target.value }));
+					}}
+				/>
+				<FieldDescription size="sm">
+					Tells your devices apart, for example iPhone or Laptop.
+				</FieldDescription>
+			</Field>
 			{SUGAR_COINS.map((coin) => (
 				<SessionCoinFields
 					key={coin}
@@ -326,7 +370,7 @@ function SessionAllowancesTable({
 	formatAmount,
 }: {
 	allowances: Array<PlaySessionAllowance>;
-	formatAmount: (value: bigint, coinType: string) => string;
+	formatAmount: (amount: { value: bigint; coinType: string }) => string;
 }) {
 	return (
 		<Table>
@@ -342,10 +386,10 @@ function SessionAllowancesTable({
 					<TableRow key={allowance.allowanceId}>
 						<TableCell className="text-xs">{allowance.coinType.split('::').at(-1)}</TableCell>
 						<TableCell className="text-xs">
-							{formatAmount(allowance.spent, allowance.coinType)} /{' '}
+							{formatAmount({ value: allowance.spent, coinType: allowance.coinType })} /{' '}
 							{allowance.stakeLimit == null
 								? 'no limit'
-								: formatAmount(allowance.stakeLimit, allowance.coinType)}
+								: formatAmount({ value: allowance.stakeLimit, coinType: allowance.coinType })}
 						</TableCell>
 						<TableCell className="text-xs">
 							{allowance.expiresAtMs == null
@@ -359,6 +403,68 @@ function SessionAllowancesTable({
 	);
 }
 
+function OtherSessions({
+	sessions,
+	pending,
+	onRevoke,
+}: {
+	sessions: Array<OtherPlaySession>;
+	pending: boolean;
+	onRevoke: (session: OtherPlaySession) => void;
+}) {
+	return (
+		<Card className="mx-auto mt-6 max-w-2xl">
+			<CardHeader>
+				<CardTitle className="flex items-center gap-2">
+					<MonitorSmartphone className="text-secondary dark:text-primary size-5" />
+					Other devices
+				</CardTitle>
+			</CardHeader>
+			<CardContent>
+				<Table>
+					<TableHeader>
+						<TableRow>
+							<TableHead>Name</TableHead>
+							<TableHead>Coins</TableHead>
+							<TableHead>Ends</TableHead>
+							<TableHead />
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{sessions.map((session) => (
+							<TableRow key={session.address}>
+								<TableCell className="text-xs">{session.name}</TableCell>
+								<TableCell className="text-xs">
+									{session.allowances
+										.map((allowance) => allowance.coinType.split('::').at(-1))
+										.join(', ')}
+								</TableCell>
+								<TableCell className="text-xs">
+									{session.expiresAtMs == null
+										? 'Never'
+										: timeFormatter.format(session.expiresAtMs)}
+								</TableCell>
+								<TableCell className="text-right">
+									<Button
+										size="sm"
+										variant="outline"
+										disabled={pending}
+										onClick={() => {
+											onRevoke(session);
+										}}
+									>
+										Revoke
+									</Button>
+								</TableCell>
+							</TableRow>
+						))}
+					</TableBody>
+				</Table>
+			</CardContent>
+		</Card>
+	);
+}
+
 export function PlaySessionPage() {
 	const client = useCurrentClient();
 	const account = useCurrentAccount();
@@ -368,7 +474,6 @@ export function PlaySessionPage() {
 		() => true,
 		() => false,
 	);
-	const [{ key, opened }, setStored] = usePlaySessionStore();
 	const [form, setForm] = React.useState(DEFAULT_PLAY_SESSION_FORM);
 	const [pending, setPending] = React.useState(false);
 	const [status, setStatus] = React.useState<Status | null>(null);
@@ -378,15 +483,30 @@ export function PlaySessionPage() {
 	const isConfigured =
 		config.packageIds.playSession != null && config.objectIds.playSessionRegistry != null;
 	const owner = account?.address ?? null;
-	const { reads, refresh } = useAllowances(client, isConfigured, owner);
+	const { reads, refresh } = useAllowances({ client, isConfigured, owner });
+	const {
+		session: live,
+		isLoading,
+		setSession,
+	} = usePlaySession({
+		client,
+		owner: isConfigured ? (owner ?? undefined) : undefined,
+	});
 	const coinTypes = { sui: config.coins.sui.coinType, usdc: config.coins.usdc.coinType };
-	const isOpen = key != null && opened != null && owner === opened.owner;
-	const openedIds = new Set(opened?.allowances.map(({ allowanceId }) => allowanceId));
+	const openedIds = new Set(live?.allowances.map(({ allowanceId }) => allowanceId));
 	const sessionAllowances = (reads?.allowances ?? []).filter(({ allowanceId }) =>
 		openedIds.has(allowanceId),
 	);
+	const others =
+		reads == null || isLoading
+			? []
+			: otherLiveSessions({
+					allowances: reads.allowances,
+					current: live?.address ?? null,
+					nowMs: reads.readAtMs,
+				});
 
-	function formatAmount(value: bigint, coinType: string) {
+	function formatAmount({ value, coinType }: { value: bigint; coinType: string }) {
 		const coin = resolveCoinKeyForType(coinType, coinTypes);
 		return coin == null ? value.toString() : formatBalance(value, config.coins[coin].decimals);
 	}
@@ -409,81 +529,89 @@ export function PlaySessionPage() {
 
 	function openSession(sessionOwner: string) {
 		void run('Session opened', async () => {
-			const balances = Object.fromEntries(
-				await Promise.all(
-					SUGAR_COINS.map(async (coin) => {
-						const { balance } = await client.getBalance({
-							owner: sessionOwner,
-							coinType: config.coins[coin].coinType,
-						});
-						return [coin, BigInt(balance.balance)] as const;
-					}),
-				),
-			);
-			const options = buildOpenPlaySessionOptions(client, form, balances, Date.now());
-			// The next opening deletes the earlier allowances, which an ended session leaves behind.
-			const revoke = await client.sugar.getPlaySessionAllowances({ owner: sessionOwner });
-			// A session opened from this browser before is revoked above: forget its key.
-			if (key != null) {
-				await deleteSessionKey(key.address);
+			const options = buildOpenPlaySessionOptions({ client, form, nowMs: Date.now() });
+			if (live != null) {
+				// Ends the session this browser replaces first, so that its key's SUI comes back.
+				await endWithKey(live).catch(() => {
+					// An unusable key: the opening below still revokes its allowances.
+				});
 			}
-			const sessionKey = { address: await createSessionKey() };
+			// Ended or expired sessions and the one this browser replaces go; other devices keep theirs.
+			const revoke = allowancesToRevoke({
+				allowances: await client.sugar.getPlaySessionAllowances({ owner: sessionOwner }),
+				current: live?.address ?? null,
+				nowMs: Date.now(),
+			});
+			// The live session of this browser is revoked above: forget its key.
+			if (live != null) {
+				await deleteSessionKey(live.address);
+			}
+			const session = await createSessionKey();
 			const digest = getDigest(
 				await dAppKit.signAndExecuteTransaction({
 					transaction: client.sugar.tx.playSession.open({
 						...options,
 						owner: sessionOwner,
-						session: sessionKey.address,
+						session,
 						revoke,
 					}),
 				}),
 			);
-			const session = await client.sugar.getOpenedPlaySession({ digest });
-			setStored({
-				key: sessionKey,
-				opened: {
-					...session,
-					owner: sessionOwner,
-					digest,
-					expiresAtMs: options.expiresAtMs == null ? null : Number(options.expiresAtMs),
-				},
-			});
-			return digest;
-		});
-	}
-
-	function endSession(session: { address: string }, live: NonNullable<typeof opened>) {
-		void run('Session ended', async () => {
-			const { balance } = await client.getBalance({ owner: session.address });
-			const refund = BigInt(balance.balance) - END_GAS_BUDGET;
-			const transaction = client.sugar.tx.playSession.end({
-				session: session.address,
-				termsId: live.termsId,
-				allowances: live.allowances,
-				refund: refund > 0n ? { owner: live.owner, amount: refund } : undefined,
-				gasBudget: END_GAS_BUDGET,
-			});
-			const digest = getDigest(
-				await (
-					await loadSessionSigner(session.address)
-				).signAndExecuteTransaction({
-					transaction,
-					client,
-				}),
+			await client.waitForTransaction({ digest });
+			// Read back the way a reload finds it: from the owner and the session key.
+			const found = await client.sugar.getPlaySession({ owner: sessionOwner, session });
+			setSession(
+				sessionOwner,
+				found == null ? null : { ...found, owner: sessionOwner, address: session },
 			);
-			await deleteSessionKey(session.address);
-			setStored({ key: null, opened: null });
 			return digest;
 		});
 	}
 
-	function renderLive(session: { address: string }, live: NonNullable<typeof opened>) {
+	/** Ends `session` with its key, which sends its SUI back to the owner, and forgets the key. */
+	async function endWithKey(session: LivePlaySession) {
+		const transaction = client.sugar.tx.playSession.end({
+			session: session.address,
+			termsId: session.termsId,
+			allowances: session.allowances,
+			refund: { owner: session.owner },
+		});
+		const signer = await loadSessionSigner(session.address);
+		const digest = getDigest(await signer.signAndExecuteTransaction({ transaction, client }));
+		await client.waitForTransaction({ digest });
+		await deleteSessionKey(session.address);
+		return digest;
+	}
+
+	function endSession(session: LivePlaySession) {
+		void run('Session ended', async () => {
+			const digest = await endWithKey(session);
+			setSession(session.owner, null);
+			return digest;
+		});
+	}
+
+	function revokeSession(sessionOwner: string, session: OtherPlaySession) {
+		void run('Session revoked', async () =>
+			getDigest(
+				await dAppKit.signAndExecuteTransaction({
+					transaction: client.sugar.tx.playSession.revoke({
+						owner: sessionOwner,
+						allowances: session.allowances,
+					}),
+				}),
+			),
+		);
+	}
+
+	function renderLive(session: LivePlaySession) {
 		return (
 			<div className="space-y-4">
 				<p className="text-sm">
-					{live.expiresAtMs == null
-						? 'Open for one day.'
-						: `Open until ${timeFormatter.format(live.expiresAtMs)}.`}{' '}
+					<span className="font-medium">{session.name}</span>.{' '}
+					{session.expiresAtMs == null
+						? 'Open with no expiry.'
+						: `Open until ${timeFormatter.format(session.expiresAtMs)}.`}{' '}
 					Turn on <span className="font-medium">Bet with the play session</span> on the games page.
 				</p>
 				{reads == null ? (
@@ -506,7 +634,7 @@ export function PlaySessionPage() {
 						variant="destructive"
 						disabled={pending}
 						onClick={() => {
-							endSession(session, live);
+							endSession(session);
 						}}
 					>
 						<LogOut />
@@ -542,10 +670,10 @@ export function PlaySessionPage() {
 	}
 
 	function renderAction() {
-		if (!isMounted) {
+		if (!isMounted || isLoading) {
 			return <Skeleton className="h-10 rounded-2xl" />;
 		}
-		return isOpen ? renderLive(key, opened) : renderForm();
+		return live == null ? renderForm() : renderLive(live);
 	}
 
 	return (
@@ -556,17 +684,48 @@ export function PlaySessionPage() {
 				</div>
 			</div>
 
-			<main className="mx-auto mt-2 w-full max-w-2xl px-3 pt-20 pb-8 md:px-5 md:pt-24">
-				<Card>
+			<main className="mx-auto mt-2 w-full max-w-[1500px] px-3 pt-20 pb-8 md:px-5 md:pt-24 lg:px-8">
+				<section className="border-border/70 bg-card/80 mb-6 rounded-4xl border p-6 shadow-[0_28px_80px_-48px_rgba(8,47,91,0.42)] backdrop-blur-xl">
+					<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+						<div>
+							<h1 className="text-2xl leading-none md:text-4xl xl:text-5xl">Play Session</h1>
+							<p className="text-muted-foreground mt-3 max-w-2xl">
+								Your wallet signs once to open a session. Game bets can then use it without a wallet
+								prompt: stakes come from your playable balance and winnings go to your wallet.
+							</p>
+						</div>
+						<Dialog>
+							<DialogTrigger asChild>
+								<Button variant="outline">
+									<FileCode2 />
+									View code
+								</Button>
+							</DialogTrigger>
+							<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" size="xl">
+								<DialogHeader>
+									<DialogTitle className="text-xl md:text-2xl">Play session code</DialogTitle>
+									<DialogDescription>
+										Opening with the settings below, a bet signed by the session key, and the end of
+										the session.
+									</DialogDescription>
+								</DialogHeader>
+								<CodeBlock
+									code={buildPlaySessionCode({ client, form, owner })}
+									copyDescription="The play session code was copied."
+									copyTitle="Copy play session code"
+									copyMode="icon"
+								/>
+							</DialogContent>
+						</Dialog>
+					</div>
+				</section>
+
+				<Card className="mx-auto max-w-2xl">
 					<CardHeader>
 						<CardTitle className="flex items-center gap-2">
 							<Timer className="text-secondary dark:text-primary size-5" />
-							Play session
+							{isMounted && live != null ? 'Your session' : 'Session settings'}
 						</CardTitle>
-						<CardDescription>
-							Your wallet signs once to open a session. Game bets can then use it without a wallet
-							prompt: stakes come from your playable balance and winnings go to your wallet.
-						</CardDescription>
 					</CardHeader>
 					<CardContent className="space-y-4">
 						<PlaySessionAlerts isConfigured={isConfigured} status={status} error={error} />
@@ -576,6 +735,15 @@ export function PlaySessionPage() {
 						{renderAction()}
 					</CardContent>
 				</Card>
+				{owner == null || others.length === 0 ? null : (
+					<OtherSessions
+						sessions={others}
+						pending={pending}
+						onRevoke={(session) => {
+							revokeSession(owner, session);
+						}}
+					/>
+				)}
 			</main>
 		</div>
 	);

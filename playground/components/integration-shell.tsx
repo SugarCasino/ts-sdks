@@ -74,7 +74,7 @@ import {
 	summarizeStandardGameParameters,
 } from '@/lib/on-chain-parameters';
 import { getContinuationCursor } from '@/lib/pagination';
-import { findSessionBet, usePlaySessionStore } from '@/lib/play-session-store';
+import { findSessionBet, usePlaySession } from '@/lib/play-session-store';
 import { loadSessionSigner } from '@/lib/session-key-store';
 import {
 	clampStakeValue,
@@ -1490,7 +1490,6 @@ function usePlaySessionBet({
 	owner: string | undefined;
 	coinType: string;
 }) {
-	const [playSession] = usePlaySessionStore();
 	const [isSessionBetEnabled, setIsSessionBetEnabled] = React.useState(false);
 	const isPlaySessionConfigured = React.useMemo(() => {
 		const { packageIds, objectIds } = currentClient.sugar.getConfig();
@@ -1498,7 +1497,13 @@ function usePlaySessionBet({
 	}, [currentClient]);
 
 	const isSessionGame = mode === 'standard' && isPlaySessionConfigured;
-	const availableSessionBet = isSessionGame ? findSessionBet(playSession, owner, coinType) : null;
+	const { session: playSession } = usePlaySession({
+		client: currentClient,
+		owner: isSessionGame ? owner : undefined,
+	});
+	const availableSessionBet = isSessionGame
+		? findSessionBet({ session: playSession, coinType })
+		: null;
 	const sessionBet = isSessionBetEnabled ? availableSessionBet : null;
 	return {
 		sessionBet,
