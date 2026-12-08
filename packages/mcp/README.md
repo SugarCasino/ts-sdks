@@ -135,7 +135,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - `sugar_login`, `sugar_logout`, and `get_connection_status` manage the paired browser wallet.
   - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version, use the locally configured browser origin, and open the mainnet or testnet pairing page in the default browser. They accept `timeoutMs` and `maxBodyBytes` inputs matching the CLI bridge options. `open: false` is rejected; run `sugar login --no-open` in a terminal to get the URL instead.
   - `get_wallet_balances` reads aggregate balances and `list_wallet_coins` reads paginated coin objects. Both accept an explicit address, and short and padded addresses use the same configured coin metadata. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata, showing raw base units when token decimals are unavailable. Ordinary and session wallet balance reads return an error if the provider returns a missing, empty or repeated cursor on a nonterminal page. With no coin type, `list_wallet_coins` requests the configured SUI type.
-  - Call `get_execution_status` with the request ID. The response and receipt lookup use the network where the request originated, even if the default changes or the poll supplies a different network. Approval requires a matching digest, paired sender, and successful on-chain execution.
+  - Call `get_execution_status` with the request ID. The response and receipt lookup use the network where the request originated, even if the default network changes. Approval requires a matching digest, paired sender, and successful on-chain execution.
   - Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry receipt lookup without resubmitting the transaction.
 - Local session wallet
   - `setup_session_wallet` opens a local, one-time setup page to create or recover one persistent session wallet shared by mainnet and testnet. It does not require a paired browser wallet. The page can also import a standard `suiprivkey...` export. Recovery phrases and private keys never pass through MCP, and private keys never enter the session-wallet JSON file. Only the local browser receives the single-use setup link.
@@ -167,18 +167,14 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
 
 Listing wallets skips malformed entries. If a wallet metadata file cannot be read or its format is unrecognized, restore the file before retrying. Malformed recovery phrases raise `TypeError`. Unsupported private-key schemes and oversized bridge requests raise `RangeError`. Wallet bridges and session setup validate 32-byte hexadecimal state tokens, then compare the decoded bytes with timing-safe equality. Setup pages display the error message. Operational failures, such as expired sessions or unavailable keychain storage, remain generic errors.
 
-### Migrating referral commission calls
-
-Earlier releases selected USDC when `coinType` was omitted. Commission reads and claims now default to the configured SUI type. To keep using USDC, read `config.sdk.coins.usdc.coinType` from `read_config` on the selected network and pass that value as `coinType` to both `get_referral_commission` and `build_referral_commission_claim_transaction`. If your configuration maps `coins.sui` and `coins.usdc` to the same Move type, give both entries the same decimals and price info object ID.
-
 ### Read tools
 
 - `read_config`, `read_game_metadata`, `list_nfts`, wallet balance and coin reads, execution status, and the referral amount reads are read-only.
 - SDK-backed reads accept shared `network`, `providerUrl` and `config` inputs. They build no transaction, so they do not accept `partner`.
-- Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`), `setup_session_wallet`, `fund_session_wallet`, `end_play_session` and `get_execution_status` accept only `network` among the shared inputs.
+- Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`), `setup_session_wallet`, `fund_session_wallet` and `end_play_session` accept only `network` among the shared inputs. `get_execution_status` accepts only `requestId`.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.
 - `list_nfts` returns owned NFTs in provider order and reports a pagination error if a nonterminal page has a missing or repeated cursor.
-- Referral reads simulate the SDK's real claim transaction and return `0` when it cannot be claimed or simulated. `get_referral_commission` accepts an optional `coinType`; level-up USD rewards use configured USDC.
+- Referral reads simulate the SDK's real claim transaction and return `0` when it cannot be claimed or simulated. `get_referral_commission` accepts an optional `coinType` that defaults to the configured SUI type. For USDC commissions, pass `config.sdk.coins.usdc.coinType` from `read_config` to both `get_referral_commission` and `build_referral_commission_claim_transaction`. Level-up USD rewards use configured USDC.
 
 In hosts that support Apps, the NFT view has separate tables for the catalog and owned NFTs. It shows HTTPS NFT images as thumbnails and keeps unavailable or unsupported image URLs as text. Referral reads open a Referral Rewards view showing the referrer, reward type, coin type and simulated claimable amount.
 
@@ -279,7 +275,7 @@ Optional `config` input follows the public SDK extension override shape:
 }
 ```
 
-Coin metadata overrides accept integer `decimals` from 0 through 255, matching Sui coin metadata.
+Coin metadata overrides accept integer `decimals` from 0 through 255, matching Sui coin metadata. If `coins.sui` and `coins.usdc` map to the same Move type, give both entries the same decimals and price info object ID.
 
 Game, referral, and core calls use the `@suigar/*` MVR package names by default. `packageIds` entries override them when needed. `nftV1` is not resolved from MVR, so it stays configured by network.
 

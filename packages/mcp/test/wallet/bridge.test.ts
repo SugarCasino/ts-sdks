@@ -312,7 +312,7 @@ describe('wallet loopback bridges', () => {
 		};
 		expect(result.structuredContent).toMatchObject(expected);
 		expect(JSON.parse(result.content[0].text)).toMatchObject(expected);
-		await getExecutionStatusTool({ requestId, network: 'mainnet' });
+		await getExecutionStatusTool({ requestId });
 		expect(lookup).toHaveBeenCalledTimes(2);
 		expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ digest }));
 	});
