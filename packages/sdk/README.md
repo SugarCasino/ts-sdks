@@ -174,7 +174,7 @@ Invalid configuration or missing price-info object IDs throw `TypeError`.
 
 Use `config` to change the NFT V1 package id, override an MVR-backed package id, change singleton object ids or adjust `sui`/`usdc` coin metadata before the next SDK release. Game, referral, and core bindings use the deployed `@suigar/*` MVR names unless a `packageIds` entry overrides them. `packageIds.nftV1` is set per network because MVR does not resolve it. Each coin entry includes its price-info object id.
 
-Both coin keys accept the same partial metadata shape. `decimals` must be an integer from 0 through 255, as in Sui coin metadata. When upgrading, check any override that points `sui` and `usdc` at the same normalized coin type: client setup now throws `TypeError` if their resolved metadata conflicts, including values inherited from network defaults. For an intentional alias, give both keys the same complete metadata, for example `coins: { sui: coinMetadata, usdc: coinMetadata }`, where `coinMetadata` holds the coin's type, decimals and price-info object ID.
+Both coin keys accept the same partial metadata shape. `decimals` must be an integer from 0 through 255, as in Sui coin metadata. When an override points `sui` and `usdc` at the same normalized coin type, client setup throws `TypeError` if their resolved metadata conflicts, including values inherited from network defaults. For an intentional alias, give both keys the same complete metadata, for example `coins: { sui: coinMetadata, usdc: coinMetadata }`, where `coinMetadata` holds the coin's type, decimals and price-info object ID.
 
 ```ts
 coins?: {
