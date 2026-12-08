@@ -66,7 +66,7 @@ export function resolveAppView(payload: unknown): ResolvedAppView {
 		return { coinBadge, title: 'Sugar Config', View: ConfigView };
 	}
 	const execution = asRecord(result['execution']);
-	if (hasExecution && (!hasSummary || execution['wallet'] === 'session')) {
+	if (hasExecution && (!hasSummary || typeof execution['wallet'] === 'string')) {
 		return {
 			coinBadge: null,
 			title: 'Transaction Status',

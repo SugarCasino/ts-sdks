@@ -6,8 +6,11 @@ This Next.js app runs on Sui `testnet` and uses UI styles and theme tokens based
 
 - `/standard?game=coinflip`: standard games
 - `/pvp?game=pvp-coinflip&action=create`: PvP games
+- `/session`: opens and ends a play session, see [Play sessions](#play-sessions)
 - `/nft`: reads the configured factory and shows which NFT specifications the connected wallet owns directly
 - `/referral`: simulates and submits commission and level-up USD reward claims for the connected referrer wallet
+
+Without a connected wallet, the header's **Create passkey wallet** button creates a [`@sugarcasino/passkey-wallet`](../packages/passkey-wallet) wallet and connects it. An existing passkey connects from **Connect Wallet**.
 
 ## Game controls
 
@@ -20,11 +23,45 @@ Game routes read the selection from the query string and have:
 - A settings button at the top right of either controls card to inspect the typed result of `getGameParameters({ game, coinType })`. The dialog shows the lookup request, raw payload, available configs, and expandable details for standard games and PvP Coinflip.
 - The PvP selector lists `pvp-coinflip` first. Join and cancel cards use `client.sugar.getPvPCoinflipGamesPage()` and each lobby's `coin_type` for coin selection and display. Both pickers show the exact stake for configured coins. Other currencies appear in base units with joining disabled. Public lobbies are visible before you connect a wallet. A toggle lets you join private lobbies. **Load more lobbies** appends the next registry page, even when the current filters hide every loaded lobby. If the provider returns a missing or repeated continuation cursor, the picker keeps the previously loaded lobbies and displays an error. **Refresh** starts again from the first page. The cancel list shows only the connected wallet's lobbies. Selecting a cancel card uses its on-chain coin type for both the code preview and the signed transaction, including coins outside the header selector. Selecting a join lobby fills the copyable game ID and sets the preview and transaction's `maxStake` to the reviewed amount in base units. Select a lobby again after reloading the page, after switching clients, or if it disappears from the wallet's list. Cards use a compact multi-column layout and show the creator's side and privacy status.
 
+## Play sessions
+
+A play session lets a browser-held session key place standard bets without a wallet prompt. The `/session` page shows a form until a session is open, then the session:
+
+- The form maps to `client.sugar.tx.playSession.open()`: per Sugar coin, a switch, a stake limit (`stakeLimit`, empty for none) and a playable balance (`deposit`, empty for the SDK default that moves the coin's objects into the address balance, where session stakes draw from); a duration in minutes (`expiresAtMs`, empty for the SDK default of one day); the SUI sent to the session key for gas (`gasFloat`); and pinned `key=value` pairs (`metadata`) added to every bet.
+- **Open session** creates a session key with `@mysten/webcrypto-signer`, first ends the session this browser replaces with its old key (`end` with `refund: { owner }`, so its SUI comes back), deletes the wallet's ended or expired play session allowances and the session this browser replaces (`revoke`), and signs with the wallet. Each device keeps its own session, labelled with the optional session name (`name`). The key is a non-extractable WebCrypto key kept in this browser's IndexedDB through `idb-keyval` (`sugar-playground:session-keys`): it signs here and cannot be exported. Nothing else is stored: on load, the page finds the session again with `client.sugar.getPlaySession({ owner, session })` for each key in that store. Ending the session deletes the key. **Other devices** lists the wallet's other live sessions, each with a **Revoke** button signed by the wallet.
+- An open session lists what each allowance has staked against its limit. **End session** signs `client.sugar.tx.playSession.end()` with the session key and refunds its remaining SUI to the owner.
+
+On `/standard`, the **Bet with the play session** switch is enabled when the connected wallet has a session in this browser for the selected coin. When it is on, the bet passes `session` (the session key's address and what `getPlaySession` returned) to `client.sugar.tx.createGameBet()` and the session key signs and executes it through the app's Sui client. The stake comes from the owner's address balance and the payout goes to the owner. The code preview shows the `session` option and the session-key signing.
+
+Play sessions have no SDK defaults yet. Without the env vars below, `/session` says so and stays disabled, the switch stays hidden, and the playground keeps its testnet defaults.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID` | `config.packageIds.playSession` |
+| `NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID` | `config.objectIds.playSessionRegistry` |
+| `NEXT_PUBLIC_SUGAR_PLAY_SESSION_ORIGINAL_PACKAGE_ID` | Optional `config.packageIds.playSessionOriginal`, the first version of an upgraded play session package |
+| `NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS` | Optional `game=packageId` pairs separated by commas, such as `coinflip=0x…,limbo=0x…`, for standard game packages with `play_with_session`. Without them, session bets target the MVR names `@suigar/<game>`. |
+| `NEXT_PUBLIC_SUI_GRPC_URL` | Optional gRPC URL that replaces `https://fullnode.testnet.sui.io:443` |
+
+Next.js inlines these values at build time, so restart the dev server or rebuild after you change them.
+
+To try play sessions against a local `sui-fork` of testnet, put the ids of your local deployment in `playground/.env.local`:
+
+```bash
+NEXT_PUBLIC_SUI_GRPC_URL=http://127.0.0.1:9001
+NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID=0x…
+NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID=0x…
+NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS=coinflip=0x…
+```
+
+`sui-fork` sends no CORS headers, so the browser needs a local proxy that adds them, here on port 9001 in front of the fork's 9000. Then start the playground with `pnpm turbo run dev --filter='./playground'`. Use the **Passkey** wallet: it executes through the playground's client, so through `NEXT_PUBLIC_SUI_GRPC_URL`. Extension wallets execute through their own RPC, which is the real testnet.
+
 ## Transactions and events
 
 - A live transaction-builder code preview
 - Copyable NFT lookup and referral read/claim code previews that mirror the calls used by their respective routes
 - The transaction execution card reads the connected wallet state from Mysten dApp Kit.
+- Standard bets signed by a play session key, see [Play sessions](#play-sessions)
 - Decoding of `BetResultEvent`, `PvPCoinflipGameCreatedEvent`, `PvPCoinflipGameResolvedEvent`, and `PvPCoinflipGameCancelledEvent`
 - Oracle price formatting with `fromMoveFloat` and unified event decoding with `parseSugarEvent` from `@sugarcasino/sdk/utils`
 - An event table that persists across route and game changes

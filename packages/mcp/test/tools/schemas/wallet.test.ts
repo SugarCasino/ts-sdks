@@ -51,6 +51,7 @@ describe('wallet input schemas', () => {
 	it.each([
 		['session wallet setup', sessionWalletInputSchema, 'config'],
 		['execution status', getExecutionStatusInputSchema, 'partner'],
+		['the execution status network', getExecutionStatusInputSchema, 'network'],
 		['wallet balance reads', getWalletBalancesInputSchema, 'partner'],
 		['session wallet reads', getSessionWalletInputSchema, 'partner'],
 	] as const)('rejects removed options for %s', (_name, schema, key) => {

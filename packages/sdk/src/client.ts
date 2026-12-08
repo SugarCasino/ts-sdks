@@ -9,7 +9,6 @@ import type {
 } from '@mysten/sui/client';
 import type { BuildTransactionOptions, Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, toBase64 } from '@mysten/sui/utils';
-import { CoinStruct } from './bcs/index.js';
 import { GAME_SETTINGS } from './configs/games.js';
 import { BetResultEvent } from './contracts/core/core.js';
 import { RedeemRequestCreatedEvent } from './contracts/core/sweethouse.js';
@@ -25,7 +24,10 @@ import {
 	ReferrerClaimCommissionBalanceEvent,
 	ReferrerClaimLevelUpUsdRewardsEvent,
 } from './contracts/referral/referral.js';
+import { Coin } from './contracts/sui/coin.js';
 import {
+	findPlaySession,
+	listPlaySessionAllowances,
 	listPvPCoinflipGameObjects,
 	optionalOptions,
 	parsePvPCoinflipGames,
@@ -33,6 +35,7 @@ import {
 	readCache,
 	readGameParameters,
 	resolvePartnerAddress,
+	resolvePlaySessionConfig,
 	resolveSugarConfig,
 } from './helpers/index.js';
 import {
@@ -42,9 +45,12 @@ import {
 	buildClaimReferralLevelUpUsdRewardsTransaction,
 	buildCreatePvPCoinflipTransaction,
 	buildDepositSweetHouseTransaction,
+	buildEndPlaySessionTransaction,
 	buildJoinPvPCoinflipTransaction,
 	buildMintNftV1Transaction,
+	buildOpenPlaySessionTransaction,
 	buildRedeemSweetHouseRequestTransaction,
+	buildRevokePlaySessionTransaction,
 	buildStandardGameBet,
 } from './transactions/index.js';
 import type {
@@ -53,14 +59,20 @@ import type {
 	ClaimReferralLevelUpUsdRewardsOptions,
 	CreateGameBetOptions,
 	DepositSweetHouseOptions,
+	EndPlaySessionOptions,
+	FoundPlaySession,
 	Game,
 	GameParameters,
 	GetGameParametersOptions,
 	MintNftV1Options,
+	OpenPlaySessionOptions,
+	PlaySessionAllowance,
 	PvPCoinflipGameOptions,
 	RedeemSweetHouseRequestOptions,
+	RevokePlaySessionOptions,
 	SugarConfig,
 	SugarExtensionOptions,
+	WithSignal,
 	WithThrowOnError,
 } from './types/index.js';
 import { SUPPORTED_SUI_NETWORKS } from './types/network.type.js';
@@ -289,6 +301,40 @@ export class SugarClient {
 		return { games: parsePvPCoinflipGames(objects, throwOnError), cursor, hasNextPage };
 	}
 
+	/**
+	 * Lists the owner's play session allowances, live or ended, through the `AllowanceCap` objects
+	 * the owner holds. Use it to find the allowances to revoke before opening a new session.
+	 *
+	 * @param options Owner address and optional abort signal.
+	 * @returns Allowances bound to the configured play session package, with their cap, session key,
+	 *   stake limit, amount staked and expiry.
+	 */
+	async getPlaySessionAllowances({
+		owner,
+		signal,
+	}: WithSignal<{ owner: string }>): Promise<Array<PlaySessionAllowance>> {
+		const { appType } = resolvePlaySessionConfig(this.#config);
+		return listPlaySessionAllowances(this.#client, { owner, appType, signal });
+	}
+
+	/**
+	 * Finds the owner's live session for a session key, from the allowances the owner holds: no
+	 * digest or stored state needed, right after `tx.playSession.open` is executed or after a page
+	 * reload.
+	 *
+	 * @param options Owner address, session key address and optional abort signal.
+	 * @returns The terms id, the session's allowances and their expiry, or null when the session has
+	 *   ended or was revoked. An expired session is still returned: `end` closes it.
+	 */
+	async getPlaySession({
+		owner,
+		session,
+		signal,
+	}: WithSignal<{ owner: string; session: string }>): Promise<FoundPlaySession | null> {
+		const { appType, termsType } = resolvePlaySessionConfig(this.#config);
+		return findPlaySession(this.#client, { owner, session, appType, termsType, signal });
+	}
+
 	async #getSimulatedReferralClaimAmount(buildTransaction: () => Transaction): Promise<bigint> {
 		const result = await this.#client.core.simulateTransaction({
 			transaction: buildTransaction(),
@@ -299,7 +345,7 @@ export class SugarClient {
 			return 0n;
 		}
 		const claimCoinBcs = result.commandResults?.[0]?.returnValues?.[0]?.bcs;
-		return claimCoinBcs ? BigInt(CoinStruct.parse(claimCoinBcs).balance) : 0n;
+		return claimCoinBcs ? BigInt(Coin.parse(claimCoinBcs).balance.value) : 0n;
 	}
 
 	/** Transaction builders for Sugar games and referrals. */
@@ -358,6 +404,43 @@ export class SugarClient {
 					client: this.#client,
 					config: this.#config,
 				});
+			},
+		},
+		/**
+		 * Play session transaction builders. The owner's wallet signs `open` once; then a session key
+		 * signs bets through `createGameBet({ ..., session })` without a wallet prompt, and `end` at
+		 * logout. Requires `packageIds.playSession` and `objectIds.playSessionRegistry` in the config.
+		 */
+		playSession: {
+			/**
+			 * Owner: revokes earlier sessions, opens this one and authorizes each coin, in one
+			 * transaction.
+			 */
+			open: (options: OpenPlaySessionOptions): Transaction => {
+				return buildOpenPlaySessionTransaction({
+					...options,
+					client: this.#client,
+					config: this.#config,
+					partner: this.#partner,
+				});
+			},
+			/**
+			 * Session key: stops its allowances and sends its SUI back to the owner with `refund`. Call
+			 * it before the same device opens a new session; `revoke` is for a lost session key.
+			 */
+			end: (options: EndPlaySessionOptions): Transaction => {
+				return buildEndPlaySessionTransaction({
+					...options,
+					client: this.#client,
+					config: this.#config,
+				});
+			},
+			/**
+			 * Owner: deletes allowances, which ends their sessions at once. The SUI left on their session
+			 * keys stays there: only a session key can send it back, with `end`.
+			 */
+			revoke: (options: RevokePlaySessionOptions): Transaction => {
+				return buildRevokePlaySessionTransaction(options);
 			},
 		},
 		/** SweetHouse public pool transaction builders. */

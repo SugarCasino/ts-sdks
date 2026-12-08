@@ -91,10 +91,10 @@ describe('session wallet index', () => {
 		expect(keychain.entries.size).toBe(1);
 	});
 
-	it('recovers a completed keychain write once and preserves legacy index records', async () => {
+	it('recovers a completed keychain write once and preserves unrecognized index records', async () => {
 		await listSessionWallets();
-		const legacy = { name: 'Legacy', format: 0 };
-		await writeFile(indexPath, JSON.stringify([legacy]));
+		const unrecognized = { name: 'Unrecognized', format: 0 };
+		await writeFile(indexPath, JSON.stringify([unrecognized]));
 		keychain.interruption = 'after';
 		await expect(saveWallet()).rejects.toThrow('Unable to save');
 		const pending = await readFile(pendingPath, 'utf8');
@@ -103,7 +103,7 @@ describe('session wallet index', () => {
 
 		const wallets = await listSessionWallets();
 		expect(wallets).toEqual([expect.objectContaining({ name: 'Recovered', address: fakeAddress })]);
-		expect(JSON.parse(await readFile(indexPath, 'utf8'))).toEqual([legacy, ...wallets]);
+		expect(JSON.parse(await readFile(indexPath, 'utf8'))).toEqual([unrecognized, ...wallets]);
 		expect((await stat(indexPath)).mode & 0o777).toBe(0o600);
 
 		// Simulate an exit after the index rename and before journal cleanup.

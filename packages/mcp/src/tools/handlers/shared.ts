@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { Keypair } from '@mysten/sui/cryptography';
 import type { Transaction } from '@mysten/sui/transactions';
 import { optionalOptions } from '@sugarcasino/sdk/utils';
 import {
@@ -16,7 +17,11 @@ import {
 	type TransactionSummaryContext,
 } from '../../runtime/index.js';
 import { createExecutionBridge, loadSessionSigner, resolveWebOrigin } from '../../wallet/index.js';
-import { verifiedSessionBytes } from '../../wallet/session-transaction.js';
+import { loadPlaySessionSigner } from '../../wallet/session-storage.js';
+import {
+	verifiedPlaySessionBytes,
+	verifiedSessionBytes,
+} from '../../wallet/session-transaction.js';
 import type { ReadConfigInput } from '../schemas/index.js';
 
 function json(value: unknown): string {
@@ -61,7 +66,8 @@ type SessionAction = Omit<
 
 /**
  * Returns a built or dry-run transaction, or executes it: with the session wallet when `session` is
- * given, otherwise through a paired-wallet approval request.
+ * given, with the play session key when `playSession` is, otherwise through a paired-wallet
+ * approval request.
  */
 export async function finishTransaction({
 	mode,
@@ -69,12 +75,15 @@ export async function finishTransaction({
 	bundle,
 	context,
 	session,
+	playSession,
 }: {
 	mode: Exclude<BuilderMode, 'read-only'>;
 	transaction: Transaction;
 	bundle: SugarClientBundle;
 	context: TransactionSummaryContext;
 	session?: (SessionAction & { walletId: string | undefined }) | undefined;
+	/** The game whose `play_with_session` the play session key signs. */
+	playSession?: { game: string; gamePackageName: string } | undefined;
 }): Promise<ToolTextResult> {
 	const built = await buildTransactionResult({
 		mode: mode === 'execute' ? 'build' : mode,
@@ -86,32 +95,63 @@ export async function finishTransaction({
 	if (mode !== 'execute') {
 		return asTextResponse(built);
 	}
+	/** Signs and submits with a local key, once `verify` has accepted the built bytes. */
+	const executeLocally = async ({
+		wallet,
+		signer,
+		verify,
+	}: {
+		wallet: 'session' | 'play-session';
+		signer: Keypair;
+		verify: (built: {
+			encoded: string | undefined;
+			bundle: SugarClientBundle;
+			sender: string;
+			coinType: string;
+		}) => Promise<Uint8Array>;
+	}) => {
+		const { coinType } = context;
+		if (coinType == null) {
+			throw new Error('Resolve the coin type before signing a session transaction.');
+		}
+		const bytes = await verify({
+			encoded: built.transactionBytesBase64,
+			bundle,
+			sender: signer.toSuiAddress(),
+			coinType,
+		});
+		const execution = await executeSessionTransaction({
+			transaction: bytes,
+			client: bundle.client,
+			signer,
+		});
+		return asTextResponse({
+			mode: 'execute',
+			network: bundle.config.network,
+			config: bundle.config,
+			summary: built.summary,
+			execution: { wallet, ...execution },
+		});
+	};
+	if (playSession != null) {
+		const signer = await loadPlaySessionSigner();
+		if (!signer) {
+			throw new Error('The play session key is missing from secure storage.');
+		}
+		return executeLocally({
+			wallet: 'play-session',
+			signer,
+			verify: (signed) => verifiedPlaySessionBytes({ ...signed, ...playSession }),
+		});
+	}
 	if (session == null) {
 		return requestBrowserExecution(built);
 	}
-	if (context.coinType == null) {
-		throw new Error('Resolve the coin type before signing a session transaction.');
-	}
 	const { walletId, ...action } = session;
-	const signer = await loadSessionSigner(walletId);
-	const bytes = await verifiedSessionBytes({
-		encoded: built.transactionBytesBase64,
-		bundle,
-		sender: signer.toSuiAddress(),
-		coinType: context.coinType,
-		...action,
-	});
-	const execution = await executeSessionTransaction({
-		transaction: bytes,
-		client: bundle.client,
-		signer,
-	});
-	return asTextResponse({
-		mode: 'execute',
-		network: bundle.config.network,
-		config: bundle.config,
-		summary: built.summary,
-		execution: { wallet: 'session', ...execution },
+	return executeLocally({
+		wallet: 'session',
+		signer: await loadSessionSigner(walletId),
+		verify: (signed) => verifiedSessionBytes({ ...signed, ...action }),
 	});
 }
 

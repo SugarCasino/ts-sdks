@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import { normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
 import {
 	buildClaimReferralCommissionTransaction,
@@ -14,7 +14,7 @@ describe('referral transaction builder', () => {
 	it('builds referral commission and level-up claims with configured package overrides', () => {
 		const commissionTx = buildClaimReferralCommissionTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			config: TEST_CONFIG,
 		});
 		const levelUpTx = buildClaimReferralLevelUpUsdRewardsTransaction({
@@ -29,7 +29,7 @@ describe('referral transaction builder', () => {
 		expect(commissionData.sender).toBe(normalizeSuiAddress('0x123'));
 		expect(commissionCall.package).toBe(normalizeSuiAddress(TEST_CONFIG.packageIds.referral));
 		expect(commissionCall.function).toBe('claim_commission_balance');
-		expect(commissionCall.typeArguments).toEqual([normalizeStructTag('0x2::sui::SUI')]);
+		expect(commissionCall.typeArguments).toEqual([SUI_TYPE_ARG]);
 		expect(levelUpCall.package).toBe(normalizeSuiAddress(TEST_CONFIG.packageIds.referral));
 		expect(levelUpCall.function).toBe('claim_referrer_level_up_usd_rewards_v2');
 		expect(levelUpCall.typeArguments).toEqual([TEST_CONFIG.coins.usdc.coinType]);

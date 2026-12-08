@@ -1,4 +1,5 @@
-import { normalizeStructTag } from '@mysten/sui/utils';
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { normalizeStructTag, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { act, type ComponentType, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,6 +25,20 @@ vi.mock('@mysten/dapp-kit-react', () => ({
 	useDAppKit: () => ({ signAndExecuteTransaction: wallet.sign }),
 }));
 
+const sessionSigner = vi.hoisted(() => ({
+	signAndExecuteTransaction: vi.fn<(options: unknown) => Promise<unknown>>(),
+}));
+
+// The session key lives in IndexedDB, which happy-dom lacks: stand in for its store.
+const sessionKeys = vi.hoisted(() => ({ addresses: [] as Array<string> }));
+
+vi.mock('@/lib/session-key-store', () => ({
+	loadSessionSigner: vi.fn<() => Promise<typeof sessionSigner>>().mockResolvedValue(sessionSigner),
+	listSessionKeys: vi.fn<() => Promise<Array<string>>>(() =>
+		Promise.resolve(sessionKeys.addresses),
+	),
+}));
+
 vi.mock('next/dynamic', () => ({ default: () => () => null }));
 
 vi.mock('next/navigation', () => ({
@@ -40,7 +55,7 @@ const accountB = `0x${'2'.repeat(64)}`;
 const accountC = `0x${'3'.repeat(64)}`;
 
 const coins = {
-	sui: { coinType: normalizeStructTag('0x2::sui::SUI'), decimals: 9 },
+	sui: { coinType: SUI_TYPE_ARG, decimals: 9 },
 	usdc: { coinType: normalizeStructTag('0x5::usdc::USDC'), decimals: 6 },
 };
 
@@ -98,6 +113,7 @@ function mockClient() {
 			getGameParameters: vi
 				.fn<() => Promise<{ min_stake: string; max_stake: string; house_edge_bps?: number }>>()
 				.mockResolvedValue({ min_stake: '1', max_stake: '10', house_edge_bps: 0 }),
+			getPlaySession: vi.fn<() => Promise<unknown>>().mockResolvedValue(null),
 			getPvPCoinflipGamesPage: vi
 				.fn<
 					(
@@ -107,7 +123,7 @@ function mockClient() {
 				.mockResolvedValue(lobbyPage([lobby])),
 			tx: {
 				createGameBet:
-					vi.fn<(options: Parameters<SugarClient['tx']['createGameBet']>[0]) => void>(),
+					vi.fn<(options: Parameters<SugarClient['tx']['createGameBet']>[0]) => unknown>(),
 				pvpCoinflip: {
 					cancelGame: vi
 						.fn<
@@ -806,6 +822,61 @@ describe('Playground wallet flows', () => {
 		expect(client.sugar.tx.createGameBet).toHaveBeenLastCalledWith(
 			expect.objectContaining({ stake: 9_007_199_254_740_992_003n }),
 		);
+	});
+});
+
+describe('play session bets', () => {
+	afterEach(() => {
+		sessionKeys.addresses = [];
+	});
+
+	it('signs a standard bet with the session key instead of the wallet', async () => {
+		window.history.replaceState(null, '', '/standard?game=coinflip');
+		const keypair = Ed25519Keypair.generate();
+		const allowances = [{ coinType: coins.sui.coinType, allowanceId: accountC, capId: accountB }];
+		const session = { address: keypair.toSuiAddress(), termsId: accountB, allowances };
+		const objectIds = { nftV1Factory: accountB, playSessionRegistry: accountB };
+		const packageIds = { nftV1: accountC, playSession: accountC };
+		vi.spyOn(client.sugar, 'getConfig').mockReturnValue({ coins, objectIds, packageIds });
+		const unsignedBet = { kind: 'unsigned session bet' };
+		client.sugar.tx.createGameBet.mockReturnValue(unsignedBet);
+		sessionSigner.signAndExecuteTransaction.mockRejectedValue(
+			new Error('Mock session key stopped execution.'),
+		);
+		// After a reload, the session is found again from the browser's key and the chain.
+		sessionKeys.addresses = [session.address];
+		client.sugar.getPlaySession.mockResolvedValue({
+			termsId: session.termsId,
+			allowances,
+			expiresAtMs: 1,
+			name: 'Laptop',
+		});
+		await render(StandardIntegrationPage);
+		expect(container.textContent).not.toContain('session: {');
+
+		await flush(() => container.querySelector<HTMLButtonElement>('#use-play-session')?.click());
+		expect(client.sugar.tx.createGameBet).toHaveBeenLastCalledWith(
+			expect.objectContaining({ owner: accountA, session }),
+		);
+		expect(container.textContent).toContain(`termsId: '${session.termsId}',`);
+		expect(container.textContent).toContain('await sessionKeypair.signAndExecuteTransaction(');
+
+		await flush(() => button('Sign and execute transaction')?.click());
+		expect(sessionSigner.signAndExecuteTransaction).toHaveBeenCalledWith(
+			expect.objectContaining({ transaction: unsignedBet }),
+		);
+		expect(wallet.sign).not.toHaveBeenCalled();
+		expect(container.textContent).toContain('Mock session key stopped execution.');
+	});
+
+	it('shows the switch disabled without a session in this browser', async () => {
+		window.history.replaceState(null, '', '/standard?game=coinflip');
+		const objectIds = { nftV1Factory: accountB, playSessionRegistry: accountB };
+		const packageIds = { nftV1: accountC, playSession: accountC };
+		vi.spyOn(client.sugar, 'getConfig').mockReturnValue({ coins, objectIds, packageIds });
+
+		await render(StandardIntegrationPage);
+		expect(container.querySelector<HTMLButtonElement>('#use-play-session')?.disabled).toBe(true);
 	});
 });
 

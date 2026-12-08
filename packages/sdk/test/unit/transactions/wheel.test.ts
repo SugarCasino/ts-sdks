@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
 import type { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
 import { buildWheelTransaction } from '../../../src/transactions/wheel.js';
@@ -19,7 +20,7 @@ describe('wheel transaction builder', () => {
 
 		buildWheelTransactionWithMock({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1000,
 			configId: 9,
 			config: TEST_CONFIG,
@@ -33,7 +34,7 @@ describe('wheel transaction builder', () => {
 		expect(() =>
 			buildWheelTransaction({
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				configId: -1,
 				config: TEST_CONFIG,

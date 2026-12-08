@@ -1,6 +1,8 @@
 import { createDAppKit } from '@mysten/dapp-kit-core';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { passkeyWalletInitializer } from '@sugarcasino/passkey-wallet';
 import { sugar, type SugarNetwork } from '@sugarcasino/sdk';
+import { parsePlaygroundEnv } from '@/lib/playground-env';
 
 type PlaygroundNetwork = Extract<SugarNetwork, 'testnet'>;
 
@@ -10,6 +12,14 @@ const GRPC_URLS: Record<PlaygroundNetwork, string> = {
 	testnet: 'https://fullnode.testnet.sui.io:443',
 };
 
+const playgroundEnv = parsePlaygroundEnv({
+	grpcUrl: process.env['NEXT_PUBLIC_SUI_GRPC_URL'],
+	playSessionPackageId: process.env['NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID'],
+	playSessionOriginalPackageId: process.env['NEXT_PUBLIC_SUGAR_PLAY_SESSION_ORIGINAL_PACKAGE_ID'],
+	playSessionRegistryId: process.env['NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID'],
+	gamePackageIds: process.env['NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS'],
+});
+
 export const dAppKit = createDAppKit({
 	networks: PLAYGROUND_NETWORKS,
 	defaultNetwork: 'testnet',
@@ -17,8 +27,10 @@ export const dAppKit = createDAppKit({
 	createClient: (network) =>
 		new SuiGrpcClient({
 			network,
-			baseUrl: GRPC_URLS[network],
-		}).$extend(sugar()),
+			baseUrl: playgroundEnv.grpcUrl ?? GRPC_URLS[network],
+		}).$extend(sugar({ config: playgroundEnv.config })),
+	// Signs with a passkey and executes through the client above, so it also works on a local fork.
+	walletInitializers: [passkeyWalletInitializer({ webauthn: { rpName: 'Sugar Playground' } })],
 	storageKey: 'sugar-playground:dapp-kit:wallet',
 });
 

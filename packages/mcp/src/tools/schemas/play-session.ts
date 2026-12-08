@@ -1,0 +1,52 @@
+// Copyright (c) Sugar
+// SPDX-License-Identifier: Apache-2.0
+
+import { z } from 'zod/v4';
+import { configInputSchema } from './config.js';
+import {
+	coinTypeSchema,
+	CURRENCY_AMOUNT_DESCRIPTION,
+	currencyAmountSchema,
+	gasBudgetSchema,
+} from './shared.js';
+
+export const DEFAULT_PLAY_SESSION_HOURS = 24;
+/** SUI the opening sends to the session key for gas when `gasFloat` is omitted. */
+export const DEFAULT_PLAY_SESSION_GAS_FLOAT = '0.1';
+
+export const openPlaySessionInputSchema = configInputSchema
+	.extend({
+		mode: z
+			.enum(['build', 'dry-run', 'execute'])
+			.default('build')
+			.describe(
+				'build returns the unsigned opening, dry-run simulates it, and execute opens browser approval so the paired wallet signs it. Execute rejects config and providerUrl overrides.',
+			),
+		coins: z
+			.array(
+				z
+					.object({
+						coinType: coinTypeSchema,
+						stakeLimit: currencyAmountSchema.describe(
+							`Most the session may stake in this coin over its life, above 0. ${CURRENCY_AMOUNT_DESCRIPTION}`,
+						),
+					})
+					.strict(),
+			)
+			.min(1)
+			.describe('One entry per coin the session may stake, each coin type once.'),
+		durationHours: z
+			.number()
+			.positive()
+			.default(DEFAULT_PLAY_SESSION_HOURS)
+			.describe('Hours until the session expires. Defaults to 24.'),
+		gasFloat: currencyAmountSchema
+			.default(DEFAULT_PLAY_SESSION_GAS_FLOAT)
+			.describe(
+				'SUI the paired wallet sends to the session key so it can pay gas. Defaults to 0.1. end_play_session sends back what is left.',
+			),
+		gasBudget: gasBudgetSchema,
+	})
+	.strict();
+
+export type OpenPlaySessionInput = z.input<typeof openPlaySessionInputSchema>;

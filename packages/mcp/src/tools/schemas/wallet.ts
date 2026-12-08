@@ -46,8 +46,8 @@ export const listWalletCoinsInputSchema = readInputSchema
 	})
 	.strict();
 
-export const getExecutionStatusInputSchema = networkInputSchema
-	.extend({
+export const getExecutionStatusInputSchema = z
+	.object({
 		requestId: z
 			.string()
 			.regex(HEX_16_BYTE_PATTERN)

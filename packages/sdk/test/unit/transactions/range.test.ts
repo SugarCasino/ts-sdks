@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
 import type { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
 import { buildRangeTransaction as buildRange } from '../../../src/transactions/range.js';
@@ -19,7 +20,7 @@ describe('range transaction builder', () => {
 
 		buildRangeTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1000,
 			leftPoint: 0.95,
 			rightPoint: 1.05,
@@ -44,7 +45,7 @@ describe('range transaction builder', () => {
 		expect(() =>
 			buildRange({
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				config: TEST_CONFIG,
 				...points,
@@ -60,7 +61,7 @@ describe('range transaction builder', () => {
 
 		buildRangeTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1000,
 			leftPoint: 0,
 			rightPoint: 100,
