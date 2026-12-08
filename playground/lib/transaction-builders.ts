@@ -1,14 +1,8 @@
-import { normalizeStructTag, SUI_DECIMALS } from '@mysten/sui/utils';
-import { SUGAR_COINS, type SugarClient } from '@sugarcasino/sdk';
-import {
-	COIN_SIDES,
-	type OpenPlaySessionOptions,
-	type PlaySessionAllowanceRef,
-	type PlaySessionBetOptions,
-} from '@sugarcasino/sdk/games';
+import { normalizeStructTag } from '@mysten/sui/utils';
+import type { SugarClient } from '@sugarcasino/sdk';
+import { COIN_SIDES, type PlaySessionBetOptions } from '@sugarcasino/sdk/games';
 import { parseOptionalNumber, toAtomicAmount } from '@/lib/sugar-app';
 import type {
-	PlaySessionForm,
 	PvPAction,
 	PvPCoinflipForms,
 	PvPCoinflipLobbyGame,
@@ -262,7 +256,7 @@ export function buildStandardTransaction(
 			'session: {',
 			`\taddress: sessionKeypair.toSuiAddress(), // ${session.address}`,
 			`\ttermsId: '${session.termsId}',`,
-			`\tallowanceId: '${session.allowanceId}',`,
+			'\tallowances, // from getOpenedPlaySession',
 			'},',
 		);
 	}
@@ -276,80 +270,6 @@ export function buildStandardTransaction(
 		code: session
 			? `${code}\n// The session key signs: no wallet prompt.\nawait sessionKeypair.signAndExecuteTransaction({ transaction: tx, client });`
 			: code,
-	};
-}
-
-function toOptionalAtomicAmount(value: string, decimals: number, label: string) {
-	return value.trim() === '' ? undefined : toAtomicAmount(value, decimals, label);
-}
-
-/**
- * Options of `client.sugar.tx.playSession.open` from the session form. Expiry stays relative so
- * that the caller sets `expiresAtMs` when it signs, exactly as the preview shows.
- */
-export function buildOpenPlaySessionOptions(
-	client: { sugar: SugarClient },
-	form: PlaySessionForm,
-	owner: string,
-	session: string,
-	revoke: Array<PlaySessionAllowanceRef>,
-) {
-	const config = client.sugar.getConfig().coins;
-	const coins = SUGAR_COINS.filter((coin) => form.coins[coin].enabled).map((coin) => ({
-		coinType: config[coin].coinType,
-		stakeLimit: toOptionalAtomicAmount(
-			form.coins[coin].stakeLimit,
-			config[coin].decimals,
-			'Stake limit',
-		),
-		deposit: toOptionalAtomicAmount(form.coins[coin].deposit, config[coin].decimals, 'Deposit'),
-	}));
-	if (coins.length === 0) {
-		throw new TypeError('Choose at least one coin for the session.');
-	}
-	const expiresInMinutes = form.expiresInMinutes.trim();
-	if (
-		expiresInMinutes !== '' &&
-		(!NON_NEGATIVE_INTEGER_PATTERN.test(expiresInMinutes) || Number(expiresInMinutes) < 1)
-	) {
-		throw new TypeError('Expiry must be a whole number of minutes, at least 1.');
-	}
-	const gasFloat = toOptionalAtomicAmount(form.gasFloat, SUI_DECIMALS, 'Gas float');
-	const options = {
-		owner,
-		session,
-		coins,
-		gasFloat,
-		revoke,
-	} satisfies Omit<OpenPlaySessionOptions, 'expiresAtMs'>;
-
-	const codeLines = [
-		`owner: '${owner}',`,
-		`session: sessionKeypair.toSuiAddress(), // ${session}`,
-		'coins: [',
-		...coins.map(
-			({ coinType, stakeLimit, deposit }) =>
-				`\t{ coinType: '${coinType}'${stakeLimit == null ? '' : `, stakeLimit: ${stakeLimit}n`}${deposit == null ? '' : `, deposit: ${deposit}n`} },`,
-		),
-		'],',
-		...(expiresInMinutes === '' ? [] : [`expiresAtMs: Date.now() + ${expiresInMinutes} * 60_000,`]),
-		...(gasFloat == null ? [] : [`gasFloat: ${gasFloat}n,`]),
-		...(revoke.length === 0
-			? []
-			: [
-					'revoke: [',
-					...revoke.map(
-						({ coinType, capId, allowanceId }) =>
-							`\t{ coinType: '${coinType}', capId: '${capId}', allowanceId: '${allowanceId}' },`,
-					),
-					'],',
-				]),
-	];
-
-	return {
-		options,
-		expiresInMinutes: expiresInMinutes === '' ? undefined : Number(expiresInMinutes),
-		code: toCodeBlock('const tx = client.sugar.tx.playSession.open({', codeLines),
 	};
 }
 

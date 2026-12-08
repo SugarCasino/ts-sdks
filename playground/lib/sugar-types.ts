@@ -155,14 +155,6 @@ export type PvPCoinflipForms = {
 	cancel: PvPCoinflipCancelFormValues;
 };
 
-export type PlaySessionForm = {
-	coins: Record<SupportedCoinKey, { enabled: boolean; stakeLimit: string; deposit: string }>;
-	expiresInMinutes: string;
-	gasFloat: string;
-	revokeEarlier: boolean;
-	refund: string;
-};
-
 export type PvPCoinflipLobbyGame = Awaited<ReturnType<SugarClient['getPvPCoinflipGames']>>[number];
 
 export type EventLogRow = {

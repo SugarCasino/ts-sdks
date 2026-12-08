@@ -1,5 +1,5 @@
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
-import { normalizeStructTag } from '@mysten/sui/utils';
+import { normalizeStructTag, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { act, type ComponentType, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +42,7 @@ const accountB = `0x${'2'.repeat(64)}`;
 const accountC = `0x${'3'.repeat(64)}`;
 
 const coins = {
-	sui: { coinType: normalizeStructTag('0x2::sui::SUI'), decimals: 9 },
+	sui: { coinType: SUI_TYPE_ARG, decimals: 9 },
 	usdc: { coinType: normalizeStructTag('0x5::usdc::USDC'), decimals: 6 },
 };
 
@@ -833,7 +833,8 @@ describe('play session bets', () => {
 	it('signs a standard bet with the session key instead of the wallet', async () => {
 		window.history.replaceState(null, '', '/standard?game=coinflip');
 		const keypair = Ed25519Keypair.generate();
-		const session = { address: keypair.toSuiAddress(), termsId: accountB, allowanceId: accountC };
+		const allowances = [{ coinType: coins.sui.coinType, allowanceId: accountC, capId: accountB }];
+		const session = { address: keypair.toSuiAddress(), termsId: accountB, allowances };
 		const objectIds = { nftV1Factory: accountB, playSessionRegistry: accountB };
 		const packageIds = { nftV1: accountC, playSession: accountC };
 		vi.spyOn(client.sugar, 'getConfig').mockReturnValue({ coins, objectIds, packageIds });
@@ -847,8 +848,9 @@ describe('play session bets', () => {
 			opened: {
 				owner: accountA,
 				digest: 'digest',
+				expiresAtMs: 1,
 				termsId: session.termsId,
-				allowances: [{ coinType: coins.sui.coinType, allowanceId: accountC, capId: accountB }],
+				allowances,
 			},
 		});
 		await render(StandardIntegrationPage);
@@ -867,6 +869,16 @@ describe('play session bets', () => {
 		);
 		expect(wallet.sign).not.toHaveBeenCalled();
 		expect(container.textContent).toContain('Mock session key stopped execution.');
+	});
+
+	it('shows the switch disabled without a session in this browser', async () => {
+		window.history.replaceState(null, '', '/standard?game=coinflip');
+		const objectIds = { nftV1Factory: accountB, playSessionRegistry: accountB };
+		const packageIds = { nftV1: accountC, playSession: accountC };
+		vi.spyOn(client.sugar, 'getConfig').mockReturnValue({ coins, objectIds, packageIds });
+
+		await render(StandardIntegrationPage);
+		expect(container.querySelector<HTMLButtonElement>('#use-play-session')?.disabled).toBe(true);
 	});
 });
 

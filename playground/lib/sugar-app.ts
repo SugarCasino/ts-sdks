@@ -1,7 +1,6 @@
 import { formatAddress, parseToUnits } from '@mysten/sui/utils';
 import { RANGE_POINT_LIMIT } from '@sugarcasino/sdk/utils';
 import type {
-	PlaySessionForm,
 	PvPCoinflipForms,
 	SharedFields,
 	StakeRangeSummary,
@@ -68,17 +67,6 @@ export const DEFAULT_PVP_FORMS: PvPCoinflipForms = {
 	cancel: {
 		gameId: '',
 	},
-};
-
-export const DEFAULT_PLAY_SESSION_FORM: PlaySessionForm = {
-	coins: {
-		sui: { enabled: true, stakeLimit: '10', deposit: '' },
-		usdc: { enabled: false, stakeLimit: '10', deposit: '' },
-	},
-	expiresInMinutes: '60',
-	gasFloat: '0.1',
-	revokeEarlier: true,
-	refund: '',
 };
 
 export function parseOptionalNumber(value?: string) {

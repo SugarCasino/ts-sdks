@@ -24,7 +24,7 @@ pnpm --dir playground run build
 - Import only from the public `@sugarcasino/sdk`, `@sugarcasino/sdk/games` and `@sugarcasino/sdk/utils` entrypoints. Do not import SDK internals.
 - Do not copy transaction builders into the app.
 - Send standard bets through `client.sugar.tx.createGameBet`.
-- Send play session bets through `createGameBet({ session })`. The session keypair signs them and `playSession.end`; the wallet signs `playSession.open` and `revoke`.
+- Send play session bets through `createGameBet({ session })`. The session keypair signs them and `playSession.end`; the wallet signs `playSession.open`.
 - Use dedicated properties such as `client.sugar.tx.pvpCoinflip` for PvP flows.
 - Read join and cancel lobbies with `getPvPCoinflipGamesPage()`.
 - Keep the continuation available when local filters hide a whole page.

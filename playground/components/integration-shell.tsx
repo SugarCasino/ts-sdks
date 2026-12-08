@@ -1495,10 +1495,8 @@ function usePlaySessionBet({
 		return packageIds.playSession != null && objectIds.playSessionRegistry != null;
 	}, [currentClient]);
 
-	const availableSessionBet =
-		mode === 'standard' && isPlaySessionConfigured
-			? findSessionBet(playSession, owner, coinType)
-			: null;
+	const isSessionGame = mode === 'standard' && isPlaySessionConfigured;
+	const availableSessionBet = isSessionGame ? findSessionBet(playSession, owner, coinType) : null;
 	const sessionBet = isSessionBetEnabled ? availableSessionBet : null;
 	return {
 		sessionBet,
@@ -1506,16 +1504,27 @@ function usePlaySessionBet({
 			sessionBet == null
 				? undefined
 				: 'The session key signs and submits the transaction shown in the code block, without a wallet prompt.',
-		playSessionToggle:
-			availableSessionBet == null ? null : (
-				<SwitchField
-					id="use-play-session"
-					label="Bet with the play session"
-					description="The session key signs without a wallet prompt. The stake comes from your address balance."
-					checked={isSessionBetEnabled}
-					onCheckedChange={setIsSessionBetEnabled}
-				/>
-			),
+		playSessionToggle: isSessionGame ? (
+			<SwitchField
+				id="use-play-session"
+				label="Bet with the play session"
+				description={
+					availableSessionBet == null ? (
+						<>
+							<Link href="/session" className="underline">
+								Open a session
+							</Link>{' '}
+							for this wallet and coin to bet without a wallet prompt.
+						</>
+					) : (
+						'The session key signs without a wallet prompt. The stake comes from your address balance.'
+					)
+				}
+				checked={sessionBet != null}
+				disabled={availableSessionBet == null}
+				onCheckedChange={setIsSessionBetEnabled}
+			/>
+		) : null,
 	};
 }
 

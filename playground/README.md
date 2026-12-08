@@ -6,9 +6,11 @@ This Next.js app runs on Sui `testnet` and uses UI styles and theme tokens based
 
 - `/standard?game=coinflip`: standard games
 - `/pvp?game=pvp-coinflip&action=create`: PvP games
-- `/session`: opens, inspects, ends and revokes play sessions, see [Play sessions](#play-sessions)
+- `/session`: opens and ends a play session, see [Play sessions](#play-sessions)
 - `/nft`: reads the configured factory and shows which NFT specifications the connected wallet owns directly
 - `/referral`: simulates and submits commission and level-up USD reward claims for the connected referrer wallet
+
+Without a connected wallet, the header's **Create passkey wallet** button creates a [`@sugarcasino/passkey-wallet`](../packages/passkey-wallet) wallet and connects it. An existing passkey connects from **Connect Wallet**.
 
 ## Game controls
 
@@ -23,14 +25,13 @@ Game routes read the selection from the query string and have:
 
 ## Play sessions
 
-A play session lets a browser-held session key place standard bets without a wallet prompt. The `/session` page:
+A play session lets a browser-held session key place standard bets without a wallet prompt. The `/session` page shows a form until a session is open, then the session:
 
-- Creates an Ed25519 session key. **Demo key store:** its secret key is kept unencrypted in this browser's `localStorage` (`sugar-playground:play-session`). Do not reuse it for real funds.
-- Opens a session with one wallet signature through `client.sugar.tx.playSession.open()`: one allowance per chosen coin from `client.sugar.getConfig().coins`, an optional total stake limit and deposit per coin, an optional expiry in minutes, a SUI gas float for the session key and, optionally, revocation of the wallet's earlier allowances listed by `client.sugar.getPlaySessionAllowances()`. It then stores the output of `client.sugar.getOpenedPlaySession({ digest })`.
-- Lists the wallet's play session allowances with spent amount, limit and expiry. **Revoke** signs `client.sugar.tx.playSession.revoke()` with the wallet.
-- **End session** signs `client.sugar.tx.playSession.end()` with the session key, optionally refunding SUI to the owner.
+- The form maps to `client.sugar.tx.playSession.open()`: per Sugar coin, a switch, a stake limit (`stakeLimit`, empty for none) and a playable balance (`deposit`, empty for the coin's whole balance, because session stakes draw only from the address balance); a duration in minutes (`expiresAtMs`, empty for the SDK default of one day); the SUI sent to the session key for gas (`gasFloat`); and pinned `key=value` pairs (`metadata`) added to every bet.
+- **Open session** creates an Ed25519 session key, deletes the wallet's earlier play session allowances (`revoke`) and signs with the wallet. It stores the key and the output of `client.sugar.getOpenedPlaySession({ digest })`. **Demo key store:** the secret key is kept unencrypted in this browser's `localStorage` (`sugar-playground:play-session`).
+- An open session lists what each allowance has staked against its limit. **End session** signs `client.sugar.tx.playSession.end()` with the session key and refunds its remaining SUI to the owner.
 
-On `/standard`, a **Bet with the play session** switch appears when the connected wallet has a session in this browser for the selected coin. When it is on, the bet passes `session` to `client.sugar.tx.createGameBet()` and the session key signs and executes it through the app's Sui client. The stake comes from the owner's address balance and the payout goes to the owner. The code preview shows the `session` option and the session-key signing.
+On `/standard`, the **Bet with the play session** switch is enabled when the connected wallet has a session in this browser for the selected coin. When it is on, the bet passes `session` (the session key's address and the stored `getOpenedPlaySession` output) to `client.sugar.tx.createGameBet()` and the session key signs and executes it through the app's Sui client. The stake comes from the owner's address balance and the payout goes to the owner. The code preview shows the `session` option and the session-key signing.
 
 Play sessions have no SDK defaults yet. Without the env vars below, `/session` says so and stays disabled, the switch stays hidden, and the playground keeps its testnet defaults.
 
@@ -47,13 +48,13 @@ Next.js inlines these values at build time, so restart the dev server or rebuild
 To try play sessions against a local `sui-fork` of testnet, put the ids of your local deployment in `playground/.env.local`:
 
 ```bash
-NEXT_PUBLIC_SUI_GRPC_URL=http://127.0.0.1:9000
+NEXT_PUBLIC_SUI_GRPC_URL=http://127.0.0.1:9001
 NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID=0x…
 NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID=0x…
 NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS=coinflip=0x…
 ```
 
-Then start the playground with `pnpm turbo run dev --filter='./playground'`. Wallet-signed transactions (open and revoke) execute through the wallet's own RPC, so point the wallet at the same fork. Session-key transactions execute through `NEXT_PUBLIC_SUI_GRPC_URL`.
+`sui-fork` sends no CORS headers, so the browser needs a local proxy that adds them, here on port 9001 in front of the fork's 9000. Then start the playground with `pnpm turbo run dev --filter='./playground'`. Use the **Passkey** wallet: it executes through the playground's client, so through `NEXT_PUBLIC_SUI_GRPC_URL`. Extension wallets execute through their own RPC, which is the real testnet.
 
 ## Transactions and events
 

@@ -1,10 +1,11 @@
 import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it, vi } from 'vitest';
 import { sugar } from '@sugarcasino/sdk';
 import { buildPvPTransaction } from '@/lib/transaction-builders';
 
 const owner = '0x1';
-const coinType = '0x2::sui::SUI';
+const coinType = SUI_TYPE_ARG;
 const form = { gameId: ' 0x3 ' };
 const review = { id: '0x3', coin_type: coinType, stake_per_player: '9007199254740993' };
 

@@ -1,10 +1,10 @@
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { describe, expect, it, vi } from 'vitest';
 import { sugar } from '@sugarcasino/sdk';
-import { findSessionBet, type StoredPlaySession, withoutAllowance } from '@/lib/play-session-store';
+import { buildOpenPlaySessionOptions, DEFAULT_PLAY_SESSION_FORM } from '@/lib/play-session-form';
+import { findSessionBet, type StoredPlaySession } from '@/lib/play-session-store';
 import { parsePlaygroundEnv } from '@/lib/playground-env';
-import { DEFAULT_PLAY_SESSION_FORM } from '@/lib/sugar-app';
-import { buildOpenPlaySessionOptions, buildStandardTransaction } from '@/lib/transaction-builders';
+import { buildStandardTransaction } from '@/lib/transaction-builders';
 
 const id = (digit: string) => `0x${digit.repeat(64)}`;
 const owner = id('1');
@@ -27,14 +27,16 @@ const client = new SuiGrpcClient({ network: 'testnet', baseUrl: 'http://localhos
 	sugar({ config: env.config }),
 );
 const { sui, usdc } = client.sugar.getConfig().coins;
-const session = { address: sessionAddress, termsId: ids.terms, allowanceId: ids.allowance };
+const allowances = [{ coinType: sui.coinType, allowanceId: ids.allowance, capId: ids.cap }];
+const session = { address: sessionAddress, termsId: ids.terms, allowances };
 const stored: StoredPlaySession = {
 	key: { address: sessionAddress, secretKey: 'suiprivkey-demo' },
 	opened: {
 		owner,
 		digest: 'digest',
+		expiresAtMs: 1,
 		termsId: ids.terms,
-		allowances: [{ coinType: sui.coinType, allowanceId: ids.allowance, capId: ids.cap }],
+		allowances,
 	},
 };
 
@@ -78,72 +80,6 @@ describe('findSessionBet', () => {
 	});
 });
 
-describe('withoutAllowance', () => {
-	it('forgets the session once its last allowance is revoked', () => {
-		expect(withoutAllowance(stored, ids.allowance)).toStrictEqual({ ...stored, opened: null });
-		expect(withoutAllowance(stored, ids.cap)).toStrictEqual(stored);
-	});
-});
-
-describe('buildOpenPlaySessionOptions', () => {
-	const revoke = [{ coinType: sui.coinType, capId: ids.cap, allowanceId: ids.allowance }];
-
-	it('converts human amounts into options the SDK accepts', () => {
-		const form = {
-			...DEFAULT_PLAY_SESSION_FORM,
-			coins: {
-				sui: { enabled: true, stakeLimit: '2.5', deposit: '' },
-				usdc: { enabled: true, stakeLimit: '', deposit: '1' },
-			},
-		};
-		const { options, expiresInMinutes, code } = buildOpenPlaySessionOptions(
-			client,
-			form,
-			owner,
-			sessionAddress,
-			revoke,
-		);
-
-		expect(options).toStrictEqual({
-			owner,
-			session: sessionAddress,
-			coins: [
-				{ coinType: sui.coinType, stakeLimit: 2_500_000_000n, deposit: undefined },
-				{ coinType: usdc.coinType, stakeLimit: undefined, deposit: 1_000_000n },
-			],
-			gasFloat: 100_000_000n,
-			revoke,
-		});
-		expect(expiresInMinutes).toBe(60);
-		expect(code).toContain('expiresAtMs: Date.now() + 60 * 60_000,');
-		expect(() => client.sugar.tx.playSession.open({ ...options, expiresAtMs: 1 })).not.toThrow();
-	});
-
-	it.each([
-		[
-			'no coin',
-			{
-				...DEFAULT_PLAY_SESSION_FORM,
-				coins: {
-					...DEFAULT_PLAY_SESSION_FORM.coins,
-					sui: { ...DEFAULT_PLAY_SESSION_FORM.coins.sui, enabled: false },
-				},
-			},
-			'Choose at least one coin',
-		],
-		['a zero expiry', { ...DEFAULT_PLAY_SESSION_FORM, expiresInMinutes: '0' }, 'Expiry must be'],
-		[
-			'an invalid gas float',
-			{ ...DEFAULT_PLAY_SESSION_FORM, gasFloat: 'abc' },
-			'Gas float must be a positive number.',
-		],
-	])('rejects %s', (_label, form, message) => {
-		expect(() => buildOpenPlaySessionOptions(client, form, owner, sessionAddress, [])).toThrow(
-			message,
-		);
-	});
-});
-
 describe('standard bet with a play session', () => {
 	it('passes the session to createGameBet and previews session-key signing', () => {
 		const createGameBet = vi.spyOn(client.sugar.tx, 'createGameBet');
@@ -162,5 +98,46 @@ describe('standard bet with a play session', () => {
 		);
 		expect(code).toContain(`termsId: '${ids.terms}',`);
 		expect(code).toContain('await sessionKeypair.signAndExecuteTransaction(');
+	});
+});
+
+// The session form maps to open options: empty fields fall back to whole balances and no limit.
+describe('buildOpenPlaySessionOptions', () => {
+	const form = {
+		...DEFAULT_PLAY_SESSION_FORM,
+		coins: {
+			sui: { enabled: true, stakeLimit: '5', deposit: '' },
+			usdc: { enabled: true, stakeLimit: '', deposit: '2' },
+		},
+		metadata: 'referrer=0xabc, casino=demo',
+	};
+
+	it('builds coins, expiry, gas float and pinned metadata', () => {
+		expect(buildOpenPlaySessionOptions(client, form, { sui: 7n, usdc: 9n }, 1_000)).toStrictEqual({
+			coins: [
+				{ coinType: sui.coinType, stakeLimit: 5_000_000_000n, deposit: 7n },
+				{ coinType: usdc.coinType, stakeLimit: undefined, deposit: 2_000_000n },
+			],
+			expiresAtMs: 1_000 + 60 * 60_000,
+			gasFloat: 100_000_000n,
+			metadata: { referrer: '0xabc', casino: 'demo' },
+		});
+	});
+
+	it.each([
+		[
+			'no coin',
+			{
+				...form,
+				coins: {
+					sui: { ...form.coins.sui, enabled: false },
+					usdc: { ...form.coins.usdc, enabled: false },
+				},
+			},
+		],
+		['a bad duration', { ...form, expiresInMinutes: '0' }],
+		['metadata without a key', { ...form, metadata: '=x' }],
+	])('rejects %s', (_, invalid) => {
+		expect(() => buildOpenPlaySessionOptions(client, invalid, {}, 0)).toThrow(TypeError);
 	});
 });

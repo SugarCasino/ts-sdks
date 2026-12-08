@@ -1,3 +1,4 @@
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
 import type { OpenedPlaySession, PlaySessionBetOptions } from '@sugarcasino/sdk/games';
 import { createPersistentForms } from '@/hooks/use-persistent-forms';
@@ -9,13 +10,21 @@ import { createPersistentForms } from '@/hooks/use-persistent-forms';
 export type StoredPlaySession = {
 	key: { address: string; secretKey: string } | null;
 	/** The session opened for `key`, as `getOpenedPlaySession` returned it. */
-	opened: (OpenedPlaySession & { owner: string; digest: string }) | null;
+	opened:
+		| (OpenedPlaySession & { owner: string; digest: string; expiresAtMs: number | null })
+		| null;
 };
 
 export const usePlaySessionStore = createPersistentForms<StoredPlaySession>(
 	'sugar-playground:play-session',
 	{ key: null, opened: null },
 );
+
+/** A fresh session key, in the form the store keeps it. */
+export function newSessionKey(): NonNullable<StoredPlaySession['key']> {
+	const keypair = Ed25519Keypair.generate();
+	return { address: keypair.toSuiAddress(), secretKey: keypair.getSecretKey() };
+}
 
 /** The session options for a bet of `owner` in `coinType`, or null without a matching live session. */
 export function findSessionBet(
@@ -32,34 +41,13 @@ export function findSessionBet(
 	) {
 		return null;
 	}
-	const allowance = opened.allowances.find(
+	const hasAllowance = opened.allowances.some(
 		(candidate) => normalizeStructTag(candidate.coinType) === normalizeStructTag(coinType),
 	);
-	return allowance == null
-		? null
-		: {
-				session: {
-					address: key.address,
-					termsId: opened.termsId,
-					allowanceId: allowance.allowanceId,
-				},
+	return hasAllowance
+		? {
+				session: { address: key.address, termsId: opened.termsId, allowances: opened.allowances },
 				secretKey: key.secretKey,
-			};
-}
-
-/** The store without one revoked allowance, forgetting the session once none is left. */
-export function withoutAllowance(
-	stored: StoredPlaySession,
-	allowanceId: string,
-): StoredPlaySession {
-	const allowances = stored.opened?.allowances.filter(
-		(allowance) => normalizeSuiAddress(allowance.allowanceId) !== normalizeSuiAddress(allowanceId),
-	);
-	return {
-		...stored,
-		opened:
-			stored.opened == null || allowances == null || allowances.length === 0
-				? null
-				: { ...stored.opened, allowances },
-	};
+			}
+		: null;
 }

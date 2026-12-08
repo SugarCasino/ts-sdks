@@ -34,6 +34,15 @@ const ConnectButton = dynamic(
 	},
 );
 
+// Client only like ConnectButton: wallets register in the browser.
+const CreatePasskeyWalletButton = dynamic(
+	() =>
+		import('@/components/create-passkey-wallet-button').then((mod) => ({
+			default: mod.CreatePasskeyWalletButton,
+		})),
+	{ ssr: false },
+);
+
 const links = [
 	{
 		href: '/standard?game=coinflip',
@@ -210,6 +219,7 @@ export function AppHeader({
 
 				<ThemeToggle className="hidden size-9 shrink-0 md:inline-flex md:size-10" />
 				{balanceNode}
+				{account == null ? <CreatePasskeyWalletButton /> : null}
 				<div className="min-w-0 shrink-0">
 					<ConnectButton className="wallet-connect" />
 				</div>

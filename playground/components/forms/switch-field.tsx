@@ -9,12 +9,14 @@ export function SwitchField({
 	label,
 	description,
 	checked,
+	disabled,
 	onCheckedChange,
 }: {
 	id: string;
 	label: string;
 	description: React.ReactNode;
 	checked: boolean;
+	disabled?: boolean | undefined;
 	onCheckedChange: (checked: boolean) => void;
 }) {
 	return (
@@ -29,6 +31,7 @@ export function SwitchField({
 					size="default"
 					className="mt-0.5 self-start justify-self-end"
 					checked={checked}
+					disabled={disabled}
 					onCheckedChange={onCheckedChange}
 				/>
 			</FieldGroup>
