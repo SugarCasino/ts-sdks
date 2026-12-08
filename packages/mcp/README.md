@@ -248,6 +248,8 @@ Optional `config` input follows the public SDK extension override shape:
 		coinflip?: string;
 		keno?: string;
 		limbo?: string;
+		playSession?: string;
+		playSessionOriginal?: string;
 		plinko?: string;
 		pvpCoinflip?: string;
 		range?: string;
@@ -257,6 +259,7 @@ Optional `config` input follows the public SDK extension override shape:
 	objectIds?: {
 		sweetHouse?: string;
 		nftV1Factory?: string;
+		playSessionRegistry?: string;
 	};
 	coins?: {
 		sui?: { coinType?: string; decimals?: number; priceInfoObjectId?: string };
