@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { bcs } from '@mysten/sui/bcs';
+import type { ClientWithCoreApi } from '@mysten/sui/client';
 import { Transaction } from '@mysten/sui/transactions';
 import {
 	fromBase64,
@@ -41,6 +42,31 @@ const CONFIG = {
 	},
 	objectIds: { ...TEST_CONFIG.objectIds, playSessionRegistry: REGISTRY },
 };
+const GAS_BUDGET = 100_000_000n;
+
+/**
+ * A client whose owner holds `coinBalance` in coin objects and `addressBalance` in the address
+ * balance.
+ */
+function balanceClient(coinBalance: bigint, addressBalance = 0n) {
+	const getBalance = vi.fn<(options: { owner: string; coinType: string }) => Promise<unknown>>();
+	getBalance.mockResolvedValue({
+		balance: {
+			balance: String(coinBalance + addressBalance),
+			coinBalance: String(coinBalance),
+			addressBalance: String(addressBalance),
+		},
+	});
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Only getBalance is read.
+	return { client: { core: { getBalance } } as unknown as ClientWithCoreApi, getBalance };
+}
+
+/** Commands once the async deposits resolved, with coin intents left unresolved. */
+async function resolvedCommandNames(tx: Transaction): Promise<Array<string>> {
+	await tx.prepareForSerialization({ supportedIntents: ['CoinWithBalance'] });
+	return commandNames(tx);
+}
+
 const SESSION = {
 	address: SESSION_KEY,
 	termsId: TERMS,
@@ -77,6 +103,7 @@ const playSession = (fn: string) => `${PLAY_SESSION}::play_session::${fn}`;
 
 const open = (options: Partial<Parameters<typeof buildOpenPlaySessionTransaction>[0]>) => () =>
 	buildOpenPlaySessionTransaction({
+		client: balanceClient(0n).client,
 		owner: OWNER,
 		session: SESSION_KEY,
 		coins: [{ coinType: SUI_TYPE_ARG }],
@@ -87,6 +114,7 @@ const open = (options: Partial<Parameters<typeof buildOpenPlaySessionTransaction
 describe('play session opening', () => {
 	it('revokes, opens, authorizes each coin and seals in one owner transaction', () => {
 		const tx = buildOpenPlaySessionTransaction({
+			client: balanceClient(0n).client,
 			owner: OWNER,
 			session: SESSION_KEY,
 			coins: [{ coinType: SUI_TYPE_ARG, stakeLimit: 1_000n, deposit: 5_000n }],
@@ -94,6 +122,7 @@ describe('play session opening', () => {
 			revoke: [{ coinType: SUI_TYPE_ARG, capId: address('e'), allowanceId: address('f') }],
 			gasFloat: 500n,
 			partner: address('9'),
+			name: 'Sugar · iPhone',
 			config: CONFIG,
 		});
 		const data = tx.getData();
@@ -122,6 +151,7 @@ describe('play session opening', () => {
 			'partner',
 		]);
 		const propose = getMoveCall(data, 3);
+		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe('Sugar · iPhone');
 		expect(bcs.option(bcs.u256()).parse(pureBytes(tx, propose.arguments[2]))).toBe('1000');
 		expect(bcs.option(bcs.u64()).parse(pureBytes(tx, propose.arguments[4]))).toBe('1900000000000');
 		// The deposit goes to the owner's address balance and the gas float to the session key.
@@ -130,24 +160,27 @@ describe('play session opening', () => {
 	});
 
 	// A session always ends: without expiresAtMs it lasts one day, and the stake limit defaults to none.
-	it('expires after one day and has no stake limit by default', () => {
+	it('expires after one day, has no stake limit and a default name by default', async () => {
 		vi.spyOn(Date, 'now').mockReturnValue(1_000);
 		const tx = buildOpenPlaySessionTransaction({
+			client: balanceClient(0n).client,
 			owner: OWNER,
 			session: SESSION_KEY,
 			coins: [{ coinType: SUI_TYPE_ARG }],
 			config: CONFIG,
 		});
-		const data = tx.getData();
 
-		expect(commandNames(tx)).toEqual([
+		// Without coin objects, nothing moves to the address balance.
+		expect(await resolvedCommandNames(tx)).toEqual([
 			playSession('open_session'),
 			`${MOVE_STDLIB_ADDRESS}::option::none`,
 			framework('allowance::propose_for_app'),
 			playSession('authorize_coin'),
 			playSession('seal_session'),
 		]);
+		const data = tx.getData();
 		const propose = getMoveCall(data, 2);
+		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe('Sugar play session');
 		expect(bcs.option(bcs.u256()).parse(pureBytes(tx, propose.arguments[2]))).toBe(
 			U256_MAX.toString(),
 		);
@@ -155,6 +188,48 @@ describe('play session opening', () => {
 			(1_000 + 86_400_000).toString(),
 		);
 		vi.restoreAllMocks();
+	});
+
+	it('moves coin objects to the address balance by default, keeping SUI for gas', async () => {
+		const USDC = normalizeStructTag(`${address('7')}::usdc::USDC`);
+		const { client, getBalance } = balanceClient(10_000_000_000n, 2_000n);
+		const tx = buildOpenPlaySessionTransaction({
+			client,
+			owner: OWNER,
+			session: SESSION_KEY,
+			coins: [
+				{ coinType: SUI_TYPE_ARG },
+				{ coinType: USDC },
+				{ coinType: USDC.replace('USDC', 'X'), deposit: 0 },
+			],
+			gasFloat: 500n,
+			gasBudget: GAS_BUDGET,
+			config: CONFIG,
+		});
+		const names = await resolvedCommandNames(tx);
+		const data = tx.getData();
+
+		expect(getBalance.mock.calls.map(([options]) => options.coinType)).toEqual([
+			normalizeStructTag(SUI_TYPE_ARG),
+			USDC,
+		]);
+		expect(names.slice(-6)).toEqual([
+			'$Intent',
+			framework('balance::send_funds'),
+			'$Intent',
+			framework('balance::send_funds'),
+			'$Intent',
+			framework('balance::send_funds'),
+		]);
+		const amounts = data.commands
+			.filter((command) => command.$Intent?.name === 'CoinWithBalance')
+			.map((command) => command.$Intent?.data['balance']);
+		// The address balance plus the coin objects, minus the gas budget and float for SUI.
+		expect(amounts).toEqual([
+			2_000n + 10_000_000_000n - GAS_BUDGET - 500n,
+			2_000n + 10_000_000_000n,
+			500n,
+		]);
 	});
 
 	it('rejects a missing config, no coin, a repeated coin and a zero stake limit', () => {
@@ -288,6 +363,7 @@ describe('play session bets', () => {
 describe('play session end and revocation', () => {
 	it('ends each allowance and refunds the owner from the session key', () => {
 		const tx = buildEndPlaySessionTransaction({
+			client: balanceClient(0n).client,
 			session: SESSION_KEY,
 			termsId: TERMS,
 			allowances: [{ coinType: SUI_TYPE_ARG, allowanceId: ALLOWANCE }],
@@ -303,6 +379,42 @@ describe('play session end and revocation', () => {
 			framework('balance::send_funds'),
 		]);
 		expect(bcs.Address.parse(pureBytes(tx, getMoveCall(data, 2).arguments[1]))).toBe(OWNER);
+	});
+
+	it('refunds all of the session key SUI but the gas budget by default', async () => {
+		const { client, getBalance } = balanceClient(0n, 100_000_000n);
+		const tx = buildEndPlaySessionTransaction({
+			client,
+			session: SESSION_KEY,
+			termsId: TERMS,
+			allowances: [{ coinType: SUI_TYPE_ARG, allowanceId: ALLOWANCE }],
+			refund: { owner: OWNER },
+			config: CONFIG,
+		});
+		const names = await resolvedCommandNames(tx);
+		const data = tx.getData();
+
+		expect(getBalance).toHaveBeenCalledWith({ owner: SESSION_KEY, coinType: SUI_TYPE_ARG });
+		expect(names).toEqual([
+			playSession('end_session'),
+			'$Intent',
+			framework('balance::send_funds'),
+		]);
+		expect(data.gasData.budget).toBe('20000000');
+		expect(data.commands[1]?.$Intent?.data['balance']).toBe(100_000_000n - 20_000_000n);
+	});
+
+	it('refunds nothing when the gas budget takes all of the session key SUI', async () => {
+		const tx = buildEndPlaySessionTransaction({
+			client: balanceClient(0n, 20_000_000n).client,
+			session: SESSION_KEY,
+			termsId: TERMS,
+			allowances: [{ coinType: SUI_TYPE_ARG, allowanceId: ALLOWANCE }],
+			refund: { owner: OWNER },
+			config: CONFIG,
+		});
+
+		expect(await resolvedCommandNames(tx)).toEqual([playSession('end_session')]);
 	});
 
 	it('revokes allowances with their caps', () => {

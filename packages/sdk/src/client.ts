@@ -26,6 +26,7 @@ import {
 } from './contracts/referral/referral.js';
 import { Coin } from './contracts/sui/coin.js';
 import {
+	findPlaySession,
 	listPlaySessionAllowances,
 	listPvPCoinflipGameObjects,
 	optionalOptions,
@@ -60,6 +61,7 @@ import type {
 	CreateGameBetOptions,
 	DepositSweetHouseOptions,
 	EndPlaySessionOptions,
+	FoundPlaySession,
 	Game,
 	GameParameters,
 	GetGameParametersOptions,
@@ -72,6 +74,7 @@ import type {
 	RevokePlaySessionOptions,
 	SugarConfig,
 	SugarExtensionOptions,
+	WithSignal,
 	WithThrowOnError,
 } from './types/index.js';
 import { SUPPORTED_SUI_NETWORKS } from './types/network.type.js';
@@ -311,10 +314,7 @@ export class SugarClient {
 	async getPlaySessionAllowances({
 		owner,
 		signal,
-	}: {
-		owner: string;
-		signal?: AbortSignal | undefined;
-	}): Promise<Array<PlaySessionAllowance>> {
+	}: WithSignal<{ owner: string }>): Promise<Array<PlaySessionAllowance>> {
 		const { appType } = resolvePlaySessionConfig(this.#config);
 		return listPlaySessionAllowances(this.#client, { owner, appType, signal });
 	}
@@ -329,12 +329,26 @@ export class SugarClient {
 	async getOpenedPlaySession({
 		digest,
 		signal,
-	}: {
-		digest: string;
-		signal?: AbortSignal | undefined;
-	}): Promise<OpenedPlaySession> {
+	}: WithSignal<{ digest: string }>): Promise<OpenedPlaySession> {
 		const { termsType } = resolvePlaySessionConfig(this.#config);
 		return readOpenedPlaySession(this.#client, { digest, termsType, signal });
+	}
+
+	/**
+	 * Finds the owner's live session for a session key, from the allowances the owner holds: no
+	 * digest or stored state needed, for example after a page reload.
+	 *
+	 * @param options Owner address, session key address and optional abort signal.
+	 * @returns The terms id, the session's allowances and their expiry, or null when the session has
+	 *   ended or was revoked. An expired session is still returned: `end` closes it.
+	 */
+	async getPlaySession({
+		owner,
+		session,
+		signal,
+	}: WithSignal<{ owner: string; session: string }>): Promise<FoundPlaySession | null> {
+		const { appType, termsType } = resolvePlaySessionConfig(this.#config);
+		return findPlaySession(this.#client, { owner, session, appType, termsType, signal });
 	}
 
 	async #getSimulatedReferralClaimAmount(buildTransaction: () => Transaction): Promise<bigint> {
@@ -421,15 +435,26 @@ export class SugarClient {
 			open: (options: OpenPlaySessionOptions): Transaction => {
 				return buildOpenPlaySessionTransaction({
 					...options,
+					client: this.#client,
 					config: this.#config,
 					partner: this.#partner,
 				});
 			},
-			/** Session key: stops its allowances and can send SUI back to the owner. */
+			/**
+			 * Session key: stops its allowances and sends its SUI back to the owner with `refund`. Call
+			 * it before the same device opens a new session; `revoke` is for a lost session key.
+			 */
 			end: (options: EndPlaySessionOptions): Transaction => {
-				return buildEndPlaySessionTransaction({ ...options, config: this.#config });
+				return buildEndPlaySessionTransaction({
+					...options,
+					client: this.#client,
+					config: this.#config,
+				});
 			},
-			/** Owner: deletes allowances, which ends their sessions at once. */
+			/**
+			 * Owner: deletes allowances, which ends their sessions at once. The SUI left on their session
+			 * keys stays there: only a session key can send it back, with `end`.
+			 */
 			revoke: (options: RevokePlaySessionOptions): Transaction => {
 				return buildRevokePlaySessionTransaction(options);
 			},

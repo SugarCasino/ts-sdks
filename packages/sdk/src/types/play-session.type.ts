@@ -26,7 +26,9 @@ export type PlaySessionCoinOptions = WithCoinType<{
 	stakeLimit?: number | bigint | undefined;
 	/**
 	 * Makes sure the owner's address balance holds at least this amount, moving coin objects of this
-	 * type into it when it holds less. Session stakes draw only from the address balance.
+	 * type into it when it holds less. Session stakes draw only from the address balance. Defaults to
+	 * moving every coin object of this type, except the SUI that pays this transaction's gas and the
+	 * gas float. `0` moves nothing.
 	 */
 	deposit?: number | bigint | undefined;
 }>;
@@ -56,6 +58,11 @@ export type OpenPlaySessionOptions = TransactionSenderOptions & {
 	revoke?: Array<PlaySessionAllowanceRef> | undefined;
 	/** SUI sent to the session address so that it can pay gas, in MIST. */
 	gasFloat?: number | bigint | undefined;
+	/**
+	 * Name stored in each allowance, to tell sessions apart, for example the device. Defaults to
+	 * `Sugar play session`.
+	 */
+	name?: string | undefined;
 };
 
 export type EndPlaySessionOptions = {
@@ -64,8 +71,12 @@ export type EndPlaySessionOptions = {
 	termsId: string;
 	/** The session's allowances to end. */
 	allowances: Array<WithCoinType<{ allowanceId: string }>>;
-	/** SUI the session key sends back to the owner, in MIST. Keep enough for this transaction's gas. */
-	refund?: { owner: string; amount: number | bigint } | undefined;
+	/**
+	 * SUI the session key sends back to the owner, in MIST. Without `amount`, all of the session
+	 * key's SUI but the gas budget, read when the transaction is built.
+	 */
+	refund?: { owner: string; amount?: number | bigint | undefined } | undefined;
+	/** Defaults to 0.02 SUI: whatever this transaction does not spend of it stays on the session key. */
 	gasBudget?: TransactionSenderOptions['gasBudget'];
 };
 
@@ -82,10 +93,22 @@ export type PlaySessionAllowance = PlaySessionAllowanceRef & {
 	/** What it has staked so far. */
 	spent: bigint;
 	expiresAtMs: number | null;
+	/** The name given when the session opened. */
+	name: string;
+	/** Digest of the transaction that opened the session, the last one to touch its cap. */
+	openingDigest: string;
 };
 
 /** What a session opening created, read from its transaction. */
 export type OpenedPlaySession = {
 	termsId: string;
 	allowances: Array<PlaySessionAllowanceRef>;
+};
+
+/** A live session found from the owner's allowances. */
+export type FoundPlaySession = OpenedPlaySession & {
+	/** When its allowances stop working, `null` without an expiry. */
+	expiresAtMs: number | null;
+	/** The name given when the session opened. */
+	name: string;
 };

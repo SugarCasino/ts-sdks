@@ -22,6 +22,7 @@ export type {
 	WheelTransactionOptions,
 	CreateGameBetOptions,
 	EndPlaySessionOptions,
+	FoundPlaySession,
 	Game,
 	OpenedPlaySession,
 	OpenPlaySessionOptions,

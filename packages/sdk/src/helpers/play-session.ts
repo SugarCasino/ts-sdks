@@ -11,11 +11,13 @@ import {
 } from '@mysten/sui/utils';
 import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
 import type {
+	FoundPlaySession,
 	OpenedPlaySession,
 	PlaySessionAllowance,
 	PlaySessionBetOptions,
 	StandardGame,
 	SugarConfig,
+	WithSignal,
 } from '../types/index.js';
 import { optionalOptions } from './options.js';
 
@@ -150,23 +152,30 @@ function allowanceCoinType(type: string): string | null {
 /** The owner's play session allowances, found through the `AllowanceCap` objects the owner holds. */
 export async function listPlaySessionAllowances(
 	client: ClientWithCoreApi,
-	{ owner, appType, signal }: { owner: string; appType: string; signal?: AbortSignal | undefined },
+	{ owner, appType, signal }: WithSignal<{ owner: string; appType: string }>,
 ): Promise<Array<PlaySessionAllowance>> {
-	const capByAllowance = new Map<string, string>();
+	const capByAllowance = new Map<string, { capId: string; openingDigest: string | null }>();
 	let cursor: string | null = null;
 	do {
-		const page: SuiClientTypes.ListOwnedObjectsResponse<{ content: true }> =
+		const page: SuiClientTypes.ListOwnedObjectsResponse<{
+			content: true;
+			previousTransaction: true;
+		}> =
 			// oxlint-disable-next-line no-await-in-loop -- Each page needs the previous page's cursor.
 			await client.core.listOwnedObjects({
 				owner: normalizeSuiAddress(owner),
 				type: ALLOWANCE_CAP_TYPE,
 				cursor,
-				include: { content: true },
+				include: { content: true, previousTransaction: true },
 				...optionalOptions({ signal }),
 			});
 		for (const cap of page.objects) {
 			const { allowance } = AllowanceCap.parse(cap.content);
-			capByAllowance.set(normalizeSuiAddress(allowance), cap.objectId);
+			// The opening created the cap and nothing changes it after.
+			capByAllowance.set(normalizeSuiAddress(allowance), {
+				capId: cap.objectId,
+				openingDigest: cap.previousTransaction,
+			});
 		}
 		cursor = page.hasNextPage ? page.cursor : null;
 	} while (cursor != null);
@@ -187,11 +196,11 @@ export async function listPlaySessionAllowances(
 				return [];
 			}
 			const coinType = allowanceCoinType(object.type);
-			const capId = capByAllowance.get(normalizeSuiAddress(object.objectId));
+			const cap = capByAllowance.get(normalizeSuiAddress(object.objectId));
 			const { settings, current_spend } = Allowance.parse(object.content);
 			if (
 				coinType == null ||
-				capId == null ||
+				cap?.openingDigest == null ||
 				settings.app == null ||
 				normalizeStructTag(settings.app.name) !== appType
 			) {
@@ -202,7 +211,7 @@ export async function listPlaySessionAllowances(
 			return [
 				{
 					coinType,
-					capId,
+					capId: cap.capId,
 					allowanceId: object.objectId,
 					spender: spender === ZERO_ADDRESS ? null : spender,
 					stakeLimit: lifetimeCap === U256_MAX ? null : lifetimeCap,
@@ -211,6 +220,8 @@ export async function listPlaySessionAllowances(
 						settings.expiration_timestamp_ms == null
 							? null
 							: Number(settings.expiration_timestamp_ms),
+					name: settings.name,
+					openingDigest: cap.openingDigest,
 				},
 			];
 		}),
@@ -220,11 +231,7 @@ export async function listPlaySessionAllowances(
 /** The terms and allowances a session opening created, read from its transaction. */
 export async function readOpenedPlaySession(
 	client: ClientWithCoreApi,
-	{
-		digest,
-		termsType,
-		signal,
-	}: { digest: string; termsType: string; signal?: AbortSignal | undefined },
+	{ digest, termsType, signal }: WithSignal<{ digest: string; termsType: string }>,
 ): Promise<OpenedPlaySession> {
 	const result = await client.core.waitForTransaction({
 		digest,
@@ -263,5 +270,49 @@ export async function readOpenedPlaySession(
 			const capId = caps.get(coinType);
 			return capId == null ? [] : [{ coinType, allowanceId, capId }];
 		}),
+	};
+}
+
+/**
+ * The owner's session for the session key `session`, found from the owner's allowances, or null
+ * when it has ended or was revoked. The terms come from the opening transaction of its caps.
+ */
+export async function findPlaySession(
+	client: ClientWithCoreApi,
+	{
+		owner,
+		session,
+		appType,
+		termsType,
+		signal,
+	}: WithSignal<{
+		owner: string;
+		session: string;
+		appType: string;
+		termsType: string;
+	}>,
+): Promise<FoundPlaySession | null> {
+	const spender = normalizeSuiAddress(session);
+	const allowances = (await listPlaySessionAllowances(client, { owner, appType, signal })).filter(
+		(allowance) => allowance.spender === spender,
+	);
+	const [first] = allowances;
+	if (first == null) {
+		return null;
+	}
+	const { termsId } = await readOpenedPlaySession(client, {
+		digest: first.openingDigest,
+		termsType,
+		signal,
+	});
+	return {
+		termsId,
+		allowances: allowances.map(({ coinType, allowanceId, capId }) => ({
+			coinType,
+			allowanceId,
+			capId,
+		})),
+		expiresAtMs: first.expiresAtMs,
+		name: first.name,
 	};
 }

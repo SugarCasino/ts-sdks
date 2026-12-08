@@ -11,6 +11,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { Allowance, AllowanceCap } from '../../../src/contracts/sui/allowance.js';
 import {
+	findPlaySession,
 	listPlaySessionAllowances,
 	readOpenedPlaySession,
 	resolvePlaySessionConfig,
@@ -70,49 +71,59 @@ describe('play session config', () => {
 	});
 });
 
+const LIVE = address('d');
+const ENDED = address('e');
+
+/** An owner with a live session allowance, an ended one and one bound to another app. */
+function ownerAllowances() {
+	const live = LIVE;
+	const ended = ENDED;
+	const foreign = address('f');
+	const capOf = (allowance: string) =>
+		AllowanceCap.serialize({ id: address('0'), allowance }).toBytes();
+	const listOwnedObjects = vi.fn<(options: unknown) => Promise<unknown>>().mockResolvedValue({
+		objects: [live, ended, foreign].map((allowance, index) => ({
+			objectId: address(String(index + 6)),
+			content: capOf(allowance),
+			previousTransaction: `opening-${index}`,
+		})),
+		hasNextPage: false,
+		cursor: null,
+	});
+	const getObjects = vi.fn<(options: unknown) => Promise<unknown>>().mockResolvedValue({
+		objects: [
+			{
+				objectId: live,
+				type: ALLOWANCE_TYPE,
+				content: allowanceContent({ app: APP_TYPE, spender: SESSION_KEY, lifetimeCap: 1_000n }),
+			},
+			{
+				objectId: ended,
+				type: ALLOWANCE_TYPE,
+				content: allowanceContent({
+					app: APP_TYPE,
+					spender: address('0'),
+					// What `open` stores without a stake limit.
+					lifetimeCap: U256_MAX,
+				}),
+			},
+			{
+				objectId: foreign,
+				type: ALLOWANCE_TYPE,
+				content: allowanceContent({
+					app: normalizeStructTag(`${address('4')}::other::App`),
+					spender: SESSION_KEY,
+					lifetimeCap: null,
+				}),
+			},
+		],
+	});
+	return { live, ended, listOwnedObjects, getObjects };
+}
+
 describe('listPlaySessionAllowances', () => {
 	it('keeps the allowances bound to Sugar play sessions and reports an ended session', async () => {
-		const live = address('d');
-		const ended = address('e');
-		const foreign = address('f');
-		const capOf = (allowance: string) =>
-			AllowanceCap.serialize({ id: address('0'), allowance }).toBytes();
-		const listOwnedObjects = vi.fn<(options: unknown) => Promise<unknown>>().mockResolvedValue({
-			objects: [live, ended, foreign].map((allowance, index) => ({
-				objectId: address(String(index + 6)),
-				content: capOf(allowance),
-			})),
-			hasNextPage: false,
-			cursor: null,
-		});
-		const getObjects = vi.fn<(options: unknown) => Promise<unknown>>().mockResolvedValue({
-			objects: [
-				{
-					objectId: live,
-					type: ALLOWANCE_TYPE,
-					content: allowanceContent({ app: APP_TYPE, spender: SESSION_KEY, lifetimeCap: 1_000n }),
-				},
-				{
-					objectId: ended,
-					type: ALLOWANCE_TYPE,
-					content: allowanceContent({
-						app: APP_TYPE,
-						spender: address('0'),
-						// What `open` stores without a stake limit.
-						lifetimeCap: U256_MAX,
-					}),
-				},
-				{
-					objectId: foreign,
-					type: ALLOWANCE_TYPE,
-					content: allowanceContent({
-						app: normalizeStructTag(`${address('4')}::other::App`),
-						spender: SESSION_KEY,
-						lifetimeCap: null,
-					}),
-				},
-			],
-		});
+		const { listOwnedObjects, getObjects } = ownerAllowances();
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
 		const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
 
@@ -131,20 +142,24 @@ describe('listPlaySessionAllowances', () => {
 			{
 				coinType: SUI_TYPE_ARG,
 				capId: address('6'),
-				allowanceId: live,
+				allowanceId: LIVE,
 				spender: SESSION_KEY,
 				stakeLimit: 1_000n,
 				spent: 40n,
 				expiresAtMs: 1_900_000_000_000,
+				name: 'Sugar play session',
+				openingDigest: 'opening-0',
 			},
 			{
 				coinType: SUI_TYPE_ARG,
 				capId: address('7'),
-				allowanceId: ended,
+				allowanceId: ENDED,
 				spender: null,
 				stakeLimit: null,
 				spent: 40n,
 				expiresAtMs: 1_900_000_000_000,
+				name: 'Sugar play session',
+				openingDigest: 'opening-1',
 			},
 		]);
 	});
@@ -214,5 +229,56 @@ describe('readOpenedPlaySession', () => {
 
 		await expect(read(failed)).rejects.toThrow('failed');
 		await expect(read(empty)).rejects.toThrow('opened no play session');
+	});
+});
+
+/** The owner's allowances and an opening transaction that created terms. */
+function findClient() {
+	const waitForTransaction = vi.fn<(options: unknown) => Promise<unknown>>().mockResolvedValue({
+		$kind: 'Transaction',
+		Transaction: {
+			effects: { changedObjects: [created(address('c'))] },
+			objectTypes: { [address('c')]: TERMS_TYPE },
+		},
+	});
+	const core = { ...ownerAllowances(), waitForTransaction };
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
+	return { client: { core } as unknown as ClientWithCoreApi, waitForTransaction };
+}
+
+describe('findPlaySession', () => {
+	it('finds the live session of a session key from the opening of its caps', async () => {
+		const { client: sui, waitForTransaction } = findClient();
+
+		await expect(
+			findPlaySession(sui, {
+				owner: OWNER,
+				session: SESSION_KEY,
+				appType: APP_TYPE,
+				termsType: TERMS_TYPE,
+			}),
+		).resolves.toEqual({
+			termsId: address('c'),
+			allowances: [{ coinType: SUI_TYPE_ARG, allowanceId: LIVE, capId: address('6') }],
+			expiresAtMs: 1_900_000_000_000,
+			name: 'Sugar play session',
+		});
+		expect(waitForTransaction).toHaveBeenCalledWith(
+			expect.objectContaining({ digest: 'opening-0' }),
+		);
+	});
+
+	it('returns null for a session key without a live allowance', async () => {
+		const { client: sui, waitForTransaction } = findClient();
+
+		await expect(
+			findPlaySession(sui, {
+				owner: OWNER,
+				session: address('9'),
+				appType: APP_TYPE,
+				termsType: TERMS_TYPE,
+			}),
+		).resolves.toBeNull();
+		expect(waitForTransaction).not.toHaveBeenCalled();
 	});
 });

@@ -24,6 +24,11 @@ export type WithClient<T> = T & {
 	client: ClientWithCoreApi;
 };
 
+/** Adds an optional signal that aborts the reads. */
+export type WithSignal<T = unknown> = T & {
+	signal?: AbortSignal | undefined;
+};
+
 export type WithGame<T, TGame extends Game = Game> = T & {
 	game: TGame;
 };
