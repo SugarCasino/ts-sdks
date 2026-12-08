@@ -34,7 +34,6 @@ import {
 	type PvPCoinflipGameWithCoinType,
 	readCache,
 	readGameParameters,
-	readOpenedPlaySession,
 	resolvePartnerAddress,
 	resolvePlaySessionConfig,
 	resolveSugarConfig,
@@ -66,7 +65,6 @@ import type {
 	GameParameters,
 	GetGameParametersOptions,
 	MintNftV1Options,
-	OpenedPlaySession,
 	OpenPlaySessionOptions,
 	PlaySessionAllowance,
 	PvPCoinflipGameOptions,
@@ -320,23 +318,9 @@ export class SugarClient {
 	}
 
 	/**
-	 * Reads what an executed `tx.playSession.open` transaction created: the session's terms and one
-	 * allowance with its cap per coin. Waits for the transaction to be indexed.
-	 *
-	 * @param options Digest of the opening transaction and optional abort signal.
-	 * @returns The terms id and the allowances the session key bets with.
-	 */
-	async getOpenedPlaySession({
-		digest,
-		signal,
-	}: WithSignal<{ digest: string }>): Promise<OpenedPlaySession> {
-		const { termsType } = resolvePlaySessionConfig(this.#config);
-		return readOpenedPlaySession(this.#client, { digest, termsType, signal });
-	}
-
-	/**
 	 * Finds the owner's live session for a session key, from the allowances the owner holds: no
-	 * digest or stored state needed, for example after a page reload.
+	 * digest or stored state needed, right after `tx.playSession.open` is executed or after a page
+	 * reload.
 	 *
 	 * @param options Owner address, session key address and optional abort signal.
 	 * @returns The terms id, the session's allowances and their expiry, or null when the session has

@@ -24,7 +24,6 @@ export type {
 	EndPlaySessionOptions,
 	FoundPlaySession,
 	Game,
-	OpenedPlaySession,
 	OpenPlaySessionOptions,
 	PlaySessionAllowance,
 	PlaySessionAllowanceRef,

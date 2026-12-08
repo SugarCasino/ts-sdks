@@ -256,7 +256,7 @@ export function buildStandardTransaction(
 			'session: {',
 			`\taddress: sessionKeypair.toSuiAddress(), // ${session.address}`,
 			`\ttermsId: '${session.termsId}',`,
-			'\tallowances, // from getOpenedPlaySession',
+			'\tallowances, // from getPlaySession',
 			'},',
 		);
 	}

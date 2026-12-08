@@ -210,7 +210,7 @@ The extension exposes:
 - `serializeTransactionToBase64({ transaction, ...options })`
 - `getPvPCoinflipGames(options?)`
 - `getPvPCoinflipGamesPage(options?)`
-- `getPlaySessionAllowances({ owner })`, `getOpenedPlaySession({ digest })` and `getPlaySession({ owner, session })`, see [Play sessions](#play-sessions)
+- `getPlaySessionAllowances({ owner })` and `getPlaySession({ owner, session })`, see [Play sessions](#play-sessions)
 - `bcs`
 - `tx`
 - `view`
@@ -440,18 +440,14 @@ const openTx = client.sugar.tx.playSession.open({
 	gasFloat: 500_000_000n,
 	name: 'Sugar · iPhone',
 });
-// Sign and execute openTx with the owner's wallet, then:
-const { termsId, allowances } = await client.sugar.getOpenedPlaySession({ digest });
-```
-
-Later, for example after a page reload, find the session again from the owner and the session key's address alone:
-
-```ts
+// Sign and execute openTx with the owner's wallet and wait for it, then:
 const found = await client.sugar.getPlaySession({ owner, session });
 // null once the session has ended or was revoked
+if (found == null) throw new Error('No live play session.');
+const { termsId, allowances } = found;
 ```
 
-It reads the owner's allowances for that session key and the terms from the transaction that opened them. `found.expiresAtMs` tells whether the session still works: an expired session is still returned so that `end` can close it.
+`getPlaySession` needs only the owner and the session key's address, so the same call finds the session again later, for example after a page reload. It reads the owner's allowances for that session key and the terms from the transaction that opened them. `found.expiresAtMs` tells whether the session still works: an expired session is still returned so that `end` can close it.
 
 - `coins` takes one entry per coin type. `stakeLimit` caps what the session may stake over its life; omit it for no limit.
 - Session stakes draw only from the owner's address balance. By default the opening moves every coin object of each session coin into it, keeping in SUI coins the gas budget and `gasFloat`. `deposit` instead makes sure it holds at least that amount, and `deposit: 0` moves nothing.
@@ -476,7 +472,7 @@ const betTx = client.sugar.tx.createGameBet({
 await client.signAndExecuteTransaction({ signer: sessionKey, transaction: betTx });
 ```
 
-- `session` takes what `getOpenedPlaySession` or `getPlaySession` returned; the bet spends the allowance of its coin type.
+- `session` takes what `getPlaySession` returned; the bet spends the allowance of its coin type.
 - The transaction sender is the session key. `owner` stays the player: the stake comes from the owner's address balance and the payout goes to the owner.
 - `cashStake: 0` makes a bet paid only by the owner's free bet.
 - Metadata keys must be allowed by the session registry. Every other key aborts the bet.

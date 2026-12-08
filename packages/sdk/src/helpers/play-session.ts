@@ -3,16 +3,10 @@
 
 import type { ClientWithCoreApi, SuiClientTypes } from '@mysten/sui/client';
 import type { Transaction, TransactionArgument, TransactionResult } from '@mysten/sui/transactions';
-import {
-	normalizeStructTag,
-	normalizeSuiAddress,
-	parseStructTag,
-	SUI_FRAMEWORK_ADDRESS,
-} from '@mysten/sui/utils';
+import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
 import type {
 	FoundPlaySession,
-	OpenedPlaySession,
 	PlaySessionAllowance,
 	PlaySessionBetOptions,
 	StandardGame,
@@ -228,11 +222,11 @@ export async function listPlaySessionAllowances(
 	);
 }
 
-/** The terms and allowances a session opening created, read from its transaction. */
-export async function readOpenedPlaySession(
+/** The `SessionTerms` object the opening transaction `digest` created. */
+async function readPlaySessionTermsId(
 	client: ClientWithCoreApi,
 	{ digest, termsType, signal }: WithSignal<{ digest: string; termsType: string }>,
-): Promise<OpenedPlaySession> {
+): Promise<string> {
 	const result = await client.core.waitForTransaction({
 		digest,
 		include: { effects: true, objectTypes: true },
@@ -242,35 +236,14 @@ export async function readOpenedPlaySession(
 		throw new Error(`Play session opening ${digest} failed.`);
 	}
 	const { effects, objectTypes } = result.Transaction;
-	let termsId: string | null = null;
-	const caps = new Map<string, string>();
-	const allowances = new Map<string, string>();
-	for (const { objectId, idOperation } of effects.changedObjects) {
+	const terms = effects.changedObjects.find(({ objectId, idOperation }) => {
 		const type = objectTypes[objectId];
-		if (idOperation !== 'Created' || type == null) {
-			continue;
-		}
-		if (normalizeStructTag(type) === termsType) {
-			termsId = objectId;
-			continue;
-		}
-		const { address, module, name } = parseStructTag(type);
-		const coinType =
-			address === SUI_FRAMEWORK_ADDRESS && module === 'allowance' ? allowanceCoinType(type) : null;
-		if (coinType != null && (name === 'Allowance' || name === 'AllowanceCap')) {
-			(name === 'AllowanceCap' ? caps : allowances).set(coinType, objectId);
-		}
-	}
-	if (termsId == null) {
+		return idOperation === 'Created' && type != null && normalizeStructTag(type) === termsType;
+	});
+	if (terms == null) {
 		throw new Error(`Transaction ${digest} opened no play session.`);
 	}
-	return {
-		termsId,
-		allowances: [...allowances].flatMap(([coinType, allowanceId]) => {
-			const capId = caps.get(coinType);
-			return capId == null ? [] : [{ coinType, allowanceId, capId }];
-		}),
-	};
+	return terms.objectId;
 }
 
 /**
@@ -300,13 +273,12 @@ export async function findPlaySession(
 	if (first == null) {
 		return null;
 	}
-	const { termsId } = await readOpenedPlaySession(client, {
-		digest: first.openingDigest,
-		termsType,
-		signal,
-	});
 	return {
-		termsId,
+		termsId: await readPlaySessionTermsId(client, {
+			digest: first.openingDigest,
+			termsType,
+			signal,
+		}),
 		allowances: allowances.map(({ coinType, allowanceId, capId }) => ({
 			coinType,
 			allowanceId,

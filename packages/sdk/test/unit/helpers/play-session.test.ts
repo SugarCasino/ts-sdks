@@ -13,7 +13,6 @@ import { Allowance, AllowanceCap } from '../../../src/contracts/sui/allowance.js
 import {
 	findPlaySession,
 	listPlaySessionAllowances,
-	readOpenedPlaySession,
 	resolvePlaySessionConfig,
 	U256_MAX,
 } from '../../../src/helpers/play-session.js';
@@ -26,7 +25,6 @@ const PLAY_SESSION = address('1');
 const APP_TYPE = normalizeStructTag(`${PLAY_SESSION}::play_session::SugarPlay`);
 const TERMS_TYPE = normalizeStructTag(`${PLAY_SESSION}::play_session::SessionTerms`);
 const ALLOWANCE_TYPE = `${SUI_FRAMEWORK_ADDRESS}::allowance::Allowance<${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>>`;
-const CAP_TYPE = `${SUI_FRAMEWORK_ADDRESS}::allowance::AllowanceCap<${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>>`;
 
 function allowanceContent({
 	app,
@@ -165,99 +163,49 @@ describe('listPlaySessionAllowances', () => {
 	});
 });
 
-const created = (objectId: string) => ({ objectId, idOperation: 'Created' });
-
-const read = (client: unknown) =>
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
-	readOpenedPlaySession(client as ClientWithCoreApi, {
-		digest: 'd',
-		termsType: TERMS_TYPE,
-	});
-
-describe('readOpenedPlaySession', () => {
-	it('reads the created terms and each allowance with its cap', async () => {
-		const waitForTransaction = vi.fn<(options: unknown) => Promise<unknown>>().mockResolvedValue({
-			$kind: 'Transaction',
-			Transaction: {
-				effects: {
-					changedObjects: [
-						created(address('c')),
-						created(address('d')),
-						created(address('e')),
-						{ objectId: address('9'), idOperation: 'None' },
-					],
-				},
-				objectTypes: {
-					[address('c')]: TERMS_TYPE,
-					[address('d')]: ALLOWANCE_TYPE,
-					[address('e')]: CAP_TYPE,
-					[address('9')]:
-						`${SUI_FRAMEWORK_ADDRESS}::coin::Coin<${SUI_FRAMEWORK_ADDRESS}::sui::SUI>`,
-				},
-			},
-		});
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
-		const client = { core: { waitForTransaction } } as unknown as ClientWithCoreApi;
-
-		await expect(
-			readOpenedPlaySession(client, {
-				digest: 'digest',
-				termsType: TERMS_TYPE,
-			}),
-		).resolves.toEqual({
-			termsId: address('c'),
-			allowances: [{ coinType: SUI_TYPE_ARG, allowanceId: address('d'), capId: address('e') }],
-		});
-	});
-
-	it('rejects a failed opening and a transaction without terms', async () => {
-		const failed = {
-			core: {
-				waitForTransaction: vi
-					.fn<(options: unknown) => Promise<unknown>>()
-					.mockResolvedValue({ $kind: 'FailedTransaction' }),
-			},
-		};
-		const empty = {
-			core: {
-				waitForTransaction: vi.fn<(options: unknown) => Promise<unknown>>().mockResolvedValue({
-					$kind: 'Transaction',
-					Transaction: { effects: { changedObjects: [] }, objectTypes: {} },
-				}),
-			},
-		};
-
-		await expect(read(failed)).rejects.toThrow('failed');
-		await expect(read(empty)).rejects.toThrow('opened no play session');
-	});
-});
-
-/** The owner's allowances and an opening transaction that created terms. */
-function findClient() {
-	const waitForTransaction = vi.fn<(options: unknown) => Promise<unknown>>().mockResolvedValue({
-		$kind: 'Transaction',
-		Transaction: {
-			effects: { changedObjects: [created(address('c'))] },
-			objectTypes: { [address('c')]: TERMS_TYPE },
+/** An opening transaction that created terms, their allowance and its cap. */
+const OPENING = {
+	$kind: 'Transaction',
+	Transaction: {
+		effects: {
+			changedObjects: [
+				{ objectId: address('9'), idOperation: 'None' },
+				{ objectId: LIVE, idOperation: 'Created' },
+				{ objectId: address('c'), idOperation: 'Created' },
+			],
 		},
-	});
+		objectTypes: {
+			// Terms the transaction only read are not the ones it opened.
+			[address('9')]: TERMS_TYPE,
+			[LIVE]: ALLOWANCE_TYPE,
+			[address('c')]: TERMS_TYPE,
+		},
+	},
+};
+
+/** The owner's allowances and the transaction their caps report as the opening. */
+function findClient(opening: unknown = OPENING) {
+	const waitForTransaction = vi
+		.fn<(options: unknown) => Promise<unknown>>()
+		.mockResolvedValue(opening);
 	const core = { ...ownerAllowances(), waitForTransaction };
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
 	return { client: { core } as unknown as ClientWithCoreApi, waitForTransaction };
 }
 
+const find = (client: ClientWithCoreApi) =>
+	findPlaySession(client, {
+		owner: OWNER,
+		session: SESSION_KEY,
+		appType: APP_TYPE,
+		termsType: TERMS_TYPE,
+	});
+
 describe('findPlaySession', () => {
 	it('finds the live session of a session key from the opening of its caps', async () => {
 		const { client: sui, waitForTransaction } = findClient();
 
-		await expect(
-			findPlaySession(sui, {
-				owner: OWNER,
-				session: SESSION_KEY,
-				appType: APP_TYPE,
-				termsType: TERMS_TYPE,
-			}),
-		).resolves.toEqual({
+		await expect(find(sui)).resolves.toEqual({
 			termsId: address('c'),
 			allowances: [{ coinType: SUI_TYPE_ARG, allowanceId: LIVE, capId: address('6') }],
 			expiresAtMs: 1_900_000_000_000,
@@ -266,6 +214,17 @@ describe('findPlaySession', () => {
 		expect(waitForTransaction).toHaveBeenCalledWith(
 			expect.objectContaining({ digest: 'opening-0' }),
 		);
+	});
+
+	it('rejects a failed opening and an opening without terms', async () => {
+		const failed = findClient({ $kind: 'FailedTransaction' });
+		const empty = findClient({
+			$kind: 'Transaction',
+			Transaction: { effects: { changedObjects: [] }, objectTypes: {} },
+		});
+
+		await expect(find(failed.client)).rejects.toThrow('failed');
+		await expect(find(empty.client)).rejects.toThrow('opened no play session');
 	});
 
 	it('returns null for a session key without a live allowance', async () => {

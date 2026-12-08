@@ -14,8 +14,8 @@ export type PlaySessionBetOptions = {
 	/** The session's frozen `SessionTerms` object. */
 	termsId: string;
 	/**
-	 * The session's allowances, as `getOpenedPlaySession` returns them. The bet spends the one of its
-	 * coin type.
+	 * The session's allowances, as `getPlaySession` returns them. The bet spends the one of its coin
+	 * type.
 	 */
 	allowances: Array<WithCoinType<{ allowanceId: string }>>;
 };
@@ -99,14 +99,10 @@ export type PlaySessionAllowance = PlaySessionAllowanceRef & {
 	openingDigest: string;
 };
 
-/** What a session opening created, read from its transaction. */
-export type OpenedPlaySession = {
+/** A live session found from the owner's allowances. */
+export type FoundPlaySession = {
 	termsId: string;
 	allowances: Array<PlaySessionAllowanceRef>;
-};
-
-/** A live session found from the owner's allowances. */
-export type FoundPlaySession = OpenedPlaySession & {
 	/** When its allowances stop working, `null` without an expiry. */
 	expiresAtMs: number | null;
 	/** The name given when the session opened. */
