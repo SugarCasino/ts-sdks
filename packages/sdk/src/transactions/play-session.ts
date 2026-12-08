@@ -5,8 +5,7 @@ import type { Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { none } from '../contracts/stdlib/option.js';
 import { proposeForApp, RateLimit, revoke as revokeAllowance } from '../contracts/sui/allowance.js';
-import { Balance } from '../contracts/sui/balance.js';
-import { sendFunds } from '../contracts/sui/coin.js';
+import { Balance, sendFunds } from '../contracts/sui/balance.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { playSessionCall, resolvePlaySessionConfig, U256_MAX } from '../helpers/play-session.js';
 import type {
@@ -96,7 +95,7 @@ export function buildOpenPlaySessionTransaction(
 			tx.add(
 				sendFunds({
 					typeArguments: [coinType],
-					arguments: [tx.coin({ type: coinType, balance: amount }), normalizeSuiAddress(owner)],
+					arguments: [tx.balance({ type: coinType, balance: amount }), normalizeSuiAddress(owner)],
 				}),
 			);
 		}
@@ -106,7 +105,7 @@ export function buildOpenPlaySessionTransaction(
 		tx.add(
 			sendFunds({
 				typeArguments: [SUI_TYPE_ARG],
-				arguments: [tx.coin({ type: SUI_TYPE_ARG, balance: float }), session],
+				arguments: [tx.balance({ type: SUI_TYPE_ARG, balance: float }), session],
 			}),
 		);
 	}
@@ -132,7 +131,7 @@ export function buildEndPlaySessionTransaction(
 			sendFunds({
 				typeArguments: [SUI_TYPE_ARG],
 				arguments: [
-					tx.coin({ type: SUI_TYPE_ARG, balance: amount, useGasCoin: false }),
+					tx.balance({ type: SUI_TYPE_ARG, balance: amount, useGasCoin: false }),
 					normalizeSuiAddress(refund.owner),
 				],
 			}),

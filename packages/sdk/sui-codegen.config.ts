@@ -48,9 +48,12 @@ const config: SuiCodegenConfig = {
 						types: ['Allowance', 'AllowanceCap'],
 						functions: ['propose_for_app', 'revoke'],
 					},
+					balance: {
+						types: ['Balance'],
+						functions: ['send_funds'],
+					},
 					coin: {
 						types: ['Coin'],
-						functions: ['send_funds'],
 					},
 				},
 			},

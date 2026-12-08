@@ -107,9 +107,9 @@ describe('play session opening', () => {
 			playSession('authorize_coin'),
 			playSession('seal_session'),
 			'$Intent',
-			framework('coin::send_funds'),
+			framework('balance::send_funds'),
 			'$Intent',
-			framework('coin::send_funds'),
+			framework('balance::send_funds'),
 		]);
 		// The allowance is bound to SugarPlay of the package version that defined it.
 		expect(getMoveCall(data, 3).typeArguments).toEqual([
@@ -300,7 +300,7 @@ describe('play session end and revocation', () => {
 		expect(commandNames(tx)).toEqual([
 			playSession('end_session'),
 			'$Intent',
-			framework('coin::send_funds'),
+			framework('balance::send_funds'),
 		]);
 		expect(bcs.Address.parse(pureBytes(tx, getMoveCall(data, 2).arguments[1]))).toBe(OWNER);
 	});
