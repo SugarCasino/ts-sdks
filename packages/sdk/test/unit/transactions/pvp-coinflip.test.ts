@@ -3,7 +3,7 @@
 
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Transaction } from '@mysten/sui/transactions';
-import { fromHex, normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import { fromHex, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	buildCancelPvPCoinflipTransaction,
@@ -21,7 +21,7 @@ describe('pvp coinflip transaction builder', () => {
 	it('builds create and cancel transactions with configured package overrides', () => {
 		const createTx = buildCreatePvPCoinflipTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1_000,
 			side: 'tails',
 			isPrivate: true,
@@ -29,7 +29,7 @@ describe('pvp coinflip transaction builder', () => {
 		});
 		const cancelTx = buildCancelPvPCoinflipTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			gameId: '0x999',
 			config: TEST_CONFIG,
 		});
@@ -67,7 +67,7 @@ describe('pvp coinflip transaction builder', () => {
 
 		buildWithMock({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1000,
 			side: 'tails',
 			isPrivate: true,
@@ -78,7 +78,7 @@ describe('pvp coinflip transaction builder', () => {
 
 		const options = getFirstMockArg(createGame);
 		expect(options.package).toBe(TEST_CONFIG.packageIds.pvpCoinflip);
-		expect(options.typeArguments).toEqual([normalizeStructTag('0x2::sui::SUI')]);
+		expect(options.typeArguments).toEqual([SUI_TYPE_ARG]);
 		expect(options.arguments[0]).toBe(TEST_CONFIG.objectIds.sweetHouse);
 		expect(options.arguments[2]).toBe(true);
 		expect(options.arguments[3]).toBe(true);
@@ -177,7 +177,7 @@ describe('pvp coinflip transaction builder', () => {
 
 		buildWithMock({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			gameId: '0x999',
 			config: TEST_CONFIG,
 		});

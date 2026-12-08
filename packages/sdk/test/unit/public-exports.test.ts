@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import packageJson from '../../package.json' with { type: 'json' };
 import type { SugarClient } from '../../src/client.js';
@@ -107,7 +108,7 @@ describe('public source subpath modules', () => {
 		expect(isMoveFloat({ mant: '0', exp: { bits: '0' }, is_negative: false })).toBe(true);
 		expect(isMoveFloat({ mant: '0', exp: { bits: 0 }, is_negative: false })).toBe(false);
 		expect(parseGameEvent).toBeTypeOf('function');
-		expect(parseCoinType(`0x${'a'.repeat(64)}::pvp_coinflip::Game<0x2::sui::SUI>`)).toBe(
+		expect(parseCoinType(`0x${'a'.repeat(64)}::pvp_coinflip::Game<${SUI_TYPE_ARG}>`)).toBe(
 			'0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI',
 		);
 		expect(toBigInt(1)).toBe(1n);
@@ -154,7 +155,7 @@ describe('public source subpath modules', () => {
 	it('describes public game options without the internal config', () => {
 		const join: JoinPvPCoinflipTransactionOptions = {
 			owner: '0x1',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			gameId: '0x3',
 		};
 

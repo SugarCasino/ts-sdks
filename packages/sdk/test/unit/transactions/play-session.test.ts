@@ -3,8 +3,16 @@
 
 import { bcs } from '@mysten/sui/bcs';
 import { Transaction } from '@mysten/sui/transactions';
-import { fromBase64, normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import {
+	fromBase64,
+	MOVE_STDLIB_ADDRESS,
+	normalizeStructTag,
+	normalizeSuiAddress,
+	SUI_FRAMEWORK_ADDRESS,
+	SUI_TYPE_ARG,
+} from '@mysten/sui/utils';
 import { describe, expect, it, vi } from 'vitest';
+import { U256_MAX } from '../../../src/helpers/play-session.js';
 import { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
 import { buildKenoTransaction } from '../../../src/transactions/keno.js';
 import {
@@ -24,7 +32,6 @@ const OWNER = address('a');
 const SESSION_KEY = address('b');
 const TERMS = address('c');
 const ALLOWANCE = address('d');
-const SUI = normalizeStructTag('0x2::sui::SUI');
 const CONFIG = {
 	...TEST_CONFIG,
 	packageIds: {
@@ -34,7 +41,14 @@ const CONFIG = {
 	},
 	objectIds: { ...TEST_CONFIG.objectIds, playSessionRegistry: REGISTRY },
 };
-const SESSION = { address: SESSION_KEY, termsId: TERMS, allowanceId: ALLOWANCE };
+const SESSION = {
+	address: SESSION_KEY,
+	termsId: TERMS,
+	allowances: [
+		{ coinType: `${SUI_FRAMEWORK_ADDRESS}::coin::COIN`, allowanceId: address('f') },
+		{ coinType: SUI_TYPE_ARG, allowanceId: ALLOWANCE },
+	],
+};
 
 /** `package::module::function` of every Move call, and the kind of every other command. */
 function commandNames(tx: Transaction): Array<string> {
@@ -58,17 +72,26 @@ function pureBytes(
 	return fromBase64(input.Pure.bytes);
 }
 
-const framework = (name: string) => `${normalizeSuiAddress('0x2')}::${name}`;
+const framework = (name: string) => `${SUI_FRAMEWORK_ADDRESS}::${name}`;
 const playSession = (fn: string) => `${PLAY_SESSION}::play_session::${fn}`;
+
+const open = (options: Partial<Parameters<typeof buildOpenPlaySessionTransaction>[0]>) => () =>
+	buildOpenPlaySessionTransaction({
+		owner: OWNER,
+		session: SESSION_KEY,
+		coins: [{ coinType: SUI_TYPE_ARG }],
+		config: CONFIG,
+		...options,
+	});
 
 describe('play session opening', () => {
 	it('revokes, opens, authorizes each coin and seals in one owner transaction', () => {
 		const tx = buildOpenPlaySessionTransaction({
 			owner: OWNER,
 			session: SESSION_KEY,
-			coins: [{ coinType: SUI, stakeLimit: 1_000n, deposit: 5_000n }],
+			coins: [{ coinType: SUI_TYPE_ARG, stakeLimit: 1_000n, deposit: 5_000n }],
 			expiresAtMs: 1_900_000_000_000n,
-			revoke: [{ coinType: SUI, capId: address('e'), allowanceId: address('f') }],
+			revoke: [{ coinType: SUI_TYPE_ARG, capId: address('e'), allowanceId: address('f') }],
 			gasFloat: 500n,
 			partner: address('9'),
 			config: CONFIG,
@@ -79,7 +102,7 @@ describe('play session opening', () => {
 		expect(commandNames(tx)).toEqual([
 			framework('allowance::revoke'),
 			playSession('open_session'),
-			`${normalizeSuiAddress('0x1')}::option::none`,
+			`${MOVE_STDLIB_ADDRESS}::option::none`,
 			framework('allowance::propose_for_app'),
 			playSession('authorize_coin'),
 			playSession('seal_session'),
@@ -90,7 +113,7 @@ describe('play session opening', () => {
 		]);
 		// The allowance is bound to SugarPlay of the package version that defined it.
 		expect(getMoveCall(data, 3).typeArguments).toEqual([
-			normalizeStructTag(`0x2::balance::Balance<${SUI}>`),
+			normalizeStructTag(`${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>`),
 			normalizeStructTag(`${PLAY_SESSION_ORIGINAL}::play_session::SugarPlay`),
 		]);
 		// The partner is pinned in the terms.
@@ -106,44 +129,42 @@ describe('play session opening', () => {
 		expect(bcs.Address.parse(pureBytes(tx, getMoveCall(data, 9).arguments[1]))).toBe(SESSION_KEY);
 	});
 
-	it('adds a rate limit that never binds, and no limit, when the session has no expiry', () => {
+	// A session always ends: without expiresAtMs it lasts one day, and the stake limit defaults to none.
+	it('expires after one day and has no stake limit by default', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(1_000);
 		const tx = buildOpenPlaySessionTransaction({
 			owner: OWNER,
 			session: SESSION_KEY,
-			coins: [{ coinType: SUI }],
+			coins: [{ coinType: SUI_TYPE_ARG }],
 			config: CONFIG,
 		});
 		const data = tx.getData();
 
 		expect(commandNames(tx)).toEqual([
 			playSession('open_session'),
-			framework('allowance::periodic_rate_limit'),
-			`${normalizeSuiAddress('0x1')}::option::some`,
+			`${MOVE_STDLIB_ADDRESS}::option::none`,
 			framework('allowance::propose_for_app'),
 			playSession('authorize_coin'),
 			playSession('seal_session'),
 		]);
-		const propose = getMoveCall(data, 3);
+		const propose = getMoveCall(data, 2);
 		expect(bcs.option(bcs.u256()).parse(pureBytes(tx, propose.arguments[2]))).toBe(
-			((1n << 256n) - 1n).toString(),
+			U256_MAX.toString(),
 		);
-		expect(bcs.option(bcs.u64()).parse(pureBytes(tx, propose.arguments[4]))).toBeNull();
+		expect(bcs.option(bcs.u64()).parse(pureBytes(tx, propose.arguments[4]))).toBe(
+			(1_000 + 86_400_000).toString(),
+		);
+		vi.restoreAllMocks();
 	});
 
 	it('rejects a missing config, no coin, a repeated coin and a zero stake limit', () => {
-		const open = (options: Partial<Parameters<typeof buildOpenPlaySessionTransaction>[0]>) => () =>
-			buildOpenPlaySessionTransaction({
-				owner: OWNER,
-				session: SESSION_KEY,
-				coins: [{ coinType: SUI }],
-				config: CONFIG,
-				...options,
-			});
-
 		expect(open({ config: TEST_CONFIG })).toThrow(TypeError);
 		expect(open({ coins: [] })).toThrow(TypeError);
-		expect(open({ coins: [{ coinType: SUI }, { coinType: '0x2::sui::SUI' }] })).toThrow(TypeError);
-		expect(open({ coins: [{ coinType: SUI, stakeLimit: 0 }] })).toThrow(RangeError);
+		// The short form of the same coin type is still a repeat.
+		expect(open({ coins: [{ coinType: SUI_TYPE_ARG }, { coinType: '0x2::sui::SUI' }] })).toThrow(
+			TypeError,
+		);
+		expect(open({ coins: [{ coinType: SUI_TYPE_ARG, stakeLimit: 0 }] })).toThrow(RangeError);
 	});
 });
 
@@ -151,7 +172,7 @@ describe('play session bets', () => {
 	it('signs with the session key, stakes through the allowance and calls play_with_session', () => {
 		const tx = buildCoinflipTransaction({
 			owner: OWNER,
-			coinType: SUI,
+			coinType: SUI_TYPE_ARG,
 			stake: 1_000n,
 			side: 'tails',
 			metadata: { suigar_round_nonce: 'n' },
@@ -190,7 +211,7 @@ describe('play session bets', () => {
 	it('uses a zero stake for a free-bet-only bet', () => {
 		const tx = buildKenoTransaction({
 			owner: OWNER,
-			coinType: SUI,
+			coinType: SUI_TYPE_ARG,
 			stake: 1_000n,
 			cashStake: 0,
 			configId: 1,
@@ -213,7 +234,7 @@ describe('play session bets', () => {
 		expect(() =>
 			buildCoinflipTransaction({
 				owner: OWNER,
-				coinType: SUI,
+				coinType: SUI_TYPE_ARG,
 				stake: 1_000n,
 				cashStake: 1_001n,
 				side: 'heads',
@@ -230,7 +251,7 @@ describe('play session bets', () => {
 
 		buildKenoTransaction({
 			owner: OWNER,
-			coinType: SUI,
+			coinType: SUI_TYPE_ARG,
 			stake: 1_000n,
 			configId: 1,
 			picks: [1],
@@ -248,6 +269,20 @@ describe('play session bets', () => {
 		);
 		moveCall.mockRestore();
 	});
+
+	// The bet picks the allowance of its own coin type, and refuses a coin the session cannot stake.
+	it('rejects a coin without a session allowance', () => {
+		expect(() =>
+			buildCoinflipTransaction({
+				owner: OWNER,
+				coinType: SUI_TYPE_ARG,
+				stake: 1_000n,
+				side: 'tails',
+				session: { ...SESSION, allowances: SESSION.allowances.slice(0, 1) },
+				config: CONFIG,
+			}),
+		).toThrow('The play session has no allowance for');
+	});
 });
 
 describe('play session end and revocation', () => {
@@ -255,7 +290,7 @@ describe('play session end and revocation', () => {
 		const tx = buildEndPlaySessionTransaction({
 			session: SESSION_KEY,
 			termsId: TERMS,
-			allowances: [{ coinType: SUI, allowanceId: ALLOWANCE }],
+			allowances: [{ coinType: SUI_TYPE_ARG, allowanceId: ALLOWANCE }],
 			refund: { owner: OWNER, amount: 100n },
 			config: CONFIG,
 		});
@@ -273,11 +308,13 @@ describe('play session end and revocation', () => {
 	it('revokes allowances with their caps', () => {
 		const tx = buildRevokePlaySessionTransaction({
 			owner: OWNER,
-			allowances: [{ coinType: SUI, capId: address('e'), allowanceId: ALLOWANCE }],
+			allowances: [{ coinType: SUI_TYPE_ARG, capId: address('e'), allowanceId: ALLOWANCE }],
 		});
 		const revoke = getMoveCall(tx.getData(), 0);
 
 		expect(commandNames(tx)).toEqual([framework('allowance::revoke')]);
-		expect(revoke.typeArguments).toEqual([normalizeStructTag(`0x2::balance::Balance<${SUI}>`)]);
+		expect(revoke.typeArguments).toEqual([
+			normalizeStructTag(`${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>`),
+		]);
 	});
 });

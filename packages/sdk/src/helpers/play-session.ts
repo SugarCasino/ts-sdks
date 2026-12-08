@@ -3,8 +3,13 @@
 
 import type { ClientWithCoreApi, SuiClientTypes } from '@mysten/sui/client';
 import type { Transaction, TransactionArgument, TransactionResult } from '@mysten/sui/transactions';
-import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
-import { AllowanceCapStruct, AllowanceStruct } from '../bcs/allowance.js';
+import {
+	normalizeStructTag,
+	normalizeSuiAddress,
+	parseStructTag,
+	SUI_FRAMEWORK_ADDRESS,
+} from '@mysten/sui/utils';
+import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
 import type {
 	OpenedPlaySession,
 	PlaySessionAllowance,
@@ -15,10 +20,10 @@ import type {
 import { optionalOptions } from './options.js';
 
 const PLAY_SESSION_MODULE = 'play_session';
-const ALLOWANCE_CAP_TYPE = '0x2::allowance::AllowanceCap';
+// Without its type parameter, to list the caps of every coin.
+const ALLOWANCE_CAP_TYPE = normalizeStructTag(AllowanceCap.name.replace(/<.*>$/u, ''));
 const OBJECTS_PER_READ = 50;
 const ZERO_ADDRESS = normalizeSuiAddress('0x0');
-const FRAMEWORK_ADDRESS = normalizeSuiAddress('0x2');
 
 /** Largest u256, the lifetime cap of an allowance without a stake limit: the cap is required. */
 export const U256_MAX = (1n << 256n) - 1n;
@@ -106,9 +111,15 @@ export function addPlaySessionStake(
 		amount: bigint;
 	},
 ): TransactionResult {
+	const allowanceId = session.allowances.find(
+		(candidate) => normalizeStructTag(candidate.coinType) === coinType,
+	)?.allowanceId;
+	if (allowanceId == null) {
+		throw new Error(`The play session has no allowance for ${coinType}.`);
+	}
 	const registry = tx.object(playSession.registryId);
 	const terms = tx.object(session.termsId);
-	const allowance = tx.object(session.allowanceId);
+	const allowance = tx.object(allowanceId);
 	if (amount === 0n) {
 		return playSessionCall(tx, playSession, 'stake_none', {
 			typeArguments: [coinType],
@@ -117,7 +128,7 @@ export function addPlaySessionStake(
 	}
 	const withdrawal = tx.withdrawal({
 		from: 'allowance',
-		allowance: session.allowanceId,
+		allowance: allowanceId,
 		funder: normalizeSuiAddress(owner),
 		amount,
 		type: coinType,
@@ -154,7 +165,7 @@ export async function listPlaySessionAllowances(
 				...optionalOptions({ signal }),
 			});
 		for (const cap of page.objects) {
-			const { allowance } = AllowanceCapStruct.parse(cap.content);
+			const { allowance } = AllowanceCap.parse(cap.content);
 			capByAllowance.set(normalizeSuiAddress(allowance), cap.objectId);
 		}
 		cursor = page.hasNextPage ? page.cursor : null;
@@ -177,7 +188,7 @@ export async function listPlaySessionAllowances(
 			}
 			const coinType = allowanceCoinType(object.type);
 			const capId = capByAllowance.get(normalizeSuiAddress(object.objectId));
-			const { settings, current_spend } = AllowanceStruct.parse(object.content);
+			const { settings, current_spend } = Allowance.parse(object.content);
 			if (
 				coinType == null ||
 				capId == null ||
@@ -238,7 +249,7 @@ export async function readOpenedPlaySession(
 		}
 		const { address, module, name } = parseStructTag(type);
 		const coinType =
-			address === FRAMEWORK_ADDRESS && module === 'allowance' ? allowanceCoinType(type) : null;
+			address === SUI_FRAMEWORK_ADDRESS && module === 'allowance' ? allowanceCoinType(type) : null;
 		if (coinType != null && (name === 'Allowance' || name === 'AllowanceCap')) {
 			(name === 'AllowanceCap' ? caps : allowances).set(coinType, objectId);
 		}

@@ -3,7 +3,7 @@
 
 import { bcs } from '@mysten/sui/bcs';
 import type { Transaction } from '@mysten/sui/transactions';
-import { normalizeStructTag } from '@mysten/sui/utils';
+import { normalizeStructTag, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { vi } from 'vitest';
 
 type ContractCallOptions = {
@@ -40,7 +40,7 @@ export const TEST_CONFIG = {
 	},
 	coins: {
 		sui: {
-			coinType: normalizeStructTag('0x2::sui::SUI'),
+			coinType: SUI_TYPE_ARG,
 			decimals: 9,
 			priceInfoObjectId: '0x789',
 		},

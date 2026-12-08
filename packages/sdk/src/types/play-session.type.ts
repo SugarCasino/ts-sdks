@@ -13,8 +13,11 @@ export type PlaySessionBetOptions = {
 	address: string;
 	/** The session's frozen `SessionTerms` object. */
 	termsId: string;
-	/** The session's allowance for the bet's coin type. */
-	allowanceId: string;
+	/**
+	 * The session's allowances, as `getOpenedPlaySession` returns them. The bet spends the one of its
+	 * coin type.
+	 */
+	allowances: Array<WithCoinType<{ allowanceId: string }>>;
 };
 
 /** A coin the session may stake. */
@@ -40,8 +43,8 @@ export type OpenPlaySessionOptions = TransactionSenderOptions & {
 	/** One allowance per coin type. */
 	coins: Array<PlaySessionCoinOptions>;
 	/**
-	 * When the session's allowances stop working, in milliseconds since the Unix epoch. Omit for no
-	 * expiry.
+	 * When the session's allowances stop working, in milliseconds since the Unix epoch. Defaults to
+	 * one day from now: every session ends.
 	 */
 	expiresAtMs?: number | bigint | undefined;
 	/**

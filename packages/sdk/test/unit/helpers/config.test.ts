@@ -69,7 +69,7 @@ describe('resolveSugarConfig', () => {
 		expect(config.objectIds.nftV1Factory).toBe(OBJECT_IDS.mainnet.nftV1Factory);
 		expect(config.packageIds).toEqual({ nftV1: PACKAGE_IDS.mainnet.nftV1 });
 		expect(config.coins.sui).toEqual({
-			coinType: normalizeStructTag(SUI_TYPE_ARG),
+			coinType: SUI_TYPE_ARG,
 			decimals: SUI_DECIMALS,
 			priceInfoObjectId: COINS.mainnet.sui.priceInfoObjectId,
 		});
@@ -157,7 +157,7 @@ describe('resolveSugarConfig', () => {
 				},
 				coins: {
 					sui: {
-						coinType: '0x2::sui::SUI',
+						coinType: SUI_TYPE_ARG,
 						decimals: SUI_DECIMALS,
 						priceInfoObjectId: `0x${'d'.repeat(64)}`,
 					},
@@ -174,7 +174,7 @@ describe('resolveSugarConfig', () => {
 		expect(config.packageIds.range).toBe(`0x${'b'.repeat(64)}`);
 		expect(config.objectIds.sweetHouse).toBe(`0x${'c'.repeat(64)}`);
 		expect(config.coins.sui).toEqual({
-			coinType: normalizeStructTag(SUI_TYPE_ARG),
+			coinType: SUI_TYPE_ARG,
 			decimals: SUI_DECIMALS,
 			priceInfoObjectId: `0x${'d'.repeat(64)}`,
 		});
@@ -211,7 +211,7 @@ describe('resolveSugarConfig', () => {
 				package: '0x456',
 				typeArguments: [SUI_TYPE_ARG],
 			}),
-		).toBe(`0x456::plinko::Parameters<${normalizeStructTag(SUI_TYPE_ARG)}>`);
+		).toBe(`0x456::plinko::Parameters<${SUI_TYPE_ARG}>`);
 	});
 
 	it('builds generated TypeName tags independently from TypeName key values', () => {

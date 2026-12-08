@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type * as SuiTransactions from '@mysten/sui/transactions';
-import { fromHex, normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import { fromHex, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	buildSharedStandardGameBetTransaction,
@@ -26,7 +26,7 @@ describe('shared transaction helpers', () => {
 			{
 				config: TEST_CONFIG,
 				owner: '0xabc',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				partner: undefined,
 				metadata: undefined,
@@ -69,7 +69,7 @@ describe('shared transaction helpers', () => {
 			{
 				config: TEST_CONFIG,
 				owner: '0xabc',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				cashStake: 2500,
 				betCount: 3,
@@ -89,7 +89,7 @@ describe('shared transaction helpers', () => {
 		expect(tx.getData().commands).toHaveLength(2);
 		expect(tx.getData().sender).toBe(normalizeSuiAddress('0xabc'));
 		expect(options.package).toBe(TEST_CONFIG.packageIds.coinflip);
-		expect(options.typeArguments).toEqual([normalizeStructTag('0x2::sui::SUI')]);
+		expect(options.typeArguments).toEqual([SUI_TYPE_ARG]);
 		expect(options.arguments[0]).toBe(TEST_CONFIG.objectIds.sweetHouse);
 		expect(options.arguments[1]).toBe(1000n);
 		expect(options.arguments[2]).toBeTypeOf('function');
@@ -110,7 +110,7 @@ describe('shared transaction helpers', () => {
 				{
 					config: TEST_CONFIG,
 					owner: '0xabc',
-					coinType: '0x2::sui::SUI',
+					coinType: SUI_TYPE_ARG,
 					stake: 1000,
 					cashStake,
 				},
@@ -150,7 +150,7 @@ describe('shared transaction helpers', () => {
 			{
 				config: TEST_CONFIG,
 				owner: '0xabc',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 			},
 			'coinflip',
@@ -160,7 +160,7 @@ describe('shared transaction helpers', () => {
 		);
 
 		expect(coinWithBalanceMock).toHaveBeenLastCalledWith({
-			type: normalizeStructTag('0x2::sui::SUI'),
+			type: SUI_TYPE_ARG,
 			balance: 1000n,
 			useGasCoin: undefined,
 		});
@@ -169,7 +169,7 @@ describe('shared transaction helpers', () => {
 			{
 				config: TEST_CONFIG,
 				owner: '0xabc',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				cashStake: 0,
 				useGasCoin: false,
@@ -182,7 +182,7 @@ describe('shared transaction helpers', () => {
 
 		expect(play.mock.lastCall?.[0].arguments[1]).toBe(1000n);
 		expect(coinWithBalanceMock).toHaveBeenLastCalledWith({
-			type: normalizeStructTag('0x2::sui::SUI'),
+			type: SUI_TYPE_ARG,
 			balance: 0n,
 			useGasCoin: false,
 		});
@@ -196,7 +196,7 @@ describe('shared transaction helpers', () => {
 			{
 				config: TEST_CONFIG,
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				metadata: {
 					referrer: '0x123',
@@ -231,7 +231,7 @@ describe('shared transaction helpers', () => {
 			{
 				config: TEST_CONFIG,
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				metadata: {
 					accountManager,
@@ -264,7 +264,7 @@ describe('shared transaction helpers', () => {
 			{
 				config: TEST_CONFIG,
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				metadata: { value },
 			},

@@ -442,7 +442,7 @@ const { termsId, allowances } = await client.sugar.getOpenedPlaySession({ digest
 
 - `coins` takes one entry per coin type. `stakeLimit` caps what the session may stake over its life; omit it for no limit.
 - Session stakes draw only from the owner's address balance. `deposit` makes sure it holds at least that amount, moving coin objects into it when it holds less.
-- `expiresAtMs` is optional. Without it, the SDK adds a daily rate limit that never binds, because Sui rejects an allowance with neither expiry nor rate limit.
+- `expiresAtMs` is optional and defaults to one day from now. Every session ends: there is no way to open one without an expiry.
 - `gasFloat` sends SUI to the session key so that it can pay gas.
 - `revoke` deletes earlier allowances in the same transaction.
 - `metadata` and the extension's `partner` are pinned in the terms and added to every bet of the session. A session bet cannot carry `partner` itself.
@@ -450,7 +450,6 @@ const { termsId, allowances } = await client.sugar.getOpenedPlaySession({ digest
 Bet with the session key by passing `session` to `createGameBet`:
 
 ```ts
-const { allowanceId } = allowances.find(({ coinType }) => coinType === suiCoinType)!;
 const betTx = client.sugar.tx.createGameBet({
 	game: 'coinflip',
 	owner,
@@ -458,11 +457,12 @@ const betTx = client.sugar.tx.createGameBet({
 	stake: 1_000_000_000n,
 	side: 'tails',
 	metadata: { suigar_round_nonce: nonce },
-	session: { address: session, termsId, allowanceId },
+	session: { address: session, termsId, allowances },
 });
 await client.signAndExecuteTransaction({ signer: sessionKey, transaction: betTx });
 ```
 
+- `session` takes what `getOpenedPlaySession` returned; the bet spends the allowance of its coin type.
 - The transaction sender is the session key. `owner` stays the player: the stake comes from the owner's address balance and the payout goes to the owner.
 - `cashStake: 0` makes a bet paid only by the owner's free bet.
 - Metadata keys must be allowed by the session registry. Every other key aborts the bet.

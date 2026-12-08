@@ -9,7 +9,6 @@ import type {
 } from '@mysten/sui/client';
 import type { BuildTransactionOptions, Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, toBase64 } from '@mysten/sui/utils';
-import { CoinStruct } from './bcs/index.js';
 import { GAME_SETTINGS } from './configs/games.js';
 import { BetResultEvent } from './contracts/core/core.js';
 import { RedeemRequestCreatedEvent } from './contracts/core/sweethouse.js';
@@ -25,6 +24,7 @@ import {
 	ReferrerClaimCommissionBalanceEvent,
 	ReferrerClaimLevelUpUsdRewardsEvent,
 } from './contracts/referral/referral.js';
+import { Coin } from './contracts/sui/coin.js';
 import {
 	listPlaySessionAllowances,
 	listPvPCoinflipGameObjects,
@@ -347,7 +347,7 @@ export class SugarClient {
 			return 0n;
 		}
 		const claimCoinBcs = result.commandResults?.[0]?.returnValues?.[0]?.bcs;
-		return claimCoinBcs ? BigInt(CoinStruct.parse(claimCoinBcs).balance) : 0n;
+		return claimCoinBcs ? BigInt(Coin.parse(claimCoinBcs).balance.value) : 0n;
 	}
 
 	/** Transaction builders for Sugar games and referrals. */

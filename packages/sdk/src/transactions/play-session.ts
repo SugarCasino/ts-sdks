@@ -1,8 +1,12 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Transaction, TransactionArgument } from '@mysten/sui/transactions';
-import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import type { Transaction } from '@mysten/sui/transactions';
+import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
+import { none } from '../contracts/stdlib/option.js';
+import { proposeForApp, RateLimit, revoke as revokeAllowance } from '../contracts/sui/allowance.js';
+import { Balance } from '../contracts/sui/balance.js';
+import { sendFunds } from '../contracts/sui/coin.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { playSessionCall, resolvePlaySessionConfig, U256_MAX } from '../helpers/play-session.js';
 import type {
@@ -15,34 +19,21 @@ import type {
 } from '../types/index.js';
 import { createBaseTransaction, transactionAmount } from './shared.js';
 
-const SUI_TYPE = normalizeStructTag('0x2::sui::SUI');
-const DAY_MS = 86_400_000n;
+/** Session length when `expiresAtMs` is omitted: every session ends. */
+const DEFAULT_DURATION_MS = 86_400_000;
 const ALLOWANCE_NAME = 'Sugar play session';
-const RATE_LIMIT_TYPE = '0x2::allowance::RateLimit';
 
-const balanceType = (coinType: string) => normalizeStructTag(`0x2::balance::Balance<${coinType}>`);
-
-/** Sends a coin to the address balance of `recipient`. */
-function sendFunds(
-	tx: Transaction,
-	coinType: string,
-	coin: TransactionArgument,
-	recipient: string,
-) {
-	tx.moveCall({
-		target: '0x2::coin::send_funds',
-		typeArguments: [coinType],
-		arguments: [coin, tx.pure.address(recipient)],
-	});
-}
+const balanceType = (coinType: string) =>
+	normalizeStructTag(Balance.typeTag({ typeArguments: [coinType] }));
 
 function addRevocations(tx: Transaction, allowances: ReadonlyArray<PlaySessionAllowanceRef>) {
 	for (const { capId, allowanceId, coinType } of allowances) {
-		tx.moveCall({
-			target: '0x2::allowance::revoke',
-			typeArguments: [balanceType(normalizeStructTag(coinType))],
-			arguments: [tx.object(capId), tx.object(allowanceId)],
-		});
+		tx.add(
+			revokeAllowance({
+				typeArguments: [balanceType(coinType)],
+				arguments: [capId, allowanceId],
+			}),
+		);
 	}
 }
 
@@ -64,7 +55,7 @@ export function buildOpenPlaySessionTransaction(
 	) {
 		throw new TypeError('A play session needs at least one coin, each coin type once.');
 	}
-	const expiration = expiresAtMs == null ? null : transactionAmount(expiresAtMs);
+	const expiration = transactionAmount(expiresAtMs ?? Date.now() + DEFAULT_DURATION_MS);
 	const tx = createBaseTransaction(options);
 	const registry = tx.object(playSession.registryId);
 
@@ -84,32 +75,14 @@ export function buildOpenPlaySessionTransaction(
 		if (limit === 0n) {
 			throw new RangeError('A play session stake limit must be above 0.');
 		}
-		// Sui rejects an allowance with neither expiry nor rate limit: without expiry, add one that never binds.
-		const rateLimit =
-			expiration == null
-				? tx.moveCall({
-						target: '0x1::option::some',
-						typeArguments: [RATE_LIMIT_TYPE],
-						arguments: [
-							tx.moveCall({
-								target: '0x2::allowance::periodic_rate_limit',
-								arguments: [tx.pure.u64(DAY_MS), tx.pure.u256(U256_MAX)],
-							}),
-						],
-					})
-				: tx.moveCall({ target: '0x1::option::none', typeArguments: [RATE_LIMIT_TYPE] });
-		const proposal = tx.moveCall({
-			target: '0x2::allowance::propose_for_app',
-			typeArguments: [balanceType(coinType), playSession.appType],
-			arguments: [
-				tx.pure.string(ALLOWANCE_NAME),
-				tx.pure.address(session),
-				tx.pure.option('u256', limit),
-				tx.pure.option('u64', null),
-				tx.pure.option('u64', expiration),
-				rateLimit,
-			],
-		});
+		// The expiry already satisfies Sui's rule of an expiry or a rate limit.
+		const rateLimit = tx.add(none({ typeArguments: [RateLimit.typeTag()] }));
+		const proposal = tx.add(
+			proposeForApp({
+				typeArguments: [balanceType(coinType), playSession.appType],
+				arguments: [ALLOWANCE_NAME, session, limit, null, expiration, rateLimit],
+			}),
+		);
 		playSessionCall(tx, playSession, 'authorize_coin', {
 			typeArguments: [coinType],
 			arguments: [registry, terms, proposal, tx.object.clock()],
@@ -120,17 +93,22 @@ export function buildOpenPlaySessionTransaction(
 	for (const { coinType, deposit } of entries) {
 		const amount = deposit == null ? 0n : transactionAmount(deposit);
 		if (amount > 0n) {
-			sendFunds(
-				tx,
-				coinType,
-				tx.coin({ type: coinType, balance: amount }),
-				normalizeSuiAddress(owner),
+			tx.add(
+				sendFunds({
+					typeArguments: [coinType],
+					arguments: [tx.coin({ type: coinType, balance: amount }), normalizeSuiAddress(owner)],
+				}),
 			);
 		}
 	}
 	const float = gasFloat == null ? 0n : transactionAmount(gasFloat);
 	if (float > 0n) {
-		sendFunds(tx, SUI_TYPE, tx.coin({ type: SUI_TYPE, balance: float }), session);
+		tx.add(
+			sendFunds({
+				typeArguments: [SUI_TYPE_ARG],
+				arguments: [tx.coin({ type: SUI_TYPE_ARG, balance: float }), session],
+			}),
+		);
 	}
 	return tx;
 }
@@ -150,11 +128,14 @@ export function buildEndPlaySessionTransaction(
 	}
 	const amount = refund == null ? 0n : transactionAmount(refund.amount);
 	if (refund != null && amount > 0n) {
-		sendFunds(
-			tx,
-			SUI_TYPE,
-			tx.coin({ type: SUI_TYPE, balance: amount, useGasCoin: false }),
-			normalizeSuiAddress(refund.owner),
+		tx.add(
+			sendFunds({
+				typeArguments: [SUI_TYPE_ARG],
+				arguments: [
+					tx.coin({ type: SUI_TYPE_ARG, balance: amount, useGasCoin: false }),
+					normalizeSuiAddress(refund.owner),
+				],
+			}),
 		);
 	}
 	return tx;

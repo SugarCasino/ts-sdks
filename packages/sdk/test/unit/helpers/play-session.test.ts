@@ -2,13 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ClientWithCoreApi } from '@mysten/sui/client';
-import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import {
+	normalizeStructTag,
+	normalizeSuiAddress,
+	SUI_FRAMEWORK_ADDRESS,
+	SUI_TYPE_ARG,
+} from '@mysten/sui/utils';
 import { describe, expect, it, vi } from 'vitest';
-import { AllowanceCapStruct, AllowanceStruct } from '../../../src/bcs/allowance.js';
+import { Allowance, AllowanceCap } from '../../../src/contracts/sui/allowance.js';
 import {
 	listPlaySessionAllowances,
 	readOpenedPlaySession,
 	resolvePlaySessionConfig,
+	U256_MAX,
 } from '../../../src/helpers/play-session.js';
 import { TEST_CONFIG } from '../../utils.js';
 
@@ -16,10 +22,10 @@ const address = (fill: string) => normalizeSuiAddress(`0x${fill.repeat(64)}`);
 const OWNER = address('a');
 const SESSION_KEY = address('b');
 const PLAY_SESSION = address('1');
-const SUI = normalizeStructTag('0x2::sui::SUI');
 const APP_TYPE = normalizeStructTag(`${PLAY_SESSION}::play_session::SugarPlay`);
 const TERMS_TYPE = normalizeStructTag(`${PLAY_SESSION}::play_session::SessionTerms`);
-const ALLOWANCE_TYPE = `0x2::allowance::Allowance<0x2::balance::Balance<${SUI}>>`;
+const ALLOWANCE_TYPE = `${SUI_FRAMEWORK_ADDRESS}::allowance::Allowance<${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>>`;
+const CAP_TYPE = `${SUI_FRAMEWORK_ADDRESS}::allowance::AllowanceCap<${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>>`;
 
 function allowanceContent({
 	app,
@@ -30,7 +36,7 @@ function allowanceContent({
 	spender: string;
 	lifetimeCap: bigint | null;
 }) {
-	return AllowanceStruct.serialize({
+	return Allowance.serialize({
 		id: address('0'),
 		settings: {
 			funder: OWNER,
@@ -70,7 +76,7 @@ describe('listPlaySessionAllowances', () => {
 		const ended = address('e');
 		const foreign = address('f');
 		const capOf = (allowance: string) =>
-			AllowanceCapStruct.serialize({ id: address('0'), allowance }).toBytes();
+			AllowanceCap.serialize({ id: address('0'), allowance }).toBytes();
 		const listOwnedObjects = vi.fn<(options: unknown) => Promise<unknown>>().mockResolvedValue({
 			objects: [live, ended, foreign].map((allowance, index) => ({
 				objectId: address(String(index + 6)),
@@ -93,7 +99,7 @@ describe('listPlaySessionAllowances', () => {
 						app: APP_TYPE,
 						spender: address('0'),
 						// What `open` stores without a stake limit.
-						lifetimeCap: (1n << 256n) - 1n,
+						lifetimeCap: U256_MAX,
 					}),
 				},
 				{
@@ -110,14 +116,20 @@ describe('listPlaySessionAllowances', () => {
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
 		const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
 
-		const allowances = await listPlaySessionAllowances(client, { owner: OWNER, appType: APP_TYPE });
+		const allowances = await listPlaySessionAllowances(client, {
+			owner: OWNER,
+			appType: APP_TYPE,
+		});
 
 		expect(listOwnedObjects).toHaveBeenCalledWith(
-			expect.objectContaining({ owner: OWNER, type: '0x2::allowance::AllowanceCap' }),
+			expect.objectContaining({
+				owner: OWNER,
+				type: `${SUI_FRAMEWORK_ADDRESS}::allowance::AllowanceCap`,
+			}),
 		);
 		expect(allowances).toEqual([
 			{
-				coinType: SUI,
+				coinType: SUI_TYPE_ARG,
 				capId: address('6'),
 				allowanceId: live,
 				spender: SESSION_KEY,
@@ -126,7 +138,7 @@ describe('listPlaySessionAllowances', () => {
 				expiresAtMs: 1_900_000_000_000,
 			},
 			{
-				coinType: SUI,
+				coinType: SUI_TYPE_ARG,
 				capId: address('7'),
 				allowanceId: ended,
 				spender: null,
@@ -142,7 +154,10 @@ const created = (objectId: string) => ({ objectId, idOperation: 'Created' });
 
 const read = (client: unknown) =>
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
-	readOpenedPlaySession(client as ClientWithCoreApi, { digest: 'd', termsType: TERMS_TYPE });
+	readOpenedPlaySession(client as ClientWithCoreApi, {
+		digest: 'd',
+		termsType: TERMS_TYPE,
+	});
 
 describe('readOpenedPlaySession', () => {
 	it('reads the created terms and each allowance with its cap', async () => {
@@ -160,8 +175,9 @@ describe('readOpenedPlaySession', () => {
 				objectTypes: {
 					[address('c')]: TERMS_TYPE,
 					[address('d')]: ALLOWANCE_TYPE,
-					[address('e')]: `0x2::allowance::AllowanceCap<0x2::balance::Balance<${SUI}>>`,
-					[address('9')]: '0x2::coin::Coin<0x2::sui::SUI>',
+					[address('e')]: CAP_TYPE,
+					[address('9')]:
+						`${SUI_FRAMEWORK_ADDRESS}::coin::Coin<${SUI_FRAMEWORK_ADDRESS}::sui::SUI>`,
 				},
 			},
 		});
@@ -169,10 +185,13 @@ describe('readOpenedPlaySession', () => {
 		const client = { core: { waitForTransaction } } as unknown as ClientWithCoreApi;
 
 		await expect(
-			readOpenedPlaySession(client, { digest: 'digest', termsType: TERMS_TYPE }),
+			readOpenedPlaySession(client, {
+				digest: 'digest',
+				termsType: TERMS_TYPE,
+			}),
 		).resolves.toEqual({
 			termsId: address('c'),
-			allowances: [{ coinType: SUI, allowanceId: address('d'), capId: address('e') }],
+			allowances: [{ coinType: SUI_TYPE_ARG, allowanceId: address('d'), capId: address('e') }],
 		});
 	});
 

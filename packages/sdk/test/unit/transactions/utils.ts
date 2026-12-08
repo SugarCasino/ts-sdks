@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Transaction } from '@mysten/sui/transactions';
+import { SUI_FRAMEWORK_ADDRESS } from '@mysten/sui/utils';
 import { afterEach, assert, vi } from 'vitest';
 
 afterEach(() => {
@@ -21,7 +22,7 @@ export async function loadTransactionModuleWithMock<TModule extends Record<strin
 export function createZeroCoinThunk(coinType: string) {
 	return (tx: Transaction) =>
 		tx.moveCall({
-			target: '0x2::coin::zero',
+			target: `${SUI_FRAMEWORK_ADDRESS}::coin::zero`,
 			typeArguments: [coinType],
 		});
 }
