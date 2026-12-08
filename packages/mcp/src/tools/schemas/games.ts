@@ -14,6 +14,7 @@ import {
 	gasBudgetSchema,
 	optionalOwnerSchema,
 	requireTransactionFields,
+	standardGameExecutionWalletSchema,
 	suiObjectIdSchema,
 } from './shared.js';
 
@@ -62,6 +63,7 @@ const cancelBuildInputSchema = commonBuildInputSchema.omit({
 
 const stakeBuildInputSchema = commonBuildInputSchema
 	.extend({
+		executionWallet: standardGameExecutionWalletSchema,
 		stake: currencyAmountSchema
 			.optional()
 			.describe(`Logical wager. ${CURRENCY_AMOUNT_DESCRIPTION}`),
