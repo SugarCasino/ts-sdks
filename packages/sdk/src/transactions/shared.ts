@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-	coinWithBalance,
 	Transaction,
 	type TransactionArgument,
 	type TransactionResult,
@@ -127,7 +126,7 @@ export function buildSharedStandardGameBetTransaction<
 			arguments: [
 				config.objectIds.sweetHouse,
 				resolvedStake,
-				coinWithBalance({
+				tx.coin({
 					type: normalizedCoinType,
 					balance: resolvedCashStake,
 					...optionalOptions({ useGasCoin }),
