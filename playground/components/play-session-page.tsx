@@ -1,7 +1,7 @@
 'use client';
 
 import { useCurrentAccount, useCurrentClient, useDAppKit } from '@mysten/dapp-kit-react';
-import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import type { Signer } from '@mysten/sui/cryptography';
 import { parseToMist } from '@mysten/sui/utils';
 import { CheckCircle2, LogOut, RefreshCw, ShieldX, Timer } from 'lucide-react';
 import * as React from 'react';
@@ -32,9 +32,10 @@ import {
 	type PlaySessionCoinForm,
 	type PlaySessionForm,
 } from '@/lib/play-session-form';
-import { newSessionKey, usePlaySessionStore } from '@/lib/play-session-store';
+import { usePlaySessionStore } from '@/lib/play-session-store';
+import { createSessionKey, deleteSessionKey, loadSessionSigner } from '@/lib/session-key-store';
 
-type Execution = Awaited<ReturnType<Ed25519Keypair['signAndExecuteTransaction']>>;
+type Execution = Awaited<ReturnType<Signer['signAndExecuteTransaction']>>;
 
 type Status = { title: string; digest: string };
 
@@ -422,7 +423,11 @@ export function PlaySessionPage() {
 			const options = buildOpenPlaySessionOptions(client, form, balances, Date.now());
 			// The next opening deletes the earlier allowances, which an ended session leaves behind.
 			const revoke = await client.sugar.getPlaySessionAllowances({ owner: sessionOwner });
-			const sessionKey = newSessionKey();
+			// A session opened from this browser before is revoked above: forget its key.
+			if (key != null) {
+				await deleteSessionKey(key.address);
+			}
+			const sessionKey = { address: await createSessionKey() };
 			const digest = getDigest(
 				await dAppKit.signAndExecuteTransaction({
 					transaction: client.sugar.tx.playSession.open({
@@ -447,10 +452,7 @@ export function PlaySessionPage() {
 		});
 	}
 
-	function endSession(
-		session: { address: string; secretKey: string },
-		live: NonNullable<typeof opened>,
-	) {
+	function endSession(session: { address: string }, live: NonNullable<typeof opened>) {
 		void run('Session ended', async () => {
 			const { balance } = await client.getBalance({ owner: session.address });
 			const refund = BigInt(balance.balance) - END_GAS_BUDGET;
@@ -462,20 +464,20 @@ export function PlaySessionPage() {
 				gasBudget: END_GAS_BUDGET,
 			});
 			const digest = getDigest(
-				await Ed25519Keypair.fromSecretKey(session.secretKey).signAndExecuteTransaction({
+				await (
+					await loadSessionSigner(session.address)
+				).signAndExecuteTransaction({
 					transaction,
 					client,
 				}),
 			);
+			await deleteSessionKey(session.address);
 			setStored({ key: null, opened: null });
 			return digest;
 		});
 	}
 
-	function renderLive(
-		session: { address: string; secretKey: string },
-		live: NonNullable<typeof opened>,
-	) {
+	function renderLive(session: { address: string }, live: NonNullable<typeof opened>) {
 		return (
 			<div className="space-y-4">
 				<p className="text-sm">

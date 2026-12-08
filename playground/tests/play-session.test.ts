@@ -30,7 +30,7 @@ const { sui, usdc } = client.sugar.getConfig().coins;
 const allowances = [{ coinType: sui.coinType, allowanceId: ids.allowance, capId: ids.cap }];
 const session = { address: sessionAddress, termsId: ids.terms, allowances };
 const stored: StoredPlaySession = {
-	key: { address: sessionAddress, secretKey: 'suiprivkey-demo' },
+	key: { address: sessionAddress },
 	opened: {
 		owner,
 		digest: 'digest',
@@ -67,7 +67,6 @@ describe('findSessionBet', () => {
 	it('returns the session for the owner and coin', () => {
 		expect(findSessionBet(stored, owner, sui.coinType)).toStrictEqual({
 			session,
-			secretKey: 'suiprivkey-demo',
 		});
 	});
 

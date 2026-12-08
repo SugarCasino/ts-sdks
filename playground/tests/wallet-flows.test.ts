@@ -26,6 +26,15 @@ vi.mock('@mysten/dapp-kit-react', () => ({
 	useDAppKit: () => ({ signAndExecuteTransaction: wallet.sign }),
 }));
 
+const sessionSigner = vi.hoisted(() => ({
+	signAndExecuteTransaction: vi.fn<(options: unknown) => Promise<unknown>>(),
+}));
+
+// The session key lives in IndexedDB, which happy-dom lacks: stand in for its store.
+vi.mock('@/lib/session-key-store', () => ({
+	loadSessionSigner: vi.fn<() => Promise<typeof sessionSigner>>().mockResolvedValue(sessionSigner),
+}));
+
 vi.mock('next/dynamic', () => ({ default: () => () => null }));
 
 vi.mock('next/navigation', () => ({
@@ -840,11 +849,11 @@ describe('play session bets', () => {
 		vi.spyOn(client.sugar, 'getConfig').mockReturnValue({ coins, objectIds, packageIds });
 		const unsignedBet = { kind: 'unsigned session bet' };
 		client.sugar.tx.createGameBet.mockReturnValue(unsignedBet);
-		const signWithSessionKey = vi
-			.spyOn(Ed25519Keypair.prototype, 'signAndExecuteTransaction')
-			.mockRejectedValue(new Error('Mock session key stopped execution.'));
+		sessionSigner.signAndExecuteTransaction.mockRejectedValue(
+			new Error('Mock session key stopped execution.'),
+		);
 		await storePlaySession({
-			key: { address: session.address, secretKey: keypair.getSecretKey() },
+			key: { address: session.address },
 			opened: {
 				owner: accountA,
 				digest: 'digest',
@@ -864,7 +873,7 @@ describe('play session bets', () => {
 		expect(container.textContent).toContain('await sessionKeypair.signAndExecuteTransaction(');
 
 		await flush(() => button('Sign and execute transaction')?.click());
-		expect(signWithSessionKey).toHaveBeenCalledWith(
+		expect(sessionSigner.signAndExecuteTransaction).toHaveBeenCalledWith(
 			expect.objectContaining({ transaction: unsignedBet }),
 		);
 		expect(wallet.sign).not.toHaveBeenCalled();

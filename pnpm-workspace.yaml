@@ -14,6 +14,7 @@ catalogs:
     '@scure/bip39': ^2.4.0
   frontend:
     'clsx': ^2.1.1
+    'idb-keyval': ^6.3.0
     'lucide-react': ^1.86.0
     'react': ^19.3.1
     'react-dom': ^19.3.1
@@ -26,6 +27,7 @@ catalogs:
     '@mysten/sui': ^3.1.0
     '@mysten/utils': ^0.4.2
     '@mysten/wallet-standard': ^0.22.3
+    '@mysten/webcrypto-signer': ^0.3.4
   tooling:
     '@tailwindcss/postcss': ^4.3.5
     '@tailwindcss/vite': ^4.3.5

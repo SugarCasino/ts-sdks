@@ -2,7 +2,6 @@
 
 import { useCurrentAccount, useCurrentClient, useDAppKit } from '@mysten/dapp-kit-react';
 import type { GrpcTransactionResult } from '@mysten/sui/grpc';
-import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { BookOpenText, Cog, Gamepad2, Swords } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -76,6 +75,7 @@ import {
 } from '@/lib/on-chain-parameters';
 import { getContinuationCursor } from '@/lib/pagination';
 import { findSessionBet, usePlaySessionStore } from '@/lib/play-session-store';
+import { loadSessionSigner } from '@/lib/session-key-store';
 import {
 	clampStakeValue,
 	DEFAULT_PVP_FORMS,
@@ -996,7 +996,9 @@ async function executeIntegrationTransaction({
 		const execution =
 			sessionBet == null
 				? await dAppKit.signAndExecuteTransaction({ transaction: buildResult.transaction })
-				: await Ed25519Keypair.fromSecretKey(sessionBet.secretKey).signAndExecuteTransaction({
+				: await (
+						await loadSessionSigner(sessionBet.session.address)
+					).signAndExecuteTransaction({
 						transaction: buildResult.transaction,
 						client: currentClient,
 					});
