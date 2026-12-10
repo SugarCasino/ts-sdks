@@ -7,7 +7,7 @@ import type { WorkflowFile } from 'codemod/workflow';
 
 type Node = SgNode<TSX>;
 
-export type Changes = Record<string, number>;
+type Changes = Record<string, number>;
 
 const changes = new Map<string, number>();
 

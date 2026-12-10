@@ -3,11 +3,8 @@
 
 import type { Edit, SgNode, SgRoot } from 'codemod/ast-grep';
 import type TSX from 'codemod/ast-grep/langs/tsx';
-import type { FileCallback } from 'codemod/workflow';
 import {
-	applyMigration,
 	callOf,
-	type Changes,
 	codeChildren,
 	countChange,
 	finishEdits,
@@ -301,8 +298,3 @@ export function migrate(root: SgRoot<TSX>) {
 	}
 	return finishEdits(root, edits);
 }
-
-/** The migration as a `forEachFile` callback, for `codemod jssg test --callback`. */
-const callback: FileCallback<Changes> = (file) => applyMigration({ file, migrate, print: false });
-
-export default callback;

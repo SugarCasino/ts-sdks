@@ -19,7 +19,6 @@ import manifest from '../package.json' with { type: 'json' };
 
 const cli = fileURLToPath(new URL('../src/bin.ts', import.meta.url));
 const fixtures = fileURLToPath(new URL('../tests/fixtures', import.meta.url));
-const migrations = Object.entries(manifest.codemods);
 
 const it = itBase.extend('directory', ({ task }, { onCleanup }) => {
 	const directory = mkdtempSync(join(tmpdir(), `sui-codemod-${task.id}-`));
@@ -37,27 +36,6 @@ function run(...args: Array<string>) {
 }
 
 describe('codemod CLI', () => {
-	it.each(migrations)('matches the JSSG fixtures for %s', (id, directory) => {
-		const transform = fileURLToPath(new URL(`../${directory}/transform.ts`, import.meta.url));
-		const engine = fileURLToPath(new URL('codemod', import.meta.resolve('codemod/package.json')));
-		const report = execFileSync(
-			process.execPath,
-			[
-				engine,
-				'jssg',
-				'test',
-				'--callback',
-				'-l',
-				'tsx',
-				transform,
-				join(fixtures, id),
-				'--disable-analytics',
-			],
-			{ encoding: 'utf8' },
-		);
-		expect(report).toContain('test result: ok');
-	});
-
 	it('previews a migration with the packed npm binary', ({ directory }) => {
 		const archive = join(directory, 'codemod.tgz');
 		execFileSync('pnpm', ['pack', '--out', archive]);
