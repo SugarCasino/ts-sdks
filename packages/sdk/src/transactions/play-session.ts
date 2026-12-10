@@ -7,6 +7,7 @@ import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/s
 import { none } from '../contracts/stdlib/option.js';
 import { proposeForApp, RateLimit, revoke as revokeAllowance } from '../contracts/sui/allowance.js';
 import { Balance, sendFunds } from '../contracts/sui/balance.js';
+import { resolveSupportedCoin } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { playSessionCall, resolvePlaySessionConfig, U256_MAX } from '../helpers/play-session.js';
 import type {
@@ -110,7 +111,11 @@ export function buildOpenPlaySessionTransaction(
 	} = options;
 	const playSession = resolvePlaySessionConfig(config);
 	const session = normalizeSuiAddress(options.session);
-	const entries = coins.map((coin) => ({ ...coin, coinType: normalizeStructTag(coin.coinType) }));
+	// Only configured coins: an allowance in another coin could never stake.
+	const entries = coins.map((coin) => {
+		resolveSupportedCoin({ config, coinType: coin.coinType });
+		return { ...coin, coinType: normalizeStructTag(coin.coinType) };
+	});
 	if (
 		entries.length === 0 ||
 		new Set(entries.map(({ coinType }) => coinType)).size !== entries.length

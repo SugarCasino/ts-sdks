@@ -449,7 +449,7 @@ const { termsId, allowances } = found;
 
 `getPlaySession` needs only the owner and the session key's address, so the same call finds the session again later, for example after a page reload. It reads the owner's allowances for that session key and the terms from the transaction that opened them. `found.expiresAtMs` tells whether the session still works: an expired session is still returned so that `end` can close it.
 
-- `coins` takes one entry per coin type. `stakeLimit` caps what the session may stake over its life; omit it for no limit.
+- `coins` takes one entry per coin type, among the configured coins: another coin type throws `RangeError`. `stakeLimit` caps what the session may stake over its life; omit it for no limit.
 - Session stakes draw only from the owner's address balance. By default the opening moves every coin object of each session coin into it, keeping in SUI coins the gas budget and `gasFloat`. `deposit` instead makes sure it holds at least that amount, and `deposit: 0` moves nothing.
 - `expiresAtMs` is optional and defaults to 30 days from now, the longest a session may last. Every session ends: a later or past expiry throws `RangeError`.
 - `gasFloat` sends SUI to the session key so that it can pay gas.

@@ -193,17 +193,13 @@ describe('play session opening', () => {
 	});
 
 	it('moves coin objects to the address balance by default, keeping SUI for gas', async () => {
-		const USDC = normalizeStructTag(`${address('7')}::usdc::USDC`);
+		const USDC = CONFIG.coins.usdc.coinType;
 		const { client, getBalance } = balanceClient(10_000_000_000n, 2_000n);
 		const tx = buildOpenPlaySessionTransaction({
 			client,
 			owner: OWNER,
 			session: SESSION_KEY,
-			coins: [
-				{ coinType: SUI_TYPE_ARG },
-				{ coinType: USDC },
-				{ coinType: USDC.replace('USDC', 'X'), deposit: 0 },
-			],
+			coins: [{ coinType: SUI_TYPE_ARG }, { coinType: USDC }],
 			gasFloat: 500n,
 			gasBudget: GAS_BUDGET,
 			config: CONFIG,
@@ -242,6 +238,19 @@ describe('play session opening', () => {
 			TypeError,
 		);
 		expect(open({ coins: [{ coinType: SUI_TYPE_ARG, stakeLimit: 0 }] })).toThrow(RangeError);
+	});
+
+	// Audit H2: an allowance in a coin Sugar does not support can never stake.
+	it('rejects a coin outside the configured coins', () => {
+		expect(open({ coins: [{ coinType: `${address('7')}::usdc::USDC` }] })).toThrow(RangeError);
+	});
+
+	it('moves nothing to the address balance with a zero deposit', async () => {
+		const tx = open({
+			client: balanceClient(10_000_000_000n).client,
+			coins: [{ coinType: SUI_TYPE_ARG, deposit: 0 }],
+		})();
+		expect(await resolvedCommandNames(tx)).not.toContain(framework('balance::send_funds'));
 	});
 
 	// Audit M6: play_session aborts a pinned key outside [a-z0-9_], such as one holding NUL.
