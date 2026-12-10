@@ -249,6 +249,11 @@ describe('play session opening', () => {
 		expect(open({ metadata: { [key]: 'x' } })).toThrow(TypeError);
 	});
 
+	// Audit M2: play_session marks every session bet with this key, so it cannot be pinned.
+	it('rejects the reserved play_session key', () => {
+		expect(open({ metadata: { play_session: '1' } })).toThrow('reserved');
+	});
+
 	it('accepts a pinned key of a-z, 0-9 and _', () => {
 		expect(open({ metadata: { casino_2: 'x' } })).not.toThrow();
 	});

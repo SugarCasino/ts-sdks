@@ -27,6 +27,11 @@ const MAX_DURATION_MS = 30 * 86_400_000;
 const DEFAULT_SESSION_NAME = 'Sugar play session';
 /** Pinned metadata keys `play_session` accepts (`EInvalidMetadataKey`): 1 to 64 of `[a-z0-9_]`. */
 const METADATA_KEY_PATTERN = /^[a-z0-9_]{1,64}$/u;
+/**
+ * `play_session` adds this key to every session bet and refuses it as a pinned key
+ * (`EReservedMetadataKey`).
+ */
+const SESSION_BET_METADATA_KEY = 'play_session';
 const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
 
 const balanceType = (coinType: string) =>
@@ -126,6 +131,9 @@ export function buildOpenPlaySessionTransaction(
 	for (const key of pinned.keys) {
 		if (!METADATA_KEY_PATTERN.test(key)) {
 			throw new TypeError(`Pinned metadata key "${key}" must be 1 to 64 of a-z, 0-9 and _.`);
+		}
+		if (key === SESSION_BET_METADATA_KEY) {
+			throw new TypeError(`Metadata key "${key}" is reserved: every session bet carries it.`);
 		}
 	}
 	const terms = playSessionCall(tx, playSession, 'open_session', {
