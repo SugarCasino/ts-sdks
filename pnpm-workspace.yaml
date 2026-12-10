@@ -8,8 +8,8 @@ packages:
 catalogs:
   cryptography:
     '@noble/ciphers': ^2.4.0
-    '@noble/curves': ^2.4.0
-    '@noble/hashes': ^2.4.0
+    '@noble/curves': ^2.5.0
+    '@noble/hashes': ^2.5.0
     '@scure/base': ^2.4.0
     '@scure/bip39': ^2.4.0
   frontend:
@@ -20,13 +20,13 @@ catalogs:
     'tailwind-merge': ^3.7.3
   mysten:
     '@mysten/bcs': ^2.1.4
-    '@mysten/codegen': ^0.12.29
-    '@mysten/dapp-kit-core': ^2.0.4
-    '@mysten/dapp-kit-react': ^3.0.4
-    '@mysten/sui': ^3.1.1
+    '@mysten/codegen': ^0.12.30
+    '@mysten/dapp-kit-core': ^2.0.5
+    '@mysten/dapp-kit-react': ^3.0.5
+    '@mysten/sui': ^3.1.2
     '@mysten/utils': ^0.4.2
-    '@mysten/wallet-standard': ^0.22.4
-    '@mysten/webcrypto-signer': ^0.3.4
+    '@mysten/wallet-standard': ^0.22.5
+    '@mysten/webcrypto-signer': ^0.3.5
   tooling:
     '@tailwindcss/postcss': ^4.3.5
     '@tailwindcss/vite': ^4.3.5
@@ -62,13 +62,6 @@ update:
   changeset: true
   githubActions: true
 
-peerDependencyRules:
-  allowAny:
-    - '@opentelemetry/api'
-    - typescript
-  ignoreMissing:
-    - eslint
-
 permissions:
   '@sugarcasino/passkey-wallet':
     skills: false
@@ -80,4 +73,7 @@ permissions:
     skills: false
 
 overrides:
-  '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0>glob': 14.0.7
+  # shortcut: graphqlsp's peer range skips TypeScript 7.0; drop once the catalog reaches TypeScript 7.1.
+  '@0no-co/graphqlsp>typescript:peer': '*'
+  # eslint-plugin-react-hooks comes with react-doctor; the repo lints with oxlint, not ESLint.
+  'eslint-plugin-react-hooks>eslint:peer': '-'
