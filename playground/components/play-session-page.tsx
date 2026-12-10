@@ -53,7 +53,12 @@ import {
 	type PlaySessionForm,
 } from '@/lib/play-session-form';
 import { type LivePlaySession, usePlaySession } from '@/lib/play-session-store';
-import { createSessionKey, deleteSessionKey, loadSessionSigner } from '@/lib/session-key-store';
+import {
+	createSessionKey,
+	deleteEndedSessionKey,
+	deleteSessionKey,
+	loadSessionSigner,
+} from '@/lib/session-key-store';
 
 type Execution = Awaited<ReturnType<Signer['signAndExecuteTransaction']>>;
 
@@ -542,10 +547,6 @@ export function PlaySessionPage() {
 				current: live?.address ?? null,
 				nowMs: Date.now(),
 			});
-			// The live session of this browser is revoked above: forget its key.
-			if (live != null) {
-				await deleteSessionKey(live.address);
-			}
 			const session = await createSessionKey();
 			const digest = getDigest(
 				await dAppKit.signAndExecuteTransaction({
@@ -558,6 +559,10 @@ export function PlaySessionPage() {
 				}),
 			);
 			await client.waitForTransaction({ digest });
+			// The opening revoked the replaced session: forget its key once the chain shows it.
+			if (live != null) {
+				await deleteEndedSessionKey({ client, owner: sessionOwner, address: live.address });
+			}
 			// Read back the way a reload finds it: from the owner and the session key.
 			const found = await client.sugar.getPlaySession({ owner: sessionOwner, session });
 			setSession(

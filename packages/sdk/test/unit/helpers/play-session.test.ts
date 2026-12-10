@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ClientWithCoreApi } from '@mysten/sui/client';
+import { type ClientWithCoreApi, ObjectError } from '@mysten/sui/client';
 import {
 	normalizeStructTag,
 	normalizeSuiAddress,
@@ -178,6 +178,32 @@ describe('playSessionAllowanceStatus', () => {
 		['active', { ...live, stakeLimit: null, spent: 1_000n }],
 	] as const)('reads %s', (status, allowance) => {
 		expect(playSessionAllowanceStatus(allowance, NOW)).toBe(status);
+	});
+});
+
+/** The owner's allowances when reading their objects returns `error`. */
+function readFailing(error: ObjectError) {
+	const { listOwnedObjects, getObjects } = ownerAllowances();
+	getObjects.mockResolvedValue({ objects: [error] });
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
+	const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
+	return listPlaySessionAllowances(client, { owner: OWNER, appType: APP_TYPE });
+}
+
+describe('listPlaySessionAllowances read errors', () => {
+	it('skips a deleted allowance', async () => {
+		await expect(
+			readFailing(new ObjectError('deleted', 'gone', { reason: 'deleted', objectId: LIVE })),
+		).resolves.toEqual([]);
+	});
+
+	// Audit L5: a transient read error must not pass for an ended session.
+	it('rejects on any other read error', async () => {
+		const unknown = new ObjectError('unavailable', 'timeout', {
+			reason: 'unknown',
+			objectId: LIVE,
+		});
+		await expect(readFailing(unknown)).rejects.toBe(unknown);
 	});
 });
 

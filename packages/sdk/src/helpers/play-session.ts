@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ClientWithCoreApi, SuiClientTypes } from '@mysten/sui/client';
+import { type ClientWithCoreApi, ObjectError, type SuiClientTypes } from '@mysten/sui/client';
 import type { Transaction, TransactionArgument, TransactionResult } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
@@ -208,7 +208,11 @@ export async function listPlaySessionAllowances(
 	return pages.flatMap(({ objects }) =>
 		objects.flatMap((object): Array<PlaySessionAllowance> => {
 			if (object instanceof Error) {
-				return [];
+				// Only a deleted or missing allowance is gone: another error must not read as an ended session.
+				if (object instanceof ObjectError && object.reason !== 'unknown') {
+					return [];
+				}
+				throw object;
 			}
 			const coinType = allowanceCoinType(object.type);
 			const cap = capByAllowance.get(normalizeSuiAddress(object.objectId));

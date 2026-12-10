@@ -497,7 +497,7 @@ const revokeTx = client.sugar.tx.playSession.revoke({ owner, allowances: earlier
 - `refund.amount` sends a set amount instead. `end` has a 0.02 SUI gas budget by default; what it leaves unspent stays on the session key.
 - `revoke` cannot return the SUI left on a session key: only that key can send it. Use it when the key is lost, and `end` with `refund` while you still hold it.
 
-`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or ended, with `capId`, `status`, `spender` (`null` once ended), `stakeLimit`, `spent`, `expiresAtMs` and `name`. `status` is the state when read: `ended` when the session ended (spender `0x0`), else `expired`, then `limit-reached`, else `active`.
+`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or ended, with `capId`, `status`, `spender` (`null` once ended), `stakeLimit`, `spent`, `expiresAtMs` and `name`. `status` is the state when read: `ended` when the session ended (spender `0x0`), else `expired`, then `limit-reached`, else `active`. Both reads reject when an allowance cannot be read, so a read error never passes for an ended session.
 
 ### PvP games
 
