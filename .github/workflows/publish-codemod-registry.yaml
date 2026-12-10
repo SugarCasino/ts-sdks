@@ -1,6 +1,7 @@
 name: Publish Codemod Registry
 
 # Called only when Changesets reports publishing @sugarcasino/codemod to npm.
+# The SugarCasino organization on app.codemod.com owns the @sugarcasino scope: no API key or Trusted Publisher entry.
 on:
   workflow_call:
 

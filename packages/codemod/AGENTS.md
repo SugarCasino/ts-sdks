@@ -35,7 +35,3 @@ pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-nam
 - Add `changes.json` with the case's change counts from `countChange`, `{}` when nothing changes. `test/workflow.test.ts` runs each case through its migration's workflow with `codemod/testing` and compares the files and the counts.
 - Keep `host: 'quickjs'` in `runWorkflow`: it runs the workflow in the CLI runtime. Under the default Node.js host, 7 fixtures produce different output with Codemod 2.1.0.
 - Cover CLI behavior in `test/cli.test.ts`: dry runs, applying a migration, and running it again on the migrated source.
-
-## Release
-
-- Changesets publishes the package to npm. When it does, `.github/workflows/publish-codemod-registry.yaml` publishes the same version to the Codemod registry with the release run's GitHub OIDC token. The SugarCasino organization on app.codemod.com owns the `@sugarcasino` scope, so no API key or Trusted Publisher entry is needed. A prerelease such as `0.1.0-beta.2` goes to the `beta` channel.
