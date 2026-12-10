@@ -6,5 +6,12 @@
 		"rootDir": ".",
 		"types": ["node", "codemod"]
 	},
-	"include": ["src/**/*.ts", "migrations/**/*.ts", "test/**/*.ts", "genversion.ts", "package.json"]
+	"include": [
+		"src/**/*.ts",
+		"migrations/**/*.ts",
+		"test/**/*.ts",
+		"genversion.ts",
+		"tsdown.config.ts",
+		"package.json"
+	]
 }

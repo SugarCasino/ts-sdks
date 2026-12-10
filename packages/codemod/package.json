@@ -34,11 +34,19 @@
 		"access": "public"
 	},
 	"scripts": {
-		"build": "tsdown src/bin.ts --format esm --no-dts",
+		"build": "pnpm run clean && tsdown",
 		"build:ci": "pnpm run build",
+		"clean": "rimraf dist",
 		"codegen:version": "node genversion.ts",
 		"test": "codemod workflow validate -w . && vitest run",
-		"typecheck": "tsc"
+		"test:coverage": "vitest run --coverage",
+		"typecheck": "tsc",
+		"oxlint": "oxlint",
+		"oxlint:fix": "oxlint --fix",
+		"oxfmt": "oxfmt --check",
+		"oxfmt:fix": "oxfmt",
+		"lint": "pnpm run oxlint && pnpm run oxfmt",
+		"lint:fix": "pnpm run oxlint:fix && pnpm run oxfmt:fix"
 	},
 	"dependencies": {
 		"codemod": "2.1.0",
@@ -47,6 +55,7 @@
 	"devDependencies": {
 		"@types/node": "catalog:typescript",
 		"@types/yargs": "catalog:typescript",
+		"@vitest/coverage-v8": "catalog:tooling",
 		"tsdown": "catalog:tooling",
 		"typescript": "catalog:typescript",
 		"vitest": "catalog:tooling",

@@ -353,6 +353,9 @@ importers:
       '@types/yargs':
         specifier: catalog:typescript
         version: 17.0.35
+      '@vitest/coverage-v8':
+        specifier: catalog:tooling
+        version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       tsdown:
         specifier: catalog:tooling
         version: 0.23.8(oxc-resolver@11.25.0)(typescript@7.0.2)
