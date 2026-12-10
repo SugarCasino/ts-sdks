@@ -18,7 +18,7 @@ describe.each(migrations)('%s workflow', (id, directory) => {
 			const run = await runWorkflow(workflow, {
 				target: fixture.input,
 				params: fixture.params,
-				// The CLI runtime `codemod workflow run` uses. The default Node.js host gives different output on 7 fixtures.
+				// The Node.js host has no semantic analysis, so references() and definition() find nothing.
 				host: 'quickjs',
 			});
 			assertTree(run, fixture.expected);
