@@ -45,8 +45,8 @@ export type OpenPlaySessionOptions = TransactionSenderOptions & {
 	/** One allowance per coin type. */
 	coins: Array<PlaySessionCoinOptions>;
 	/**
-	 * When the session's allowances stop working, in milliseconds since the Unix epoch, at most 30
-	 * days from now. Defaults to 30 days from now: every session ends.
+	 * When the session's allowances stop working, in milliseconds since the Unix epoch, at most a
+	 * year from now. Defaults to 30 days from now: every session ends.
 	 */
 	expiresAtMs?: number | bigint | undefined;
 	/**

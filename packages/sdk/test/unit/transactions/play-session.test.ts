@@ -267,12 +267,12 @@ describe('play session opening', () => {
 		expect(open({ metadata: { casino_2: 'x' } })).not.toThrow();
 	});
 
-	// Audit H3: play_session aborts an allowance without expiry or expiring more than 30 days ahead.
-	it('rejects an expiry in the past or more than 30 days ahead', () => {
+	// Audit H3: play_session aborts an allowance without expiry or expiring more than a year ahead.
+	it('rejects an expiry in the past or more than a year ahead', () => {
 		vi.spyOn(Date, 'now').mockReturnValue(1_000);
 		expect(open({ expiresAtMs: 1_000 })).toThrow(RangeError);
-		expect(open({ expiresAtMs: 1_000 + 30 * 86_400_000 + 1 })).toThrow('within 30 days');
-		expect(open({ expiresAtMs: 1_000 + 30 * 86_400_000 })).not.toThrow();
+		expect(open({ expiresAtMs: 1_000 + 365 * 86_400_000 + 1 })).toThrow('within a year');
+		expect(open({ expiresAtMs: 1_000 + 365 * 86_400_000 })).not.toThrow();
 		vi.restoreAllMocks();
 	});
 });
