@@ -12,8 +12,8 @@ import {
 
 /** 30 days, like the SDK. */
 export const DEFAULT_PLAY_SESSION_HOURS = 720;
-/** A year: play_session refuses a later expiry. */
-export const MAX_PLAY_SESSION_HOURS = 8760;
+/** 90 days: play_session refuses a later expiry. */
+export const MAX_PLAY_SESSION_HOURS = 2160;
 /** SUI the opening sends to the session key for gas when `gasFloat` is omitted. */
 export const DEFAULT_PLAY_SESSION_GAS_FLOAT = '0.1';
 
@@ -44,7 +44,7 @@ export const openPlaySessionInputSchema = configInputSchema
 			.max(MAX_PLAY_SESSION_HOURS)
 			.default(DEFAULT_PLAY_SESSION_HOURS)
 			.describe(
-				'Hours until the session expires, at most 8760 (a year). Defaults to 720 (30 days).',
+				'Hours until the session expires, at most 2160 (90 days). Defaults to 720 (30 days).',
 			),
 		gasFloat: currencyAmountSchema
 			.default(DEFAULT_PLAY_SESSION_GAS_FLOAT)
