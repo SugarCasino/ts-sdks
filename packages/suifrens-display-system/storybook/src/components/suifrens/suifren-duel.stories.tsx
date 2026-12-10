@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	type AnimationConfig,
@@ -19,6 +18,7 @@ import {
 	useDuelScript,
 } from '@sugarcasino/suifrens-display-system/battle';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
+import preview from '../../../.storybook/preview.js';
 import { clamp } from '../../utils/clamp.js';
 import { DEFAULT_BULLSHARK_ATTRIBUTES } from '../../utils/default-attributes.js';
 import {
@@ -289,15 +289,11 @@ const FIGHT_SLOT_COUNT = Math.min(
 	Math.max(1, Math.floor(RING_FIGHTERS.length / 2)),
 );
 
-const meta = {
+const meta = preview.meta({
 	title: 'Suifrens/Playground/Battle Royale',
 	parameters: { controls: { disable: true } },
 	tags: ['beta'],
-} satisfies Meta;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 const fighterLabel = (fighter: FighterSeed) =>
 	fighter.id === CURRENT_USER_FIGHTER_ID ? 'YOU' : fighter.label;
@@ -351,7 +347,7 @@ function BattleControls({
 	);
 }
 
-export const Duel: Story = {
+export const Duel = meta.story({
 	render: function SuifrenDuel() {
 		const isDocs = isDocsView();
 
@@ -673,9 +669,9 @@ export const Duel: Story = {
 			</div>
 		);
 	},
-};
+});
 
-export const Ring: Story = {
+export const Ring = meta.story({
 	render: function SuifrenBattleRoyale() {
 		const [session, setSession] = useState<'ready' | 'running' | 'stopped'>('ready');
 		const [fighters, setFighters] = useState<Array<FighterState>>([]);
@@ -1506,4 +1502,4 @@ export const Ring: Story = {
 			</div>
 		);
 	},
-};
+});

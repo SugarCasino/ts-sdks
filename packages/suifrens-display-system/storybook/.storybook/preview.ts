@@ -2,15 +2,19 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Preview } from '@storybook/react-vite';
+import addonA11y from '@storybook/addon-a11y';
+import addonDocs from '@storybook/addon-docs';
+import addonLinks from '@storybook/addon-links';
+import { definePreview } from '@storybook/react-vite';
 import { createElement } from 'react';
+import * as addonTagBadges from 'storybook-addon-tag-badges/preview';
 import { ThemeDocsContainer } from '../src/components/ThemeDocsContainer.js';
 import '../src/tailwind.css';
 
 const COLOR_CONTROL_PATTERN: RegExp = /(background|color)$/iu;
 const DATE_CONTROL_PATTERN: RegExp = /Date$/iu;
 
-const preview: Preview = {
+export default definePreview({
 	tags: ['autodocs'],
 	globalTypes: {
 		theme: {
@@ -42,22 +46,6 @@ const preview: Preview = {
 	parameters: {
 		a11y: { test: 'error' },
 		docs: { container: ThemeDocsContainer },
-		options: {
-			storySort: {
-				order: [
-					'Suifrens',
-					[
-						'Onboarding',
-						'Characters',
-						'Accessories',
-						['Catalogue', '*', 'Kits'],
-						'*',
-						'Playground',
-						['Sandbox'],
-					],
-				],
-			},
-		},
 		controls: {
 			matchers: {
 				color: COLOR_CONTROL_PATTERN,
@@ -65,6 +53,5 @@ const preview: Preview = {
 			},
 		},
 	},
-};
-
-export default preview;
+	addons: [addonLinks(), addonDocs(), addonA11y(), addonTagBadges],
+});

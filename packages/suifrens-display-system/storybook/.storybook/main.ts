@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { readFileSync } from 'node:fs';
-import type { StorybookConfig } from '@storybook/react-vite';
+import { defineMain } from '@storybook/react-vite/node';
 import { getReleaseVersions, withReleaseFilters } from './release-tags.js';
 
 const changelog = readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8');
 const releases = getReleaseVersions(changelog);
 
-const config: StorybookConfig = {
+export default defineMain({
 	staticDirs: ['../public'],
 	stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
 	experimental_indexers: (indexers = []) =>
@@ -31,6 +31,22 @@ const config: StorybookConfig = {
 		'storybook-addon-tag-badges',
 	],
 	framework: '@storybook/react-vite',
-};
-
-export default config;
+	storySorts: [
+		{
+			order: [
+				'Suifrens',
+				[
+					'Onboarding',
+					'Characters',
+					'Accessories',
+					['Catalogue', '*', 'Kits'],
+					'*',
+					'Playground',
+					['Sandbox'],
+				],
+			],
+		},
+	],
+	// shortcut: TypeScript 7.0 has no docgen API; drop this and @typescript/typescript6 once the catalog reaches TypeScript 7.1.
+	typescript: { docgenSpecifier: '@typescript/typescript6' },
+});
