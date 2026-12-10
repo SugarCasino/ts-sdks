@@ -37,4 +37,4 @@ pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-nam
 
 ## Release
 
-- Changesets publishes the package to npm. When it does, `.github/workflows/publish-codemod-registry.yaml` publishes the same version to the Codemod registry with the release run's GitHub OIDC token (Trusted Publisher for `@sugarcasino/codemod` on app.codemod.com). A prerelease such as `0.1.0-beta.2` goes to the `beta` channel.
+- Changesets publishes the package to npm. When it does, `.github/workflows/publish-codemod-registry.yaml` publishes the same version to the Codemod registry with the release run's GitHub OIDC token. The SugarCasino organization on app.codemod.com owns the `@sugarcasino` scope, so no API key or Trusted Publisher entry is needed. A prerelease such as `0.1.0-beta.2` goes to the `beta` channel.

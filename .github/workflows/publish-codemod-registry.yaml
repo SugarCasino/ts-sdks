@@ -1,8 +1,8 @@
 name: Publish Codemod Registry
 
 # Called only when Changesets reports publishing @sugarcasino/codemod to npm.
-# Codemod authenticates the publish with this run's GitHub OIDC token, through the
-# Trusted Publisher configured for @sugarcasino/codemod on app.codemod.com.
+# Codemod authenticates the publish with this run's GitHub OIDC token: the SugarCasino
+# organization on app.codemod.com owns the @sugarcasino scope.
 on:
   workflow_call:
 
@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   publish:
+    # The release environment only allows main.
+    environment: release
     runs-on: ubuntu-latest
 
     steps:
@@ -51,7 +53,7 @@ jobs:
             CHANNEL="${CHANNEL%%.*}"
           fi
 
-          # The audience the official codemod/publish-action requests.
+          # The audience codemod/publish-action requests, which the workflows `codemod init` generates use.
           CODEMOD_AUTH_TOKEN="$(curl --fail --silent --show-error \
             --header "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://app.codemod.com" | jq --raw-output '.value')"

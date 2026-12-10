@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   publish:
+    # The release environment only allows main.
+    environment: release
     runs-on: ubuntu-latest
 
     steps:
