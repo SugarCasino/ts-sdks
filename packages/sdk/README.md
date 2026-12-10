@@ -455,7 +455,7 @@ const { termsId, allowances } = found;
 - `gasFloat` sends SUI to the session key so that it can pay gas.
 - `revoke` deletes earlier allowances in the same transaction. An owner can hold one live session per device: pass only the ended or expired ones to keep the others.
 - `name` is stored in each allowance and read back by `getPlaySessionAllowances` and `getPlaySession`, to tell sessions apart. It defaults to `Sugar play session`.
-- `metadata` and the extension's `partner` are pinned in the terms and added to every bet of the session. A session bet cannot carry `partner` itself.
+- `metadata` and the extension's `partner` are pinned in the terms and added to every bet of the session. A session bet cannot carry `partner` itself. Pinned keys use 1 to 64 of `a-z`, `0-9` and `_`; any other key throws `TypeError`.
 
 Bet with the session key by passing `session` to `createGameBet`:
 

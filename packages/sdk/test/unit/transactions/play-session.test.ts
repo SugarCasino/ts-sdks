@@ -244,6 +244,15 @@ describe('play session opening', () => {
 		expect(open({ coins: [{ coinType: SUI_TYPE_ARG, stakeLimit: 0 }] })).toThrow(RangeError);
 	});
 
+	// Audit M6: play_session aborts a pinned key outside [a-z0-9_], such as one holding NUL.
+	it.each(['Casino', 'a\u0000b', 'a-b', 'k'.repeat(65)])('rejects the pinned key %j', (key) => {
+		expect(open({ metadata: { [key]: 'x' } })).toThrow(TypeError);
+	});
+
+	it('accepts a pinned key of a-z, 0-9 and _', () => {
+		expect(open({ metadata: { casino_2: 'x' } })).not.toThrow();
+	});
+
 	// Audit H3: play_session aborts an allowance without expiry or expiring more than 30 days ahead.
 	it('rejects an expiry in the past or more than 30 days ahead', () => {
 		vi.spyOn(Date, 'now').mockReturnValue(1_000);

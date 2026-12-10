@@ -5,3 +5,4 @@
 Play sessions apply the security audit's limits on the client.
 
 - `tx.playSession.open` defaults `expiresAtMs` to 30 days from now and throws `RangeError` for an expiry in the past or more than 30 days ahead, which `play_session` refuses.
+- `tx.playSession.open` throws `TypeError` for a pinned `metadata` key that is not 1 to 64 of `a-z`, `0-9` and `_`.

@@ -25,6 +25,8 @@ const END_GAS_BUDGET = 20_000_000n;
 /** Longest session `play_session` accepts (`EExpiryTooLate`), and the default length. */
 const MAX_DURATION_MS = 30 * 86_400_000;
 const DEFAULT_SESSION_NAME = 'Sugar play session';
+/** Pinned metadata keys `play_session` accepts (`EInvalidMetadataKey`): 1 to 64 of `[a-z0-9_]`. */
+const METADATA_KEY_PATTERN = /^[a-z0-9_]{1,64}$/u;
 const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
 
 const balanceType = (coinType: string) =>
@@ -121,6 +123,11 @@ export function buildOpenPlaySessionTransaction(
 	addRevocations(tx, { allowances: revoke });
 	// The partner and any other attribution are pinned here: a session bet cannot carry them.
 	const pinned = encodeBetMetadata({ metadata, partner });
+	for (const key of pinned.keys) {
+		if (!METADATA_KEY_PATTERN.test(key)) {
+			throw new TypeError(`Pinned metadata key "${key}" must be 1 to 64 of a-z, 0-9 and _.`);
+		}
+	}
 	const terms = playSessionCall(tx, playSession, 'open_session', {
 		arguments: [
 			registry,
