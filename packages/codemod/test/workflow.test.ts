@@ -12,7 +12,7 @@ const migrations = Object.entries(manifest.codemods);
 describe.each(migrations)('%s workflow', (id, directory) => {
 	const workflow = new URL(`../${directory}/workflow.ts`, import.meta.url);
 
-	it.each(fixtures(new URL(`../tests/fixtures/${id}`, import.meta.url)))(
+	it.each(fixtures(new URL(`./fixtures/${id}`, import.meta.url)))(
 		'migrates the $name fixture and reports its change counts',
 		async (fixture) => {
 			const run = await runWorkflow(workflow, {

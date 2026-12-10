@@ -18,7 +18,7 @@ import { describe, expect, it as itBase } from 'vitest';
 import manifest from '../package.json' with { type: 'json' };
 
 const cli = fileURLToPath(new URL('../src/bin.ts', import.meta.url));
-const fixtures = fileURLToPath(new URL('../tests/fixtures', import.meta.url));
+const fixtures = fileURLToPath(new URL('./fixtures', import.meta.url));
 
 const it = itBase.extend('directory', ({ task }, { onCleanup }) => {
 	const directory = mkdtempSync(join(tmpdir(), `sui-codemod-${task.id}-`));
