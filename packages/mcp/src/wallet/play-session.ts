@@ -55,5 +55,10 @@ export async function resolvePlaySessionBet({
 			`The play session has expired. Call "${TOOL_NAMES.openPlaySession}" to open a new one.`,
 		);
 	}
+	if (session.allowances.every(({ status }) => status === 'paused')) {
+		throw new Error(
+			`The play session is paused. Call "${TOOL_NAMES.resumePlaySession}" and approve it in the browser first.`,
+		);
+	}
 	return { address, termsId: session.termsId, allowances: session.allowances };
 }

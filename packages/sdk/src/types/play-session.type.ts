@@ -59,10 +59,10 @@ export type OpenPlaySessionOptions = TransactionSenderOptions & {
 	/** SUI sent to the session address so that it can pay gas, in MIST. */
 	gasFloat?: number | bigint | undefined;
 	/**
-	 * Name stored in each allowance, to tell sessions apart, for example the device. Defaults to
-	 * `Sugar play session`.
+	 * Name of every allowance of this opening, 1 to 128 bytes, which binds them to its terms: give
+	 * each opening its own. Defaults to `Sugar ` and 32 random lowercase hex characters.
 	 */
-	name?: string | undefined;
+	allowanceName?: string | undefined;
 };
 
 export type EndPlaySessionOptions = {
@@ -84,16 +84,24 @@ export type RevokePlaySessionOptions = TransactionSenderOptions & {
 	allowances: Array<PlaySessionAllowanceRef>;
 };
 
-/**
- * State of an allowance when it was read: `ended` once its session ended (spender `0x0`), else
- * `expired`, then `limit-reached`, else `active`.
- */
-export type PlaySessionAllowanceStatus = 'active' | 'expired' | 'limit-reached' | 'ended';
+/** Owner: the session and the allowances to pause or resume. */
+export type PausePlaySessionOptions = TransactionSenderOptions & {
+	termsId: string;
+	allowances: Array<WithCoinType<{ allowanceId: string }>>;
+};
 
-/** A play session allowance of the owner, live or ended. */
+export type ResumePlaySessionOptions = PausePlaySessionOptions;
+
+/**
+ * State of an allowance when it was read: `expired`, else `paused` (spender `0x0`), else
+ * `limit-reached`, else `active`.
+ */
+export type PlaySessionAllowanceStatus = 'active' | 'paused' | 'expired' | 'limit-reached';
+
+/** A play session allowance of the owner, live or paused. */
 export type PlaySessionAllowance = PlaySessionAllowanceRef & {
 	status: PlaySessionAllowanceStatus;
-	/** The session key allowed to spend it, `null` once the session has ended. */
+	/** The session key allowed to spend it, `null` while the session is paused. */
 	spender: string | null;
 	/** Most it may stake over its life, `null` for no limit. */
 	stakeLimit: bigint | null;
@@ -106,12 +114,12 @@ export type PlaySessionAllowance = PlaySessionAllowanceRef & {
 	openingDigest: string;
 };
 
-/** A live session found from the owner's allowances. */
+/** A live or paused session found from the owner's allowances. */
 export type FoundPlaySession = {
 	termsId: string;
-	allowances: Array<PlaySessionAllowanceRef>;
+	allowances: Array<PlaySessionAllowance>;
 	/** When its allowances stop working, `null` without an expiry. */
 	expiresAtMs: number | null;
-	/** The name given when the session opened. */
+	/** The allowance name given when the session opened. */
 	name: string;
 };

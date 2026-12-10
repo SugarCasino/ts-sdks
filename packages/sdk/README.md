@@ -426,9 +426,9 @@ import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 
 const sessionKey = new Ed25519Keypair();
 const session = sessionKey.toSuiAddress();
-// Ended or expired sessions: other devices keep their live sessions.
+// Expired sessions: other devices keep their live and paused sessions.
 const earlier = (await client.sugar.getPlaySessionAllowances({ owner })).filter(
-	(allowance) => allowance.spender == null || (allowance.expiresAtMs ?? Infinity) <= Date.now(),
+	(allowance) => allowance.status === 'expired',
 );
 
 const openTx = client.sugar.tx.playSession.open({
@@ -438,23 +438,22 @@ const openTx = client.sugar.tx.playSession.open({
 	expiresAtMs: Date.now() + 24 * 60 * 60 * 1000,
 	revoke: earlier,
 	gasFloat: 500_000_000n,
-	name: 'Sugar · iPhone',
 });
 // Sign and execute openTx with the owner's wallet and wait for it, then:
 const found = await client.sugar.getPlaySession({ owner, session });
-// null once the session has ended or was revoked
-if (found == null) throw new Error('No live play session.');
+// null once the session was revoked
+if (found == null) throw new Error('No play session.');
 const { termsId, allowances } = found;
 ```
 
-`getPlaySession` needs only the owner and the session key's address, so the same call finds the session again later, for example after a page reload. It reads the owner's allowances for that session key and the terms from the transaction that opened them. `found.expiresAtMs` tells whether the session still works: an expired session is still returned so that `end` can close it.
+`getPlaySession` needs only the owner and the session key's address, so the same call finds the session again later, for example after a page reload. It reads the owner's allowances for that session key and the terms from the transaction that opened them, and also finds a paused session, whose allowances have no spender, from the session key its terms name. `found.allowances` carry their `status`, and `found.expiresAtMs` tells whether the session still works: an expired session is still returned so that `revoke` can close it.
 
 - `coins` takes one entry per coin type, among the configured coins: another coin type throws `RangeError`. `stakeLimit` caps what the session may stake over its life; omit it for no limit.
 - Session stakes draw only from the owner's address balance. By default the opening moves every coin object of each session coin into it, keeping in SUI coins the gas budget and `gasFloat`. `deposit` instead makes sure it holds at least that amount, and `deposit: 0` moves nothing.
 - `expiresAtMs` is optional and defaults to 30 days from now. A session lasts 90 days at most: a later or past expiry throws `RangeError`.
 - `gasFloat` sends SUI to the session key so that it can pay gas.
-- `revoke` deletes earlier allowances in the same transaction. An owner can hold one live session per device: pass only the ended or expired ones to keep the others.
-- `name` is stored in each allowance and read back by `getPlaySessionAllowances` and `getPlaySession`, to tell sessions apart. It defaults to `Sugar play session`.
+- `revoke` deletes earlier allowances in the same transaction. An owner holds one session per device: pause or resume it rather than opening another, and pass only the expired allowances to keep the other devices' sessions.
+- `allowanceName` is the name of every allowance of the opening, which `play_session` checks to bind them to its terms. It defaults to `Sugar ` and 32 random lowercase hex characters, unique to each opening; a name of your own must be 1 to 128 bytes, or `RangeError` is thrown, and must differ from the owner's other openings. `getPlaySessionAllowances` and `getPlaySession` read it back as `name`.
 - `metadata` and the extension's `partner` are pinned in the terms and added to every bet of the session. A session bet cannot carry `partner` itself. Pinned keys use 1 to 64 of `a-z`, `0-9` and `_`; any other key throws `TypeError`. `play_session` is reserved: `play_session` adds `play_session = "1"` to every session bet, after the pinned pairs.
 
 Bet with the session key by passing `session` to `createGameBet`:
@@ -472,32 +471,36 @@ const betTx = client.sugar.tx.createGameBet({
 await client.signAndExecuteTransaction({ signer: sessionKey, transaction: betTx });
 ```
 
-- `session` takes what `getPlaySession` returned; the bet spends the allowance of its coin type.
+- `session` takes what `getPlaySession` returned; the bet spends the allowance of its coin type. A paused allowance aborts the bet.
 - The transaction sender is the session key. `owner` stays the player: the stake comes from the owner's address balance and the payout goes to the owner.
 - `cashStake: 0` makes a bet paid only by the owner's free bet.
 - Metadata keys must be allowed by the session registry. Every other key aborts the bet.
 - The bet calls the game's `play_with_session`, which exists only in game package versions upgraded for play sessions.
 
-End and revoke:
+Pause, resume and close:
 
 ```ts
-// Session key, at logout or before this device opens a new session: stops its allowances and
+// Session key, without a wallet prompt: pauses the allowances it holds. With `refund`, it also
 // sends all of its SUI but the gas budget back to the owner.
-const endTx = client.sugar.tx.playSession.end({
-	session,
+const endTx = client.sugar.tx.playSession.end({ session, termsId, allowances });
+
+// Owner's wallet: pauses the session too, or gives the same session key its paused allowances back.
+const pauseTx = client.sugar.tx.playSession.pause({ owner, termsId, allowances });
+const resumeTx = client.sugar.tx.playSession.resume({
+	owner,
 	termsId,
-	allowances,
-	refund: { owner },
+	allowances: allowances.filter((allowance) => allowance.status === 'paused'),
 });
 
-// Owner's wallet, at any time: deletes allowances, which ends their sessions at once.
-const revokeTx = client.sugar.tx.playSession.revoke({ owner, allowances: earlier });
+// Owner's wallet, at any time: deletes allowances, which closes their sessions for good.
+const revokeTx = client.sugar.tx.playSession.revoke({ owner, allowances });
 ```
 
-- `refund.amount` sends a set amount instead. `end` has a 0.02 SUI gas budget by default; what it leaves unspent stays on the session key.
-- `revoke` cannot return the SUI left on a session key: only that key can send it. Use it when the key is lost, and `end` with `refund` while you still hold it.
+- `end` accepts only allowances the session key still holds: pass none to send only the `refund`. `refund.amount` sends a set amount instead. `end` has a 0.02 SUI gas budget by default; what it leaves unspent stays on the session key.
+- `play_session` refuses to resume an expired or used-up allowance, and refuses `resume` while play sessions are paused for everyone. `end` and `pause` always work.
+- `revoke` cannot return the SUI left on a session key: only that key can send it, with `end` and `refund`, also after the revocation.
 
-`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or ended, with `capId`, `status`, `spender` (`null` once ended), `stakeLimit`, `spent`, `expiresAtMs` and `name`. `status` is the state when read: `ended` when the session ended (spender `0x0`), else `expired`, then `limit-reached`, else `active`. Both reads reject when an allowance cannot be read, so a read error never passes for an ended session.
+`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or paused, with `capId`, `status`, `spender` (`null` while paused), `stakeLimit`, `spent`, `expiresAtMs`, `name` and `openingDigest`, shared by the allowances of one opening. `status` is the state when read: `expired`, else `paused` (spender `0x0`), else `limit-reached`, else `active`. Both reads reject when an allowance cannot be read, so a read error never passes for a closed session.
 
 ### PvP games
 

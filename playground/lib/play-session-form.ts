@@ -17,8 +17,6 @@ export type PlaySessionForm = {
 	gasFloat: string;
 	/** `key=value` pairs separated by commas, pinned to every bet of the session. */
 	metadata: string;
-	/** Name of the session, to tell devices apart. */
-	name: string;
 };
 
 export const DEFAULT_PLAY_SESSION_FORM: PlaySessionForm = {
@@ -29,7 +27,6 @@ export const DEFAULT_PLAY_SESSION_FORM: PlaySessionForm = {
 	expiresInMinutes: '60',
 	gasFloat: '0.1',
 	metadata: '',
-	name: '',
 };
 
 function toOptionalAtomicAmount({
@@ -117,7 +114,6 @@ export function buildOpenPlaySessionOptions({
 			label: 'Gas float',
 		}),
 		metadata: parseMetadata(form.metadata),
-		name: form.name.trim() === '' ? undefined : form.name.trim(),
 	};
 }
 
@@ -154,7 +150,6 @@ export function buildPlaySessionCode({
 		minutes === '' ? null : `  expiresAtMs: Date.now() + ${minutes} * 60_000,`,
 		options?.gasFloat == null ? null : `  gasFloat: ${options.gasFloat}n,`,
 		options?.metadata == null ? null : `  metadata: ${JSON.stringify(options.metadata)},`,
-		options?.name == null ? null : `  name: ${JSON.stringify(options.name)},`,
 	].filter((line) => line != null);
 	const ownerLine = `const owner = '${owner ?? '<wallet address>'}';`;
 
@@ -168,9 +163,9 @@ const sessionKey = await WebCryptoSigner.generate({ extractable: false });
 const session = sessionKey.toSuiAddress();
 await set(session, sessionKey.export(), createStore('session-keys', 'keys'));
 
-// Ended or expired sessions are deleted; other devices keep theirs.
+// Expired sessions are deleted; other devices keep theirs, paused or not.
 const revoke = (await client.sugar.getPlaySessionAllowances({ owner })).filter(
-  (allowance) => allowance.spender == null || (allowance.expiresAtMs ?? Infinity) <= Date.now(),
+  (allowance) => allowance.status === 'expired',
 );
 
 // The wallet signs once: one allowance per coin is issued to the session key.
@@ -198,70 +193,89 @@ const betTx = client.sugar.tx.createGameBet({
 });
 await sessionKey.signAndExecuteTransaction({ transaction: betTx, client });
 
-// The session key ends the session and sends its SUI back, also before this device reopens.
-const endTx = client.sugar.tx.playSession.end({
+// Pause: the session key stops its allowances, without a wallet prompt.
+const pauseTx = client.sugar.tx.playSession.end({
   session,
   termsId: opened.termsId,
   allowances: opened.allowances,
+});
+await sessionKey.signAndExecuteTransaction({ transaction: pauseTx, client });
+
+// Resume: the wallet gives the same session key its allowances back.
+const resumeTx = client.sugar.tx.playSession.resume({
+  owner,
+  termsId: opened.termsId,
+  allowances: opened.allowances,
+});
+await dAppKit.signAndExecuteTransaction({ transaction: resumeTx });
+
+// Close: the wallet deletes the allowances, then the session key sends its SUI back.
+const closeTx = client.sugar.tx.playSession.revoke({ owner, allowances: opened.allowances });
+await dAppKit.signAndExecuteTransaction({ transaction: closeTx });
+const refundTx = client.sugar.tx.playSession.end({
+  session,
+  termsId: opened.termsId,
+  allowances: [],
   refund: { owner },
 });
-await sessionKey.signAndExecuteTransaction({ transaction: endTx, client });`;
+await sessionKey.signAndExecuteTransaction({ transaction: refundTx, client });`;
 }
 
-/** Whether an allowance can no longer be spent: its session ended or expired. */
-function isDead(allowance: PlaySessionAllowance, nowMs: number): boolean {
-	return allowance.spender == null || (allowance.expiresAtMs ?? Infinity) <= nowMs;
+/** Whether an allowance can no longer be spent nor resumed. */
+function isExpired(allowance: PlaySessionAllowance, nowMs: number): boolean {
+	return (allowance.expiresAtMs ?? Infinity) <= nowMs;
 }
 
 /**
- * Allowances an opening deletes: ended or expired ones, and those of `current`, the session this
- * browser replaces. Live sessions of other devices stay.
+ * Allowances an opening deletes: expired ones. Live and paused sessions of other devices stay: this
+ * browser opens only once its own session is closed.
  */
 export function allowancesToRevoke({
 	allowances,
-	current,
 	nowMs,
 }: {
 	allowances: Array<PlaySessionAllowance>;
-	current: string | null;
 	nowMs: number;
 }): Array<PlaySessionAllowance> {
-	return allowances.filter(
-		(allowance) => isDead(allowance, nowMs) || allowance.spender === current,
-	);
+	return allowances.filter((allowance) => isExpired(allowance, nowMs));
 }
 
 export type OtherPlaySession = {
-	address: string;
+	/** Digest of the opening, shared by the session's allowances. */
+	openingDigest: string;
 	name: string;
 	expiresAtMs: number | null;
+	paused: boolean;
 	allowances: Array<PlaySessionAllowance>;
 };
 
-/** Live sessions of the owner other than `current`, one per session key. */
+/** Live and paused sessions of the owner other than the one opened by `current`, one per opening. */
 export function otherLiveSessions({
 	allowances,
 	current,
 	nowMs,
 }: {
 	allowances: Array<PlaySessionAllowance>;
+	/** Opening digest of this browser's session. */
 	current: string | null;
 	nowMs: number;
 }): Array<OtherPlaySession> {
 	const sessions = new Map<string, OtherPlaySession>();
 	for (const allowance of allowances) {
-		const { spender } = allowance;
-		if (spender == null || spender === current || isDead(allowance, nowMs)) {
+		const { openingDigest } = allowance;
+		if (openingDigest === current || isExpired(allowance, nowMs)) {
 			continue;
 		}
-		const session = sessions.get(spender) ?? {
-			address: spender,
+		const session = sessions.get(openingDigest) ?? {
+			openingDigest,
 			name: allowance.name,
 			expiresAtMs: allowance.expiresAtMs,
+			paused: true,
 			allowances: [],
 		};
+		session.paused &&= allowance.spender == null;
 		session.allowances.push(allowance);
-		sessions.set(spender, session);
+		sessions.set(openingDigest, session);
 	}
 	return [...sessions.values()];
 }

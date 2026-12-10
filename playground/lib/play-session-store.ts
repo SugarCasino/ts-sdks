@@ -6,8 +6,8 @@ import type { FoundPlaySession, PlaySessionBetOptions } from '@sugarcasino/sdk/g
 import { listSessionKeys } from '@/lib/session-key-store';
 
 /**
- * A live session of `owner`. Nothing about it is stored: its key is a non-extractable WebCrypto key
- * in IndexedDB (see `session-key-store.ts`) and the rest is read from the chain.
+ * A live or paused session of `owner`. Nothing about it is stored: its key is a non-extractable
+ * WebCrypto key in IndexedDB (see `session-key-store.ts`) and the rest is read from the chain.
  */
 export type LivePlaySession = FoundPlaySession & { owner: string; address: string };
 
@@ -28,7 +28,7 @@ const usePlaySessionState = create<PlaySessionState>()((set) => ({
 	},
 }));
 
-/** The first session key of this browser with a live session of `owner`. */
+/** The first session key of this browser with a live or paused session of `owner`. */
 async function findLiveSession({
 	client,
 	owner,
@@ -47,8 +47,8 @@ async function findLiveSession({
 }
 
 /**
- * The live session of `owner` in this browser, found again from its keys and the chain after a
- * reload. `isLoading` is true until the lookup for this client and owner ends.
+ * The live or paused session of `owner` in this browser, found again from its keys and the chain
+ * after a reload. `isLoading` is true until the lookup for this client and owner ends.
  */
 export function usePlaySession({
 	client,
@@ -95,7 +95,10 @@ export function usePlaySession({
 	};
 }
 
-/** The session options for a bet in `coinType`, or null when the session has no allowance for it. */
+/**
+ * The session options for a bet in `coinType`, or null when the session has no running allowance
+ * for it.
+ */
 export function findSessionBet({
 	session,
 	coinType,
@@ -104,7 +107,9 @@ export function findSessionBet({
 	coinType: string;
 }): { session: PlaySessionBetOptions } | null {
 	const hasAllowance = session?.allowances.some(
-		(candidate) => normalizeStructTag(candidate.coinType) === normalizeStructTag(coinType),
+		(candidate) =>
+			candidate.status !== 'paused' &&
+			normalizeStructTag(candidate.coinType) === normalizeStructTag(coinType),
 	);
 	return session != null && hasAllowance === true
 		? {

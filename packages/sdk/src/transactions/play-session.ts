@@ -13,7 +13,9 @@ import { playSessionCall, resolvePlaySessionConfig, U256_MAX } from '../helpers/
 import type {
 	EndPlaySessionOptions,
 	OpenPlaySessionOptions,
+	PausePlaySessionOptions,
 	PlaySessionAllowanceRef,
+	ResumePlaySessionOptions,
 	RevokePlaySessionOptions,
 	WithClient,
 	WithConfig,
@@ -26,7 +28,8 @@ const END_GAS_BUDGET = 20_000_000n;
 /** Longest session `play_session` accepts (`EExpiryTooLate`). */
 const MAX_DURATION_MS = 90 * 86_400_000;
 const DEFAULT_DURATION_MS = 30 * 86_400_000;
-const DEFAULT_SESSION_NAME = 'Sugar play session';
+/** Longest allowance name the framework accepts, in UTF-8 bytes. */
+const MAX_ALLOWANCE_NAME_BYTES = 128;
 /** Pinned metadata keys `play_session` accepts (`EInvalidMetadataKey`): 1 to 64 of `[a-z0-9_]`. */
 const METADATA_KEY_PATTERN = /^[a-z0-9_]{1,64}$/u;
 /**
@@ -35,6 +38,12 @@ const METADATA_KEY_PATTERN = /^[a-z0-9_]{1,64}$/u;
  */
 const SESSION_BET_METADATA_KEY = 'play_session';
 const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
+
+/** `Sugar ` and 32 lowercase hex characters from 16 random bytes: unique to one opening. */
+function randomAllowanceName() {
+	const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+	return `Sugar ${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+}
 
 const balanceType = (coinType: string) =>
 	normalizeStructTag(Balance.typeTag({ typeArguments: [coinType] }));
@@ -108,8 +117,12 @@ export function buildOpenPlaySessionTransaction(
 		partner,
 		revoke = [],
 		gasFloat,
-		name,
+		allowanceName = randomAllowanceName(),
 	} = options;
+	const nameBytes = new TextEncoder().encode(allowanceName).length;
+	if (nameBytes === 0 || nameBytes > MAX_ALLOWANCE_NAME_BYTES) {
+		throw new RangeError('A play session allowance name must be 1 to 128 bytes.');
+	}
 	const playSession = resolvePlaySessionConfig(config);
 	const session = normalizeSuiAddress(options.session);
 	// Only configured coins: an allowance in another coin could never stake.
@@ -146,6 +159,7 @@ export function buildOpenPlaySessionTransaction(
 		arguments: [
 			registry,
 			tx.pure.address(session),
+			tx.pure.string(allowanceName),
 			tx.pure.vector('string', pinned.keys),
 			tx.pure.vector('vector<u8>', pinned.values),
 		],
@@ -160,7 +174,7 @@ export function buildOpenPlaySessionTransaction(
 		const proposal = tx.add(
 			proposeForApp({
 				typeArguments: [balanceType(coinType), playSession.appType],
-				arguments: [name ?? DEFAULT_SESSION_NAME, session, limit, null, expiration, rateLimit],
+				arguments: [allowanceName, session, limit, null, expiration, rateLimit],
 			}),
 		);
 		playSessionCall(tx, playSession, 'authorize_coin', {
@@ -204,7 +218,7 @@ export function buildOpenPlaySessionTransaction(
 	return tx;
 }
 
-/** Session key: stops each listed allowance and can send SUI back to the owner. */
+/** Session key: pauses each listed allowance and can send SUI back to the owner. */
 export function buildEndPlaySessionTransaction(
 	options: WithClient<WithConfig<EndPlaySessionOptions>>,
 ): Transaction {
@@ -252,5 +266,39 @@ function addRefund({ tx, owner, amount }: { tx: Transaction; owner: string; amou
 export function buildRevokePlaySessionTransaction(options: RevokePlaySessionOptions): Transaction {
 	const tx = createBaseTransaction(options);
 	addRevocations(tx, { allowances: options.allowances });
+	return tx;
+}
+
+/** Owner: pauses the listed allowances of the session, as `end` does from the session key. */
+export function buildPausePlaySessionTransaction(
+	options: WithConfig<PausePlaySessionOptions>,
+): Transaction {
+	const playSession = resolvePlaySessionConfig(options.config);
+	const tx = createBaseTransaction(options);
+	for (const { coinType, allowanceId } of options.allowances) {
+		playSessionCall(tx, playSession, 'pause_session', {
+			typeArguments: [normalizeStructTag(coinType)],
+			arguments: [tx.object(options.termsId), tx.object(allowanceId)],
+		});
+	}
+	return tx;
+}
+
+/**
+ * Owner: gives the session key back the listed allowances of a paused session. `play_session`
+ * refuses an expired or used-up allowance.
+ */
+export function buildResumePlaySessionTransaction(
+	options: WithConfig<ResumePlaySessionOptions>,
+): Transaction {
+	const playSession = resolvePlaySessionConfig(options.config);
+	const tx = createBaseTransaction(options);
+	const registry = tx.object(playSession.registryId);
+	for (const { coinType, allowanceId } of options.allowances) {
+		playSessionCall(tx, playSession, 'resume_session', {
+			typeArguments: [normalizeStructTag(coinType)],
+			arguments: [registry, tx.object(options.termsId), tx.object(allowanceId), tx.object.clock()],
+		});
+	}
 	return tx;
 }

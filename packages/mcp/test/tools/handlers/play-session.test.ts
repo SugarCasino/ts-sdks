@@ -6,9 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as runtime from '../../../src/runtime/index.js';
 import {
 	buildCoinflipTransactionTool,
+	closePlaySessionTool,
 	endPlaySessionTool,
 	getPlaySessionTool,
 	openPlaySessionTool,
+	pausePlaySessionTool,
+	resumePlaySessionTool,
 } from '../../../src/tools/handlers/index.js';
 import * as credentials from '../../../src/wallet/credentials.js';
 import {
@@ -49,16 +52,16 @@ function allowance(spender: string | null, id: string, expiresAtMs = Date.now() 
 		capId: normalizeSuiAddress(`0xc${id}`),
 		allowanceId: normalizeSuiAddress(`0xa${id}`),
 		status:
-			spender == null
-				? ('ended' as const)
-				: expiresAtMs <= Date.now()
-					? ('expired' as const)
+			expiresAtMs <= Date.now()
+				? ('expired' as const)
+				: spender == null
+					? ('paused' as const)
 					: ('active' as const),
 		spender,
 		stakeLimit: 5_000_000_000n,
 		spent: 1_500_000_000n,
 		expiresAtMs,
-		name: 'Sugar MCP',
+		name: 'Sugar 00112233445566778899aabbccddeeff',
 		openingDigest: 'opening',
 	};
 }
@@ -114,6 +117,7 @@ describe('play session tools', () => {
 		await expect(loadPlaySessionSigner()).resolves.toBeNull();
 		const other = allowance(normalizeSuiAddress('0xd'), '1');
 		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([other]);
+		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue(null);
 		vi.spyOn(bundle.client.core, 'getBalance').mockResolvedValue({
 			balance: { coinType: SUI, balance: '0', coinBalance: '0', addressBalance: '0' },
 		});
@@ -128,7 +132,6 @@ describe('play session tools', () => {
 				session,
 				coins: [{ coinType: SUI, stakeLimit: 5_000_000_000n }],
 				gasFloat: 100_000_000n,
-				name: 'Sugar MCP',
 				// Another device's live session stays.
 				revoke: [],
 			}),
@@ -145,21 +148,51 @@ describe('play session tools', () => {
 		);
 	});
 
-	it('replaces the earlier session of its key and clears dead allowances', async () => {
+	it('replaces the used-up session of its key and clears expired allowances', async () => {
 		const { sugar } = setup();
 		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
-		const earlier = allowance(session, '1');
-		const ended = allowance(null, '2');
+		const earlier = { ...allowance(session, '1'), status: 'limit-reached' as const };
+		const paused = allowance(null, '2');
 		const expired = allowance(normalizeSuiAddress('0xd'), '3', Date.now() - 1);
 		const live = allowance(normalizeSuiAddress('0xe'), '4');
-		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([earlier, ended, expired, live]);
+		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([earlier, paused, expired, live]);
+		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
+			termsId,
+			allowances: [earlier],
+			expiresAtMs: earlier.expiresAtMs,
+			name: earlier.name,
+		});
 		const open = vi
 			.spyOn(sugar.tx.playSession, 'open')
 			.mockReturnValue(sugar.tx.playSession.revoke({ owner, allowances: [earlier] }));
 
 		await openPlaySessionTool({ coins: [{ stakeLimit: '0.5' }] });
 
-		expect(open.mock.lastCall?.[0].revoke).toEqual([earlier, ended, expired]);
+		// Another device's paused session stays: that device can resume it.
+		expect(open.mock.lastCall?.[0].revoke).toEqual([earlier, expired]);
+	});
+
+	// One session per wallet per device: a live or paused one is resumed or closed instead.
+	it.each([
+		['live', {}],
+		['paused', { spender: null, status: 'paused' }],
+	] as const)('refuses to open while the session of its key is %s', async (_, patch) => {
+		const { sugar } = setup();
+		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
+		const own = { ...allowance(session, '1'), ...patch };
+		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([own]);
+		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
+			termsId,
+			allowances: [own],
+			expiresAtMs: own.expiresAtMs,
+			name: own.name,
+		});
+		const open = vi.spyOn(sugar.tx.playSession, 'open');
+
+		await expect(openPlaySessionTool({ coins: [{ stakeLimit: 1 }] })).rejects.toThrow(
+			/already has a play session on this device.*resume_play_session.*close_play_session/u,
+		);
+		expect(open).not.toHaveBeenCalled();
 	});
 
 	it('rejects config overrides when the paired wallet is asked to sign', async () => {
@@ -181,7 +214,7 @@ describe('play session tools', () => {
 			termsId,
 			allowances: [allowance(session, '1')],
 			expiresAtMs: Date.now() + hourMs,
-			name: 'Sugar MCP',
+			name: 'Sugar 00112233445566778899aabbccddeeff',
 		});
 
 		const result = await buildCoinflipTransactionTool({
@@ -222,9 +255,18 @@ describe('play session tools', () => {
 			termsId,
 			allowances: [allowance(session, '1')],
 			expiresAtMs: Date.now() - 1,
-			name: 'Sugar MCP',
+			name: 'Sugar 00112233445566778899aabbccddeeff',
 		});
 		await expect(buildCoinflipTransactionTool(bet)).rejects.toThrow(/has expired/u);
+		find.mockResolvedValue({
+			termsId,
+			allowances: [allowance(null, '1')],
+			expiresAtMs: Date.now() + hourMs,
+			name: 'Sugar 00112233445566778899aabbccddeeff',
+		});
+		await expect(buildCoinflipTransactionTool(bet)).rejects.toThrow(
+			/is paused.*resume_play_session/u,
+		);
 	});
 
 	it('reports the limits, the amount staked and the gas of the session', async () => {
@@ -234,10 +276,12 @@ describe('play session tools', () => {
 		});
 
 		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
-		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([
-			allowance(session, '1'),
-			allowance(normalizeSuiAddress('0xd'), '2'),
-		]);
+		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
+			termsId,
+			allowances: [allowance(session, '1')],
+			expiresAtMs: Date.now() + hourMs,
+			name: 'Sugar 00112233445566778899aabbccddeeff',
+		});
 		vi.spyOn(bundle.client.core, 'getBalance').mockResolvedValue({
 			balance: { coinType: SUI, balance: '90000000', coinBalance: '0', addressBalance: '90000000' },
 		});
@@ -263,9 +307,12 @@ describe('play session tools', () => {
 	it('reports a session whose every limit is reached', async () => {
 		const { sugar, bundle } = setup();
 		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
-		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([
-			{ ...allowance(session, '1'), status: 'limit-reached' },
-		]);
+		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
+			termsId,
+			allowances: [{ ...allowance(session, '1'), status: 'limit-reached' }],
+			expiresAtMs: Date.now() + hourMs,
+			name: 'Sugar 00112233445566778899aabbccddeeff',
+		});
 		vi.spyOn(bundle.client.core, 'getBalance').mockResolvedValue({
 			balance: { coinType: SUI, balance: '0', coinBalance: '0', addressBalance: '0' },
 		});
@@ -277,7 +324,25 @@ describe('play session tools', () => {
 		});
 	});
 
-	it('ends the session with its key and sends the gas back to the owner', async () => {
+	it('reports a paused session', async () => {
+		const { sugar, bundle } = setup();
+		await loadOrCreatePlaySessionSigner();
+		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
+			termsId,
+			allowances: [allowance(null, '1')],
+			expiresAtMs: Date.now() + hourMs,
+			name: 'Sugar 00112233445566778899aabbccddeeff',
+		});
+		vi.spyOn(bundle.client.core, 'getBalance').mockResolvedValue({
+			balance: { coinType: SUI, balance: '0', coinBalance: '0', addressBalance: '0' },
+		});
+
+		await expect(getPlaySessionTool({})).resolves.toMatchObject({
+			structuredContent: { playSession: { status: 'paused', allowances: [{ status: 'paused' }] } },
+		});
+	});
+
+	it('pauses the session with its key and sends the gas back to the owner', async () => {
 		const { sugar, submit } = setup();
 		await expect(endPlaySessionTool({})).rejects.toThrow(/No play session is open/u);
 
@@ -287,12 +352,12 @@ describe('play session tools', () => {
 			termsId,
 			allowances,
 			expiresAtMs: Date.now() - 1,
-			name: 'Sugar MCP',
+			name: 'Sugar 00112233445566778899aabbccddeeff',
 		});
 		const end = vi.spyOn(sugar.tx.playSession, 'end');
 
 		await expect(endPlaySessionTool({ network: 'testnet' })).resolves.toMatchObject({
-			structuredContent: { playSession: { status: 'ended', owner, digest: 'offline' } },
+			structuredContent: { playSession: { status: 'paused', owner, digest: 'offline' } },
 		});
 		expect(end).toHaveBeenCalledExactlyOnceWith({
 			session,
@@ -301,5 +366,48 @@ describe('play session tools', () => {
 			refund: { owner },
 		});
 		expect(submit.mock.lastCall?.[0].signer.toSuiAddress()).toBe(session);
+	});
+
+	it('pauses, resumes and closes the session from the paired wallet', async () => {
+		const { sugar } = setup();
+		await expect(pausePlaySessionTool({})).rejects.toThrow(/No play session is open/u);
+
+		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
+		const live = allowance(session, '1');
+		const paused = allowance(null, '2');
+		const find = vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
+			termsId,
+			allowances: [live, paused],
+			expiresAtMs: live.expiresAtMs,
+			name: live.name,
+		});
+		const pause = vi.spyOn(sugar.tx.playSession, 'pause');
+		const resume = vi.spyOn(sugar.tx.playSession, 'resume');
+		const revoke = vi.spyOn(sugar.tx.playSession, 'revoke');
+
+		const paying = await pausePlaySessionTool({});
+		expect(pause).toHaveBeenCalledExactlyOnceWith({ owner, termsId, allowances: [live] });
+		expect(paying.structuredContent).toMatchObject({ mode: 'build', summary: { sender: owner } });
+		expect(commandTargets(paying)).toEqual([`${playSessionPackage}::play_session::pause_session`]);
+
+		const resuming = await resumePlaySessionTool({ mode: 'build' });
+		expect(resume).toHaveBeenCalledExactlyOnceWith({ owner, termsId, allowances: [paused] });
+		expect(commandTargets(resuming)).toEqual([
+			`${playSessionPackage}::play_session::resume_session`,
+		]);
+
+		await closePlaySessionTool({});
+		expect(revoke).toHaveBeenCalledExactlyOnceWith({ owner, allowances: [live, paused] });
+
+		find.mockResolvedValue({
+			termsId,
+			allowances: [paused],
+			expiresAtMs: live.expiresAtMs,
+			name: live.name,
+		});
+		await expect(pausePlaySessionTool({})).rejects.toThrow(/nothing to pause/u);
+		await expect(
+			resumePlaySessionTool({ mode: 'execute', config: { packageIds: {} } }),
+		).rejects.toThrow(/trusted Sugar SDK configuration/u);
 	});
 });

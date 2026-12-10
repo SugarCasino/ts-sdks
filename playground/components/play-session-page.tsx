@@ -7,6 +7,8 @@ import {
 	FileCode2,
 	LogOut,
 	MonitorSmartphone,
+	Pause,
+	Play,
 	RefreshCw,
 	ShieldX,
 	Timer,
@@ -135,7 +137,7 @@ type AllowanceReads = {
 	readAtMs: number;
 };
 
-/** The owner's play session allowances, live or ended, reloaded with `refresh`. */
+/** The owner's play session allowances, live or paused, reloaded with `refresh`. */
 function useAllowances({
 	client,
 	isConfigured,
@@ -290,21 +292,6 @@ function SessionSettings({
 }) {
 	return (
 		<div className="space-y-4">
-			<Field>
-				<FieldLabel htmlFor="session-name">Session name</FieldLabel>
-				<Input
-					id="session-name"
-					className="bg-background/55 h-11 rounded-2xl px-4"
-					value={form.name}
-					placeholder="Sugar play session"
-					onChange={(event) => {
-						setForm((current) => ({ ...current, name: event.target.value }));
-					}}
-				/>
-				<FieldDescription size="sm">
-					Tells your devices apart, for example iPhone or Laptop.
-				</FieldDescription>
-			</Field>
 			{SUGAR_COINS.map((coin) => (
 				<SessionCoinFields
 					key={coin}
@@ -343,7 +330,7 @@ function SessionSettings({
 					label="Gas for bets (SUI)"
 					value={form.gasFloat}
 					placeholder="0"
-					description="Sent to the session so it can pay for its bets. The rest comes back when it ends."
+					description="Sent to the session so it can pay for its bets. The rest comes back when you close it."
 					onChange={(gasFloat) => {
 						setForm((current) => ({ ...current, gasFloat }));
 					}}
@@ -381,6 +368,7 @@ function SessionAllowancesTable({
 			<TableHeader>
 				<TableRow>
 					<TableHead>Coin</TableHead>
+					<TableHead>Status</TableHead>
 					<TableHead>Staked / limit</TableHead>
 					<TableHead>Ends</TableHead>
 				</TableRow>
@@ -389,6 +377,7 @@ function SessionAllowancesTable({
 				{allowances.map((allowance) => (
 					<TableRow key={allowance.allowanceId}>
 						<TableCell className="text-xs">{allowance.coinType.split('::').at(-1)}</TableCell>
+						<TableCell className="text-xs capitalize">{allowance.status}</TableCell>
 						<TableCell className="text-xs">
 							{formatAmount({ value: allowance.spent, coinType: allowance.coinType })} /{' '}
 							{allowance.stakeLimit == null
@@ -436,7 +425,7 @@ function OtherSessions({
 					</TableHeader>
 					<TableBody>
 						{sessions.map((session) => (
-							<TableRow key={session.address}>
+							<TableRow key={session.openingDigest}>
 								<TableCell className="text-xs">{session.name}</TableCell>
 								<TableCell className="text-xs">
 									{session.allowances
@@ -444,9 +433,11 @@ function OtherSessions({
 										.join(', ')}
 								</TableCell>
 								<TableCell className="text-xs">
-									{session.expiresAtMs == null
-										? 'Never'
-										: timeFormatter.format(session.expiresAtMs)}
+									{session.paused
+										? 'Paused'
+										: session.expiresAtMs == null
+											? 'Never'
+											: timeFormatter.format(session.expiresAtMs)}
 								</TableCell>
 								<TableCell className="text-right">
 									<Button
@@ -466,6 +457,115 @@ function OtherSessions({
 				</Table>
 			</CardContent>
 		</Card>
+	);
+}
+
+function PlaySessionHeader({ code }: { code: string }) {
+	return (
+		<section className="border-border/70 bg-card/80 mb-6 rounded-4xl border p-6 shadow-[0_28px_80px_-48px_rgba(8,47,91,0.42)] backdrop-blur-xl">
+			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+				<div>
+					<h1 className="text-2xl leading-none md:text-4xl xl:text-5xl">Play Session</h1>
+					<p className="text-muted-foreground mt-3 max-w-2xl">
+						Your wallet signs once to open a session. Game bets can then use it without a wallet
+						prompt: stakes come from your playable balance and winnings go to your wallet.
+					</p>
+				</div>
+				<Dialog>
+					<DialogTrigger asChild>
+						<Button variant="outline">
+							<FileCode2 />
+							View code
+						</Button>
+					</DialogTrigger>
+					<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" size="xl">
+						<DialogHeader>
+							<DialogTitle className="text-xl md:text-2xl">Play session code</DialogTitle>
+							<DialogDescription>
+								Opening with the settings below, a bet signed by the session key, then pausing,
+								resuming and closing the session.
+							</DialogDescription>
+						</DialogHeader>
+						<CodeBlock
+							code={code}
+							copyDescription="The play session code was copied."
+							copyTitle="Copy play session code"
+							copyMode="icon"
+						/>
+					</DialogContent>
+				</Dialog>
+			</div>
+		</section>
+	);
+}
+
+function LiveSessionControls({
+	session,
+	allowances,
+	formatAmount,
+	pending,
+	onRefresh,
+	onPause,
+	onResume,
+	onClose,
+}: {
+	session: LivePlaySession;
+	allowances: React.ComponentProps<typeof SessionAllowancesTable>['allowances'] | null;
+	formatAmount: React.ComponentProps<typeof SessionAllowancesTable>['formatAmount'];
+	pending: boolean;
+	onRefresh: () => void;
+	onPause: () => void;
+	onResume: () => void;
+	onClose: () => void;
+}) {
+	const isPaused = session.allowances.some((allowance) => allowance.status === 'paused');
+	const isRunning = session.allowances.some(
+		(allowance) => allowance.status === 'active' || allowance.status === 'limit-reached',
+	);
+	return (
+		<div className="space-y-4">
+			<p className="text-sm">
+				{isRunning
+					? session.expiresAtMs == null
+						? 'Open with no expiry.'
+						: `Open until ${timeFormatter.format(session.expiresAtMs)}.`
+					: isPaused
+						? 'Paused. Resume it to bet again with the same limits.'
+						: 'Expired. Close it to open a new one.'}{' '}
+				{isRunning ? (
+					<>
+						Turn on <span className="font-medium">Bet with the play session</span> on the games
+						page.
+					</>
+				) : null}
+			</p>
+			{allowances == null ? (
+				<Skeleton className="h-24 rounded-2xl" />
+			) : (
+				<SessionAllowancesTable allowances={allowances} formatAmount={formatAmount} />
+			)}
+			<div className="grid gap-3 sm:grid-cols-3">
+				<Button variant="outline" disabled={pending} onClick={onRefresh}>
+					<RefreshCw />
+					Refresh
+				</Button>
+				{isRunning ? (
+					<Button variant="outline" disabled={pending} onClick={onPause}>
+						<Pause />
+						{pending ? 'Pausing...' : 'Pause'}
+					</Button>
+				) : (
+					<Button variant="outline" disabled={pending || !isPaused} onClick={onResume}>
+						<Play />
+						{pending ? 'Resuming...' : 'Resume'}
+					</Button>
+				)}
+				<Button variant="destructive" disabled={pending} onClick={onClose}>
+					<LogOut />
+					{pending ? 'Closing...' : 'Close'}
+				</Button>
+			</div>
+		</div>
 	);
 }
 
@@ -506,7 +606,7 @@ export function PlaySessionPage() {
 			? []
 			: otherLiveSessions({
 					allowances: reads.allowances,
-					current: live?.address ?? null,
+					current: live?.allowances[0]?.openingDigest ?? null,
 					nowMs: reads.readAtMs,
 				});
 
@@ -531,19 +631,18 @@ export function PlaySessionPage() {
 		}
 	}
 
+	/** Reads the session of `address` back the way a reload finds it: from the owner and the key. */
+	async function reloadSession(sessionOwner: string, address: string) {
+		const found = await client.sugar.getPlaySession({ owner: sessionOwner, session: address });
+		setSession(sessionOwner, found == null ? null : { ...found, owner: sessionOwner, address });
+	}
+
 	function openSession(sessionOwner: string) {
 		void run('Session opened', async () => {
 			const options = buildOpenPlaySessionOptions({ client, form, nowMs: Date.now() });
-			if (live != null) {
-				// Ends the session this browser replaces first, so that its key's SUI comes back.
-				await endWithKey(live).catch(() => {
-					// An unusable key: the opening below still revokes its allowances.
-				});
-			}
-			// Ended or expired sessions and the one this browser replaces go; other devices keep theirs.
+			// Expired sessions go; other devices keep theirs.
 			const revoke = allowancesToRevoke({
 				allowances: await client.sugar.getPlaySessionAllowances({ owner: sessionOwner }),
-				current: live?.address ?? null,
 				nowMs: Date.now(),
 			});
 			const session = await createSessionKey();
@@ -558,45 +657,82 @@ export function PlaySessionPage() {
 				}),
 			);
 			await client.waitForTransaction({ digest });
-			// The opening revoked the replaced session: forget its key once the chain shows it.
-			if (live != null) {
-				await deleteEndedSessionKey({ client, owner: sessionOwner, address: live.address });
-			}
-			// Read back the way a reload finds it: from the owner and the session key.
-			const found = await client.sugar.getPlaySession({ owner: sessionOwner, session });
-			setSession(
-				sessionOwner,
-				found == null ? null : { ...found, owner: sessionOwner, address: session },
+			await reloadSession(sessionOwner, session);
+			return digest;
+		});
+	}
+
+	/** The session key pauses its allowances, without a wallet prompt, and keeps its SUI. */
+	function pauseSession(session: LivePlaySession) {
+		void run('Session paused', async () => {
+			const signer = await loadSessionSigner(session.address);
+			const digest = getDigest(
+				await signer.signAndExecuteTransaction({
+					transaction: client.sugar.tx.playSession.end({
+						session: session.address,
+						termsId: session.termsId,
+						allowances: session.allowances.filter(({ spender }) => spender != null),
+					}),
+					client,
+				}),
 			);
+			await client.waitForTransaction({ digest });
+			await reloadSession(session.owner, session.address);
+			return digest;
+		});
+	}
+
+	/** The wallet gives the same session key its paused allowances back. */
+	function resumeSession(session: LivePlaySession) {
+		void run('Session resumed', async () => {
+			const digest = getDigest(
+				await dAppKit.signAndExecuteTransaction({
+					transaction: client.sugar.tx.playSession.resume({
+						owner: session.owner,
+						termsId: session.termsId,
+						allowances: session.allowances.filter((allowance) => allowance.status === 'paused'),
+					}),
+				}),
+			);
+			await client.waitForTransaction({ digest });
+			await reloadSession(session.owner, session.address);
 			return digest;
 		});
 	}
 
 	/**
-	 * Ends `session` with its key, which sends its SUI back to the owner, and forgets the key once
-	 * the chain shows the end.
+	 * The wallet deletes the session's allowances, then the key sends its SUI back. The key is
+	 * forgotten only once the chain shows no session for it.
 	 */
-	async function endWithKey(session: LivePlaySession) {
-		const transaction = client.sugar.tx.playSession.end({
-			session: session.address,
-			termsId: session.termsId,
-			allowances: session.allowances,
-			refund: { owner: session.owner },
-		});
-		const signer = await loadSessionSigner(session.address);
-		const digest = getDigest(await signer.signAndExecuteTransaction({ transaction, client }));
-		await client.waitForTransaction({ digest });
-		await deleteEndedSessionKey({ client, owner: session.owner, address: session.address }).catch(
-			() => {
-				// The chain could not confirm the end: the key stays.
-			},
-		);
-		return digest;
-	}
-
-	function endSession(session: LivePlaySession) {
-		void run('Session ended', async () => {
-			const digest = await endWithKey(session);
+	function closeSession(session: LivePlaySession) {
+		void run('Session closed', async () => {
+			const digest = getDigest(
+				await dAppKit.signAndExecuteTransaction({
+					transaction: client.sugar.tx.playSession.revoke({
+						owner: session.owner,
+						allowances: session.allowances,
+					}),
+				}),
+			);
+			await client.waitForTransaction({ digest });
+			try {
+				const signer = await loadSessionSigner(session.address);
+				const refund = getDigest(
+					await signer.signAndExecuteTransaction({
+						transaction: client.sugar.tx.playSession.end({
+							session: session.address,
+							termsId: session.termsId,
+							allowances: [],
+							refund: { owner: session.owner },
+						}),
+						client,
+					}),
+				);
+				await client.waitForTransaction({ digest: refund });
+				await deleteEndedSessionKey({ client, owner: session.owner, address: session.address });
+			} catch {
+				// The SUI or the key stays: the session itself is closed.
+			}
 			setSession(session.owner, null);
 			return digest;
 		});
@@ -612,47 +748,6 @@ export function PlaySessionPage() {
 					}),
 				}),
 			),
-		);
-	}
-
-	function renderLive(session: LivePlaySession) {
-		return (
-			<div className="space-y-4">
-				<p className="text-sm">
-					<span className="font-medium">{session.name}</span>.{' '}
-					{session.expiresAtMs == null
-						? 'Open with no expiry.'
-						: `Open until ${timeFormatter.format(session.expiresAtMs)}.`}{' '}
-					Turn on <span className="font-medium">Bet with the play session</span> on the games page.
-				</p>
-				{reads == null ? (
-					<Skeleton className="h-24 rounded-2xl" />
-				) : (
-					<SessionAllowancesTable allowances={sessionAllowances} formatAmount={formatAmount} />
-				)}
-				<div className="grid gap-3 sm:grid-cols-2">
-					<Button
-						variant="outline"
-						disabled={pending}
-						onClick={() => {
-							void refresh();
-						}}
-					>
-						<RefreshCw />
-						Refresh
-					</Button>
-					<Button
-						variant="destructive"
-						disabled={pending}
-						onClick={() => {
-							endSession(session);
-						}}
-					>
-						<LogOut />
-						{pending ? 'Ending...' : 'End session'}
-					</Button>
-				</div>
-			</div>
 		);
 	}
 
@@ -684,7 +779,28 @@ export function PlaySessionPage() {
 		if (!isMounted || isLoading) {
 			return <Skeleton className="h-10 rounded-2xl" />;
 		}
-		return live == null ? renderForm() : renderLive(live);
+		return live == null ? (
+			renderForm()
+		) : (
+			<LiveSessionControls
+				session={live}
+				allowances={reads == null ? null : sessionAllowances}
+				formatAmount={formatAmount}
+				pending={pending}
+				onRefresh={() => {
+					void refresh();
+				}}
+				onPause={() => {
+					pauseSession(live);
+				}}
+				onResume={() => {
+					resumeSession(live);
+				}}
+				onClose={() => {
+					closeSession(live);
+				}}
+			/>
+		);
 	}
 
 	return (
@@ -696,40 +812,7 @@ export function PlaySessionPage() {
 			</div>
 
 			<main className="mx-auto mt-2 w-full max-w-[1500px] px-3 pt-20 pb-8 md:px-5 md:pt-24 lg:px-8">
-				<section className="border-border/70 bg-card/80 mb-6 rounded-4xl border p-6 shadow-[0_28px_80px_-48px_rgba(8,47,91,0.42)] backdrop-blur-xl">
-					<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-						<div>
-							<h1 className="text-2xl leading-none md:text-4xl xl:text-5xl">Play Session</h1>
-							<p className="text-muted-foreground mt-3 max-w-2xl">
-								Your wallet signs once to open a session. Game bets can then use it without a wallet
-								prompt: stakes come from your playable balance and winnings go to your wallet.
-							</p>
-						</div>
-						<Dialog>
-							<DialogTrigger asChild>
-								<Button variant="outline">
-									<FileCode2 />
-									View code
-								</Button>
-							</DialogTrigger>
-							<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" size="xl">
-								<DialogHeader>
-									<DialogTitle className="text-xl md:text-2xl">Play session code</DialogTitle>
-									<DialogDescription>
-										Opening with the settings below, a bet signed by the session key, and the end of
-										the session.
-									</DialogDescription>
-								</DialogHeader>
-								<CodeBlock
-									code={buildPlaySessionCode({ client, form, owner })}
-									copyDescription="The play session code was copied."
-									copyTitle="Copy play session code"
-									copyMode="icon"
-								/>
-							</DialogContent>
-						</Dialog>
-					</div>
-				</section>
+				<PlaySessionHeader code={buildPlaySessionCode({ client, form, owner })} />
 
 				<Card className="mx-auto max-w-2xl">
 					<CardHeader>

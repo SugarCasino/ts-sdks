@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { bcs } from '@mysten/sui/bcs';
 import { type ClientWithCoreApi, ObjectError } from '@mysten/sui/client';
 import {
 	normalizeStructTag,
@@ -71,12 +72,12 @@ describe('play session config', () => {
 });
 
 const LIVE = address('d');
-const ENDED = address('e');
+const PAUSED = address('e');
 
-/** An owner with a live session allowance, an ended one and one bound to another app. */
+/** An owner with a live session allowance, a paused one and one bound to another app. */
 function ownerAllowances() {
 	const live = LIVE;
-	const ended = ENDED;
+	const ended = PAUSED;
 	const foreign = address('f');
 	const capOf = (allowance: string) =>
 		AllowanceCap.serialize({ id: address('0'), allowance }).toBytes();
@@ -121,7 +122,7 @@ function ownerAllowances() {
 }
 
 describe('listPlaySessionAllowances', () => {
-	it('keeps the allowances bound to Sugar play sessions and reports an ended session', async () => {
+	it('keeps the allowances bound to Sugar play sessions and reports a paused session', async () => {
 		const { listOwnedObjects, getObjects } = ownerAllowances();
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
 		const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
@@ -153,8 +154,8 @@ describe('listPlaySessionAllowances', () => {
 			{
 				coinType: SUI_TYPE_ARG,
 				capId: address('7'),
-				allowanceId: ENDED,
-				status: 'ended',
+				allowanceId: PAUSED,
+				status: 'paused',
 				spender: null,
 				stakeLimit: null,
 				spent: 40n,
@@ -170,9 +171,10 @@ describe('playSessionAllowanceStatus', () => {
 	const NOW = 1_800_000_000_000;
 	const live = { spender: SESSION_KEY, stakeLimit: 100n, spent: 0n, expiresAtMs: NOW + 1 };
 
-	// Audit L4: a logged-out session (spender 0x0, read as null) is ended even when also expired or used up.
+	// A paused session (spender 0x0, read as null) never reads as active; once expired it cannot resume.
 	it.each([
-		['ended', { ...live, spender: null, spent: 100n, expiresAtMs: NOW }],
+		['expired', { ...live, spender: null, spent: 100n, expiresAtMs: NOW }],
+		['paused', { ...live, spender: null, spent: 100n }],
 		['expired', { ...live, spent: 100n, expiresAtMs: NOW }],
 		['limit-reached', { ...live, spent: 100n }],
 		['active', { ...live, stakeLimit: null, spent: 1_000n }],
@@ -197,7 +199,7 @@ describe('listPlaySessionAllowances read errors', () => {
 		).resolves.toEqual([]);
 	});
 
-	// Audit L5: a transient read error must not pass for an ended session.
+	// Audit L5: a transient read error must not pass for a revoked session.
 	it('rejects on any other read error', async () => {
 		const unknown = new ObjectError('unavailable', 'timeout', {
 			reason: 'unknown',
@@ -227,14 +229,42 @@ const OPENING = {
 	},
 };
 
-/** The owner's allowances and the transaction their caps report as the opening. */
-function findClient(opening: unknown = OPENING) {
+/** Terms of `session`, as `play_session` stores them. */
+const termsContent = (session: string) =>
+	bcs
+		.struct('SessionTerms', {
+			id: bcs.Address,
+			registry: bcs.Address,
+			owner: bcs.Address,
+			session: bcs.Address,
+			pinned_keys: bcs.vector(bcs.string()),
+			pinned_values: bcs.vector(bcs.vector(bcs.u8())),
+			allowance_name: bcs.string(),
+			coins: bcs.vector(bcs.string()),
+		})
+		.serialize({
+			id: address('c'),
+			registry: address('3'),
+			owner: OWNER,
+			session,
+			pinned_keys: [],
+			pinned_values: [],
+			allowance_name: 'Sugar play session',
+			coins: [SUI_TYPE_ARG.slice(2)],
+		})
+		.toBytes();
+
+/** The owner's allowances, the transaction their caps report as the opening and its terms. */
+function findClient(opening: unknown = OPENING, termsSession = SESSION_KEY) {
 	const waitForTransaction = vi
 		.fn<(options: unknown) => Promise<unknown>>()
 		.mockResolvedValue(opening);
-	const core = { ...ownerAllowances(), waitForTransaction };
+	const getObject = vi
+		.fn<(options: unknown) => Promise<unknown>>()
+		.mockResolvedValue({ object: { content: termsContent(termsSession) } });
+	const core = { ...ownerAllowances(), waitForTransaction, getObject };
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
-	return { client: { core } as unknown as ClientWithCoreApi, waitForTransaction };
+	return { client: { core } as unknown as ClientWithCoreApi, waitForTransaction, getObject };
 }
 
 const find = (client: ClientWithCoreApi) =>
@@ -251,13 +281,39 @@ describe('findPlaySession', () => {
 
 		await expect(find(sui)).resolves.toEqual({
 			termsId: address('c'),
-			allowances: [{ coinType: SUI_TYPE_ARG, allowanceId: LIVE, capId: address('6') }],
+			allowances: [
+				expect.objectContaining({ allowanceId: LIVE, capId: address('6'), status: 'active' }),
+			],
 			expiresAtMs: 1_900_000_000_000,
 			name: 'Sugar play session',
 		});
 		expect(waitForTransaction).toHaveBeenCalledWith(
 			expect.objectContaining({ digest: 'opening-0' }),
 		);
+	});
+
+	it('finds a paused session from the session key its terms name', async () => {
+		const { client: sui, waitForTransaction, getObject } = findClient(OPENING, address('9'));
+
+		await expect(
+			findPlaySession(sui, {
+				owner: OWNER,
+				session: address('9'),
+				appType: APP_TYPE,
+				termsType: TERMS_TYPE,
+			}),
+		).resolves.toEqual({
+			termsId: address('c'),
+			allowances: [
+				expect.objectContaining({ allowanceId: PAUSED, capId: address('7'), status: 'paused' }),
+			],
+			expiresAtMs: 1_900_000_000_000,
+			name: 'Sugar play session',
+		});
+		expect(waitForTransaction).toHaveBeenCalledWith(
+			expect.objectContaining({ digest: 'opening-1' }),
+		);
+		expect(getObject).toHaveBeenCalledWith(expect.objectContaining({ objectId: address('c') }));
 	});
 
 	it('rejects a failed opening and an opening without terms', async () => {
@@ -271,8 +327,8 @@ describe('findPlaySession', () => {
 		await expect(find(empty.client)).rejects.toThrow('opened no play session');
 	});
 
-	it('returns null for a session key without a live allowance', async () => {
-		const { client: sui, waitForTransaction } = findClient();
+	it('returns null for a session key without a live or paused allowance', async () => {
+		const { client: sui } = findClient();
 
 		await expect(
 			findPlaySession(sui, {
@@ -282,6 +338,5 @@ describe('findPlaySession', () => {
 				termsType: TERMS_TYPE,
 			}),
 		).resolves.toBeNull();
-		expect(waitForTransaction).not.toHaveBeenCalled();
 	});
 });

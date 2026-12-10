@@ -33,7 +33,20 @@ const client = new SuiGrpcClient({ network: 'testnet', baseUrl: 'http://localhos
 	sugar({ config: env.config }),
 );
 const { sui, usdc } = client.sugar.getConfig().coins;
-const allowances = [{ coinType: sui.coinType, allowanceId: ids.allowance, capId: ids.cap }];
+const allowances = [
+	{
+		coinType: sui.coinType,
+		allowanceId: ids.allowance,
+		capId: ids.cap,
+		status: 'active' as const,
+		spender: sessionAddress,
+		stakeLimit: null,
+		spent: 0n,
+		expiresAtMs: 1,
+		name: 'Sugar 00112233445566778899aabbccddeeff',
+		openingDigest: 'opening',
+	},
+];
 const session = { address: sessionAddress, termsId: ids.terms, allowances };
 const live: LivePlaySession = {
 	owner,
@@ -41,7 +54,15 @@ const live: LivePlaySession = {
 	termsId: ids.terms,
 	allowances,
 	expiresAtMs: 1,
-	name: 'Laptop',
+	name: 'Sugar 00112233445566778899aabbccddeeff',
+};
+const paused: LivePlaySession = {
+	...live,
+	allowances: allowances.map((allowance) => ({
+		...allowance,
+		status: 'paused' as const,
+		spender: null,
+	})),
 };
 
 describe('parsePlaygroundEnv', () => {
@@ -74,6 +95,7 @@ describe('findSessionBet', () => {
 
 	it.each([
 		['another coin', live, usdc.coinType],
+		['a paused session', paused, sui.coinType],
 		['no session', null, sui.coinType],
 	])('returns null for %s', (_label, candidate, coinType) => {
 		expect(findSessionBet({ session: candidate, coinType })).toBeNull();
@@ -110,7 +132,6 @@ describe('buildOpenPlaySessionOptions', () => {
 			usdc: { enabled: true, stakeLimit: '', deposit: '2' },
 		},
 		metadata: 'referrer=0xabc, casino=demo',
-		name: ' iPhone ',
 	};
 
 	it('builds coins, expiry, gas float and pinned metadata', () => {
@@ -122,7 +143,6 @@ describe('buildOpenPlaySessionOptions', () => {
 			expiresAtMs: 1_000 + 60 * 60_000,
 			gasFloat: 100_000_000n,
 			metadata: { referrer: '0xabc', casino: 'demo' },
-			name: 'iPhone',
 		});
 	});
 
@@ -178,43 +198,60 @@ describe('buildPlaySessionCode', () => {
 
 		expect(code).toContain("const owner = '<wallet address>';");
 		expect(code).toContain('client.sugar.tx.playSession.end(');
+		expect(code).toContain('client.sugar.tx.playSession.resume(');
+		expect(code).toContain('client.sugar.tx.playSession.revoke(');
 	});
 });
 
-// One session per device: an opening keeps the live sessions of other devices.
+// One session per device: an opening keeps the live and paused sessions of other devices.
 describe('sessions of other devices', () => {
-	const allowance = (allowanceId: string, spender: string | null, expiresAtMs: number) => ({
+	const allowance = (
+		allowanceId: string,
+		spender: string | null,
+		expiresAtMs: number,
+		openingDigest: string,
+	) => ({
 		coinType: sui.coinType,
 		allowanceId,
 		capId: id('c'),
 		// The helpers below judge expiry at their own nowMs.
-		status: spender == null ? ('ended' as const) : ('active' as const),
+		status: spender == null ? ('paused' as const) : ('active' as const),
 		spender,
 		stakeLimit: null,
 		spent: 0n,
 		expiresAtMs,
-		name: spender ?? 'ended',
-		openingDigest: 'digest',
+		name: openingDigest,
+		openingDigest,
 	});
-	const phone = id('a');
 	const all = [
-		allowance(id('1'), phone, 2_000),
-		allowance(id('2'), null, 2_000),
-		allowance(id('3'), id('b'), 500),
-		allowance(id('4'), sessionAddress, 2_000),
+		allowance(id('1'), id('a'), 2_000, 'phone'),
+		allowance(id('2'), null, 2_000, 'tablet'),
+		allowance(id('3'), id('b'), 500, 'expired'),
+		allowance(id('4'), sessionAddress, 2_000, 'mine'),
 	];
 
-	it('revokes ended, expired and replaced sessions only', () => {
+	it('revokes expired sessions only', () => {
 		expect(
-			allowancesToRevoke({ allowances: all, current: sessionAddress, nowMs: 1_000 }).map(
-				({ allowanceId }) => allowanceId,
-			),
-		).toStrictEqual([id('2'), id('3'), id('4')]);
+			allowancesToRevoke({ allowances: all, nowMs: 1_000 }).map(({ allowanceId }) => allowanceId),
+		).toStrictEqual([id('3')]);
 	});
 
-	it('lists the live sessions of other devices', () => {
-		expect(
-			otherLiveSessions({ allowances: all, current: sessionAddress, nowMs: 1_000 }),
-		).toStrictEqual([{ address: phone, name: phone, expiresAtMs: 2_000, allowances: [all[0]] }]);
+	it('lists the live and paused sessions of other devices', () => {
+		expect(otherLiveSessions({ allowances: all, current: 'mine', nowMs: 1_000 })).toStrictEqual([
+			{
+				openingDigest: 'phone',
+				name: 'phone',
+				expiresAtMs: 2_000,
+				paused: false,
+				allowances: [all[0]],
+			},
+			{
+				openingDigest: 'tablet',
+				name: 'tablet',
+				expiresAtMs: 2_000,
+				paused: true,
+				allowances: [all[1]],
+			},
+		]);
 	});
 });

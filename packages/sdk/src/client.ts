@@ -49,7 +49,9 @@ import {
 	buildJoinPvPCoinflipTransaction,
 	buildMintNftV1Transaction,
 	buildOpenPlaySessionTransaction,
+	buildPausePlaySessionTransaction,
 	buildRedeemSweetHouseRequestTransaction,
+	buildResumePlaySessionTransaction,
 	buildRevokePlaySessionTransaction,
 	buildStandardGameBet,
 } from './transactions/index.js';
@@ -66,9 +68,11 @@ import type {
 	GetGameParametersOptions,
 	MintNftV1Options,
 	OpenPlaySessionOptions,
+	PausePlaySessionOptions,
 	PlaySessionAllowance,
 	PvPCoinflipGameOptions,
 	RedeemSweetHouseRequestOptions,
+	ResumePlaySessionOptions,
 	RevokePlaySessionOptions,
 	SugarConfig,
 	SugarExtensionOptions,
@@ -302,7 +306,7 @@ export class SugarClient {
 	}
 
 	/**
-	 * Lists the owner's play session allowances, live or ended, through the `AllowanceCap` objects
+	 * Lists the owner's play session allowances, live or paused, through the `AllowanceCap` objects
 	 * the owner holds. Use it to find the allowances to revoke before opening a new session.
 	 *
 	 * @param options Owner address and optional abort signal.
@@ -318,13 +322,13 @@ export class SugarClient {
 	}
 
 	/**
-	 * Finds the owner's live session for a session key, from the allowances the owner holds: no
-	 * digest or stored state needed, right after `tx.playSession.open` is executed or after a page
-	 * reload.
+	 * Finds the owner's live or paused session for a session key, from the allowances the owner
+	 * holds: no digest or stored state needed, right after `tx.playSession.open` is executed or after
+	 * a page reload.
 	 *
 	 * @param options Owner address, session key address and optional abort signal.
-	 * @returns The terms id, the session's allowances and their expiry, or null when the session has
-	 *   ended or was revoked. An expired session is still returned: `end` closes it.
+	 * @returns The terms id, the session's allowances with their status, and their expiry, or null
+	 *   when the session was revoked. An expired session is still returned: `revoke` closes it.
 	 */
 	async getPlaySession({
 		owner,
@@ -408,8 +412,9 @@ export class SugarClient {
 		},
 		/**
 		 * Play session transaction builders. The owner's wallet signs `open` once; then a session key
-		 * signs bets through `createGameBet({ ..., session })` without a wallet prompt, and `end` at
-		 * logout. Requires `packageIds.playSession` and `objectIds.playSessionRegistry` in the config.
+		 * signs bets through `createGameBet({ ..., session })` without a wallet prompt, and `end` to
+		 * pause. The owner signs `pause`, `resume` and `revoke`. Requires `packageIds.playSession` and
+		 * `objectIds.playSessionRegistry` in the config.
 		 */
 		playSession: {
 			/**
@@ -425,8 +430,8 @@ export class SugarClient {
 				});
 			},
 			/**
-			 * Session key: stops its allowances and sends its SUI back to the owner with `refund`. Call
-			 * it before the same device opens a new session; `revoke` is for a lost session key.
+			 * Session key: pauses its allowances and sends its SUI back to the owner with `refund`. The
+			 * owner resumes them with `resume`, or deletes them with `revoke`.
 			 */
 			end: (options: EndPlaySessionOptions): Transaction => {
 				return buildEndPlaySessionTransaction({
@@ -441,6 +446,17 @@ export class SugarClient {
 			 */
 			revoke: (options: RevokePlaySessionOptions): Transaction => {
 				return buildRevokePlaySessionTransaction(options);
+			},
+			/** Owner: pauses the session from the wallet, as `end` does from the session key. */
+			pause: (options: PausePlaySessionOptions): Transaction => {
+				return buildPausePlaySessionTransaction({ ...options, config: this.#config });
+			},
+			/**
+			 * Owner: gives the session key back its paused allowances. `play_session` refuses an expired
+			 * or used-up allowance.
+			 */
+			resume: (options: ResumePlaySessionOptions): Transaction => {
+				return buildResumePlaySessionTransaction({ ...options, config: this.#config });
 			},
 		},
 		/** SweetHouse public pool transaction builders. */

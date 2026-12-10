@@ -56,3 +56,19 @@ export const openPlaySessionInputSchema = configInputSchema
 	.strict();
 
 export type OpenPlaySessionInput = z.input<typeof openPlaySessionInputSchema>;
+
+/** Owner-signed control of the existing session: pause, resume or close. */
+export const playSessionControlInputSchema = configInputSchema
+	.omit({ partner: true })
+	.extend({
+		mode: z
+			.enum(['build', 'dry-run', 'execute'])
+			.default('build')
+			.describe(
+				'build returns the unsigned transaction, dry-run simulates it, and execute opens browser approval so the paired wallet signs it. Execute rejects config and providerUrl overrides.',
+			),
+		gasBudget: gasBudgetSchema,
+	})
+	.strict();
+
+export type PlaySessionControlInput = z.input<typeof playSessionControlInputSchema>;

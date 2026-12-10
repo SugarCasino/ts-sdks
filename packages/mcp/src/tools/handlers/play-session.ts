@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { optionalOptions } from '@sugarcasino/sdk/utils';
+import type { SugarClientBundle } from '../../runtime/client.js';
 import { coinMetadataForAmount, resolveCoinMetadata } from '../../runtime/coins.js';
 import {
 	createSugarClient,
@@ -15,7 +16,11 @@ import {
 	loadPlaySessionSigner,
 } from '../../wallet/session-storage.js';
 import { TOOL_NAMES } from '../names.js';
-import type { OpenPlaySessionInput, ReadConfigInput } from '../schemas/index.js';
+import type {
+	OpenPlaySessionInput,
+	PlaySessionControlInput,
+	ReadConfigInput,
+} from '../schemas/index.js';
 import {
 	DEFAULT_PLAY_SESSION_GAS_FLOAT,
 	DEFAULT_PLAY_SESSION_HOURS,
@@ -27,9 +32,36 @@ import {
 	getConfigInput,
 } from './shared.js';
 
-/** Name stored in the allowances, so the owner can tell this session from those of other devices. */
-const PLAY_SESSION_NAME = 'Sugar MCP';
 const MS_PER_HOUR = 3_600_000;
+
+/** The session of the local key, live or paused, or null without a key or a session. */
+async function findLocalPlaySession({
+	bundle,
+	owner,
+}: {
+	bundle: SugarClientBundle;
+	owner: string;
+}) {
+	const signer = await loadPlaySessionSigner();
+	const session =
+		signer && (await bundle.client.sugar.getPlaySession({ owner, session: signer.toSuiAddress() }));
+	return signer && session ? { signer, session } : null;
+}
+
+/** The session of the local key, or an error naming the network. */
+async function requireLocalPlaySession({
+	bundle,
+	owner,
+}: {
+	bundle: SugarClientBundle;
+	owner: string;
+}) {
+	const found = await findLocalPlaySession({ bundle, owner });
+	if (found == null) {
+		throw new Error(`No play session is open for the paired wallet on ${bundle.config.network}.`);
+	}
+	return found;
+}
 
 export async function openPlaySessionTool(input: OpenPlaySessionInput): Promise<ToolTextResult> {
 	const mode = input.mode ?? 'build';
@@ -48,14 +80,23 @@ export async function openPlaySessionTool(input: OpenPlaySessionInput): Promise<
 			}),
 		};
 	});
-	const allowances = await client.sugar.getPlaySessionAllowances({ owner });
 	const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
+	const [allowances, existing] = await Promise.all([
+		client.sugar.getPlaySessionAllowances({ owner }),
+		client.sugar.getPlaySession({ owner, session }),
+	]);
+	// One session per wallet per device: a live or paused one is resumed or closed, not replaced.
+	const own = existing?.allowances ?? [];
+	if (own.some(({ status }) => status === 'active' || status === 'paused')) {
+		throw new Error(
+			`The paired wallet already has a play session on this device. Call "${TOOL_NAMES.resumePlaySession}" to resume it, or "${TOOL_NAMES.closePlaySession}" to close it before opening another.`,
+		);
+	}
 	const nowMs = Date.now();
 	const transaction = client.sugar.tx.playSession.open({
 		owner,
 		session,
 		coins,
-		name: PLAY_SESSION_NAME,
 		expiresAtMs:
 			nowMs + Math.round((input.durationHours ?? DEFAULT_PLAY_SESSION_HOURS) * MS_PER_HOUR),
 		gasFloat: toBaseUnits({
@@ -63,9 +104,11 @@ export async function openPlaySessionTool(input: OpenPlaySessionInput): Promise<
 			fieldName: 'gasFloat',
 			decimals: config.sdk.coins.sui.decimals,
 		}),
-		// Dead allowances and this key's earlier session go; live sessions of other devices stay.
+		// Expired allowances and this key's used-up session go; other devices' sessions stay.
 		revoke: allowances.filter(
-			({ status, spender }) => status === 'ended' || status === 'expired' || spender === session,
+			({ status, allowanceId }) =>
+				status === 'expired' ||
+				own.some((ownAllowance) => ownAllowance.allowanceId === allowanceId),
 		),
 		...optionalOptions({ gasBudget: input.gasBudget }),
 	});
@@ -76,14 +119,9 @@ export async function getPlaySessionTool(input: ReadConfigInput): Promise<ToolTe
 	const bundle = createSugarClient(getConfigInput(input));
 	const { config, client } = bundle;
 	const owner = await resolvePlaySessionOwner({ bundle });
-	const sessionAddress = (await loadPlaySessionSigner())?.toSuiAddress();
-	const allowances =
-		sessionAddress == null
-			? []
-			: (await client.sugar.getPlaySessionAllowances({ owner })).filter(
-					({ spender }) => spender === sessionAddress,
-				);
-	if (sessionAddress == null || allowances.length === 0) {
+	const found = await findLocalPlaySession({ bundle, owner });
+	const sessionAddress = (found?.signer ?? (await loadPlaySessionSigner()))?.toSuiAddress();
+	if (sessionAddress == null || found == null) {
 		return asTextResponse({
 			network: config.network,
 			config,
@@ -95,6 +133,7 @@ export async function getPlaySessionTool(input: ReadConfigInput): Promise<ToolTe
 			},
 		});
 	}
+	const { allowances } = found.session;
 	const { balance } = await client.core.getBalance({
 		owner: sessionAddress,
 		coinType: config.sdk.coins.sui.coinType,
@@ -106,9 +145,11 @@ export async function getPlaySessionTool(input: ReadConfigInput): Promise<ToolTe
 		playSession: {
 			status: statuses.has('expired')
 				? 'expired'
-				: statuses.has('active')
-					? 'open'
-					: 'limit-reached',
+				: statuses.has('paused')
+					? 'paused'
+					: statuses.has('active')
+						? 'open'
+						: 'limit-reached',
 			owner,
 			sessionAddress,
 			gasBalance: balance.balance,
@@ -139,17 +180,13 @@ export async function endPlaySessionTool(
 	const bundle = createSugarClient(getConfigInput(input));
 	const { config, client } = bundle;
 	const owner = await resolvePlaySessionOwner({ bundle });
-	const signer = await loadPlaySessionSigner();
-	const session =
-		signer && (await client.sugar.getPlaySession({ owner, session: signer.toSuiAddress() }));
-	if (!signer || !session) {
-		throw new Error(`No play session is open for the paired wallet on ${config.network}.`);
-	}
+	const { signer, session } = await requireLocalPlaySession({ bundle, owner });
 	const execution = await executeSessionTransaction({
 		transaction: client.sugar.tx.playSession.end({
 			session: signer.toSuiAddress(),
 			termsId: session.termsId,
-			allowances: session.allowances,
+			// `end_session` accepts only allowances the key still holds.
+			allowances: session.allowances.filter(({ spender }) => spender != null),
 			refund: { owner },
 		}),
 		client,
@@ -161,7 +198,51 @@ export async function endPlaySessionTool(
 		playSession: {
 			owner,
 			...execution,
-			status: execution.status === 'success' ? 'ended' : 'failed',
+			status: execution.status === 'success' ? 'paused' : 'failed',
 		},
 	});
+}
+
+/** Owner-signed pause, resume or close of the local key's session, through browser approval. */
+async function controlPlaySession(
+	input: PlaySessionControlInput,
+	action: 'pause' | 'resume' | 'close',
+): Promise<ToolTextResult> {
+	const mode = input.mode ?? 'build';
+	assertTrustedExecutionConfig({ mode, input });
+	const bundle = createSugarClient(getConfigInput(input));
+	const owner = await resolvePlaySessionOwner({ bundle });
+	const { session } = await requireLocalPlaySession({ bundle, owner });
+	const { playSession } = bundle.client.sugar.tx;
+	const options = { owner, ...optionalOptions({ gasBudget: input.gasBudget }) };
+	let transaction;
+	if (action === 'close') {
+		transaction = playSession.revoke({ ...options, allowances: session.allowances });
+	} else {
+		// Pause what the key holds; resume what is paused: play_session refuses expired or used-up.
+		const allowances = session.allowances.filter(({ status }) =>
+			action === 'pause' ? status === 'active' || status === 'limit-reached' : status === 'paused',
+		);
+		if (allowances.length === 0) {
+			throw new Error(
+				action === 'pause'
+					? 'The play session is not running: nothing to pause.'
+					: `The play session has nothing to resume: it is running, expired or used up. Call "${TOOL_NAMES.getPlaySession}" to check it.`,
+			);
+		}
+		transaction = playSession[action]({ ...options, termsId: session.termsId, allowances });
+	}
+	return finishTransaction({ mode, transaction, bundle, context: { gasBudget: input.gasBudget } });
+}
+
+export function pausePlaySessionTool(input: PlaySessionControlInput): Promise<ToolTextResult> {
+	return controlPlaySession(input, 'pause');
+}
+
+export function resumePlaySessionTool(input: PlaySessionControlInput): Promise<ToolTextResult> {
+	return controlPlaySession(input, 'resume');
+}
+
+export function closePlaySessionTool(input: PlaySessionControlInput): Promise<ToolTextResult> {
+	return controlPlaySession(input, 'close');
 }

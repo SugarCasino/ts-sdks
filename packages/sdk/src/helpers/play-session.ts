@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { bcs } from '@mysten/sui/bcs';
 import { type ClientWithCoreApi, ObjectError, type SuiClientTypes } from '@mysten/sui/client';
 import type { Transaction, TransactionArgument, TransactionResult } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
@@ -21,6 +22,24 @@ const PLAY_SESSION_MODULE = 'play_session';
 const ALLOWANCE_CAP_TYPE = normalizeStructTag(AllowanceCap.name.replace(/<.*>$/u, ''));
 const OBJECTS_PER_READ = 50;
 const ZERO_ADDRESS = normalizeSuiAddress('0x0');
+
+/**
+ * `play_session::SessionTerms`, hand-written like the calls below.
+ *
+ * Shortcut: generate it with the other bindings once `play_session` is published.
+ */
+const SessionTerms = bcs.struct('SessionTerms', {
+	id: bcs.Address,
+	registry: bcs.Address,
+	owner: bcs.Address,
+	session: bcs.Address,
+	pinned_keys: bcs.vector(bcs.string()),
+	pinned_values: bcs.vector(bcs.vector(bcs.u8())),
+	allowance_name: bcs.string(),
+	coins: bcs.struct('VecSet', {
+		contents: bcs.vector(bcs.struct('TypeName', { name: bcs.string() })),
+	}),
+});
 
 /** Largest u256, the lifetime cap of an allowance without a stake limit: the cap is required. */
 export const U256_MAX = (1n << 256n) - 1n;
@@ -136,7 +155,7 @@ export function addPlaySessionStake(
 	});
 }
 
-/** The state of an allowance at `nowMs`, ended first: an ended session never reads as active. */
+/** The state of an allowance at `nowMs`: a paused session never reads as active. */
 export function playSessionAllowanceStatus(
 	{
 		spender,
@@ -146,11 +165,11 @@ export function playSessionAllowanceStatus(
 	}: Pick<PlaySessionAllowance, 'spender' | 'stakeLimit' | 'spent' | 'expiresAtMs'>,
 	nowMs: number,
 ): PlaySessionAllowanceStatus {
-	if (spender == null) {
-		return 'ended';
-	}
 	if (expiresAtMs != null && expiresAtMs <= nowMs) {
 		return 'expired';
+	}
+	if (spender == null) {
+		return 'paused';
 	}
 	return stakeLimit != null && spent >= stakeLimit ? 'limit-reached' : 'active';
 }
@@ -275,9 +294,24 @@ async function readPlaySessionTermsId(
 	return terms.objectId;
 }
 
+/** The session key of the terms the opening transaction `digest` created. */
+async function readPlaySessionTerms(
+	client: ClientWithCoreApi,
+	{ digest, termsType, signal }: WithSignal<{ digest: string; termsType: string }>,
+): Promise<{ termsId: string; session: string }> {
+	const termsId = await readPlaySessionTermsId(client, { digest, termsType, signal });
+	const { object } = await client.core.getObject({
+		objectId: termsId,
+		include: { content: true },
+		...optionalOptions({ signal }),
+	});
+	return { termsId, session: normalizeSuiAddress(SessionTerms.parse(object.content).session) };
+}
+
 /**
- * The owner's session for the session key `session`, found from the owner's allowances, or null
- * when it has ended or was revoked. The terms come from the opening transaction of its caps.
+ * The owner's live or paused session for the session key `session`, found from the owner's
+ * allowances, or null when it was revoked. The terms come from the opening transaction of its
+ * caps.
  */
 export async function findPlaySession(
 	client: ClientWithCoreApi,
@@ -295,24 +329,46 @@ export async function findPlaySession(
 	}>,
 ): Promise<FoundPlaySession | null> {
 	const spender = normalizeSuiAddress(session);
-	const allowances = (await listPlaySessionAllowances(client, { owner, appType, signal })).filter(
-		(allowance) => allowance.spender === spender,
-	);
-	const [first] = allowances;
+	const allowances = await listPlaySessionAllowances(client, { owner, appType, signal });
+	const live = allowances.find((allowance) => allowance.spender === spender);
+	let opening =
+		live == null
+			? null
+			: {
+					digest: live.openingDigest,
+					termsId: await readPlaySessionTermsId(client, {
+						digest: live.openingDigest,
+						termsType,
+						signal,
+					}),
+				};
+	if (opening == null) {
+		// A paused allowance has no spender: only its terms name the session key.
+		const digests = [
+			...new Set(
+				allowances.filter((allowance) => allowance.spender == null).map((a) => a.openingDigest),
+			),
+		];
+		const terms = await Promise.all(
+			digests.map(async (digest) => ({
+				digest,
+				...(await readPlaySessionTerms(client, { digest, termsType, signal })),
+			})),
+		);
+		opening = terms.find((candidate) => candidate.session === spender) ?? null;
+	}
+	if (opening == null) {
+		return null;
+	}
+	const { digest, termsId } = opening;
+	const own = allowances.filter((allowance) => allowance.openingDigest === digest);
+	const [first] = own;
 	if (first == null) {
 		return null;
 	}
 	return {
-		termsId: await readPlaySessionTermsId(client, {
-			digest: first.openingDigest,
-			termsType,
-			signal,
-		}),
-		allowances: allowances.map(({ coinType, allowanceId, capId }) => ({
-			coinType,
-			allowanceId,
-			capId,
-		})),
+		termsId,
+		allowances: own,
 		expiresAtMs: first.expiresAtMs,
 		name: first.name,
 	};
