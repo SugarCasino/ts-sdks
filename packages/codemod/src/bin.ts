@@ -8,7 +8,7 @@ import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yargs from 'yargs';
 import { hideBin, Parser } from 'yargs/helpers';
-import { LANGUAGES } from '../migrations/sources.ts';
+import { EXTENSIONS } from '../migrations/sources.ts';
 import manifest from '../package.json' with { type: 'json' };
 
 const migrations = Object.entries(manifest.codemods).toSorted(([a], [b]) => a.localeCompare(b));
@@ -54,7 +54,7 @@ function runMigration(
 	let allowDirty = options['allow-dirty'] || options.dry;
 	let targetDirectory = target;
 	if (!stat.isDirectory()) {
-		if (!stat.isFile() || LANGUAGES[extname(target)] == null) {
+		if (!stat.isFile() || !EXTENSIONS.includes(extname(target))) {
 			throw new Error(`Expected a JS, JSX, TS or TSX source file: ${target}`);
 		}
 		// The engine writes through a symbolic link, which could change a file outside the checked repository.

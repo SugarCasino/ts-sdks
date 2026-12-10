@@ -1,21 +1,15 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-/** The parser for each source file extension the migrations rewrite. */
-export const LANGUAGES: Record<string, string> = {
-	'.ts': 'typescript',
-	'.mts': 'typescript',
-	'.cts': 'typescript',
-	'.tsx': 'tsx',
-	'.js': 'javascript',
-	'.jsx': 'javascript',
-	'.mjs': 'javascript',
-	'.cjs': 'javascript',
-};
+/**
+ * The source file extensions the migrations rewrite. The engine picks the parser from the
+ * extension.
+ */
+export const EXTENSIONS = ['.ts', '.mts', '.cts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
 
 /** The files a migration workflow visits in a directory. */
 export const SOURCES = {
-	include: Object.keys(LANGUAGES).map((extension) => `**/*${extension}`),
+	include: EXTENSIONS.map((extension) => `**/*${extension}`),
 	exclude: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/coverage/**', '**/.next/**'],
 };
 
