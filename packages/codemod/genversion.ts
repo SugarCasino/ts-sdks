@@ -21,10 +21,10 @@ const definition = {
 	capabilities: [],
 	workflows: [
 		// Codemod selects the first workflow when --workflow-name is omitted.
-		{ name: 'usage', path: 'migrations/usage/workflow.yaml' },
+		{ name: 'usage', path: 'migrations/usage/workflow.ts' },
 		...Object.entries(manifest.codemods).map(([name, directory]) => ({
 			name,
-			path: `${directory}/workflow.yaml`,
+			path: `${directory}/workflow.ts`,
 		})),
 	],
 };

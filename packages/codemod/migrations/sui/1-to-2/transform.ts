@@ -1,10 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Codemod, Edit, SgNode } from 'codemod/ast-grep';
+import type { Edit, SgNode, SgRoot } from 'codemod/ast-grep';
 import type TSX from 'codemod/ast-grep/langs/tsx';
+import type { FileCallback } from 'codemod/workflow';
 import {
+	applyMigration,
 	callOf,
+	type Changes,
 	codeChildren,
 	countChange,
 	finishEdits,
@@ -178,8 +181,8 @@ function updateImports(
 	return true;
 }
 
-// oxlint-disable-next-line typescript/require-await -- JSSG requires an asynchronous entry point.
-const codemod: Codemod<TSX> = async (root, options) => {
+/** Migrates one file. Returns its new source and change counts, or `null` when it is unchanged. */
+export function migrate(root: SgRoot<TSX>) {
 	if (!root.source().includes('@mysten/sui/')) {
 		return null;
 	}
@@ -296,7 +299,10 @@ const codemod: Codemod<TSX> = async (root, options) => {
 			}
 		}
 	}
-	return finishEdits(root, edits, options);
-};
+	return finishEdits(root, edits);
+}
 
-export default codemod;
+/** The migration as a `forEachFile` callback, for `codemod jssg test --callback`. */
+const callback: FileCallback<Changes> = (file) => applyMigration({ file, migrate, print: false });
+
+export default callback;

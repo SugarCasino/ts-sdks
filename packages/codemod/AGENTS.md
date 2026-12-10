@@ -22,9 +22,9 @@ pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-nam
 - Keep argument handling in `src/bin.ts`.
 - Both the CLI and the native Codemod runner require an explicit migration name.
 - Keep the `usage` workflow first in the generated manifest. The native runner falls back to the first entry.
-- Follow the package's `ast-grep-js` scaffold ([Codemod OSS quickstart](https://docs.codemod.com/community/oss-quickstart)).
-- Put the JSSG `transform.ts` beside its `workflow.yaml` in `migrations/<family>/<migration>/`.
-- The CLI runs the transform directly for a single file and the workflow for a directory.
+- Write each migration as a Codemod `workflow.ts` ([workflow reference](https://docs.codemod.com/community/workflows/reference)) in `migrations/<family>/<migration>/`, beside its `transform.ts`.
+- `transform.ts` exports `migrate(root)` and, as its default, a `forEachFile` callback for `codemod jssg test --callback`. The workflow wraps `migrate` in an inline callback: an imported callback gets no parameters, and the engine extracts callbacks only from the workflow file. Callbacks cannot use `fs`, `child_process`, `fetch` or the environment.
+- The CLI always runs the workflow. For a single file it targets the file's directory and passes `--param file=<name>`.
 - Register the public identifier and directory in the `codemods` field of `package.json`.
 - Regenerate `codemod.yaml` with `codegen:version`. Changesets runs the same generator when versioning packages.
 
@@ -32,5 +32,5 @@ pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-nam
 
 - Add `input.tsx` and `expected.tsx` under `tests/fixtures/<identifier>/<case>/`. These files represent source code across SDK versions.
 - Preserve formatting that a test case exercises, such as a statement boundary after a removed import.
-- `codemod jssg test` writes a missing `data.json` (the case's change counts from `countChange`) and fails on a stale one. Commit it with the case.
+- `codemod jssg test --callback` writes a missing `data.json` (the case's change counts from `countChange`) and fails on a stale one. Commit it with the case.
 - Cover CLI behavior in `test/cli.test.ts`: dry runs, applying a migration, and running it again on the migrated source.

@@ -23,8 +23,8 @@ registry:
 capabilities: []
 workflows:
   - name: usage
-    path: migrations/usage/workflow.yaml
+    path: migrations/usage/workflow.ts
   - name: sui-2-to-3
-    path: migrations/sui/2-to-3/workflow.yaml
+    path: migrations/sui/2-to-3/workflow.ts
   - name: sui-1-to-2
-    path: migrations/sui/1-to-2/workflow.yaml
+    path: migrations/sui/1-to-2/workflow.ts

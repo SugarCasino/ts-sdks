@@ -1,10 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Codemod, Edit, SgNode, SgRoot } from 'codemod/ast-grep';
+import { type Edit, parse, type SgNode, type SgRoot } from 'codemod/ast-grep';
 import type TSX from 'codemod/ast-grep/langs/tsx';
+import type { WorkflowFile } from 'codemod/workflow';
 
 type Node = SgNode<TSX>;
+
+export type Changes = Record<string, number>;
 
 const changes = new Map<string, number>();
 
@@ -110,19 +113,40 @@ export function countChange(change: string, by = 1) {
 	changes.set(change, (changes.get(change) ?? 0) + by);
 }
 
-export function finishEdits(
-	root: SgRoot<TSX>,
-	edits: Array<Edit>,
-	options: Parameters<Codemod<TSX>>[1],
-) {
-	const data = Object.fromEntries(changes);
+/**
+ * Commits the edits and returns the new source with the file's change counts, or `null` when
+ * unchanged.
+ */
+export function finishEdits(root: SgRoot<TSX>, edits: Array<Edit>) {
+	const data: Changes = Object.fromEntries(changes);
 	changes.clear();
 	if (edits.length === 0) {
 		return null;
 	}
-	const edit = root.root().commitEdits(edits);
-	if (options.params['output'] === 'source') {
-		console.log(`${sourceName(root)}\n${edit}`);
+	return { edit: root.root().commitEdits(edits), data };
+}
+
+/**
+ * Runs a migration on a workflow file, writes the result and returns the file's change counts.
+ * `print` also prints the new source.
+ */
+export function applyMigration({
+	file,
+	migrate,
+	print,
+}: {
+	file: WorkflowFile;
+	migrate: (root: SgRoot<TSX>) => ReturnType<typeof finishEdits>;
+	print: boolean;
+}) {
+	const root = parse<TSX>(file);
+	const result = migrate(root);
+	if (result == null) {
+		return;
 	}
-	return { edit, data };
+	file.write(result.edit);
+	if (print) {
+		console.log(`${sourceName(root)}\n${result.edit}`);
+	}
+	return result.data;
 }

@@ -8,20 +8,10 @@ import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yargs from 'yargs';
 import { hideBin, Parser } from 'yargs/helpers';
+import { LANGUAGES } from '../migrations/sources.ts';
 import manifest from '../package.json' with { type: 'json' };
 
 const migrations = Object.entries(manifest.codemods).toSorted(([a], [b]) => a.localeCompare(b));
-
-const languages: Record<string, string> = {
-	'.ts': 'typescript',
-	'.mts': 'typescript',
-	'.cts': 'typescript',
-	'.tsx': 'tsx',
-	'.js': 'javascript',
-	'.jsx': 'javascript',
-	'.mjs': 'javascript',
-	'.cjs': 'javascript',
-};
 
 /** Stops repository configuration such as `core.fsmonitor` from running commands during Git checks. */
 function engineEnvironment() {
@@ -59,35 +49,27 @@ function runMigration(
 	const migration = new URL(`../${directory}/`, import.meta.url);
 	const target = resolve(path);
 	const stat = statSync(target);
-	let args: Array<string>;
+	const args = ['workflow', 'run', '-w', fileURLToPath(new URL('workflow.ts', migration))];
 	// A dry run writes nothing, so it skips the Git working tree check.
 	let allowDirty = options['allow-dirty'] || options.dry;
-	if (stat.isDirectory()) {
-		args = ['workflow', 'run', '-w', fileURLToPath(new URL('workflow.yaml', migration))];
-	} else {
-		const ext = extname(target);
-		const language = languages[ext];
-		if (!stat.isFile() || language == null) {
+	let targetDirectory = target;
+	if (!stat.isDirectory()) {
+		if (!stat.isFile() || LANGUAGES[extname(target)] == null) {
 			throw new Error(`Expected a JS, JSX, TS or TSX source file: ${target}`);
 		}
 		// The engine writes through a symbolic link, which could change a file outside the checked repository.
 		if (lstatSync(target).isSymbolicLink()) {
 			throw new Error(`${target} is a symbolic link. Pass the file it points to instead.`);
 		}
-		args = [
-			'jssg',
-			'run',
-			fileURLToPath(new URL('transform.ts', migration)),
-			'--language',
-			language,
-		];
 		if (!allowDirty) {
-			// The engine's Git check always rejects a file target, so check the file here instead.
+			// The engine checks the whole directory, so check only the file here instead.
 			assertCleanFile(target);
 			allowDirty = true;
 		}
+		targetDirectory = dirname(target);
+		args.push('--param', `file=${basename(target)}`);
 	}
-	args.push('--target', target, '--no-interactive');
+	args.push('--target', targetDirectory, '--no-interactive');
 	if (options.dry) {
 		args.push('--dry-run');
 	}
