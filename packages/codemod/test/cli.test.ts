@@ -39,7 +39,7 @@ function run(...args: Array<string>) {
 describe('codemod CLI', () => {
 	it.each(migrations)('matches the JSSG fixtures for %s', (id, directory) => {
 		const transform = fileURLToPath(new URL(`../${directory}/transform.ts`, import.meta.url));
-		const engine = fileURLToPath(import.meta.resolve('codemod/codemod'));
+		const engine = fileURLToPath(new URL('codemod', import.meta.resolve('codemod/package.json')));
 		const report = execFileSync(
 			process.execPath,
 			[engine, 'jssg', 'test', '-l', 'tsx', transform, join(fixtures, id), '--disable-analytics'],
@@ -101,7 +101,7 @@ describe('codemod CLI', () => {
 		const file = join(directory, 'example.tsx');
 		const input = readFileSync(join(fixtures, 'sui-2-to-3', 'mixed', 'input.tsx'), 'utf8');
 		writeFileSync(file, input);
-		const engine = fileURLToPath(import.meta.resolve('codemod/codemod'));
+		const engine = fileURLToPath(new URL('codemod', import.meta.resolve('codemod/package.json')));
 		const pkg = fileURLToPath(new URL('../', import.meta.url));
 		const result = run(
 			engine,

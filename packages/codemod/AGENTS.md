@@ -32,4 +32,5 @@ pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-nam
 
 - Add `input.tsx` and `expected.tsx` under `tests/fixtures/<identifier>/<case>/`. These files represent source code across SDK versions.
 - Preserve formatting that a test case exercises, such as a statement boundary after a removed import.
+- `codemod jssg test` writes a missing `data.json` (the case's change counts from `countChange`) and fails on a stale one. Commit it with the case.
 - Cover CLI behavior in `test/cli.test.ts`: dry runs, applying a migration, and running it again on the migrated source.

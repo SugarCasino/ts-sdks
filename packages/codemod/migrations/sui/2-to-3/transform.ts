@@ -1,12 +1,12 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
-import type TSX from 'codemod:ast-grep/langs/tsx';
-import { useMetricAtom as createMetric } from 'codemod:metrics';
+import type { Codemod, Edit, SgNode } from 'codemod/ast-grep';
+import type TSX from 'codemod/ast-grep/langs/tsx';
 import {
 	callOf,
 	codeChildren,
+	countChange,
 	finishEdits,
 	hasTypeModifier,
 	isCommonJsRequire,
@@ -19,7 +19,6 @@ import {
 import { endpoints, networkArgument } from '../endpoints.ts';
 
 type Node = SgNode<TSX>;
-const metric = createMetric('sui-2-to-3');
 const jsonRpc = '@mysten/sui/jsonRpc';
 const bcs = '@mysten/sui/bcs';
 const urlHelper = 'getJsonRpcFullnodeUrl';
@@ -106,13 +105,13 @@ function migrateBinding(
 			const fields = renameDecodedFields(use, indirect);
 			if (fields.length > 0) {
 				edits.push(...fields);
-				metric.increment({ change: 'multisig-field' }, fields.length);
+				countChange('multisig-field', fields.length);
 			}
 		} else {
 			const edit = replaceUrl(use);
 			if (edit != null) {
 				edits.push(edit);
-				metric.increment({ change: 'fullnode-url' });
+				countChange('fullnode-url');
 				converted++;
 			}
 		}

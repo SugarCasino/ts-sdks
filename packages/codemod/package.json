@@ -41,11 +41,10 @@
 		"typecheck": "tsc"
 	},
 	"dependencies": {
-		"codemod": "1.18.7",
+		"codemod": "2.1.0",
 		"yargs": "catalog:tooling"
 	},
 	"devDependencies": {
-		"@codemod.com/jssg-types": "1.6.3",
 		"@types/node": "catalog:typescript",
 		"@types/yargs": "catalog:typescript",
 		"tsdown": "catalog:tooling",

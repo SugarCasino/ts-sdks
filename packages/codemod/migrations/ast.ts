@@ -1,10 +1,12 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Codemod, Edit, SgNode, SgRoot } from 'codemod:ast-grep';
-import type TSX from 'codemod:ast-grep/langs/tsx';
+import type { Codemod, Edit, SgNode, SgRoot } from 'codemod/ast-grep';
+import type TSX from 'codemod/ast-grep/langs/tsx';
 
 type Node = SgNode<TSX>;
+
+const changes = new Map<string, number>();
 
 /** Returns the contents of a string literal without its quotes. */
 export function stringValue(node: Node) {
@@ -103,17 +105,24 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 	);
 }
 
+/** Counts a change to the current file. `finishEdits` reports the counts as the file's data. */
+export function countChange(change: string, by = 1) {
+	changes.set(change, (changes.get(change) ?? 0) + by);
+}
+
 export function finishEdits(
 	root: SgRoot<TSX>,
 	edits: Array<Edit>,
 	options: Parameters<Codemod<TSX>>[1],
 ) {
+	const data = Object.fromEntries(changes);
+	changes.clear();
 	if (edits.length === 0) {
 		return null;
 	}
-	const result = root.root().commitEdits(edits);
+	const edit = root.root().commitEdits(edits);
 	if (options.params['output'] === 'source') {
-		console.log(`${sourceName(root)}\n${result}`);
+		console.log(`${sourceName(root)}\n${edit}`);
 	}
-	return result;
+	return { edit, data };
 }

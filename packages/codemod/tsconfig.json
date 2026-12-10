@@ -4,7 +4,7 @@
 		// JSSG loads the .ts migration files directly, so their relative imports use .ts extensions.
 		"allowImportingTsExtensions": true,
 		"rootDir": ".",
-		"types": ["node", "@codemod.com/jssg-types"]
+		"types": ["node", "codemod"]
 	},
 	"include": ["src/**/*.ts", "migrations/**/*.ts", "test/**/*.ts", "genversion.ts", "package.json"]
 }
