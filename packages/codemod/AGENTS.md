@@ -21,7 +21,8 @@ pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-nam
 
 - Keep argument handling in `src/bin.ts`.
 - Both the CLI and the native Codemod runner require an explicit migration name.
-- Keep the `usage` workflow first in the generated manifest. The native runner falls back to the first entry.
+- Keep `default: true` on the `usage` workflow in the generated manifest. The native runner runs the default when no workflow is named.
+- Give each new migration a registry description in `genversion.ts`.
 - Write each migration as a Codemod `workflow.ts` ([workflow reference](https://docs.codemod.com/community/workflows/reference)) in `migrations/<family>/<migration>/`, beside its `transform.ts`.
 - `transform.ts` exports `migrate(root)`. The workflow wraps it in an inline callback: an imported callback gets no parameters, and the engine extracts callbacks only from the workflow file. Callbacks cannot use `fs`, `child_process`, `fetch` or the environment.
 - The CLI always runs the workflow. For a single file it targets the file's directory and passes `--param file=<name>`.
