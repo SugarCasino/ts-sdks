@@ -56,7 +56,6 @@ import { type LivePlaySession, usePlaySession } from '@/lib/play-session-store';
 import {
 	createSessionKey,
 	deleteEndedSessionKey,
-	deleteSessionKey,
 	loadSessionSigner,
 } from '@/lib/session-key-store';
 
@@ -573,7 +572,10 @@ export function PlaySessionPage() {
 		});
 	}
 
-	/** Ends `session` with its key, which sends its SUI back to the owner, and forgets the key. */
+	/**
+	 * Ends `session` with its key, which sends its SUI back to the owner, and forgets the key once
+	 * the chain shows the end.
+	 */
 	async function endWithKey(session: LivePlaySession) {
 		const transaction = client.sugar.tx.playSession.end({
 			session: session.address,
@@ -584,7 +586,11 @@ export function PlaySessionPage() {
 		const signer = await loadSessionSigner(session.address);
 		const digest = getDigest(await signer.signAndExecuteTransaction({ transaction, client }));
 		await client.waitForTransaction({ digest });
-		await deleteSessionKey(session.address);
+		await deleteEndedSessionKey({ client, owner: session.owner, address: session.address }).catch(
+			() => {
+				// The chain could not confirm the end: the key stays.
+			},
+		);
 		return digest;
 	}
 
