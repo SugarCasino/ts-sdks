@@ -84,8 +84,15 @@ export type RevokePlaySessionOptions = TransactionSenderOptions & {
 	allowances: Array<PlaySessionAllowanceRef>;
 };
 
+/**
+ * State of an allowance when it was read: `ended` once its session ended (spender `0x0`), else
+ * `expired`, then `limit-reached`, else `active`.
+ */
+export type PlaySessionAllowanceStatus = 'active' | 'expired' | 'limit-reached' | 'ended';
+
 /** A play session allowance of the owner, live or ended. */
 export type PlaySessionAllowance = PlaySessionAllowanceRef & {
+	status: PlaySessionAllowanceStatus;
 	/** The session key allowed to spend it, `null` once the session has ended. */
 	spender: string | null;
 	/** Most it may stake over its life, `null` for no limit. */
