@@ -113,6 +113,7 @@ const open = (options: Partial<Parameters<typeof buildOpenPlaySessionTransaction
 
 describe('play session opening', () => {
 	it('revokes, opens, authorizes each coin and seals in one owner transaction', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(1_899_000_000_000);
 		const tx = buildOpenPlaySessionTransaction({
 			client: balanceClient(0n).client,
 			owner: OWNER,
@@ -157,10 +158,11 @@ describe('play session opening', () => {
 		// The deposit goes to the owner's address balance and the gas float to the session key.
 		expect(bcs.Address.parse(pureBytes(tx, getMoveCall(data, 7).arguments[1]))).toBe(OWNER);
 		expect(bcs.Address.parse(pureBytes(tx, getMoveCall(data, 9).arguments[1]))).toBe(SESSION_KEY);
+		vi.restoreAllMocks();
 	});
 
-	// A session always ends: without expiresAtMs it lasts one day, and the stake limit defaults to none.
-	it('expires after one day, has no stake limit and a default name by default', async () => {
+	// A session always ends: without expiresAtMs it lasts 30 days, and the stake limit defaults to none.
+	it('expires after 30 days, has no stake limit and a default name by default', async () => {
 		vi.spyOn(Date, 'now').mockReturnValue(1_000);
 		const tx = buildOpenPlaySessionTransaction({
 			client: balanceClient(0n).client,
@@ -185,23 +187,19 @@ describe('play session opening', () => {
 			U256_MAX.toString(),
 		);
 		expect(bcs.option(bcs.u64()).parse(pureBytes(tx, propose.arguments[4]))).toBe(
-			(1_000 + 86_400_000).toString(),
+			(1_000 + 30 * 86_400_000).toString(),
 		);
 		vi.restoreAllMocks();
 	});
 
 	it('moves coin objects to the address balance by default, keeping SUI for gas', async () => {
-		const USDC = normalizeStructTag(`${address('7')}::usdc::USDC`);
+		const USDC = CONFIG.coins.usdc.coinType;
 		const { client, getBalance } = balanceClient(10_000_000_000n, 2_000n);
 		const tx = buildOpenPlaySessionTransaction({
 			client,
 			owner: OWNER,
 			session: SESSION_KEY,
-			coins: [
-				{ coinType: SUI_TYPE_ARG },
-				{ coinType: USDC },
-				{ coinType: USDC.replace('USDC', 'X'), deposit: 0 },
-			],
+			coins: [{ coinType: SUI_TYPE_ARG }, { coinType: USDC }],
 			gasFloat: 500n,
 			gasBudget: GAS_BUDGET,
 			config: CONFIG,
@@ -240,6 +238,42 @@ describe('play session opening', () => {
 			TypeError,
 		);
 		expect(open({ coins: [{ coinType: SUI_TYPE_ARG, stakeLimit: 0 }] })).toThrow(RangeError);
+	});
+
+	// Audit H2: an allowance in a coin Sugar does not support can never stake.
+	it('rejects a coin outside the configured coins', () => {
+		expect(open({ coins: [{ coinType: `${address('7')}::usdc::USDC` }] })).toThrow(RangeError);
+	});
+
+	it('moves nothing to the address balance with a zero deposit', async () => {
+		const tx = open({
+			client: balanceClient(10_000_000_000n).client,
+			coins: [{ coinType: SUI_TYPE_ARG, deposit: 0 }],
+		})();
+		expect(await resolvedCommandNames(tx)).not.toContain(framework('balance::send_funds'));
+	});
+
+	// Audit M6: play_session aborts a pinned key outside [a-z0-9_], such as one holding NUL.
+	it.each(['Casino', 'a\u0000b', 'a-b', 'k'.repeat(65)])('rejects the pinned key %j', (key) => {
+		expect(open({ metadata: { [key]: 'x' } })).toThrow(TypeError);
+	});
+
+	// Audit M2: play_session marks every session bet with this key, so it cannot be pinned.
+	it('rejects the reserved play_session key', () => {
+		expect(open({ metadata: { play_session: '1' } })).toThrow('reserved');
+	});
+
+	it('accepts a pinned key of a-z, 0-9 and _', () => {
+		expect(open({ metadata: { casino_2: 'x' } })).not.toThrow();
+	});
+
+	// Audit H3: play_session aborts an allowance without expiry or expiring more than 30 days ahead.
+	it('rejects an expiry in the past or more than 30 days ahead', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(1_000);
+		expect(open({ expiresAtMs: 1_000 })).toThrow(RangeError);
+		expect(open({ expiresAtMs: 1_000 + 30 * 86_400_000 + 1 })).toThrow('within 30 days');
+		expect(open({ expiresAtMs: 1_000 + 30 * 86_400_000 })).not.toThrow();
+		vi.restoreAllMocks();
 	});
 });
 

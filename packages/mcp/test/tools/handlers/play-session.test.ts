@@ -48,6 +48,12 @@ function allowance(spender: string | null, id: string, expiresAtMs = Date.now() 
 		coinType: SUI,
 		capId: normalizeSuiAddress(`0xc${id}`),
 		allowanceId: normalizeSuiAddress(`0xa${id}`),
+		status:
+			spender == null
+				? ('ended' as const)
+				: expiresAtMs <= Date.now()
+					? ('expired' as const)
+					: ('active' as const),
 		spender,
 		stakeLimit: 5_000_000_000n,
 		spent: 1_500_000_000n,
@@ -251,6 +257,24 @@ describe('play session tools', () => {
 		});
 		// Structured content is sent as JSON, which has no bigint.
 		expect(() => JSON.stringify(structuredContent)).not.toThrow();
+	});
+
+	// Audit L4: a used-up session must not read as open.
+	it('reports a session whose every limit is reached', async () => {
+		const { sugar, bundle } = setup();
+		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
+		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([
+			{ ...allowance(session, '1'), status: 'limit-reached' },
+		]);
+		vi.spyOn(bundle.client.core, 'getBalance').mockResolvedValue({
+			balance: { coinType: SUI, balance: '0', coinBalance: '0', addressBalance: '0' },
+		});
+
+		await expect(getPlaySessionTool({})).resolves.toMatchObject({
+			structuredContent: {
+				playSession: { status: 'limit-reached', allowances: [{ status: 'limit-reached' }] },
+			},
+		});
 	});
 
 	it('ends the session with its key and sends the gas back to the owner', async () => {

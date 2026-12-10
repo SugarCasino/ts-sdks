@@ -114,7 +114,7 @@ function resolveCoinMetadata({
 	};
 }
 
-function resolveSupportedCoin({ config, coinType }: WithConfig<WithCoinType>): SugarCoin {
+export function resolveSupportedCoin({ config, coinType }: WithConfig<WithCoinType>): SugarCoin {
 	const normalizedCoinType = normalizeStructTag(coinType);
 	const supportedCoin = SUGAR_COINS.find(
 		(coin) => config.coins[coin].coinType === normalizedCoinType,

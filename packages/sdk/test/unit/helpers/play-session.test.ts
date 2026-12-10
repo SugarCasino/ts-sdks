@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ClientWithCoreApi } from '@mysten/sui/client';
+import { type ClientWithCoreApi, ObjectError } from '@mysten/sui/client';
 import {
 	normalizeStructTag,
 	normalizeSuiAddress,
@@ -13,6 +13,7 @@ import { Allowance, AllowanceCap } from '../../../src/contracts/sui/allowance.js
 import {
 	findPlaySession,
 	listPlaySessionAllowances,
+	playSessionAllowanceStatus,
 	resolvePlaySessionConfig,
 	U256_MAX,
 } from '../../../src/helpers/play-session.js';
@@ -141,6 +142,7 @@ describe('listPlaySessionAllowances', () => {
 				coinType: SUI_TYPE_ARG,
 				capId: address('6'),
 				allowanceId: LIVE,
+				status: 'active',
 				spender: SESSION_KEY,
 				stakeLimit: 1_000n,
 				spent: 40n,
@@ -152,6 +154,7 @@ describe('listPlaySessionAllowances', () => {
 				coinType: SUI_TYPE_ARG,
 				capId: address('7'),
 				allowanceId: ENDED,
+				status: 'ended',
 				spender: null,
 				stakeLimit: null,
 				spent: 40n,
@@ -160,6 +163,47 @@ describe('listPlaySessionAllowances', () => {
 				openingDigest: 'opening-1',
 			},
 		]);
+	});
+});
+
+describe('playSessionAllowanceStatus', () => {
+	const NOW = 1_800_000_000_000;
+	const live = { spender: SESSION_KEY, stakeLimit: 100n, spent: 0n, expiresAtMs: NOW + 1 };
+
+	// Audit L4: a logged-out session (spender 0x0, read as null) is ended even when also expired or used up.
+	it.each([
+		['ended', { ...live, spender: null, spent: 100n, expiresAtMs: NOW }],
+		['expired', { ...live, spent: 100n, expiresAtMs: NOW }],
+		['limit-reached', { ...live, spent: 100n }],
+		['active', { ...live, stakeLimit: null, spent: 1_000n }],
+	] as const)('reads %s', (status, allowance) => {
+		expect(playSessionAllowanceStatus(allowance, NOW)).toBe(status);
+	});
+});
+
+/** The owner's allowances when reading their objects returns `error`. */
+function readFailing(error: ObjectError) {
+	const { listOwnedObjects, getObjects } = ownerAllowances();
+	getObjects.mockResolvedValue({ objects: [error] });
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
+	const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
+	return listPlaySessionAllowances(client, { owner: OWNER, appType: APP_TYPE });
+}
+
+describe('listPlaySessionAllowances read errors', () => {
+	it('skips a deleted allowance', async () => {
+		await expect(
+			readFailing(new ObjectError('deleted', 'gone', { reason: 'deleted', objectId: LIVE })),
+		).resolves.toEqual([]);
+	});
+
+	// Audit L5: a transient read error must not pass for an ended session.
+	it('rejects on any other read error', async () => {
+		const unknown = new ObjectError('unavailable', 'timeout', {
+			reason: 'unknown',
+			objectId: LIVE,
+		});
+		await expect(readFailing(unknown)).rejects.toBe(unknown);
 	});
 });
 

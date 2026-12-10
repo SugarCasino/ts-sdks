@@ -1,13 +1,14 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ClientWithCoreApi, SuiClientTypes } from '@mysten/sui/client';
+import { type ClientWithCoreApi, ObjectError, type SuiClientTypes } from '@mysten/sui/client';
 import type { Transaction, TransactionArgument, TransactionResult } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
 import type {
 	FoundPlaySession,
 	PlaySessionAllowance,
+	PlaySessionAllowanceStatus,
 	PlaySessionBetOptions,
 	StandardGame,
 	SugarConfig,
@@ -135,6 +136,25 @@ export function addPlaySessionStake(
 	});
 }
 
+/** The state of an allowance at `nowMs`, ended first: an ended session never reads as active. */
+export function playSessionAllowanceStatus(
+	{
+		spender,
+		stakeLimit,
+		spent,
+		expiresAtMs,
+	}: Pick<PlaySessionAllowance, 'spender' | 'stakeLimit' | 'spent' | 'expiresAtMs'>,
+	nowMs: number,
+): PlaySessionAllowanceStatus {
+	if (spender == null) {
+		return 'ended';
+	}
+	if (expiresAtMs != null && expiresAtMs <= nowMs) {
+		return 'expired';
+	}
+	return stakeLimit != null && spent >= stakeLimit ? 'limit-reached' : 'active';
+}
+
 /** `C` of `Allowance<Balance<C>>` or `AllowanceCap<Balance<C>>`, or null for another type. */
 function allowanceCoinType(type: string): string | null {
 	const balance = parseStructTag(type).typeParams[0];
@@ -175,6 +195,7 @@ export async function listPlaySessionAllowances(
 	} while (cursor != null);
 
 	const allowanceIds = [...capByAllowance.keys()];
+	const nowMs = Date.now();
 	const pages = await Promise.all(
 		Array.from({ length: Math.ceil(allowanceIds.length / OBJECTS_PER_READ) }, (_, index) =>
 			client.core.getObjects({
@@ -187,7 +208,11 @@ export async function listPlaySessionAllowances(
 	return pages.flatMap(({ objects }) =>
 		objects.flatMap((object): Array<PlaySessionAllowance> => {
 			if (object instanceof Error) {
-				return [];
+				// Only a deleted or missing allowance is gone: another error must not read as an ended session.
+				if (object instanceof ObjectError && object.reason !== 'unknown') {
+					return [];
+				}
+				throw object;
 			}
 			const coinType = allowanceCoinType(object.type);
 			const cap = capByAllowance.get(normalizeSuiAddress(object.objectId));
@@ -202,18 +227,22 @@ export async function listPlaySessionAllowances(
 			}
 			const spender = settings.spender == null ? null : normalizeSuiAddress(settings.spender);
 			const lifetimeCap = settings.lifetime_cap == null ? null : BigInt(settings.lifetime_cap);
+			const state = {
+				spender: spender === ZERO_ADDRESS ? null : spender,
+				stakeLimit: lifetimeCap === U256_MAX ? null : lifetimeCap,
+				spent: BigInt(current_spend),
+				expiresAtMs:
+					settings.expiration_timestamp_ms == null
+						? null
+						: Number(settings.expiration_timestamp_ms),
+			};
 			return [
 				{
 					coinType,
 					capId: cap.capId,
 					allowanceId: object.objectId,
-					spender: spender === ZERO_ADDRESS ? null : spender,
-					stakeLimit: lifetimeCap === U256_MAX ? null : lifetimeCap,
-					spent: BigInt(current_spend),
-					expiresAtMs:
-						settings.expiration_timestamp_ms == null
-							? null
-							: Number(settings.expiration_timestamp_ms),
+					status: playSessionAllowanceStatus(state, nowMs),
+					...state,
 					name: settings.name,
 					openingDigest: cap.openingDigest,
 				},

@@ -26,6 +26,7 @@ export type {
 	Game,
 	OpenPlaySessionOptions,
 	PlaySessionAllowance,
+	PlaySessionAllowanceStatus,
 	PlaySessionAllowanceRef,
 	PlaySessionBetOptions,
 	PlaySessionCoinOptions,

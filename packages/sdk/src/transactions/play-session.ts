@@ -7,6 +7,7 @@ import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/s
 import { none } from '../contracts/stdlib/option.js';
 import { proposeForApp, RateLimit, revoke as revokeAllowance } from '../contracts/sui/allowance.js';
 import { Balance, sendFunds } from '../contracts/sui/balance.js';
+import { resolveSupportedCoin } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { playSessionCall, resolvePlaySessionConfig, U256_MAX } from '../helpers/play-session.js';
 import type {
@@ -22,9 +23,16 @@ import { createBaseTransaction, transactionAmount } from './shared.js';
 
 /** Gas budget of `end`: what it leaves unspent stays on the session key. */
 const END_GAS_BUDGET = 20_000_000n;
-/** Session length when `expiresAtMs` is omitted: every session ends. */
-const DEFAULT_DURATION_MS = 86_400_000;
+/** Longest session `play_session` accepts (`EExpiryTooLate`), and the default length. */
+const MAX_DURATION_MS = 30 * 86_400_000;
 const DEFAULT_SESSION_NAME = 'Sugar play session';
+/** Pinned metadata keys `play_session` accepts (`EInvalidMetadataKey`): 1 to 64 of `[a-z0-9_]`. */
+const METADATA_KEY_PATTERN = /^[a-z0-9_]{1,64}$/u;
+/**
+ * `play_session` adds this key to every session bet and refuses it as a pinned key
+ * (`EReservedMetadataKey`).
+ */
+const SESSION_BET_METADATA_KEY = 'play_session';
 const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
 
 const balanceType = (coinType: string) =>
@@ -103,20 +111,36 @@ export function buildOpenPlaySessionTransaction(
 	} = options;
 	const playSession = resolvePlaySessionConfig(config);
 	const session = normalizeSuiAddress(options.session);
-	const entries = coins.map((coin) => ({ ...coin, coinType: normalizeStructTag(coin.coinType) }));
+	// Only configured coins: an allowance in another coin could never stake.
+	const entries = coins.map((coin) => {
+		resolveSupportedCoin({ config, coinType: coin.coinType });
+		return { ...coin, coinType: normalizeStructTag(coin.coinType) };
+	});
 	if (
 		entries.length === 0 ||
 		new Set(entries.map(({ coinType }) => coinType)).size !== entries.length
 	) {
 		throw new TypeError('A play session needs at least one coin, each coin type once.');
 	}
-	const expiration = transactionAmount(expiresAtMs ?? Date.now() + DEFAULT_DURATION_MS);
+	const nowMs = Date.now();
+	const expiration = transactionAmount(expiresAtMs ?? nowMs + MAX_DURATION_MS);
+	if (expiration <= BigInt(nowMs) || expiration > BigInt(nowMs + MAX_DURATION_MS)) {
+		throw new RangeError('A play session must expire in the future, within 30 days.');
+	}
 	const tx = createBaseTransaction(options);
 	const registry = tx.object(playSession.registryId);
 
 	addRevocations(tx, { allowances: revoke });
 	// The partner and any other attribution are pinned here: a session bet cannot carry them.
 	const pinned = encodeBetMetadata({ metadata, partner });
+	for (const key of pinned.keys) {
+		if (!METADATA_KEY_PATTERN.test(key)) {
+			throw new TypeError(`Pinned metadata key "${key}" must be 1 to 64 of a-z, 0-9 and _.`);
+		}
+		if (key === SESSION_BET_METADATA_KEY) {
+			throw new TypeError(`Metadata key "${key}" is reserved: every session bet carries it.`);
+		}
+	}
 	const terms = playSessionCall(tx, playSession, 'open_session', {
 		arguments: [
 			registry,

@@ -31,10 +31,6 @@ import {
 const PLAY_SESSION_NAME = 'Sugar MCP';
 const MS_PER_HOUR = 3_600_000;
 
-function isExpired({ expiresAtMs }: { expiresAtMs: number | null }, nowMs: number): boolean {
-	return (expiresAtMs ?? Infinity) <= nowMs;
-}
-
 export async function openPlaySessionTool(input: OpenPlaySessionInput): Promise<ToolTextResult> {
 	const mode = input.mode ?? 'build';
 	assertTrustedExecutionConfig({ mode, input });
@@ -69,8 +65,7 @@ export async function openPlaySessionTool(input: OpenPlaySessionInput): Promise<
 		}),
 		// Dead allowances and this key's earlier session go; live sessions of other devices stay.
 		revoke: allowances.filter(
-			(allowance) =>
-				allowance.spender == null || allowance.spender === session || isExpired(allowance, nowMs),
+			({ status, spender }) => status === 'ended' || status === 'expired' || spender === session,
 		),
 		...optionalOptions({ gasBudget: input.gasBudget }),
 	});
@@ -104,29 +99,36 @@ export async function getPlaySessionTool(input: ReadConfigInput): Promise<ToolTe
 		owner: sessionAddress,
 		coinType: config.sdk.coins.sui.coinType,
 	});
-	const nowMs = Date.now();
+	const statuses = new Set(allowances.map(({ status }) => status));
 	return asTextResponse({
 		network: config.network,
 		config,
 		playSession: {
-			status: allowances.some((allowance) => isExpired(allowance, nowMs)) ? 'expired' : 'open',
+			status: statuses.has('expired')
+				? 'expired'
+				: statuses.has('active')
+					? 'open'
+					: 'limit-reached',
 			owner,
 			sessionAddress,
 			gasBalance: balance.balance,
 			gasBalanceDisplay: formatCoinBalance(balance.balance, config.sdk.coins.sui.decimals),
-			allowances: allowances.map(({ coinType, allowanceId, stakeLimit, spent, expiresAtMs }) => {
-				const { decimals } = resolveCoinMetadata({ config, coinType });
-				return {
-					coinType,
-					allowanceId,
-					stakeLimit: stakeLimit?.toString() ?? null,
-					stakeLimitDisplay:
-						stakeLimit == null ? 'no limit' : formatCoinBalance(stakeLimit.toString(), decimals),
-					spent: spent.toString(),
-					spentDisplay: formatCoinBalance(spent.toString(), decimals),
-					expiresAt: expiresAtMs == null ? null : new Date(expiresAtMs).toISOString(),
-				};
-			}),
+			allowances: allowances.map(
+				({ coinType, allowanceId, status, stakeLimit, spent, expiresAtMs }) => {
+					const { decimals } = resolveCoinMetadata({ config, coinType });
+					return {
+						coinType,
+						allowanceId,
+						status,
+						stakeLimit: stakeLimit?.toString() ?? null,
+						stakeLimitDisplay:
+							stakeLimit == null ? 'no limit' : formatCoinBalance(stakeLimit.toString(), decimals),
+						spent: spent.toString(),
+						spentDisplay: formatCoinBalance(spent.toString(), decimals),
+						expiresAt: expiresAtMs == null ? null : new Date(expiresAtMs).toISOString(),
+					};
+				},
+			),
 		},
 	});
 }

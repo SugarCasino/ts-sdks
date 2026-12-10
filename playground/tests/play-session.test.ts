@@ -187,6 +187,8 @@ describe('sessions of other devices', () => {
 		coinType: sui.coinType,
 		allowanceId,
 		capId: id('c'),
+		// The helpers below judge expiry at their own nowMs.
+		status: spender == null ? ('ended' as const) : ('active' as const),
 		spender,
 		stakeLimit: null,
 		spent: 0n,

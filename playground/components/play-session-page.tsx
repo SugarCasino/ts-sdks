@@ -53,7 +53,11 @@ import {
 	type PlaySessionForm,
 } from '@/lib/play-session-form';
 import { type LivePlaySession, usePlaySession } from '@/lib/play-session-store';
-import { createSessionKey, deleteSessionKey, loadSessionSigner } from '@/lib/session-key-store';
+import {
+	createSessionKey,
+	deleteEndedSessionKey,
+	loadSessionSigner,
+} from '@/lib/session-key-store';
 
 type Execution = Awaited<ReturnType<Signer['signAndExecuteTransaction']>>;
 
@@ -325,13 +329,13 @@ function SessionSettings({
 						inputMode="numeric"
 						className="bg-background/55 h-11 rounded-2xl px-4"
 						value={form.expiresInMinutes}
-						placeholder="1 day"
+						placeholder="30 days"
 						onChange={(event) => {
 							setForm((current) => ({ ...current, expiresInMinutes: event.target.value }));
 						}}
 					/>
 					<FieldDescription size="sm">
-						Empty lasts one day, the SDK default. Every session ends.
+						Empty lasts 30 days, the SDK default and the longest allowed. Every session ends.
 					</FieldDescription>
 				</Field>
 				<AmountField
@@ -542,10 +546,6 @@ export function PlaySessionPage() {
 				current: live?.address ?? null,
 				nowMs: Date.now(),
 			});
-			// The live session of this browser is revoked above: forget its key.
-			if (live != null) {
-				await deleteSessionKey(live.address);
-			}
 			const session = await createSessionKey();
 			const digest = getDigest(
 				await dAppKit.signAndExecuteTransaction({
@@ -558,6 +558,10 @@ export function PlaySessionPage() {
 				}),
 			);
 			await client.waitForTransaction({ digest });
+			// The opening revoked the replaced session: forget its key once the chain shows it.
+			if (live != null) {
+				await deleteEndedSessionKey({ client, owner: sessionOwner, address: live.address });
+			}
 			// Read back the way a reload finds it: from the owner and the session key.
 			const found = await client.sugar.getPlaySession({ owner: sessionOwner, session });
 			setSession(
@@ -568,7 +572,10 @@ export function PlaySessionPage() {
 		});
 	}
 
-	/** Ends `session` with its key, which sends its SUI back to the owner, and forgets the key. */
+	/**
+	 * Ends `session` with its key, which sends its SUI back to the owner, and forgets the key once
+	 * the chain shows the end.
+	 */
 	async function endWithKey(session: LivePlaySession) {
 		const transaction = client.sugar.tx.playSession.end({
 			session: session.address,
@@ -579,7 +586,11 @@ export function PlaySessionPage() {
 		const signer = await loadSessionSigner(session.address);
 		const digest = getDigest(await signer.signAndExecuteTransaction({ transaction, client }));
 		await client.waitForTransaction({ digest });
-		await deleteSessionKey(session.address);
+		await deleteEndedSessionKey({ client, owner: session.owner, address: session.address }).catch(
+			() => {
+				// The chain could not confirm the end: the key stays.
+			},
+		);
 		return digest;
 	}
 
