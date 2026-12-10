@@ -49,7 +49,7 @@
 		"lint:fix": "pnpm run oxlint:fix && pnpm run oxfmt:fix"
 	},
 	"dependencies": {
-		"codemod": "2.1.0",
+		"codemod": "2.1.1",
 		"yargs": "catalog:tooling"
 	},
 	"devDependencies": {

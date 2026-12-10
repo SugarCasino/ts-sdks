@@ -14,7 +14,7 @@ catalogs:
     '@scure/bip39': ^2.4.0
   frontend:
     'clsx': ^2.1.1
-    'lucide-react': ^1.88.0
+    'lucide-react': ^1.89.0
     'react': ^19.3.1
     'react-dom': ^19.3.1
     'tailwind-merge': ^3.7.3
@@ -35,10 +35,10 @@ catalogs:
     'happy-dom': ^21.0.4
     'react-doctor': ^0.9.23
     'tailwindcss': ^4.3.5
-    'tsdown': ^0.23.8
-    'vite': ^8.4.1
+    'tsdown': ^0.23.9
+    'vite': ^8.4.2
     'vitest': ^5.1.2
-    'yargs': ^18.2.0
+    'yargs': ^18.2.1
   typescript:
     '@types/node': ^24.19.4
     '@types/react': ^19.3.3
