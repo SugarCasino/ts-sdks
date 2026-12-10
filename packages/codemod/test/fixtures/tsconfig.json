@@ -1,6 +1,6 @@
 {
 	"compilerOptions": {
-		// JSSG compares source samples that reference different Sui SDK versions.
+		// The fixtures reference different Sui SDK versions.
 		"noCheck": true,
 		"noEmit": true,
 		"module": "nodenext",
