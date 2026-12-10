@@ -325,13 +325,13 @@ function SessionSettings({
 						inputMode="numeric"
 						className="bg-background/55 h-11 rounded-2xl px-4"
 						value={form.expiresInMinutes}
-						placeholder="1 day"
+						placeholder="30 days"
 						onChange={(event) => {
 							setForm((current) => ({ ...current, expiresInMinutes: event.target.value }));
 						}}
 					/>
 					<FieldDescription size="sm">
-						Empty lasts one day, the SDK default. Every session ends.
+						Empty lasts 30 days, the SDK default and the longest allowed. Every session ends.
 					</FieldDescription>
 				</Field>
 				<AmountField

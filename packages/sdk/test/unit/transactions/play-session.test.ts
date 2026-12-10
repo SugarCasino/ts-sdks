@@ -113,6 +113,7 @@ const open = (options: Partial<Parameters<typeof buildOpenPlaySessionTransaction
 
 describe('play session opening', () => {
 	it('revokes, opens, authorizes each coin and seals in one owner transaction', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(1_899_000_000_000);
 		const tx = buildOpenPlaySessionTransaction({
 			client: balanceClient(0n).client,
 			owner: OWNER,
@@ -157,10 +158,11 @@ describe('play session opening', () => {
 		// The deposit goes to the owner's address balance and the gas float to the session key.
 		expect(bcs.Address.parse(pureBytes(tx, getMoveCall(data, 7).arguments[1]))).toBe(OWNER);
 		expect(bcs.Address.parse(pureBytes(tx, getMoveCall(data, 9).arguments[1]))).toBe(SESSION_KEY);
+		vi.restoreAllMocks();
 	});
 
-	// A session always ends: without expiresAtMs it lasts one day, and the stake limit defaults to none.
-	it('expires after one day, has no stake limit and a default name by default', async () => {
+	// A session always ends: without expiresAtMs it lasts 30 days, and the stake limit defaults to none.
+	it('expires after 30 days, has no stake limit and a default name by default', async () => {
 		vi.spyOn(Date, 'now').mockReturnValue(1_000);
 		const tx = buildOpenPlaySessionTransaction({
 			client: balanceClient(0n).client,
@@ -185,7 +187,7 @@ describe('play session opening', () => {
 			U256_MAX.toString(),
 		);
 		expect(bcs.option(bcs.u64()).parse(pureBytes(tx, propose.arguments[4]))).toBe(
-			(1_000 + 86_400_000).toString(),
+			(1_000 + 30 * 86_400_000).toString(),
 		);
 		vi.restoreAllMocks();
 	});
@@ -240,6 +242,15 @@ describe('play session opening', () => {
 			TypeError,
 		);
 		expect(open({ coins: [{ coinType: SUI_TYPE_ARG, stakeLimit: 0 }] })).toThrow(RangeError);
+	});
+
+	// Audit H3: play_session aborts an allowance without expiry or expiring more than 30 days ahead.
+	it('rejects an expiry in the past or more than 30 days ahead', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(1_000);
+		expect(open({ expiresAtMs: 1_000 })).toThrow(RangeError);
+		expect(open({ expiresAtMs: 1_000 + 30 * 86_400_000 + 1 })).toThrow('within 30 days');
+		expect(open({ expiresAtMs: 1_000 + 30 * 86_400_000 })).not.toThrow();
+		vi.restoreAllMocks();
 	});
 });
 

@@ -451,7 +451,7 @@ const { termsId, allowances } = found;
 
 - `coins` takes one entry per coin type. `stakeLimit` caps what the session may stake over its life; omit it for no limit.
 - Session stakes draw only from the owner's address balance. By default the opening moves every coin object of each session coin into it, keeping in SUI coins the gas budget and `gasFloat`. `deposit` instead makes sure it holds at least that amount, and `deposit: 0` moves nothing.
-- `expiresAtMs` is optional and defaults to one day from now. Every session ends: there is no way to open one without an expiry.
+- `expiresAtMs` is optional and defaults to 30 days from now, the longest a session may last. Every session ends: a later or past expiry throws `RangeError`.
 - `gasFloat` sends SUI to the session key so that it can pay gas.
 - `revoke` deletes earlier allowances in the same transaction. An owner can hold one live session per device: pass only the ended or expired ones to keep the others.
 - `name` is stored in each allowance and read back by `getPlaySessionAllowances` and `getPlaySession`, to tell sessions apart. It defaults to `Sugar play session`.

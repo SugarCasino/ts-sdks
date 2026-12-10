@@ -22,8 +22,8 @@ import { createBaseTransaction, transactionAmount } from './shared.js';
 
 /** Gas budget of `end`: what it leaves unspent stays on the session key. */
 const END_GAS_BUDGET = 20_000_000n;
-/** Session length when `expiresAtMs` is omitted: every session ends. */
-const DEFAULT_DURATION_MS = 86_400_000;
+/** Longest session `play_session` accepts (`EExpiryTooLate`), and the default length. */
+const MAX_DURATION_MS = 30 * 86_400_000;
 const DEFAULT_SESSION_NAME = 'Sugar play session';
 const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
 
@@ -110,7 +110,11 @@ export function buildOpenPlaySessionTransaction(
 	) {
 		throw new TypeError('A play session needs at least one coin, each coin type once.');
 	}
-	const expiration = transactionAmount(expiresAtMs ?? Date.now() + DEFAULT_DURATION_MS);
+	const nowMs = Date.now();
+	const expiration = transactionAmount(expiresAtMs ?? nowMs + MAX_DURATION_MS);
+	if (expiration <= BigInt(nowMs) || expiration > BigInt(nowMs + MAX_DURATION_MS)) {
+		throw new RangeError('A play session must expire in the future, within 30 days.');
+	}
 	const tx = createBaseTransaction(options);
 	const registry = tx.object(playSession.registryId);
 
