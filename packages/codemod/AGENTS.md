@@ -34,3 +34,7 @@ pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-nam
 - Preserve formatting that a test case exercises, such as a statement boundary after a removed import.
 - `codemod jssg test --callback` writes a missing `data.json` (the case's change counts from `countChange`) and fails on a stale one. Commit it with the case.
 - Cover CLI behavior in `test/cli.test.ts`: dry runs, applying a migration, and running it again on the migrated source.
+
+## Release
+
+- Changesets publishes the package to npm. When it does, `.github/workflows/publish-codemod-registry.yaml` publishes the same version to the Codemod registry with the release run's GitHub OIDC token (Trusted Publisher for `@sugarcasino/codemod` on app.codemod.com). A prerelease such as `0.1.0-beta.2` goes to the `beta` channel.

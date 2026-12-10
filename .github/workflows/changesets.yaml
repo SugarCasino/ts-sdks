@@ -140,3 +140,12 @@ jobs:
       contents: read
       id-token: write
     uses: ./.github/workflows/publish-mcp-registry.yaml
+
+  publish-codemod-registry:
+    needs: release
+    if: >-
+      needs.release.outputs.published == 'true' && contains(fromJSON(needs.release.outputs.published_packages || '[]').*.name, '@sugarcasino/codemod')
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-codemod-registry.yaml
