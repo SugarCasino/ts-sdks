@@ -7,7 +7,6 @@ import { applyMigration } from '../../ast.ts';
 import { selectSources } from '../../sources.ts';
 import { migrate } from './transform.ts';
 
-/** `output=source` prints each changed file. `file` limits the run to one file in the target. */
 type Params = { output?: string; file?: string };
 
 export default async function main({ params }: WorkflowContext<Params>) {

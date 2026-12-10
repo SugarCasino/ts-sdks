@@ -108,15 +108,10 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 	);
 }
 
-/** Counts a change to the current file. `finishEdits` reports the counts as the file's data. */
 export function countChange(change: string, by = 1) {
 	changes.set(change, (changes.get(change) ?? 0) + by);
 }
 
-/**
- * Commits the edits and returns the new source with the file's change counts, or `null` when
- * unchanged.
- */
 export function finishEdits(root: SgRoot<TSX>, edits: Array<Edit>) {
 	const data: Changes = Object.fromEntries(changes);
 	changes.clear();
@@ -126,10 +121,6 @@ export function finishEdits(root: SgRoot<TSX>, edits: Array<Edit>) {
 	return { edit: root.root().commitEdits(edits), data };
 }
 
-/**
- * Runs a migration on a workflow file, writes the result and returns the file's change counts.
- * `print` also prints the new source.
- */
 export function applyMigration({
 	file,
 	migrate,

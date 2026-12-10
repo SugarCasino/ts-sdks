@@ -1,8 +1,6 @@
 name: Publish Codemod Registry
 
 # Called only when Changesets reports publishing @sugarcasino/codemod to npm.
-# Codemod authenticates the publish with this run's GitHub OIDC token: the SugarCasino
-# organization on app.codemod.com owns the @sugarcasino scope.
 on:
   workflow_call:
 
@@ -16,7 +14,6 @@ concurrency:
 
 jobs:
   publish:
-    # The release environment only allows main.
     environment: release
     runs-on: ubuntu-latest
 
@@ -35,7 +32,6 @@ jobs:
 
           git tag --points-at "$GITHUB_SHA" | grep --fixed-strings --line-regexp "$RELEASE_TAG"
 
-      # Installs the Codemod CLI version pinned in packages/codemod/package.json.
       - name: Setup pnpm
         uses: ./.github/actions/setup-pnpm
         with:
@@ -46,14 +42,13 @@ jobs:
         shell: bash
         run: |
           PACKAGE_VERSION="$(jq --raw-output '.version' package.json)"
-          # A prerelease such as 0.1.0-beta.2 goes to its own channel, as on npm.
           CHANNEL=latest
           if [[ "$PACKAGE_VERSION" == *-* ]]; then
             CHANNEL="${PACKAGE_VERSION#*-}"
             CHANNEL="${CHANNEL%%.*}"
           fi
 
-          # The audience codemod/publish-action requests, which the workflows `codemod init` generates use.
+          # The audience codemod/publish-action requests (the docs say https://codemod.com).
           CODEMOD_AUTH_TOKEN="$(curl --fail --silent --show-error \
             --header "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://app.codemod.com" | jq --raw-output '.value')"

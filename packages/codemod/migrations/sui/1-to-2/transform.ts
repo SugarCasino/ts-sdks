@@ -178,7 +178,6 @@ function updateImports(
 	return true;
 }
 
-/** Migrates one file. Returns its new source and change counts, or `null` when it is unchanged. */
 export function migrate(root: SgRoot<TSX>) {
 	if (!root.source().includes('@mysten/sui/')) {
 		return null;
