@@ -1,5 +1,15 @@
 # @sugarcasino/codemod
 
+## 0.1.0-beta.2
+
+### Patch Changes
+
+- [#129](https://github.com/SugarCasino/ts-sdks/pull/129) [`ead1c08`](https://github.com/SugarCasino/ts-sdks/commit/ead1c08f5ac41f2aab46615c9520fc2484d9f2f9) - Run the migrations on Codemod 2.1.2, as TypeScript workflows.
+
+  - Single files and directories both run through the migration workflow. The engine prints the progress, `--print` source and diagnostics on stderr.
+  - A run ends with the total change counts, such as `Output: {"changes":{"transaction-commands":2}}`.
+  - Migration results and diagnostics are unchanged.
+
 ## 0.1.0-beta.1
 
 ### Patch Changes
