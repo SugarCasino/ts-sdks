@@ -1,0 +1,59 @@
+name: Publish Codemod Registry
+
+# Called only when Changesets reports publishing @sugarcasino/codemod to npm.
+# The SugarCasino organization on app.codemod.com owns the @sugarcasino scope: no API key or Trusted Publisher entry.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-codemod-registry-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    environment: release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout released revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the Changesets codemod release tag
+        shell: bash
+        run: |
+          PACKAGE_VERSION="$(jq --raw-output '.version' packages/codemod/package.json)"
+          RELEASE_TAG="@sugarcasino/codemod@${PACKAGE_VERSION}"
+
+          git tag --points-at "$GITHUB_SHA" | grep --fixed-strings --line-regexp "$RELEASE_TAG"
+
+      - name: Setup pnpm
+        uses: ./.github/actions/setup-pnpm
+        with:
+          cache: 'false'
+
+      - name: Publish to the Codemod registry
+        working-directory: packages/codemod
+        shell: bash
+        run: |
+          PACKAGE_VERSION="$(jq --raw-output '.version' package.json)"
+          CHANNEL=latest
+          if [[ "$PACKAGE_VERSION" == *-* ]]; then
+            CHANNEL="${PACKAGE_VERSION#*-}"
+            CHANNEL="${CHANNEL%%.*}"
+          fi
+
+          # The audience codemod/publish-action requests (the docs say https://codemod.com).
+          CODEMOD_AUTH_TOKEN="$(curl --fail --silent --show-error \
+            --header "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://app.codemod.com" | jq --raw-output '.value')"
+          echo "::add-mask::${CODEMOD_AUTH_TOKEN}"
+          export CODEMOD_AUTH_TOKEN
+
+          pnpm exec codemod publish --tag "$CHANNEL" --disable-analytics

@@ -1,12 +1,12 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
-import type TSX from 'codemod:ast-grep/langs/tsx';
-import { useMetricAtom as createMetric } from 'codemod:metrics';
+import type { Edit, SgNode, SgRoot } from 'codemod/ast-grep';
+import type TSX from 'codemod/ast-grep/langs/tsx';
 import {
 	callOf,
 	codeChildren,
+	countChange,
 	finishEdits,
 	hasTypeModifier,
 	isCommonJsRequire,
@@ -19,7 +19,6 @@ import {
 import { endpoints, networkArgument } from '../endpoints.ts';
 
 type Node = SgNode<TSX>;
-const metric = createMetric('sui-2-to-3');
 const jsonRpc = '@mysten/sui/jsonRpc';
 const bcs = '@mysten/sui/bcs';
 const urlHelper = 'getJsonRpcFullnodeUrl';
@@ -106,13 +105,13 @@ function migrateBinding(
 			const fields = renameDecodedFields(use, indirect);
 			if (fields.length > 0) {
 				edits.push(...fields);
-				metric.increment({ change: 'multisig-field' }, fields.length);
+				countChange('multisig-field', fields.length);
 			}
 		} else {
 			const edit = replaceUrl(use);
 			if (edit != null) {
 				edits.push(edit);
-				metric.increment({ change: 'fullnode-url' });
+				countChange('fullnode-url');
 				converted++;
 			}
 		}
@@ -147,8 +146,7 @@ function migrateImport(statement: Node, source: string, edits: Array<Edit>, indi
 	);
 }
 
-// oxlint-disable-next-line typescript/require-await -- JSSG requires an asynchronous entry point.
-const codemod: Codemod<TSX> = async (root, options) => {
+export function migrate(root: SgRoot<TSX>) {
 	if (!root.source().includes('@mysten/')) {
 		return null;
 	}
@@ -211,7 +209,5 @@ const codemod: Codemod<TSX> = async (root, options) => {
 		}
 		edits.push(statement.replace(replacement));
 	}
-	return finishEdits(root, edits, options);
-};
-
-export default codemod;
+	return finishEdits(root, edits);
+}

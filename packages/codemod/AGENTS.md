@@ -9,7 +9,7 @@
 pnpm --filter @sugarcasino/codemod build
 # Typecheck
 pnpm --filter @sugarcasino/codemod typecheck
-# Validate the workflows and run the fixtures with JSSG
+# Validate the workflows, then run the CLI tests and the fixtures through each workflow
 pnpm --filter @sugarcasino/codemod test
 # Regenerate codemod.yaml from the codemods field of package.json
 pnpm --filter @sugarcasino/codemod run codegen:version
@@ -21,15 +21,18 @@ pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-nam
 
 - Keep argument handling in `src/bin.ts`.
 - Both the CLI and the native Codemod runner require an explicit migration name.
-- Keep the `usage` workflow first in the generated manifest. The native runner falls back to the first entry.
-- Follow the package's `ast-grep-js` scaffold ([Codemod OSS quickstart](https://docs.codemod.com/community/oss-quickstart)).
-- Put the JSSG `transform.ts` beside its `workflow.yaml` in `migrations/<family>/<migration>/`.
-- The CLI runs the transform directly for a single file and the workflow for a directory.
+- Keep `default: true` on the `usage` workflow in the generated manifest. The native runner runs the default when no workflow is named.
+- Give each new migration a registry description in `genversion.ts`.
+- Write each migration as a Codemod `workflow.ts` ([workflow reference](https://docs.codemod.com/community/workflows/reference)) in `migrations/<family>/<migration>/`, beside its `transform.ts`.
+- `transform.ts` exports `migrate(root)`. The workflow wraps it in an inline callback: an imported callback gets no parameters, and the engine extracts callbacks only from the workflow file. Callbacks cannot use `fs`, `child_process`, `fetch` or the environment.
+- The CLI always runs the workflow. For a single file it targets the file's directory and passes `--param file=<name>`.
 - Register the public identifier and directory in the `codemods` field of `package.json`.
 - Regenerate `codemod.yaml` with `codegen:version`. Changesets runs the same generator when versioning packages.
 
 ## Tests
 
-- Add `input.tsx` and `expected.tsx` under `tests/fixtures/<identifier>/<case>/`. These files represent source code across SDK versions.
+- Add `input.tsx` and `expected.tsx` under `test/fixtures/<identifier>/<case>/`. These files represent source code across SDK versions.
 - Preserve formatting that a test case exercises, such as a statement boundary after a removed import.
+- Add `changes.json` with the case's change counts from `countChange`, `{}` when nothing changes. `test/workflow.test.ts` runs each case through its migration's workflow with `codemod/testing` and compares the files and the counts.
+- Keep `host: 'quickjs'` in `runWorkflow`: it runs the workflow in the CLI runtime. The default Node.js host has no semantic analysis, so `references()` and `definition()` find nothing.
 - Cover CLI behavior in `test/cli.test.ts`: dry runs, applying a migration, and running it again on the migrated source.

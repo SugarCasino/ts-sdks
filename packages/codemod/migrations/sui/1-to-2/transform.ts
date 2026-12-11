@@ -1,12 +1,12 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Codemod, Edit, SgNode } from 'codemod:ast-grep';
-import type TSX from 'codemod:ast-grep/langs/tsx';
-import { useMetricAtom as createMetric } from 'codemod:metrics';
+import type { Edit, SgNode, SgRoot } from 'codemod/ast-grep';
+import type TSX from 'codemod/ast-grep/langs/tsx';
 import {
 	callOf,
 	codeChildren,
+	countChange,
 	finishEdits,
 	hasTypeModifier,
 	isCommonJsRequire,
@@ -20,7 +20,6 @@ import { networkArgument } from '../endpoints.ts';
 import { jsonRpcExports } from './json-rpc-exports.ts';
 
 type Node = SgNode<TSX>;
-const metric = createMetric('sui-1-to-2');
 const client = '@mysten/sui/client';
 const jsonRpc = '@mysten/sui/jsonRpc';
 
@@ -145,7 +144,7 @@ function addNetwork(
 	}
 	const { endPos } = pair.replace('');
 	edits.push({ startPos: endPos, endPos, insertedText: `, network: ${network}` });
-	metric.increment({ change: 'client-network' });
+	countChange('client-network');
 }
 
 function updateImports(
@@ -175,12 +174,11 @@ function updateImports(
 		}
 	}
 	edits.push(...renames, literal.replace(requote(literal, target)));
-	metric.increment({ change: 'module-import' });
+	countChange('module-import');
 	return true;
 }
 
-// oxlint-disable-next-line typescript/require-await -- JSSG requires an asynchronous entry point.
-const codemod: Codemod<TSX> = async (root, options) => {
+export function migrate(root: SgRoot<TSX>) {
 	if (!root.source().includes('@mysten/sui/')) {
 		return null;
 	}
@@ -189,7 +187,7 @@ const codemod: Codemod<TSX> = async (root, options) => {
 	const edits: Array<Edit> = [];
 	function rewriteSchema(literal: Node) {
 		edits.push(literal.replace(requote(literal, '@mysten/sui/graphql/schema')));
-		metric.increment({ change: 'graphql-schema' });
+		countChange('graphql-schema');
 	}
 	const constructors: Array<Node> = [];
 	const helpers: Array<Node> = [];
@@ -250,7 +248,7 @@ const codemod: Codemod<TSX> = async (root, options) => {
 				const name = spec.field('name');
 				if (name?.text() === 'Commands') {
 					edits.push(renamedSpecifier(spec, name, 'TransactionCommands'));
-					metric.increment({ change: 'transaction-commands' });
+					countChange('transaction-commands');
 				} else if (
 					name?.text() === 'namedPackagesPlugin' ||
 					name?.text() === 'NamedPackagesPluginOptions'
@@ -297,7 +295,5 @@ const codemod: Codemod<TSX> = async (root, options) => {
 			}
 		}
 	}
-	return finishEdits(root, edits, options);
-};
-
-export default codemod;
+	return finishEdits(root, edits);
+}

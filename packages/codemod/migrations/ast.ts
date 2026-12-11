@@ -1,10 +1,15 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Codemod, Edit, SgNode, SgRoot } from 'codemod:ast-grep';
-import type TSX from 'codemod:ast-grep/langs/tsx';
+import { type Edit, parse, type SgNode, type SgRoot } from 'codemod/ast-grep';
+import type TSX from 'codemod/ast-grep/langs/tsx';
+import type { WorkflowFile } from 'codemod/workflow';
 
 type Node = SgNode<TSX>;
+
+type Changes = Record<string, number>;
+
+const changes = new Map<string, number>();
 
 /** Returns the contents of a string literal without its quotes. */
 export function stringValue(node: Node) {
@@ -103,17 +108,36 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 	);
 }
 
-export function finishEdits(
-	root: SgRoot<TSX>,
-	edits: Array<Edit>,
-	options: Parameters<Codemod<TSX>>[1],
-) {
+export function countChange(change: string, by = 1) {
+	changes.set(change, (changes.get(change) ?? 0) + by);
+}
+
+export function finishEdits(root: SgRoot<TSX>, edits: Array<Edit>) {
+	const data: Changes = Object.fromEntries(changes);
+	changes.clear();
 	if (edits.length === 0) {
 		return null;
 	}
-	const result = root.root().commitEdits(edits);
-	if (options.params['output'] === 'source') {
-		console.log(`${sourceName(root)}\n${result}`);
+	return { edit: root.root().commitEdits(edits), data };
+}
+
+export function applyMigration({
+	file,
+	migrate,
+	print,
+}: {
+	file: WorkflowFile;
+	migrate: (root: SgRoot<TSX>) => ReturnType<typeof finishEdits>;
+	print: boolean;
+}) {
+	const root = parse<TSX>(file);
+	const result = migrate(root);
+	if (result == null) {
+		return;
 	}
-	return result;
+	file.write(result.edit);
+	if (print) {
+		console.log(`${sourceName(root)}\n${result.edit}`);
+	}
+	return result.data;
 }

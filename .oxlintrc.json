@@ -6,7 +6,7 @@
 		"perf": "error",
 		"suspicious": "error"
 	},
-	"ignorePatterns": ["**/*.{m,c}js", "packages/*/tests/fixtures/**"],
+	"ignorePatterns": ["**/*.{m,c}js", "packages/*/test/fixtures/**"],
 	"options": {
 		"typeAware": true
 	},
