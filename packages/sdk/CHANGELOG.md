@@ -1,5 +1,11 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.7
+
+### Patch Changes
+
+- [#128](https://github.com/SugarCasino/ts-sdks/pull/128) [`b876785`](https://github.com/SugarCasino/ts-sdks/commit/b87678537e6a08c9a0a95f61cc07984345c6522f) - Raise the `@mysten/sui` peer dependency to `^3.1.2`.
+
 ## 1.0.0-beta.6
 
 ### Minor Changes

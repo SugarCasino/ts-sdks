@@ -1,5 +1,15 @@
 # @sugarcasino/mcp
 
+## 1.0.0-beta.8
+
+### Patch Changes
+
+- [#128](https://github.com/SugarCasino/ts-sdks/pull/128) [`b876785`](https://github.com/SugarCasino/ts-sdks/commit/b87678537e6a08c9a0a95f61cc07984345c6522f) - Update the Mysten SDKs, `@posthog/mcp` to `^1.14.1` and `posthog-node` to `^6.8.2`.
+
+- [#124](https://github.com/SugarCasino/ts-sdks/pull/124) [`4472316`](https://github.com/SugarCasino/ts-sdks/commit/4472316a80967d697f169caa106213563de9f12b) - Update dependencies.
+- Updated dependencies [[`b876785`](https://github.com/SugarCasino/ts-sdks/commit/b87678537e6a08c9a0a95f61cc07984345c6522f)]:
+  - @sugarcasino/sdk@1.0.0-beta.7
+
 ## 1.0.0-beta.7
 
 ### Patch Changes
