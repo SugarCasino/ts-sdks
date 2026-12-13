@@ -253,6 +253,10 @@ function button(label: string) {
 	);
 }
 
+function readNoAllowances() {
+	return Promise.resolve([]);
+}
+
 describe('Playground wallet flows', () => {
 	it.each([
 		{
@@ -914,10 +918,6 @@ describe('NFT ownership pagination', () => {
 		expect(container.textContent).toContain('missing or repeated continuation cursor');
 	});
 });
-
-function readNoAllowances() {
-	return Promise.resolve([]);
-}
 
 describe('play session page', () => {
 	it('shows a failed read instead of offering to open another session', async () => {

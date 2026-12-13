@@ -28,6 +28,28 @@ const PLAY_SESSION = address('1');
 const APP_TYPE = normalizeStructTag(`${PLAY_SESSION}::play_session::SugarPlay`);
 const TERMS_TYPE = normalizeStructTag(`${PLAY_SESSION}::play_session::SessionTerms`);
 const ALLOWANCE_TYPE = `${SUI_FRAMEWORK_ADDRESS}::allowance::Allowance<${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>>`;
+const LIVE = address('d');
+const PAUSED = address('e');
+
+/** An opening transaction that created terms, their allowance and its cap. */
+const OPENING = {
+	$kind: 'Transaction',
+	Transaction: {
+		effects: {
+			changedObjects: [
+				{ objectId: address('9'), idOperation: 'None' },
+				{ objectId: LIVE, idOperation: 'Created' },
+				{ objectId: address('c'), idOperation: 'Created' },
+			],
+		},
+		objectTypes: {
+			// Terms the transaction only read are not the ones it opened.
+			[address('9')]: TERMS_TYPE,
+			[LIVE]: ALLOWANCE_TYPE,
+			[address('c')]: TERMS_TYPE,
+		},
+	},
+};
 
 function allowanceContent({
 	app,
@@ -53,27 +75,6 @@ function allowanceContent({
 		current_spend: 40n,
 	}).toBytes();
 }
-
-describe('play session config', () => {
-	it('needs the package and the registry, and types SugarPlay with the original package', () => {
-		expect(() => resolvePlaySessionConfig(TEST_CONFIG)).toThrow(TypeError);
-		const resolved = resolvePlaySessionConfig({
-			...TEST_CONFIG,
-			packageIds: {
-				...TEST_CONFIG.packageIds,
-				playSession: address('5'),
-				playSessionOriginal: PLAY_SESSION,
-			},
-			objectIds: { ...TEST_CONFIG.objectIds, playSessionRegistry: address('3') },
-		});
-		expect(resolved.packageId).toBe(address('5'));
-		expect(resolved.appType).toBe(APP_TYPE);
-		expect(resolved.termsType).toBe(TERMS_TYPE);
-	});
-});
-
-const LIVE = address('d');
-const PAUSED = address('e');
 
 /** An owner with a live session allowance, a paused one and one bound to another app. */
 function ownerAllowances() {
@@ -121,6 +122,87 @@ function ownerAllowances() {
 	});
 	return { live, ended, listOwnedObjects, getObjects };
 }
+
+/** The alias check of the session key when its derived object reads as `object`. */
+function readAlias(object: unknown) {
+	const getObjects = () => Promise.resolve({ objects: [object] });
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core method under test.
+	const client = { core: { getObjects } } as unknown as ClientWithCoreApi;
+	return isAddressAliased(client, { address: SESSION_KEY });
+}
+
+/** The owner's allowances when reading their objects returns `error`. */
+function readFailing(error: ObjectError) {
+	const { listOwnedObjects, getObjects } = ownerAllowances();
+	getObjects.mockResolvedValue({ objects: [error] });
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
+	const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
+	return listPlaySessionAllowances(client, { owner: OWNER, appType: APP_TYPE });
+}
+
+/** Terms of `session`, as `play_session` stores them. */
+const termsContent = (session: string) =>
+	bcs
+		.struct('SessionTerms', {
+			id: bcs.Address,
+			registry: bcs.Address,
+			owner: bcs.Address,
+			session: bcs.Address,
+			pinned_keys: bcs.vector(bcs.string()),
+			pinned_values: bcs.vector(bcs.vector(bcs.u8())),
+			allowance_name: bcs.string(),
+			coins: bcs.vector(bcs.string()),
+		})
+		.serialize({
+			id: address('c'),
+			registry: address('3'),
+			owner: OWNER,
+			session,
+			pinned_keys: [],
+			pinned_values: [],
+			allowance_name: 'Sugar play session',
+			coins: [SUI_TYPE_ARG.slice(2)],
+		})
+		.toBytes();
+
+/** The owner's allowances, the transaction their caps report as the opening and its terms. */
+function findClient(opening: unknown = OPENING, termsSession = SESSION_KEY) {
+	const waitForTransaction = vi
+		.fn<(options: unknown) => Promise<unknown>>()
+		.mockResolvedValue(opening);
+	const getObject = vi
+		.fn<(options: unknown) => Promise<unknown>>()
+		.mockResolvedValue({ object: { content: termsContent(termsSession) } });
+	const core = { ...ownerAllowances(), waitForTransaction, getObject };
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
+	return { client: { core } as unknown as ClientWithCoreApi, waitForTransaction, getObject };
+}
+
+const find = (client: ClientWithCoreApi) =>
+	findPlaySession(client, {
+		owner: OWNER,
+		session: SESSION_KEY,
+		appType: APP_TYPE,
+		termsType: TERMS_TYPE,
+	});
+
+describe('play session config', () => {
+	it('needs the package and the registry, and types SugarPlay with the original package', () => {
+		expect(() => resolvePlaySessionConfig(TEST_CONFIG)).toThrow(TypeError);
+		const resolved = resolvePlaySessionConfig({
+			...TEST_CONFIG,
+			packageIds: {
+				...TEST_CONFIG.packageIds,
+				playSession: address('5'),
+				playSessionOriginal: PLAY_SESSION,
+			},
+			objectIds: { ...TEST_CONFIG.objectIds, playSessionRegistry: address('3') },
+		});
+		expect(resolved.packageId).toBe(address('5'));
+		expect(resolved.appType).toBe(APP_TYPE);
+		expect(resolved.termsType).toBe(TERMS_TYPE);
+	});
+});
 
 describe('listPlaySessionAllowances', () => {
 	it('keeps the allowances bound to Sugar play sessions and reports a paused session', async () => {
@@ -187,14 +269,6 @@ describe('playSessionAllowanceStatus', () => {
 	});
 });
 
-/** The alias check of the session key when its derived object reads as `object`. */
-function readAlias(object: unknown) {
-	const getObjects = () => Promise.resolve({ objects: [object] });
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core method under test.
-	const client = { core: { getObjects } } as unknown as ClientWithCoreApi;
-	return isAddressAliased(client, { address: SESSION_KEY });
-}
-
 describe('isAddressAliased', () => {
 	it('reads an existing alias object as another signer', async () => {
 		await expect(readAlias({ objectId: address('9') })).resolves.toBe(true);
@@ -207,15 +281,6 @@ describe('isAddressAliased', () => {
 		await expect(readAlias(unknown)).rejects.toThrow('offline');
 	});
 });
-
-/** The owner's allowances when reading their objects returns `error`. */
-function readFailing(error: ObjectError) {
-	const { listOwnedObjects, getObjects } = ownerAllowances();
-	getObjects.mockResolvedValue({ objects: [error] });
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
-	const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
-	return listPlaySessionAllowances(client, { owner: OWNER, appType: APP_TYPE });
-}
 
 describe('listPlaySessionAllowances read errors', () => {
 	it('skips a deleted allowance', async () => {
@@ -233,72 +298,6 @@ describe('listPlaySessionAllowances read errors', () => {
 		await expect(readFailing(unknown)).rejects.toBe(unknown);
 	});
 });
-
-/** An opening transaction that created terms, their allowance and its cap. */
-const OPENING = {
-	$kind: 'Transaction',
-	Transaction: {
-		effects: {
-			changedObjects: [
-				{ objectId: address('9'), idOperation: 'None' },
-				{ objectId: LIVE, idOperation: 'Created' },
-				{ objectId: address('c'), idOperation: 'Created' },
-			],
-		},
-		objectTypes: {
-			// Terms the transaction only read are not the ones it opened.
-			[address('9')]: TERMS_TYPE,
-			[LIVE]: ALLOWANCE_TYPE,
-			[address('c')]: TERMS_TYPE,
-		},
-	},
-};
-
-/** Terms of `session`, as `play_session` stores them. */
-const termsContent = (session: string) =>
-	bcs
-		.struct('SessionTerms', {
-			id: bcs.Address,
-			registry: bcs.Address,
-			owner: bcs.Address,
-			session: bcs.Address,
-			pinned_keys: bcs.vector(bcs.string()),
-			pinned_values: bcs.vector(bcs.vector(bcs.u8())),
-			allowance_name: bcs.string(),
-			coins: bcs.vector(bcs.string()),
-		})
-		.serialize({
-			id: address('c'),
-			registry: address('3'),
-			owner: OWNER,
-			session,
-			pinned_keys: [],
-			pinned_values: [],
-			allowance_name: 'Sugar play session',
-			coins: [SUI_TYPE_ARG.slice(2)],
-		})
-		.toBytes();
-
-/** The owner's allowances, the transaction their caps report as the opening and its terms. */
-function findClient(opening: unknown = OPENING, termsSession = SESSION_KEY) {
-	const waitForTransaction = vi
-		.fn<(options: unknown) => Promise<unknown>>()
-		.mockResolvedValue(opening);
-	const getObject = vi
-		.fn<(options: unknown) => Promise<unknown>>()
-		.mockResolvedValue({ object: { content: termsContent(termsSession) } });
-	const core = { ...ownerAllowances(), waitForTransaction, getObject };
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
-	return { client: { core } as unknown as ClientWithCoreApi, waitForTransaction, getObject };
-}
-
-const find = (client: ClientWithCoreApi) =>
-	findPlaySession(client, {
-		owner: OWNER,
-		session: SESSION_KEY,
-		appType: APP_TYPE,
-		termsType: TERMS_TYPE,
-	});
 
 describe('findPlaySession', () => {
 	it('finds the live session of a session key from the opening of its caps', async () => {
