@@ -698,7 +698,8 @@ export function PlaySessionPage() {
 	/** The wallet gives the same session key its paused allowances back. */
 	function resumeSession(session: LivePlaySession) {
 		void run('Session resumed', async () => {
-			if (await client.sugar.isPlaySessionAddressAliased({ session: session.address })) {
+			const { addressAliases } = await client.core.getAddressAliases({ address: session.address });
+			if (addressAliases.enabled) {
 				throw new Error('Another key may sign for this session. Close it and open a new one.');
 			}
 			const digest = getDigest(

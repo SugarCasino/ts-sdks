@@ -13,5 +13,4 @@ Play sessions apply the security audit's limits on the client.
 - `tx.playSession.open` throws `RangeError` for a coin type outside the configured coins.
 - `tx.playSession.open` takes `allowanceName` instead of `name`: `play_session` binds the terms to the allowances carrying it. It must start with the session address without `0x`; the default adds 32 random lowercase hex characters per opening. Another name or one above 128 bytes throws `RangeError`. Pass a different name to every opening of an owner.
 - `tx.playSession.pause` and `tx.playSession.resume` let the owner pause a session and give the same session key its paused allowances back. `end` from the session key now pauses: it accepts only allowances the key still holds, and an empty `allowances` sends only the `refund`.
-- `isPlaySessionAddressAliased({ session })` tells whether another key may sign for the session address: check it before `resume`.
 - `getPlaySession` also finds a paused session, and `FoundPlaySession.allowances` are full `PlaySessionAllowance` entries with their `status`.

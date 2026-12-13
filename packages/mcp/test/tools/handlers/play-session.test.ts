@@ -449,7 +449,7 @@ describe('play session tools', () => {
 	});
 
 	it('pauses, resumes and closes the session from the paired wallet', async () => {
-		const { sugar } = setup();
+		const { bundle, sugar } = setup();
 		const key = (await createSigner()).toSuiAddress();
 		const live = allowance(key, '1');
 		const paused = allowance(null, '2', { key });
@@ -459,7 +459,10 @@ describe('play session tools', () => {
 			spent: 5_000_000_000n,
 		};
 		mockAllowances(sugar, [live, paused, exhausted]);
-		const aliased = vi.spyOn(sugar, 'isPlaySessionAddressAliased').mockResolvedValue(true);
+		const aliases = { address: key, enabled: false, aliases: [key], objectId: key };
+		const aliased = vi
+			.spyOn(bundle.client.core, 'getAddressAliases')
+			.mockResolvedValue({ addressAliases: { ...aliases, enabled: true } });
 		const pause = vi.spyOn(sugar.tx.playSession, 'pause');
 		const resume = vi.spyOn(sugar.tx.playSession, 'resume');
 		const revoke = vi.spyOn(sugar.tx.playSession, 'revoke');
@@ -470,8 +473,8 @@ describe('play session tools', () => {
 		expect(commandTargets(paying)).toEqual([`${playSessionPackage}::play_session::pause_session`]);
 
 		await expect(resumePlaySessionTool({})).rejects.toThrow(/Another key may sign/u);
-		expect(aliased).toHaveBeenCalledExactlyOnceWith({ session: key });
-		aliased.mockResolvedValue(false);
+		expect(aliased).toHaveBeenCalledExactlyOnceWith({ address: key });
+		aliased.mockResolvedValue({ addressAliases: aliases });
 		const resuming = await resumePlaySessionTool({ mode: 'build' });
 		expect(resume).toHaveBeenCalledExactlyOnceWith({ owner, termsId, allowances: [paused] });
 		expect(commandTargets(resuming)).toEqual([

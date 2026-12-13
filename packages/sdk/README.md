@@ -210,7 +210,7 @@ The extension exposes:
 - `serializeTransactionToBase64({ transaction, ...options })`
 - `getPvPCoinflipGames(options?)`
 - `getPvPCoinflipGamesPage(options?)`
-- `getPlaySessionAllowances({ owner })`, `getPlaySession({ owner, session })` and `isPlaySessionAddressAliased({ session })`, see [Play sessions](#play-sessions)
+- `getPlaySessionAllowances({ owner })` and `getPlaySession({ owner, session })`, see [Play sessions](#play-sessions)
 - `bcs`
 - `tx`
 - `view`
@@ -498,7 +498,7 @@ const revokeTx = client.sugar.tx.playSession.revoke({ owner, allowances });
 
 - `end` accepts only allowances the session key still holds: pass none to send only the `refund`. `refund.amount` sends a set amount instead. `end` has a 0.02 SUI gas budget by default; what it leaves unspent stays on the session key.
 - `play_session` refuses to resume an expired or used-up allowance, and refuses `resume` while play sessions are paused for everyone. `end` and `pause` always work.
-- Before `resume`, check `await client.sugar.isPlaySessionAddressAliased({ session })`. When it is `true`, another key may sign for the session address: close the session and open one with a new key.
+- Before `resume`, read `(await client.core.getAddressAliases({ address: session })).addressAliases.enabled`. When it is `true`, another key may sign for the session address: close the session and open one with a new key.
 - `revoke` cannot return the SUI left on a session key: only that key can send it, with `end` and `refund`, also after the revocation.
 
 `getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or paused, with `capId`, `status`, `spender` (`null` while paused), `stakeLimit`, `spent`, `expiresAtMs`, `name` and `openingDigest`, shared by the allowances of one opening. The status check prioritizes `expired` (from one minute before the expiry, so that a bet still lands in time), then `limit-reached`, then `paused` (spender `0x0`), otherwise `active`. Only paused allowances with remaining capacity qualify for resume. Both reads reject when an allowance cannot be read, so a read error never passes for a closed session.

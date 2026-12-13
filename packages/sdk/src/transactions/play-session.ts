@@ -3,7 +3,7 @@
 
 import type { ClientWithCoreApi } from '@mysten/sui/client';
 import type { Transaction } from '@mysten/sui/transactions';
-import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
+import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG, toHex } from '@mysten/sui/utils';
 import { none } from '../contracts/stdlib/option.js';
 import { proposeForApp, RateLimit, revoke as revokeAllowance } from '../contracts/sui/allowance.js';
 import { Balance, sendFunds } from '../contracts/sui/balance.js';
@@ -43,8 +43,7 @@ const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
 
 /** Bind each opening to the session address and a fresh 16-byte suffix. */
 function randomAllowanceName(prefix: string) {
-	const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
-	return `${prefix}${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+	return `${prefix}${toHex(globalThis.crypto.getRandomValues(new Uint8Array(16)))}`;
 }
 
 const balanceType = (coinType: string) =>

@@ -332,7 +332,7 @@ async function controlPlaySession(
 		assertHostedApprovalSupport(bundle.config.network);
 	}
 	const owner = await resolvePlaySessionOwner({ bundle });
-	const { sugar } = bundle.client;
+	const { core, sugar } = bundle.client;
 	const { playSession } = sugar.tx;
 	const options = { owner, ...optionalOptions({ gasBudget: input.gasBudget }) };
 	let transaction;
@@ -365,7 +365,7 @@ async function controlPlaySession(
 		}
 		if (
 			action === 'resume' &&
-			(await sugar.isPlaySessionAddressAliased({ session: signer.toSuiAddress() }))
+			(await core.getAddressAliases({ address: signer.toSuiAddress() })).addressAliases.enabled
 		) {
 			throw new Error(
 				`Another key may sign for this play session. Call "${TOOL_NAMES.closePlaySession}" to close it, then "${TOOL_NAMES.openPlaySession}" to open one with a new key.`,
