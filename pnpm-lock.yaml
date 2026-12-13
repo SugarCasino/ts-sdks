@@ -550,7 +550,7 @@ importers:
 
   packages/sdk:
     dependencies:
-      '@noble/ciphers':
+      '@noble/hashes':
         specifier: catalog:cryptography
         version: 2.4.0
     devDependencies:
