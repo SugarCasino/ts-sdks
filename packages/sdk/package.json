@@ -91,6 +91,9 @@
 		"lint": "pnpm run oxlint && pnpm run oxfmt",
 		"lint:fix": "pnpm run oxlint:fix && pnpm run oxfmt:fix"
 	},
+	"dependencies": {
+		"@noble/ciphers": "catalog:cryptography"
+	},
 	"devDependencies": {
 		"@mysten/bcs": "catalog:mysten",
 		"@mysten/codegen": "catalog:mysten",
