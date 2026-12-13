@@ -1,11 +1,17 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { Keypair } from '@mysten/sui/cryptography';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
+import type {
+	FoundPlaySession,
+	PlaySessionAllowance,
+	PlaySessionAllowanceStatus,
+} from '@sugarcasino/sdk/games';
 import { resolveOwnerAddress, type SugarClientBundle } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
 import { loadCredentials } from './credentials.js';
-import { loadPlaySessionSigner } from './session-storage.js';
+import { loadPlaySessionSigners } from './session-storage.js';
 
 type PlaySessionBet = NonNullable<
 	Parameters<SugarClientBundle['client']['sugar']['tx']['createGameBet']>[0]['session']
@@ -34,6 +40,57 @@ export async function resolvePlaySessionOwner({
 	return paired;
 }
 
+/** Whether the session key at `address` holds the allowance, or held it before a pause. */
+export function isAllowanceOf(
+	{ spender, name }: Pick<PlaySessionAllowance, 'spender' | 'name'>,
+	address: string,
+): boolean {
+	return spender === address || name.startsWith(address.slice(2));
+}
+
+/** One status for a session: one coin it can still stake keeps it active. */
+export function playSessionStatus(
+	allowances: ReadonlyArray<Pick<PlaySessionAllowance, 'status'>>,
+): PlaySessionAllowanceStatus {
+	return (
+		(['active', 'paused', 'limit-reached'] as const).find((status) =>
+			allowances.some((allowance) => allowance.status === status),
+		) ?? 'expired'
+	);
+}
+
+/**
+ * The session of a local key, live ones first, or null. `allowances` holds every play session
+ * allowance of the owner, other devices' included.
+ */
+export async function findLocalPlaySession({
+	owner,
+	bundle,
+}: {
+	owner: string;
+	bundle: SugarClientBundle;
+}): Promise<{
+	allowances: Array<PlaySessionAllowance>;
+	local: { signer: Keypair; session: FoundPlaySession } | null;
+}> {
+	const [signers, allowances] = await Promise.all([
+		loadPlaySessionSigners({ network: bundle.config.network, owner }),
+		bundle.client.sugar.getPlaySessionAllowances({ owner }),
+	]);
+	const candidates = signers.flatMap((signer) => {
+		const own = allowances.filter((item) => isAllowanceOf(item, signer.toSuiAddress()));
+		return own.length === 0 ? [] : [{ signer, status: playSessionStatus(own) }];
+	});
+	const signer = (
+		candidates.find(({ status }) => status === 'active') ??
+		candidates.find(({ status }) => status === 'paused') ??
+		candidates[0]
+	)?.signer;
+	const session =
+		signer && (await bundle.client.sugar.getPlaySession({ owner, session: signer.toSuiAddress() }));
+	return { allowances, local: signer && session ? { signer, session } : null };
+}
+
 /** What a bet signed by the local play session key needs: its live session of `owner`. */
 export async function resolvePlaySessionBet({
 	owner,
@@ -42,23 +99,27 @@ export async function resolvePlaySessionBet({
 	owner: string;
 	bundle: SugarClientBundle;
 }): Promise<PlaySessionBet> {
-	const address = (await loadPlaySessionSigner())?.toSuiAddress();
-	const session =
-		address == null ? null : await bundle.client.sugar.getPlaySession({ owner, session: address });
-	if (address == null || session == null) {
+	const { local } = await findLocalPlaySession({ owner, bundle });
+	if (local == null) {
 		throw new Error(
 			`No play session is open for the paired wallet. Call "${TOOL_NAMES.openPlaySession}" and approve it in the browser first.`,
 		);
 	}
-	if ((session.expiresAtMs ?? Infinity) <= Date.now()) {
+	const { signer, session } = local;
+	const status = playSessionStatus(session.allowances);
+	if (status === 'expired' || status === 'limit-reached') {
 		throw new Error(
-			`The play session has expired. Call "${TOOL_NAMES.openPlaySession}" to open a new one.`,
+			`The play session ${status === 'expired' ? 'has expired' : 'has used up its stake limits'}. Call "${TOOL_NAMES.openPlaySession}" to open a new one.`,
 		);
 	}
-	if (session.allowances.every(({ status }) => status === 'paused')) {
+	if (status === 'paused') {
 		throw new Error(
 			`The play session is paused. Call "${TOOL_NAMES.resumePlaySession}" and approve it in the browser first.`,
 		);
 	}
-	return { address, termsId: session.termsId, allowances: session.allowances };
+	return {
+		address: signer.toSuiAddress(),
+		termsId: session.termsId,
+		allowances: session.allowances,
+	};
 }

@@ -136,7 +136,7 @@ describe('play session opening', () => {
 			revoke: [{ coinType: SUI_TYPE_ARG, capId: address('e'), allowanceId: address('f') }],
 			gasFloat: 500n,
 			partner: address('9'),
-			allowanceName: 'Sugar · iPhone',
+			allowanceName: `${SESSION_KEY.slice(2)}-iPhone`,
 			config: CONFIG,
 		});
 		const data = tx.getData();
@@ -161,12 +161,16 @@ describe('play session opening', () => {
 		]);
 		// The allowance name binds the terms to this opening's allowances; the partner is pinned.
 		const openSession = getMoveCall(data, 1);
-		expect(bcs.string().parse(pureBytes(tx, openSession.arguments[2]))).toBe('Sugar · iPhone');
+		expect(bcs.string().parse(pureBytes(tx, openSession.arguments[2]))).toBe(
+			`${SESSION_KEY.slice(2)}-iPhone`,
+		);
 		expect(bcs.vector(bcs.string()).parse(pureBytes(tx, openSession.arguments[3]))).toEqual([
 			'partner',
 		]);
 		const propose = getMoveCall(data, 3);
-		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe('Sugar · iPhone');
+		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe(
+			`${SESSION_KEY.slice(2)}-iPhone`,
+		);
 		expect(bcs.option(bcs.u256()).parse(pureBytes(tx, propose.arguments[2]))).toBe('1000');
 		expect(bcs.option(bcs.u64()).parse(pureBytes(tx, propose.arguments[4]))).toBe('1900000000000');
 		// The deposit goes to the owner's address balance and the gas float to the session key.
@@ -197,7 +201,8 @@ describe('play session opening', () => {
 		const data = tx.getData();
 		const propose = getMoveCall(data, 2);
 		const name = bcs.string().parse(pureBytes(tx, propose.arguments[0]));
-		expect(name).toMatch(/^Sugar [0-9a-f]{32}$/u);
+		expect(name.slice(0, 64)).toBe(SESSION_KEY.slice(2));
+		expect(name.slice(64)).toMatch(/^[0-9a-f]{32}$/u);
 		expect(bcs.string().parse(pureBytes(tx, getMoveCall(data, 0).arguments[2]))).toBe(name);
 		expect(bcs.option(bcs.u256()).parse(pureBytes(tx, propose.arguments[2]))).toBe(
 			U256_MAX.toString(),
@@ -294,13 +299,33 @@ describe('play session opening', () => {
 		expect(second[0]).not.toBe(first[0]);
 	});
 
-	it.each(['', 'é'.repeat(65)])(
-		'rejects the allowance name "%s" outside 1 to 128 bytes',
-		(name) => {
-			expect(open({ allowanceName: name })).toThrow(RangeError);
-			expect(open({ allowanceName: 'é'.repeat(64) })).not.toThrow();
+	it.each(['', 'Sugar old', OWNER.slice(2), SESSION_KEY, SESSION_KEY.slice(2) + 'é'.repeat(33)])(
+		'rejects a wrong prefix or oversized name %s',
+		(allowanceName) => {
+			expect(open({ allowanceName })).toThrow(RangeError);
 		},
 	);
+
+	it('accepts names at 64 and 128 bytes and normalizes short addresses', () => {
+		const prefix = normalizeSuiAddress('0x4').slice(2);
+		expect(open({ session: '0x4', allowanceName: prefix })).not.toThrow();
+		expect(open({ session: '0x4', allowanceName: prefix + 'é'.repeat(32) })).not.toThrow();
+		expect(
+			proposedNames(
+				open({ session: '0x4', coins: [{ coinType: SUI_TYPE_ARG, deposit: 0n }] })(),
+			)[0]?.slice(0, 64),
+		).toBe(prefix);
+	});
+
+	it('counts pinned metadata after encoding and adding the partner', () => {
+		const metadata = Object.fromEntries(
+			Array.from({ length: 8 }, (_, i) => ['k' + i, 'é'.repeat(32)]),
+		);
+		expect(open({ metadata })).not.toThrow();
+		expect(open({ metadata, partner: address('9') })).toThrow(RangeError);
+		expect(open({ metadata: { note: 'é'.repeat(32) + 'z' } })).toThrow(RangeError);
+		expect(open({ metadata: { note: new Uint8Array(65) } })).toThrow(RangeError);
+	});
 
 	it('rejects an expiry in the past or more than 90 days ahead', () => {
 		vi.spyOn(Date, 'now').mockReturnValue(1_000);

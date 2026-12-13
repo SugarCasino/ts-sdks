@@ -58,6 +58,17 @@ export type TransactionSummaryDetails = {
 	betCount?: string | undefined;
 	coinDecimals?: number | undefined;
 	gameInputs?: Record<string, JsonValue> | undefined;
+	/** What an opening lets the session key do, for the person who approves it. */
+	playSession?:
+		| {
+				sessionAddress: string;
+				coins: Array<{ coinType: string; stakeLimit: string; stakeLimitDisplay: string }>;
+				expiresAt: string;
+				gasFloat: string;
+				gasFloatDisplay: string;
+				partner: string | null;
+		  }
+		| undefined;
 };
 
 export type TransactionSummaryContext = Omit<TransactionSummaryDetails, 'stake'> & {

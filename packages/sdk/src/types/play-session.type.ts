@@ -45,8 +45,8 @@ export type OpenPlaySessionOptions = TransactionSenderOptions & {
 	/** One allowance per coin type. */
 	coins: Array<PlaySessionCoinOptions>;
 	/**
-	 * When the session's allowances stop working, in milliseconds since the Unix epoch, at most a
-	 * year from now. Defaults to 30 days from now: every session ends.
+	 * When the session's allowances stop working, in milliseconds since the Unix epoch, at most 90
+	 * days from now. The default duration is 30 days.
 	 */
 	expiresAtMs?: number | bigint | undefined;
 	/**
@@ -59,8 +59,8 @@ export type OpenPlaySessionOptions = TransactionSenderOptions & {
 	/** SUI sent to the session address so that it can pay gas, in MIST. */
 	gasFloat?: number | bigint | undefined;
 	/**
-	 * Name of every allowance of this opening, 1 to 128 bytes, which binds them to its terms: give
-	 * each opening its own. Defaults to `Sugar ` and 32 random lowercase hex characters.
+	 * Unique name for this opening, up to 128 UTF-8 bytes. Start with the normalized session address
+	 * without 0x. The default adds a fresh 32-character hexadecimal suffix.
 	 */
 	allowanceName?: string | undefined;
 };
@@ -93,8 +93,8 @@ export type PausePlaySessionOptions = TransactionSenderOptions & {
 export type ResumePlaySessionOptions = PausePlaySessionOptions;
 
 /**
- * State of an allowance when it was read: `expired`, else `paused` (spender `0x0`), else
- * `limit-reached`, else `active`.
+ * Check for `expired` first (one minute ahead, so that a bet still lands in time), then
+ * `limit-reached`, then `paused` (spender `0x0`). Otherwise the allowance is `active`.
  */
 export type PlaySessionAllowanceStatus = 'active' | 'paused' | 'expired' | 'limit-reached';
 

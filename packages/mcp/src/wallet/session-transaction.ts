@@ -9,6 +9,7 @@ import {
 	normalizeSuiAddress,
 	SUI_FRAMEWORK_ADDRESS,
 } from '@mysten/sui/utils';
+import { DEFAULT_GAS_BUDGET_MIST } from '@sugarcasino/sdk/utils';
 import type { SugarClientBundle } from '../runtime/client.js';
 
 type Argument = NonNullable<
@@ -36,7 +37,7 @@ function decodeSignerTransaction({
 	if (builtSender !== owner || gasData.owner !== owner) {
 		throw new Error('Session transaction sender or gas owner does not match the signer.');
 	}
-	return { bytes, owner, inputs, commands };
+	return { bytes, owner, gasBudget: BigInt(gasData.budget ?? 0), inputs, commands };
 }
 
 async function resolvePackageAddress({
@@ -72,7 +73,11 @@ export async function verifiedPlaySessionBytes({
 	gamePackageName: string;
 	coinType: string;
 }): Promise<Uint8Array> {
-	const { bytes, inputs, commands } = decodeSignerTransaction({ encoded, sender });
+	const { bytes, gasBudget, inputs, commands } = decodeSignerTransaction({ encoded, sender });
+	// A winning round costs more gas than a losing one: a low budget would only let losses land.
+	if (gasBudget < DEFAULT_GAS_BUDGET_MIST) {
+		throw new Error('Play session bets need at least the default gas budget.');
+	}
 	const [stake, play, ...extra] = commands.map((command) => command.MoveCall);
 	const { playSession } = bundle.config.sdk.packageIds;
 	const expectedCoinType = normalizeStructTag(coinType);

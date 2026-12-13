@@ -210,7 +210,7 @@ The extension exposes:
 - `serializeTransactionToBase64({ transaction, ...options })`
 - `getPvPCoinflipGames(options?)`
 - `getPvPCoinflipGamesPage(options?)`
-- `getPlaySessionAllowances({ owner })` and `getPlaySession({ owner, session })`, see [Play sessions](#play-sessions)
+- `getPlaySessionAllowances({ owner })`, `getPlaySession({ owner, session })` and `isPlaySessionAddressAliased({ session })`, see [Play sessions](#play-sessions)
 - `bcs`
 - `tx`
 - `view`
@@ -453,8 +453,8 @@ const { termsId, allowances } = found;
 - `expiresAtMs` is optional and defaults to 30 days from now. A session lasts 90 days at most: a later or past expiry throws `RangeError`.
 - `gasFloat` sends SUI to the session key so that it can pay gas.
 - `revoke` deletes earlier allowances in the same transaction. An owner holds one session per device: pause or resume it rather than opening another, and pass only the expired allowances to keep the other devices' sessions.
-- `allowanceName` is the name of every allowance of the opening, which `play_session` checks to bind them to its terms. It defaults to `Sugar ` and 32 random lowercase hex characters, unique to each opening; a name of your own must be 1 to 128 bytes, or `RangeError` is thrown, and must differ from the owner's other openings. `getPlaySessionAllowances` and `getPlaySession` read it back as `name`.
-- `metadata` and the extension's `partner` are pinned in the terms and added to every bet of the session. A session bet cannot carry `partner` itself. Pinned keys use 1 to 64 of `a-z`, `0-9` and `_`; any other key throws `TypeError`. `play_session` is reserved: `play_session` adds `play_session = "1"` to every session bet, after the pinned pairs.
+- `allowanceName` is the name of every allowance of the opening, which `play_session` checks to bind them to its terms. Each name starts with the 64 lowercase hex characters of the normalized session address without `0x`. The default adds 32 random hex characters. Custom names must start with the same prefix, fit in 128 UTF-8 bytes and be unique to each opening. `getPlaySessionAllowances` and `getPlaySession` read it back as `name`.
+- `metadata` and the extension's `partner` are pinned in the terms and added to every bet of the session. A session bet cannot carry `partner` itself. Use at most eight pairs including the partner, with up to 64 bytes per encoded value. Pinned keys use 1 to 64 of `a-z`, `0-9` and `_`; any other key throws `TypeError`. `play_session` is reserved: `play_session` adds `play_session = "1"` to every session bet, after the pinned pairs.
 
 Bet with the session key by passing `session` to `createGameBet`:
 
@@ -498,9 +498,10 @@ const revokeTx = client.sugar.tx.playSession.revoke({ owner, allowances });
 
 - `end` accepts only allowances the session key still holds: pass none to send only the `refund`. `refund.amount` sends a set amount instead. `end` has a 0.02 SUI gas budget by default; what it leaves unspent stays on the session key.
 - `play_session` refuses to resume an expired or used-up allowance, and refuses `resume` while play sessions are paused for everyone. `end` and `pause` always work.
+- Before `resume`, check `await client.sugar.isPlaySessionAddressAliased({ session })`. When it is `true`, another key may sign for the session address: close the session and open one with a new key.
 - `revoke` cannot return the SUI left on a session key: only that key can send it, with `end` and `refund`, also after the revocation.
 
-`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or paused, with `capId`, `status`, `spender` (`null` while paused), `stakeLimit`, `spent`, `expiresAtMs`, `name` and `openingDigest`, shared by the allowances of one opening. `status` is the state when read: `expired`, else `paused` (spender `0x0`), else `limit-reached`, else `active`. Both reads reject when an allowance cannot be read, so a read error never passes for a closed session.
+`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or paused, with `capId`, `status`, `spender` (`null` while paused), `stakeLimit`, `spent`, `expiresAtMs`, `name` and `openingDigest`, shared by the allowances of one opening. The status check prioritizes `expired` (from one minute before the expiry, so that a bet still lands in time), then `limit-reached`, then `paused` (spender `0x0`), otherwise `active`. Only paused allowances with remaining capacity qualify for resume. Both reads reject when an allowance cannot be read, so a read error never passes for a closed session.
 
 ### PvP games
 

@@ -27,6 +27,7 @@ function summaryDetails(context: TransactionSummaryContext): TransactionSummaryD
 			: {}),
 		...(context.coinDecimals == null ? {} : { coinDecimals: context.coinDecimals }),
 		...(context.gameInputs ? { gameInputs: context.gameInputs } : {}),
+		...(context.playSession ? { playSession: context.playSession } : {}),
 	};
 }
 

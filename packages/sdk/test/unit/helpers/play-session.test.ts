@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Allowance, AllowanceCap } from '../../../src/contracts/sui/allowance.js';
 import {
 	findPlaySession,
+	isAddressAliased,
 	listPlaySessionAllowances,
 	playSessionAllowanceStatus,
 	resolvePlaySessionConfig,
@@ -169,17 +170,41 @@ describe('listPlaySessionAllowances', () => {
 
 describe('playSessionAllowanceStatus', () => {
 	const NOW = 1_800_000_000_000;
-	const live = { spender: SESSION_KEY, stakeLimit: 100n, spent: 0n, expiresAtMs: NOW + 1 };
+	const live = { spender: SESSION_KEY, stakeLimit: 100n, spent: 0n, expiresAtMs: NOW + 60_001 };
 
 	// A paused session (spender 0x0, read as null) never reads as active; once expired it cannot resume.
 	it.each([
 		['expired', { ...live, spender: null, spent: 100n, expiresAtMs: NOW }],
-		['paused', { ...live, spender: null, spent: 100n }],
+		['limit-reached', { ...live, spender: null, spent: 100n }],
+		['paused', { ...live, spender: null, spent: 99n }],
 		['expired', { ...live, spent: 100n, expiresAtMs: NOW }],
 		['limit-reached', { ...live, spent: 100n }],
 		['active', { ...live, stakeLimit: null, spent: 1_000n }],
+		// A bet sent in the last minute could land after the expiry.
+		['expired', { ...live, expiresAtMs: NOW + 60_000 }],
 	] as const)('reads %s', (status, allowance) => {
 		expect(playSessionAllowanceStatus(allowance, NOW)).toBe(status);
+	});
+});
+
+/** The alias check of the session key when its derived object reads as `object`. */
+function readAlias(object: unknown) {
+	const getObjects = () => Promise.resolve({ objects: [object] });
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core method under test.
+	const client = { core: { getObjects } } as unknown as ClientWithCoreApi;
+	return isAddressAliased(client, { address: SESSION_KEY });
+}
+
+describe('isAddressAliased', () => {
+	it('reads an existing alias object as another signer', async () => {
+		await expect(readAlias({ objectId: address('9') })).resolves.toBe(true);
+	});
+
+	it('reads a missing object as no alias, and rejects when it cannot tell', async () => {
+		const missing = new ObjectError('notExists', 'none', { reason: 'notFound' });
+		await expect(readAlias(missing)).resolves.toBe(false);
+		const unknown = new ObjectError('unavailable', 'offline', { reason: 'unknown' });
+		await expect(readAlias(unknown)).rejects.toThrow('offline');
 	});
 });
 

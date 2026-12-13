@@ -28,6 +28,7 @@ import {
 	buildSweetHouseRedeemRequestTransactionInputSchema,
 	buildSweetHouseRedeemRequestTransactionTool,
 	buildWheelTransactionTool,
+	closePlaySessionInputSchema,
 	closePlaySessionTool,
 	coinflipInputSchema,
 	configIdInputSchema,
@@ -231,7 +232,7 @@ const toolDefinitions = [
 		name: TOOL_NAMES.openPlaySession,
 		title: 'Open Play Session',
 		description:
-			'Prepare the opening of a play session: the paired wallet lets the local play session key stake from its balance, up to a stake limit per coin and until an expiry, for standard game bets with executionWallet "play-session". Execute opens browser approval and the paired wallet signs once. The key holds only gas, has no recovery phrase and never receives the stakes or payouts. The paired wallet has one session on this device: while it is open or paused, opening is refused; resume or close it instead.',
+			'Prepare the opening of a play session: the paired wallet lets the local play session key stake from its balance, up to a stake limit per coin and until an expiry, for standard game bets with executionWallet "play-session". Execute opens browser approval and the paired wallet signs once. Sign a built opening within an hour, or build a new one: its key may be dropped after that. Each opening has its own key, which holds only gas, has no recovery phrase and never receives the stakes or payouts. The paired wallet has one session on this device: while it is open or paused, opening is refused; resume or close it instead.',
 		inputSchema: openPlaySessionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: openPlaySessionTool,
@@ -241,7 +242,7 @@ const toolDefinitions = [
 		name: TOOL_NAMES.getPlaySession,
 		title: 'Get Play Session',
 		description:
-			'Read the play session of the paired wallet and the local play session key: status, stake limit and amount staked per coin, expiry, and the gas left on the key.',
+			'Read the play sessions of the paired wallet: the one of this device with its status, stake limit and amount staked per coin, expiry and the gas left on its key, and otherSessions, opened from other devices or with a lost key.',
 		inputSchema: readInputSchema,
 		annotations: networkReadToolAnnotations,
 		handler: getPlaySessionTool,
@@ -251,7 +252,7 @@ const toolDefinitions = [
 		name: TOOL_NAMES.endPlaySession,
 		title: 'End Play Session',
 		description:
-			'Pause the play session with the local play session key, without browser approval: its allowances stop working until resume_play_session, and the gas left on the key returns to the paired wallet. If the key is lost or compromised, close the session with close_play_session instead.',
+			'Pause the play session with the local play session key, without browser approval: its allowances stop working until resume_play_session, and the gas left on the local play session keys returns to the paired wallet, including keys whose session is closed. If the key is lost or compromised, close the session with close_play_session instead.',
 		inputSchema: networkInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: endPlaySessionTool,
@@ -281,8 +282,8 @@ const toolDefinitions = [
 		name: TOOL_NAMES.closePlaySession,
 		title: 'Close Play Session',
 		description:
-			'Prepare the closing of the play session: the paired wallet deletes its allowances for good, so open_play_session can open a new one with other limits. Call end_play_session first to send the gas left on the local key back; otherwise it stays there for the next session. Execute opens browser approval and the paired wallet signs.',
-		inputSchema: playSessionControlInputSchema,
+			'Prepare the closing of the play session: the paired wallet deletes its allowances for good, so open_play_session can open a new one with other limits. Pass openingDigest to close a session of another device or of a lost key. Then call end_play_session to send back the gas left on the local key. Execute opens browser approval and the paired wallet signs.',
+		inputSchema: closePlaySessionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: closePlaySessionTool,
 		isAppTool: false,

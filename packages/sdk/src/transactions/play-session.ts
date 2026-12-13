@@ -30,6 +30,8 @@ const MAX_DURATION_MS = 90 * 86_400_000;
 const DEFAULT_DURATION_MS = 30 * 86_400_000;
 /** Longest allowance name the framework accepts, in UTF-8 bytes. */
 const MAX_ALLOWANCE_NAME_BYTES = 128;
+const MAX_PINNED_PAIRS = 8;
+const MAX_METADATA_VALUE_BYTES = 64;
 /** Pinned metadata keys `play_session` accepts (`EInvalidMetadataKey`): 1 to 64 of `[a-z0-9_]`. */
 const METADATA_KEY_PATTERN = /^[a-z0-9_]{1,64}$/u;
 /**
@@ -39,10 +41,10 @@ const METADATA_KEY_PATTERN = /^[a-z0-9_]{1,64}$/u;
 const SESSION_BET_METADATA_KEY = 'play_session';
 const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
 
-/** `Sugar ` and 32 lowercase hex characters from 16 random bytes: unique to one opening. */
-function randomAllowanceName() {
+/** Bind each opening to the session address and a fresh 16-byte suffix. */
+function randomAllowanceName(prefix: string) {
 	const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
-	return `Sugar ${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+	return `${prefix}${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
 }
 
 const balanceType = (coinType: string) =>
@@ -117,14 +119,19 @@ export function buildOpenPlaySessionTransaction(
 		partner,
 		revoke = [],
 		gasFloat,
-		allowanceName = randomAllowanceName(),
 	} = options;
-	const nameBytes = new TextEncoder().encode(allowanceName).length;
-	if (nameBytes === 0 || nameBytes > MAX_ALLOWANCE_NAME_BYTES) {
-		throw new RangeError('A play session allowance name must be 1 to 128 bytes.');
+	const session = normalizeSuiAddress(options.session);
+	const prefix = session.slice(2);
+	const allowanceName = options.allowanceName ?? randomAllowanceName(prefix);
+	if (
+		!allowanceName.startsWith(prefix) ||
+		new TextEncoder().encode(allowanceName).length > MAX_ALLOWANCE_NAME_BYTES
+	) {
+		throw new RangeError(
+			'The allowance name must start with the session address without 0x and fit in 128 bytes.',
+		);
 	}
 	const playSession = resolvePlaySessionConfig(config);
-	const session = normalizeSuiAddress(options.session);
 	// Only configured coins: an allowance in another coin could never stake.
 	const entries = coins.map((coin) => {
 		resolveSupportedCoin({ config, coinType: coin.coinType });
@@ -147,6 +154,12 @@ export function buildOpenPlaySessionTransaction(
 	addRevocations(tx, { allowances: revoke });
 	// The partner and any other attribution are pinned here: a session bet cannot carry them.
 	const pinned = encodeBetMetadata({ metadata, partner });
+	if (pinned.keys.length > MAX_PINNED_PAIRS) {
+		throw new RangeError('A session supports at most 8 pinned pairs including the partner.');
+	}
+	if (pinned.values.some((value) => value.length > MAX_METADATA_VALUE_BYTES)) {
+		throw new RangeError('Each pinned metadata value must fit in 64 bytes.');
+	}
 	for (const key of pinned.keys) {
 		if (!METADATA_KEY_PATTERN.test(key)) {
 			throw new TypeError(`Pinned metadata key "${key}" must be 1 to 64 of a-z, 0-9 and _.`);

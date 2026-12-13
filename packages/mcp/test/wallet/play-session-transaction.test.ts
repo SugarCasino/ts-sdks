@@ -4,6 +4,7 @@
 import { Transaction } from '@mysten/sui/transactions';
 import { normalizeSuiAddress, toBase64 } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_GAS_BUDGET_MIST } from '@sugarcasino/sdk/utils';
 import { createSugarClient } from '../../src/runtime/client.js';
 import { verifiedPlaySessionBytes } from '../../src/wallet/session-transaction.js';
 
@@ -22,10 +23,16 @@ async function sessionBet({
 	stakeFunction = 'stake_none',
 	house = bundle.config.sdk.objectIds.sweetHouse,
 	extraCommand = false,
-}: { stakeFunction?: string; house?: string; extraCommand?: boolean } = {}): Promise<string> {
+	gasBudget = DEFAULT_GAS_BUDGET_MIST,
+}: {
+	stakeFunction?: string;
+	house?: string;
+	extraCommand?: boolean;
+	gasBudget?: bigint;
+} = {}): Promise<string> {
 	const tx = new Transaction();
 	tx.setSender(sender);
-	tx.setGasBudget(1000000);
+	tx.setGasBudget(gasBudget);
 	tx.setGasPrice(1);
 	tx.setGasPayment([
 		{
@@ -74,6 +81,10 @@ describe('play session signing policy', () => {
 		await expect(verify(bet, { coinType: `${gamePackage}::usdc::USDC` })).rejects.toThrow(
 			/unexpected action/u,
 		);
+		// Wins cost more gas than losses: a low budget would only let losses land.
+		await expect(
+			verify(await sessionBet({ gasBudget: DEFAULT_GAS_BUDGET_MIST - 1n })),
+		).rejects.toThrow(/default gas budget/u);
 		// The session key moves nothing itself: any other command is refused.
 		await expect(verify(await sessionBet({ extraCommand: true }))).rejects.toThrow(
 			/unexpected action/u,

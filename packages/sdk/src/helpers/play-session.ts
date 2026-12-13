@@ -4,7 +4,12 @@
 import { bcs } from '@mysten/sui/bcs';
 import { type ClientWithCoreApi, ObjectError, type SuiClientTypes } from '@mysten/sui/client';
 import type { Transaction, TransactionArgument, TransactionResult } from '@mysten/sui/transactions';
-import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
+import {
+	deriveObjectID,
+	normalizeStructTag,
+	normalizeSuiAddress,
+	parseStructTag,
+} from '@mysten/sui/utils';
 import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
 import type {
 	FoundPlaySession,
@@ -22,6 +27,10 @@ const PLAY_SESSION_MODULE = 'play_session';
 const ALLOWANCE_CAP_TYPE = normalizeStructTag(AllowanceCap.name.replace(/<.*>$/u, ''));
 const OBJECTS_PER_READ = 50;
 const ZERO_ADDRESS = normalizeSuiAddress('0x0');
+/** The framework's shared `address_alias::AddressAliasState`. */
+const ADDRESS_ALIAS_STATE_ID = '0xa';
+/** A bet sent this close to the expiry can land after it, and the local clock can be late. */
+const EXPIRY_MARGIN_MS = 60_000;
 
 /**
  * `play_session::SessionTerms`, hand-written like the calls below.
@@ -155,6 +164,34 @@ export function addPlaySessionStake(
 	});
 }
 
+/**
+ * Whether another key may sign for `address`: `address_alias::enable` creates this derived object.
+ * A read error other than a missing object rejects.
+ */
+export async function isAddressAliased(
+	client: ClientWithCoreApi,
+	{ address, signal }: WithSignal<{ address: string }>,
+): Promise<boolean> {
+	const { objects } = await client.core.getObjects({
+		objectIds: [
+			deriveObjectID(
+				ADDRESS_ALIAS_STATE_ID,
+				'0x2::address_alias::AliasKey',
+				bcs.Address.serialize(address).toBytes(),
+			),
+		],
+		...optionalOptions({ signal }),
+	});
+	const [alias] = objects;
+	if (alias instanceof ObjectError && alias.reason !== 'unknown') {
+		return false;
+	}
+	if (alias == null || alias instanceof Error) {
+		throw alias ?? new Error(`Unable to read the address alias of ${address}.`);
+	}
+	return true;
+}
+
 /** The state of an allowance at `nowMs`: a paused session never reads as active. */
 export function playSessionAllowanceStatus(
 	{
@@ -165,13 +202,14 @@ export function playSessionAllowanceStatus(
 	}: Pick<PlaySessionAllowance, 'spender' | 'stakeLimit' | 'spent' | 'expiresAtMs'>,
 	nowMs: number,
 ): PlaySessionAllowanceStatus {
-	if (expiresAtMs != null && expiresAtMs <= nowMs) {
+	if (expiresAtMs != null && expiresAtMs <= nowMs + EXPIRY_MARGIN_MS) {
 		return 'expired';
 	}
-	if (spender == null) {
-		return 'paused';
+	// Move requires remaining capacity even when the owner is only resuming a key.
+	if (stakeLimit != null && spent >= stakeLimit) {
+		return 'limit-reached';
 	}
-	return stakeLimit != null && spent >= stakeLimit ? 'limit-reached' : 'active';
+	return spender == null ? 'paused' : 'active';
 }
 
 /** `C` of `Allowance<Balance<C>>` or `AllowanceCap<Balance<C>>`, or null for another type. */

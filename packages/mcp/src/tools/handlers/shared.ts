@@ -17,7 +17,8 @@ import {
 	type TransactionSummaryContext,
 } from '../../runtime/index.js';
 import { createExecutionBridge, loadSessionSigner, resolveWebOrigin } from '../../wallet/index.js';
-import { loadPlaySessionSigner } from '../../wallet/session-storage.js';
+import { resolvePlaySessionOwner } from '../../wallet/play-session.js';
+import { loadPlaySessionSigners } from '../../wallet/session-storage.js';
 import {
 	verifiedPlaySessionBytes,
 	verifiedSessionBytes,
@@ -134,7 +135,11 @@ export async function finishTransaction({
 		});
 	};
 	if (playSession != null) {
-		const signer = await loadPlaySessionSigner();
+		const signers = await loadPlaySessionSigners({
+			network: bundle.config.network,
+			owner: await resolvePlaySessionOwner({ bundle }),
+		});
+		const signer = signers.find((key) => key.toSuiAddress() === built.summary.sender);
 		if (!signer) {
 			throw new Error('The play session key is missing from secure storage.');
 		}

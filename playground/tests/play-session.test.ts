@@ -89,6 +89,14 @@ describe('parsePlaygroundEnv', () => {
 });
 
 describe('findSessionBet', () => {
+	it.each(['expired', 'limit-reached'] as const)(
+		'does not prepare a bet for a %s allowance',
+		(status) => {
+			const candidate = { ...live, allowances: allowances.map((item) => ({ ...item, status })) };
+			expect(findSessionBet({ session: candidate, coinType: sui.coinType })).toBeNull();
+		},
+	);
+
 	it('returns the session for its coin', () => {
 		expect(findSessionBet({ session: live, coinType: sui.coinType })).toStrictEqual({ session });
 	});

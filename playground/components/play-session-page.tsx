@@ -322,7 +322,7 @@ function SessionSettings({
 						}}
 					/>
 					<FieldDescription size="sm">
-						Empty lasts 30 days, the SDK default and the longest allowed. Every session ends.
+						Empty lasts 30 days. The longest allowed is 90 days.
 					</FieldDescription>
 				</Field>
 				<AmountField
@@ -499,6 +499,26 @@ function PlaySessionHeader({ code }: { code: string }) {
 	);
 }
 
+function describeSession({
+	allowances,
+	expiresAtMs,
+}: Pick<LivePlaySession, 'allowances' | 'expiresAtMs'>) {
+	const statuses = new Set(allowances.map(({ status }) => status));
+
+	if (statuses.has('active')) {
+		return expiresAtMs == null
+			? 'Open with no expiry.'
+			: `Open until ${timeFormatter.format(expiresAtMs)}.`;
+	}
+	if (statuses.has('paused')) {
+		return 'Paused. Resume it to bet again with the same limits.';
+	}
+	if (statuses.has('limit-reached')) {
+		return 'Stake limit reached. Close this session to start another.';
+	}
+	return 'Expired. Close it to open a new one.';
+}
+
 function LiveSessionControls({
 	session,
 	allowances,
@@ -519,19 +539,11 @@ function LiveSessionControls({
 	onClose: () => void;
 }) {
 	const isPaused = session.allowances.some((allowance) => allowance.status === 'paused');
-	const isRunning = session.allowances.some(
-		(allowance) => allowance.status === 'active' || allowance.status === 'limit-reached',
-	);
+	const isRunning = session.allowances.some((allowance) => allowance.status === 'active');
 	return (
 		<div className="space-y-4">
 			<p className="text-sm">
-				{isRunning
-					? session.expiresAtMs == null
-						? 'Open with no expiry.'
-						: `Open until ${timeFormatter.format(session.expiresAtMs)}.`
-					: isPaused
-						? 'Paused. Resume it to bet again with the same limits.'
-						: 'Expired. Close it to open a new one.'}{' '}
+				{describeSession(session)}{' '}
 				{isRunning ? (
 					<>
 						Turn on <span className="font-medium">Bet with the play session</span> on the games
@@ -590,6 +602,7 @@ export function PlaySessionPage() {
 	const { reads, refresh } = useAllowances({ client, isConfigured, owner });
 	const {
 		session: live,
+		error: lookupError,
 		isLoading,
 		setSession,
 	} = usePlaySession({
@@ -685,6 +698,9 @@ export function PlaySessionPage() {
 	/** The wallet gives the same session key its paused allowances back. */
 	function resumeSession(session: LivePlaySession) {
 		void run('Session resumed', async () => {
+			if (await client.sugar.isPlaySessionAddressAliased({ session: session.address })) {
+				throw new Error('Another key may sign for this session. Close it and open a new one.');
+			}
 			const digest = getDigest(
 				await dAppKit.signAndExecuteTransaction({
 					transaction: client.sugar.tx.playSession.resume({
@@ -778,6 +794,14 @@ export function PlaySessionPage() {
 	function renderAction() {
 		if (!isMounted || isLoading) {
 			return <Skeleton className="h-10 rounded-2xl" />;
+		}
+		if (lookupError != null) {
+			// Not "no session": one may be live, and opening another would leave it running.
+			return (
+				<p className="text-destructive text-sm">
+					Your session could not be read: {lookupError} Reload the page to try again.
+				</p>
+			);
 		}
 		return live == null ? (
 			renderForm()

@@ -1,8 +1,8 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { normalizeSuiAddress } from '@mysten/sui/utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as runtime from '../../../src/runtime/index.js';
 import {
 	buildCoinflipTransactionTool,
@@ -15,8 +15,8 @@ import {
 } from '../../../src/tools/handlers/index.js';
 import * as credentials from '../../../src/wallet/credentials.js';
 import {
-	loadOrCreatePlaySessionSigner,
-	loadPlaySessionSigner,
+	createPlaySessionSigner,
+	loadPlaySessionSigners,
 } from '../../../src/wallet/session-storage.js';
 import { mockOfflineBuild, resolvedPackage } from '../../offline-build.js';
 
@@ -45,8 +45,14 @@ const owner = normalizeSuiAddress('0xa');
 const playSessionPackage = normalizeSuiAddress('0x51');
 const termsId = normalizeSuiAddress('0x52');
 const hourMs = 3_600_000;
+const keyScope = { network: 'testnet', owner } as const;
 
-function allowance(spender: string | null, id: string, expiresAtMs = Date.now() + hourMs) {
+/** `key` names the session key, as the opening does, whatever the spender is now. */
+function allowance(
+	spender: string | null,
+	id: string,
+	{ expiresAtMs = Date.now() + hourMs, key = spender ?? normalizeSuiAddress('0xd') } = {},
+) {
 	return {
 		coinType: SUI,
 		capId: normalizeSuiAddress(`0xc${id}`),
@@ -61,10 +67,14 @@ function allowance(spender: string | null, id: string, expiresAtMs = Date.now() 
 		stakeLimit: 5_000_000_000n,
 		spent: 1_500_000_000n,
 		expiresAtMs,
-		name: 'Sugar 00112233445566778899aabbccddeeff',
-		openingDigest: 'opening',
+		name: `${key.slice(2)}00112233445566778899aabbccddeeff`,
+		openingDigest: `opening-${key}`,
 	};
 }
+
+/** The key of an earlier opening on this device. */
+const createSigner = () =>
+	createPlaySessionSigner({ ...keyScope, isUnused: () => Promise.resolve(false) });
 
 /** A client with the play session ids configured, a paired wallet and builds that stay offline. */
 function setup() {
@@ -84,6 +94,30 @@ function setup() {
 		.spyOn(runtime, 'executeSessionTransaction')
 		.mockResolvedValue({ address: owner, digest: 'offline', status: 'success' });
 	return { bundle, submit, sugar: bundle.client.sugar };
+}
+
+type Sugar = ReturnType<typeof setup>['sugar'];
+type TestAllowance = Awaited<ReturnType<Sugar['getPlaySessionAllowances']>>[number];
+
+/** The owner's allowances on chain; `getPlaySession` finds the session of a key among them. */
+function mockAllowances(sugar: Sugar, allowances: Array<TestAllowance>) {
+	vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue(allowances);
+	return vi.spyOn(sugar, 'getPlaySession').mockImplementation(({ session }) => {
+		const own = allowances.filter(({ name }) => name.startsWith(session.slice(2)));
+		const [first] = own;
+		return Promise.resolve(
+			first == null
+				? null
+				: { termsId, allowances: own, expiresAtMs: first.expiresAtMs, name: first.name },
+		);
+	});
+}
+
+/** SUI held by every address. */
+function mockGas({ client }: ReturnType<typeof setup>['bundle'], balance: string) {
+	vi.spyOn(client.core, 'getBalance').mockResolvedValue({
+		balance: { coinType: SUI_TYPE_ARG, balance, coinBalance: '0', addressBalance: balance },
+	});
 }
 
 function commandTargets({ structuredContent }: runtime.ToolTextResult): Array<string> {
@@ -112,33 +146,56 @@ describe('play session tools', () => {
 		});
 	});
 
-	it('opens a session for the paired wallet with a key it creates once', async () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllEnvs();
+	});
+
+	it('opens a session for the paired wallet with a new key and shows what it may do', async () => {
 		const { sugar, bundle } = setup();
-		await expect(loadPlaySessionSigner()).resolves.toBeNull();
-		const other = allowance(normalizeSuiAddress('0xd'), '1');
-		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([other]);
-		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue(null);
-		vi.spyOn(bundle.client.core, 'getBalance').mockResolvedValue({
-			balance: { coinType: SUI, balance: '0', coinBalance: '0', addressBalance: '0' },
-		});
+		const earlier = await createSigner();
+		// Another device's live session stays.
+		mockAllowances(sugar, [allowance(normalizeSuiAddress('0xd'), '1')]);
+		mockGas(bundle, '0');
 		const open = vi.spyOn(sugar.tx.playSession, 'open');
 
-		const result = await openPlaySessionTool({ coins: [{ stakeLimit: 5 }], durationHours: 2 });
+		const result = await openPlaySessionTool({
+			coins: [{ stakeLimit: 5 }],
+			durationHours: 2,
+			partner: normalizeSuiAddress('0xe'),
+		});
 
-		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
+		const signers = await loadPlaySessionSigners(keyScope);
+		const session = signers[0]?.toSuiAddress();
+		expect(signers.map((signer) => signer.toSuiAddress())).toEqual([
+			session,
+			earlier.toSuiAddress(),
+		]);
+		expect(session).not.toBe(earlier.toSuiAddress());
 		expect(open).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({
 				owner,
 				session,
 				coins: [{ coinType: SUI, stakeLimit: 5_000_000_000n }],
 				gasFloat: 100_000_000n,
-				// Another device's live session stays.
 				revoke: [],
 			}),
 		);
 		const expiresAtMs = Number(open.mock.lastCall?.[0].expiresAtMs);
 		expect(Math.abs(expiresAtMs - (Date.now() + 2 * hourMs))).toBeLessThan(60_000);
-		expect(result.structuredContent).toMatchObject({ mode: 'build', summary: { sender: owner } });
+		expect(result.structuredContent).toMatchObject({
+			mode: 'build',
+			summary: {
+				sender: owner,
+				playSession: {
+					sessionAddress: session,
+					coins: [{ coinType: SUI, stakeLimit: '5000000000', stakeLimitDisplay: '5' }],
+					expiresAt: new Date(expiresAtMs).toISOString(),
+					gasFloatDisplay: '0.1',
+					partner: normalizeSuiAddress('0xe'),
+				},
+			},
+		});
 		expect(commandTargets(result)).toEqual(
 			expect.arrayContaining([
 				`${playSessionPackage}::play_session::open_session`,
@@ -148,20 +205,14 @@ describe('play session tools', () => {
 		);
 	});
 
-	it('replaces the used-up session of its key and clears expired allowances', async () => {
+	it('replaces the used-up session of this device and clears expired allowances', async () => {
 		const { sugar } = setup();
-		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
+		const session = (await createSigner()).toSuiAddress();
 		const earlier = { ...allowance(session, '1'), status: 'limit-reached' as const };
 		const paused = allowance(null, '2');
-		const expired = allowance(normalizeSuiAddress('0xd'), '3', Date.now() - 1);
+		const expired = allowance(normalizeSuiAddress('0xf'), '3', { expiresAtMs: Date.now() - 1 });
 		const live = allowance(normalizeSuiAddress('0xe'), '4');
-		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([earlier, paused, expired, live]);
-		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
-			termsId,
-			allowances: [earlier],
-			expiresAtMs: earlier.expiresAtMs,
-			name: earlier.name,
-		});
+		mockAllowances(sugar, [earlier, paused, expired, live]);
 		const open = vi
 			.spyOn(sugar.tx.playSession, 'open')
 			.mockReturnValue(sugar.tx.playSession.revoke({ owner, allowances: [earlier] }));
@@ -174,19 +225,12 @@ describe('play session tools', () => {
 
 	// One session per wallet per device: a live or paused one is resumed or closed instead.
 	it.each([
-		['live', {}],
-		['paused', { spender: null, status: 'paused' }],
-	] as const)('refuses to open while the session of its key is %s', async (_, patch) => {
+		['live', (key: string) => key],
+		['paused', () => null],
+	])('refuses to open while the session here is %s', async (_, spenderOf) => {
 		const { sugar } = setup();
-		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
-		const own = { ...allowance(session, '1'), ...patch };
-		vi.spyOn(sugar, 'getPlaySessionAllowances').mockResolvedValue([own]);
-		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
-			termsId,
-			allowances: [own],
-			expiresAtMs: own.expiresAtMs,
-			name: own.name,
-		});
+		const key = (await createSigner()).toSuiAddress();
+		mockAllowances(sugar, [allowance(spenderOf(key), '1', { key })]);
 		const open = vi.spyOn(sugar.tx.playSession, 'open');
 
 		await expect(openPlaySessionTool({ coins: [{ stakeLimit: 1 }] })).rejects.toThrow(
@@ -195,27 +239,68 @@ describe('play session tools', () => {
 		expect(open).not.toHaveBeenCalled();
 	});
 
-	it('rejects config overrides when the paired wallet is asked to sign', async () => {
-		setup();
+	it('bounds the gas sent to the session key', async () => {
+		const { sugar } = setup();
+		mockAllowances(sugar, []);
 		await expect(
-			openPlaySessionTool({
-				mode: 'execute',
-				coins: [{ stakeLimit: 1 }],
-				config: { packageIds: { playSession: playSessionPackage } },
-			}),
-		).rejects.toThrow(/trusted Sugar SDK configuration/u);
+			openPlaySessionTool({ coins: [{ stakeLimit: 1 }], gasFloat: '1.1' }),
+		).rejects.toThrow(/gasFloat must be at most 1 SUI/u);
+		await expect(loadPlaySessionSigners(keyScope)).resolves.toEqual([]);
 	});
 
-	it('signs a bet with the session key for the paired wallet', async () => {
+	it('makes room for a new key only by dropping one without a session or gas', async () => {
+		const { sugar, bundle } = setup();
+		mockAllowances(sugar, []);
+		for (let index = 0; index < 8; index += 1) {
+			// oxlint-disable-next-line no-await-in-loop -- Each key is stored after the previous one.
+			await createSigner();
+		}
+		const before = await loadPlaySessionSigners(keyScope);
+		mockGas(bundle, '90000000');
+		await expect(openPlaySessionTool({ coins: [{ stakeLimit: 1 }] })).rejects.toThrow(
+			/too many play session keys/u,
+		);
+
+		mockGas(bundle, '0');
+		// Any of these openings may still be approved.
+		await expect(openPlaySessionTool({ coins: [{ stakeLimit: 1 }] })).rejects.toThrow(
+			/wait an hour/u,
+		);
+		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + hourMs + 60_000);
+		await openPlaySessionTool({ coins: [{ stakeLimit: 1 }] });
+		const after = await loadPlaySessionSigners(keyScope);
+		expect(after.slice(1).map((key) => key.toSuiAddress())).toEqual(
+			before.slice(0, -1).map((key) => key.toSuiAddress()),
+		);
+	});
+
+	it('asks for no wallet approval the hosted site cannot show', async () => {
+		setup();
+		const execute = { mode: 'execute', network: 'testnet' } as const;
+		await expect(openPlaySessionTool({ ...execute, coins: [{ stakeLimit: 1 }] })).rejects.toThrow(
+			/hosted approval site/u,
+		);
+		await expect(closePlaySessionTool(execute)).rejects.toThrow(/hosted approval site/u);
+	});
+
+	it.each([
+		['build', { providerUrl: 'https://other-provider.example' }],
+		['dry-run', { config: { packageIds: { playSession: playSessionPackage } } }],
+		['execute', { providerUrl: 'https://other-provider.example' }],
+	] as const)('opens in %s mode only with the trusted configuration', async (mode, overrides) => {
+		setup();
+		await expect(
+			openPlaySessionTool({ mode, coins: [{ stakeLimit: 1 }], ...overrides }),
+		).rejects.toThrow(/trusted Sugar SDK configuration/u);
+		await expect(loadPlaySessionSigners(keyScope)).resolves.toEqual([]);
+	});
+
+	it('signs a bet with the key of the live session for the paired wallet', async () => {
 		const { sugar, submit } = setup();
-		const signer = await loadOrCreatePlaySessionSigner();
-		const session = signer.toSuiAddress();
-		const find = vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
-			termsId,
-			allowances: [allowance(session, '1')],
-			expiresAtMs: Date.now() + hourMs,
-			name: 'Sugar 00112233445566778899aabbccddeeff',
-		});
+		const session = (await createSigner()).toSuiAddress();
+		// The key of an opening the wallet never approved.
+		await createSigner();
+		const find = mockAllowances(sugar, [allowance(session, '1')]);
 
 		const result = await buildCoinflipTransactionTool({
 			mode: 'execute',
@@ -237,54 +322,33 @@ describe('play session tools', () => {
 		expect(submit.mock.lastCall?.[0].signer.toSuiAddress()).toBe(session);
 	});
 
-	it('refuses a bet for another owner, without a session or after its expiry', async () => {
+	it('refuses a bet for another owner, without a session or once it cannot stake', async () => {
 		const { sugar } = setup();
 		const bet = { executionWallet: 'play-session', side: 'heads', stake: 1 } as const;
 		await expect(
 			buildCoinflipTransactionTool({ ...bet, owner: normalizeSuiAddress('0xb') }),
 		).rejects.toThrow(/owner must match the paired wallet/u);
 
-		const find = vi.spyOn(sugar, 'getPlaySession').mockResolvedValue(null);
+		const key = (await createSigner()).toSuiAddress();
+		// Another device's session is not this key's to use.
+		mockAllowances(sugar, [allowance(normalizeSuiAddress('0xd'), '1')]);
 		await expect(buildCoinflipTransactionTool(bet)).rejects.toThrow(/No play session is open/u);
-		// Without a local key there is no session to look up.
-		expect(find).not.toHaveBeenCalled();
-
-		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
-		await expect(buildCoinflipTransactionTool(bet)).rejects.toThrow(/No play session is open/u);
-		find.mockResolvedValue({
-			termsId,
-			allowances: [allowance(session, '1')],
-			expiresAtMs: Date.now() - 1,
-			name: 'Sugar 00112233445566778899aabbccddeeff',
-		});
+		mockAllowances(sugar, [allowance(key, '1', { expiresAtMs: Date.now() - 1 })]);
 		await expect(buildCoinflipTransactionTool(bet)).rejects.toThrow(/has expired/u);
-		find.mockResolvedValue({
-			termsId,
-			allowances: [allowance(null, '1')],
-			expiresAtMs: Date.now() + hourMs,
-			name: 'Sugar 00112233445566778899aabbccddeeff',
-		});
+		mockAllowances(sugar, [{ ...allowance(key, '1'), status: 'limit-reached' }]);
+		await expect(buildCoinflipTransactionTool(bet)).rejects.toThrow(/used up its stake limits/u);
+		mockAllowances(sugar, [allowance(null, '1', { key })]);
 		await expect(buildCoinflipTransactionTool(bet)).rejects.toThrow(
 			/is paused.*resume_play_session/u,
 		);
 	});
 
-	it('reports the limits, the amount staked and the gas of the session', async () => {
+	it('reports the session of this device with its gas, and the other sessions', async () => {
 		const { sugar, bundle } = setup();
-		await expect(getPlaySessionTool({})).resolves.toMatchObject({
-			structuredContent: { playSession: { status: 'closed', owner } },
-		});
-
-		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
-		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
-			termsId,
-			allowances: [allowance(session, '1')],
-			expiresAtMs: Date.now() + hourMs,
-			name: 'Sugar 00112233445566778899aabbccddeeff',
-		});
-		vi.spyOn(bundle.client.core, 'getBalance').mockResolvedValue({
-			balance: { coinType: SUI, balance: '90000000', coinBalance: '0', addressBalance: '90000000' },
-		});
+		const session = (await createSigner()).toSuiAddress();
+		const other = allowance(normalizeSuiAddress('0xd'), '2');
+		mockAllowances(sugar, [allowance(session, '1'), other]);
+		mockGas(bundle, '90000000');
 
 		const { structuredContent } = await getPlaySessionTool({});
 
@@ -297,90 +361,105 @@ describe('play session tools', () => {
 				allowances: [
 					{ coinType: SUI, stakeLimit: '5000000000', stakeLimitDisplay: '5', spentDisplay: '1.5' },
 				],
+				otherSessions: [
+					{
+						openingDigest: other.openingDigest,
+						status: 'open',
+						allowances: [{ allowanceId: other.allowanceId }],
+					},
+				],
 			},
 		});
 		// Structured content is sent as JSON, which has no bigint.
 		expect(() => JSON.stringify(structuredContent)).not.toThrow();
 	});
 
-	// Audit L4: a used-up session must not read as open.
-	it('reports a session whose every limit is reached', async () => {
-		const { sugar, bundle } = setup();
-		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
-		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
-			termsId,
-			allowances: [{ ...allowance(session, '1'), status: 'limit-reached' }],
-			expiresAtMs: Date.now() + hourMs,
-			name: 'Sugar 00112233445566778899aabbccddeeff',
-		});
-		vi.spyOn(bundle.client.core, 'getBalance').mockResolvedValue({
-			balance: { coinType: SUI, balance: '0', coinBalance: '0', addressBalance: '0' },
-		});
-
+	it('lists and closes a session whose key is not on this device', async () => {
+		const { sugar } = setup();
+		const other = allowance(null, '2');
+		mockAllowances(sugar, [other]);
 		await expect(getPlaySessionTool({})).resolves.toMatchObject({
 			structuredContent: {
-				playSession: { status: 'limit-reached', allowances: [{ status: 'limit-reached' }] },
+				playSession: {
+					status: 'closed',
+					otherSessions: [{ openingDigest: other.openingDigest, status: 'paused' }],
+				},
 			},
 		});
+		const revoke = vi.spyOn(sugar.tx.playSession, 'revoke');
+		await expect(closePlaySessionTool({})).rejects.toThrow(/get_play_session/u);
+		await expect(closePlaySessionTool({ openingDigest: 'unknown' })).rejects.toThrow(
+			/no play session opened by unknown/u,
+		);
+		await closePlaySessionTool({ openingDigest: other.openingDigest });
+		expect(revoke).toHaveBeenCalledExactlyOnceWith({ owner, allowances: [other] });
 	});
 
-	it('reports a paused session', async () => {
+	// Audit L4: a used-up session must not read as open. One coin left to stake keeps it open.
+	it.each([
+		['limit-reached', ['limit-reached', 'limit-reached']],
+		['paused', ['limit-reached', 'paused']],
+		['open', ['paused', 'limit-reached', 'active']],
+	] as const)('reports a session as %s', async (status, statuses) => {
 		const { sugar, bundle } = setup();
-		await loadOrCreatePlaySessionSigner();
-		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
-			termsId,
-			allowances: [allowance(null, '1')],
-			expiresAtMs: Date.now() + hourMs,
-			name: 'Sugar 00112233445566778899aabbccddeeff',
-		});
-		vi.spyOn(bundle.client.core, 'getBalance').mockResolvedValue({
-			balance: { coinType: SUI, balance: '0', coinBalance: '0', addressBalance: '0' },
-		});
+		const session = (await createSigner()).toSuiAddress();
+		mockAllowances(
+			sugar,
+			statuses.map((each, index) => ({ ...allowance(session, String(index)), status: each })),
+		);
+		mockGas(bundle, '0');
 
 		await expect(getPlaySessionTool({})).resolves.toMatchObject({
-			structuredContent: { playSession: { status: 'paused', allowances: [{ status: 'paused' }] } },
+			structuredContent: { playSession: { status } },
 		});
 	});
 
-	it('pauses the session with its key and sends the gas back to the owner', async () => {
-		const { sugar, submit } = setup();
+	it('pauses the session with its key and returns the gas of every local key', async () => {
+		const { sugar, submit, bundle } = setup();
+		mockGas(bundle, '0');
+		mockAllowances(sugar, []);
 		await expect(endPlaySessionTool({})).rejects.toThrow(/No play session is open/u);
 
-		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
-		const allowances = [allowance(session, '1')];
-		vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
-			termsId,
-			allowances,
-			expiresAtMs: Date.now() - 1,
-			name: 'Sugar 00112233445566778899aabbccddeeff',
-		});
+		// Closed from the wallet, with gas left on its key.
+		const closed = (await createSigner()).toSuiAddress();
+		const session = (await createSigner()).toSuiAddress();
+		const held = allowance(session, '1');
+		mockAllowances(sugar, [held]);
+		mockGas(bundle, '90000000');
 		const end = vi.spyOn(sugar.tx.playSession, 'end');
 
 		await expect(endPlaySessionTool({ network: 'testnet' })).resolves.toMatchObject({
-			structuredContent: { playSession: { status: 'paused', owner, digest: 'offline' } },
+			structuredContent: {
+				playSession: {
+					status: 'paused',
+					owner,
+					digest: 'offline',
+					refunds: [{ digest: 'offline' }],
+				},
+			},
 		});
-		expect(end).toHaveBeenCalledExactlyOnceWith({
+		expect(end.mock.calls).toEqual([
+			[{ session, termsId, allowances: [held], refund: { owner } }],
+			[{ session: closed, termsId: '', allowances: [], refund: { owner } }],
+		]);
+		expect(submit.mock.calls.map(([{ signer }]) => signer.toSuiAddress())).toEqual([
 			session,
-			termsId,
-			allowances,
-			refund: { owner },
-		});
-		expect(submit.mock.lastCall?.[0].signer.toSuiAddress()).toBe(session);
+			closed,
+		]);
 	});
 
 	it('pauses, resumes and closes the session from the paired wallet', async () => {
 		const { sugar } = setup();
-		await expect(pausePlaySessionTool({})).rejects.toThrow(/No play session is open/u);
-
-		const session = (await loadOrCreatePlaySessionSigner()).toSuiAddress();
-		const live = allowance(session, '1');
-		const paused = allowance(null, '2');
-		const find = vi.spyOn(sugar, 'getPlaySession').mockResolvedValue({
-			termsId,
-			allowances: [live, paused],
-			expiresAtMs: live.expiresAtMs,
-			name: live.name,
-		});
+		const key = (await createSigner()).toSuiAddress();
+		const live = allowance(key, '1');
+		const paused = allowance(null, '2', { key });
+		const exhausted = {
+			...allowance(null, '3', { key }),
+			status: 'limit-reached' as const,
+			spent: 5_000_000_000n,
+		};
+		mockAllowances(sugar, [live, paused, exhausted]);
+		const aliased = vi.spyOn(sugar, 'isPlaySessionAddressAliased').mockResolvedValue(true);
 		const pause = vi.spyOn(sugar.tx.playSession, 'pause');
 		const resume = vi.spyOn(sugar.tx.playSession, 'resume');
 		const revoke = vi.spyOn(sugar.tx.playSession, 'revoke');
@@ -390,6 +469,9 @@ describe('play session tools', () => {
 		expect(paying.structuredContent).toMatchObject({ mode: 'build', summary: { sender: owner } });
 		expect(commandTargets(paying)).toEqual([`${playSessionPackage}::play_session::pause_session`]);
 
+		await expect(resumePlaySessionTool({})).rejects.toThrow(/Another key may sign/u);
+		expect(aliased).toHaveBeenCalledExactlyOnceWith({ session: key });
+		aliased.mockResolvedValue(false);
 		const resuming = await resumePlaySessionTool({ mode: 'build' });
 		expect(resume).toHaveBeenCalledExactlyOnceWith({ owner, termsId, allowances: [paused] });
 		expect(commandTargets(resuming)).toEqual([
@@ -397,14 +479,12 @@ describe('play session tools', () => {
 		]);
 
 		await closePlaySessionTool({});
-		expect(revoke).toHaveBeenCalledExactlyOnceWith({ owner, allowances: [live, paused] });
-
-		find.mockResolvedValue({
-			termsId,
-			allowances: [paused],
-			expiresAtMs: live.expiresAtMs,
-			name: live.name,
+		expect(revoke).toHaveBeenCalledExactlyOnceWith({
+			owner,
+			allowances: [live, paused, exhausted],
 		});
+
+		mockAllowances(sugar, [paused]);
 		await expect(pausePlaySessionTool({})).rejects.toThrow(/nothing to pause/u);
 		await expect(
 			resumePlaySessionTool({ mode: 'execute', config: { packageIds: {} } }),

@@ -3,6 +3,7 @@ import * as React from 'react';
 import { create } from 'zustand';
 import type { SugarClient } from '@sugarcasino/sdk';
 import type { FoundPlaySession, PlaySessionBetOptions } from '@sugarcasino/sdk/games';
+import { getErrorMessage } from '@/components/integration-shell/helpers/errors';
 import { listSessionKeys } from '@/lib/session-key-store';
 
 /**
@@ -17,14 +18,21 @@ type PlaySessionState = {
 	/** The client and owner the session was looked up for, `null` before the first lookup. */
 	lookup: { client: SessionClient; owner: string } | null;
 	session: LivePlaySession | null;
-	setSession: (client: SessionClient, owner: string, session: LivePlaySession | null) => void;
+	/** Why the last lookup failed: the session may still be live. */
+	error: string | null;
+	setSession: (
+		client: SessionClient,
+		owner: string,
+		found: { session: LivePlaySession | null; error?: string },
+	) => void;
 };
 
 const usePlaySessionState = create<PlaySessionState>()((set) => ({
 	lookup: null,
 	session: null,
-	setSession: (client, owner, session) => {
-		set({ lookup: { client, owner: normalizeSuiAddress(owner) }, session });
+	error: null,
+	setSession: (client, owner, { session, error = null }) => {
+		set({ lookup: { client, owner: normalizeSuiAddress(owner) }, session, error });
 	},
 }));
 
@@ -59,6 +67,7 @@ export function usePlaySession({
 }) {
 	const lookup = usePlaySessionState((state) => state.lookup);
 	const session = usePlaySessionState((state) => state.session);
+	const error = usePlaySessionState((state) => state.error);
 	const setState = usePlaySessionState((state) => state.setSession);
 	const normalizedOwner = owner == null ? null : normalizeSuiAddress(owner);
 	const isLoading =
@@ -70,10 +79,13 @@ export function usePlaySession({
 		}
 		let cancelled = false;
 		void findLiveSession({ client, owner: normalizedOwner })
-			.catch(() => null)
-			.then((found) => {
+			.then(
+				(found) => ({ session: found }),
+				(lookupError: unknown) => ({ session: null, error: getErrorMessage(lookupError) }),
+			)
+			.then((result) => {
 				if (!cancelled) {
-					setState(client, normalizedOwner, found);
+					setState(client, normalizedOwner, result);
 				}
 			});
 		return () => {
@@ -83,13 +95,14 @@ export function usePlaySession({
 
 	const setSession = React.useCallback(
 		(sessionOwner: string, next: LivePlaySession | null) => {
-			setState(client, sessionOwner, next);
+			setState(client, sessionOwner, { session: next });
 		},
 		[client, setState],
 	);
 
 	return {
 		session: normalizedOwner == null || isLoading ? null : session,
+		error: normalizedOwner == null || isLoading ? null : error,
 		isLoading,
 		setSession,
 	};
@@ -108,7 +121,7 @@ export function findSessionBet({
 }): { session: PlaySessionBetOptions } | null {
 	const hasAllowance = session?.allowances.some(
 		(candidate) =>
-			candidate.status !== 'paused' &&
+			candidate.status === 'active' &&
 			normalizeStructTag(candidate.coinType) === normalizeStructTag(coinType),
 	);
 	return session != null && hasAllowance === true

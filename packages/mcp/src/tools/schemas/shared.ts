@@ -65,7 +65,7 @@ export const standardGameExecutionWalletSchema = z
 	.enum(['connected', 'session', 'play-session'])
 	.default('connected')
 	.describe(
-		'For execute mode, use connected for browser approval, or session to sign and submit with the local session wallet. play-session signs with the local play session key: the stake comes from the paired wallet within the limits it approved with open_play_session, and the payout returns to it. It applies in build and dry-run too, and ignores partner and useGasCoin. Session and play-session execution require an explicit network.',
+		'For execute mode, use connected for browser approval, or session to sign and submit with the local session wallet. play-session signs with the local play session key: the stake comes from the paired wallet within the limits it approved with open_play_session, and the payout returns to it. It applies in build and dry-run too, ignores partner and useGasCoin, and refuses gasBudget. Session and play-session execution require an explicit network.',
 	);
 
 export const suiObjectIdSchema = z
@@ -105,6 +105,15 @@ export function requireTransactionFields({
 				message: `${field} is required unless mode is "read-only".`,
 			});
 		}
+	}
+
+	// No one approves a session bet, and a low budget would let losses land while wins run out of gas.
+	if (playSession && input['gasBudget'] != null) {
+		context.addIssue({
+			code: 'custom',
+			path: ['gasBudget'],
+			message: 'gasBudget cannot be set when executionWallet is "play-session".',
+		});
 	}
 
 	// A local key signs without approval, so it never falls back to a network saved by an earlier login.

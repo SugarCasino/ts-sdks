@@ -27,6 +27,7 @@ import {
 import { Coin } from './contracts/sui/coin.js';
 import {
 	findPlaySession,
+	isAddressAliased,
 	listPlaySessionAllowances,
 	listPvPCoinflipGameObjects,
 	optionalOptions,
@@ -337,6 +338,21 @@ export class SugarClient {
 	}: WithSignal<{ owner: string; session: string }>): Promise<FoundPlaySession | null> {
 		const { appType, termsType } = resolvePlaySessionConfig(this.#config);
 		return findPlaySession(this.#client, { owner, session, appType, termsType, signal });
+	}
+
+	/**
+	 * Tells whether another key may sign for a session key's address. Check it before
+	 * `tx.playSession.resume`: whoever once held the key could have added an alias, and would share
+	 * the session again.
+	 *
+	 * @param options Session key address and optional abort signal.
+	 * @returns `true` when the address has an alias. Close that session and open one with a new key.
+	 */
+	async isPlaySessionAddressAliased({
+		session,
+		signal,
+	}: WithSignal<{ session: string }>): Promise<boolean> {
+		return isAddressAliased(this.#client, { address: session, signal });
 	}
 
 	async #getSimulatedReferralClaimAmount(buildTransaction: () => Transaction): Promise<bigint> {
