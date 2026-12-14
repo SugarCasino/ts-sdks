@@ -18,7 +18,7 @@ describe.each(migrations)('%s workflow', (id, directory) => {
 			const run = await runWorkflow(workflow, {
 				target: fixture.input,
 				params: fixture.params,
-				// The Node.js host has no semantic analysis, so references() and definition() find nothing.
+				// The Node.js host has no semantic analysis, so the codemod/semantic lookups throw.
 				host: 'quickjs',
 			});
 			assertTree(run, fixture.expected);

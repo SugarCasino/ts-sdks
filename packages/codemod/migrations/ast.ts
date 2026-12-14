@@ -3,6 +3,7 @@
 
 import { type Edit, parse, type SgNode, type SgRoot } from 'codemod/ast-grep';
 import type TSX from 'codemod/ast-grep/langs/tsx';
+import { symbols } from 'codemod/semantic';
 import type { WorkflowFile } from 'codemod/workflow';
 
 type Node = SgNode<TSX>;
@@ -52,7 +53,12 @@ export function referencesInFile(binding: Node | null) {
 		return [];
 	}
 	const filename = binding.getRoot().filename();
-	return binding.references().find((file) => file.root.filename() === filename)?.nodes ?? [];
+	return (
+		(symbols('tsx').references.get(binding.key()) ?? [])
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the lookups are not generic, so restore the language of the parsed file
+			.map(({ node }) => node as unknown as Node)
+			.filter((node) => node.getRoot().filename() === filename)
+	);
 }
 
 export function callOf(callee: Node) {
@@ -75,7 +81,7 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 	if (callee?.text() !== 'require') {
 		return false;
 	}
-	const definition = callee.definition({ resolveExternal: false });
+	const definition = symbols('tsx').definition.get(callee.key())?.[0];
 	if (definition?.kind !== 'local') {
 		return true;
 	}
@@ -118,7 +124,8 @@ export function finishEdits(root: SgRoot<TSX>, edits: Array<Edit>) {
 	if (edits.length === 0) {
 		return null;
 	}
-	return { edit: root.root().commitEdits(edits), data };
+	// Overlapping edits throw by default. Keep the first one so one file cannot stop the migration.
+	return { edit: root.root().commitEdits(edits, { overlaps: 'first-wins' }), data };
 }
 
 export function applyMigration({

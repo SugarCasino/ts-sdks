@@ -89,7 +89,9 @@ describe('codemod CLI', () => {
 		const file = join(directory, 'example.tsx');
 		const input = readFileSync(join(fixtures, 'sui-2-to-3', 'mixed', 'input.tsx'), 'utf8');
 		writeFileSync(file, input);
-		const engine = fileURLToPath(new URL('codemod', import.meta.resolve('codemod/package.json')));
+		const engine = fileURLToPath(
+			new URL('codemod.js', import.meta.resolve('codemod/package.json')),
+		);
 		const pkg = fileURLToPath(new URL('../', import.meta.url));
 		const result = run(
 			engine,

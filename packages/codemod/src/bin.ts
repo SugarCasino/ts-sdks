@@ -79,7 +79,7 @@ function runMigration(
 	if (allowDirty) {
 		args.push('--allow-dirty');
 	}
-	const cli = fileURLToPath(new URL('codemod', import.meta.resolve('codemod/package.json')));
+	const cli = fileURLToPath(new URL('codemod.js', import.meta.resolve('codemod/package.json')));
 	const result = spawnSync(process.execPath, [cli, ...args], {
 		stdio: 'inherit',
 		env: engineEnvironment(),
