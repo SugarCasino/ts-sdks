@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
 	output: 'export',
 	trailingSlash: true,
 	basePath,
+	agentRules: false,
 	env: { BASE_PATH: basePath },
 	images: {
 		unoptimized: true,
@@ -17,7 +18,7 @@ const nextConfig: NextConfig = {
 		root: path.resolve(import.meta.dirname, '..'),
 	},
 	experimental: {
-		useTypeScriptCli: true,
+		agentUpgrade: false,
 	},
 };
 
