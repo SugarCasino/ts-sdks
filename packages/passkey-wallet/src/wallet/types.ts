@@ -14,7 +14,7 @@ export type WalletState = {
 	address: string;
 	publicKey: PasskeyPublicKey;
 	/** Lets every signature ask for this passkey directly. */
-	credentialId: Uint8Array;
+	credentialId: Uint8Array<ArrayBuffer>;
 };
 
 /** `WalletState` as kept in `localStorage`. */
@@ -48,7 +48,7 @@ export type PasskeyWalletOptions = {
 		/**
 		 * Wallet name. dApp Kit reconnects a wallet by its name, so keep it stable.
 		 *
-		 * @default 'Passkey'
+		 * @default 'Sign in with Passkey'
 		 */
 		name?: string;
 		/** Data URL of an SVG, PNG, WebP or GIF image. Defaults to a person with a key. */

@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ClientWithCoreApi } from '@mysten/sui/client';
+import type { ClientWithCoreApi, SuiClientTypes } from '@mysten/sui/client';
 import { findCommonPublicKey, PasskeyKeypair } from '@mysten/sui/keypairs/passkey';
 import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64, normalizeSuiAddress, toBase64 } from '@mysten/sui/utils';
@@ -11,6 +11,7 @@ import {
 	ReadonlyWalletAccount,
 	StandardConnect,
 	type StandardConnectFeature,
+	type StandardConnectOutput,
 	StandardDisconnect,
 	type StandardDisconnectFeature,
 	type StandardDisconnectMethod,
@@ -74,7 +75,7 @@ export class PasskeyWallet implements Wallet {
 	constructor({
 		clients,
 		webauthn: { rpName, rpId = location.hostname, promptTimeoutMs = DEFAULT_PROMPT_TIMEOUT_MS },
-		wallet: { name = 'Passkey', icon = ICON } = {},
+		wallet: { name = 'Sign in with Passkey', icon = ICON } = {},
 	}: PasskeyWalletOptions) {
 		if (clients.length === 0) {
 			throw new Error('At least one Sui client is required.');
@@ -109,15 +110,15 @@ export class PasskeyWallet implements Wallet {
 		return '1.0.0' as const;
 	}
 
-	get name() {
+	get name(): string {
 		return this.#name;
 	}
 
-	get icon() {
+	get icon(): WalletIcon {
 		return this.#icon;
 	}
 
-	get chains() {
+	get chains(): Array<`sui:${SuiClientTypes.Network}`> {
 		return this.#clients.map((client) => `sui:${client.network}` as const);
 	}
 
@@ -151,7 +152,7 @@ export class PasskeyWallet implements Wallet {
 	}
 
 	/** Stops following other tabs. `registerPasskeyWallet()` calls it on unregister. */
-	dispose() {
+	dispose(): void {
 		this.#removeStorageListener?.();
 		this.#removeStorageListener = null;
 	}
@@ -164,7 +165,7 @@ export class PasskeyWallet implements Wallet {
 		return { accounts: this.accounts };
 	};
 
-	#connect = async (input?: PasskeyConnectInput) => {
+	#connect = async (input?: PasskeyConnectInput): Promise<StandardConnectOutput> => {
 		// Opens the wallet of any passkey of the relying party, such as one synced from another
 		// device. Never create one implicitly: an unexpected new address would look like lost funds.
 		if (input?.silent !== true && this.#state == null) {
@@ -198,7 +199,7 @@ export class PasskeyWallet implements Wallet {
 	#signTransaction: SuiSignTransactionMethod = async ({ transaction, account, chain, signal }) => {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
-		const { bytes } = await this.#buildTransaction(
+		const bytes = await this.#buildTransaction(
 			transaction,
 			account.address,
 			this.#getClient(chain),
@@ -215,7 +216,7 @@ export class PasskeyWallet implements Wallet {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
 		const client = this.#getClient(chain);
-		const { bytes } = await this.#buildTransaction(transaction, account.address, client);
+		const bytes = await this.#buildTransaction(transaction, account.address, client);
 		const { signature } = await this.#sign(account.address, signal, (signer) =>
 			signer.signTransaction(bytes),
 		);
@@ -245,13 +246,13 @@ export class PasskeyWallet implements Wallet {
 		transaction: SuiSignTransactionInput['transaction'],
 		sender: string,
 		client: ClientWithCoreApi,
-	) {
+	): Promise<Uint8Array<ArrayBuffer>> {
 		const parsedTransaction = Transaction.from(await transaction.toJSON());
 		parsedTransaction.setSenderIfNotSet(sender);
-		return { parsedTransaction, bytes: await parsedTransaction.build({ client }) };
+		return parsedTransaction.build({ client });
 	}
 
-	#getClient(chain: IdentifierString) {
+	#getClient(chain: IdentifierString): ClientWithCoreApi {
 		const client = this.#clients.find(({ network }) => `sui:${network}` === chain);
 		if (client == null) {
 			throw new Error(`Unsupported chain ${chain}. Use one of: ${this.chains.join(', ')}.`);
@@ -260,7 +261,7 @@ export class PasskeyWallet implements Wallet {
 		return client;
 	}
 
-	#assertConnected(address: string) {
+	#assertConnected(address: string): WalletState {
 		if (this.#state?.address !== address) {
 			throw new Error(`Account ${address} is not connected to the passkey wallet.`);
 		}
@@ -323,18 +324,18 @@ export class PasskeyWallet implements Wallet {
 		return toWalletState(publicKey.toRawBytes(), provider.credentialId!);
 	}
 
-	#setState(state: WalletState) {
+	#setState(state: WalletState): void {
 		this.#state = state;
 		this.#writeStoredState(state);
 		this.#setAccounts([this.#createAccount(state)]);
 	}
 
-	#setAccounts(accounts: Array<ReadonlyWalletAccount>) {
+	#setAccounts(accounts: Array<ReadonlyWalletAccount>): void {
 		this.#accounts = accounts;
 		this.#events.emit('change', { accounts: this.accounts });
 	}
 
-	#createAccount({ address, publicKey }: WalletState) {
+	#createAccount({ address, publicKey }: WalletState): ReadonlyWalletAccount {
 		return new ReadonlyWalletAccount({
 			address,
 			chains: this.chains,
@@ -345,7 +346,7 @@ export class PasskeyWallet implements Wallet {
 	}
 
 	/** Loads the connected wallet from storage and returns its accounts. */
-	#loadState() {
+	#loadState(): Array<ReadonlyWalletAccount> {
 		this.#state = this.#readStoredState();
 		return this.#state == null ? [] : [this.#createAccount(this.#state)];
 	}
@@ -371,7 +372,7 @@ export class PasskeyWallet implements Wallet {
 		}
 	}
 
-	#writeStoredState({ publicKey, credentialId }: WalletState) {
+	#writeStoredState({ publicKey, credentialId }: WalletState): void {
 		const stored: StoredState = {
 			publicKey: publicKey.toBase64(),
 			credentialId: toBase64(credentialId),

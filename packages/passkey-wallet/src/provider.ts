@@ -20,14 +20,14 @@ type AuthenticationCredential = Awaited<ReturnType<PasskeyProvider['get']>>;
 export class WebAuthnProvider implements PasskeyProvider {
 	readonly #options: WebAuthnOptions;
 	readonly #label: string;
-	#credentialId: Uint8Array | undefined;
+	#credentialId: Uint8Array<ArrayBuffer> | undefined;
 
 	constructor(
 		options: WebAuthnOptions,
 		{
 			label = options.rpName,
 			credentialId,
-		}: { label?: string | undefined; credentialId?: Uint8Array | undefined } = {},
+		}: { label?: string | undefined; credentialId?: Uint8Array<ArrayBuffer> | undefined } = {},
 	) {
 		this.#options = options;
 		this.#label = label;
@@ -35,7 +35,7 @@ export class WebAuthnProvider implements PasskeyProvider {
 	}
 
 	/** The passkey the user created or picked, once known. */
-	get credentialId() {
+	get credentialId(): Uint8Array<ArrayBuffer> | undefined {
 		return this.#credentialId;
 	}
 
@@ -71,7 +71,7 @@ export class WebAuthnProvider implements PasskeyProvider {
 
 	async get(
 		challenge: Uint8Array,
-		credentialId = this.#credentialId,
+		credentialId: Uint8Array | undefined = this.#credentialId,
 	): Promise<AuthenticationCredential> {
 		const { rpId, timeoutMs } = this.#options;
 		const credential = await requestCredential<AuthenticationCredential>(
