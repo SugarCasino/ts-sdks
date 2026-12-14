@@ -9,6 +9,7 @@ import { verifyPersonalMessageSignature, verifyTransactionSignature } from '@mys
 import {
 	getWallets,
 	StandardConnect,
+	type StandardConnectInput,
 	StandardDisconnect,
 	StandardEvents,
 	SuiSignAndExecuteTransaction,
@@ -25,7 +26,6 @@ import {
 	createPasskeyWallet,
 	isPasskeyWallet,
 	PasskeyCancelledError,
-	type PasskeyConnectInput,
 	passkeyWalletInitializer,
 	type PasskeyWalletOptions,
 } from '../src/index.js';
@@ -156,7 +156,7 @@ describe('standard:connect', () => {
 			Promise.resolve(authenticator.address),
 		);
 
-		const [recovered] = (await connect(createWallet(), { findAddress })).accounts;
+		const [recovered] = (await connect(createWallet({ findAddress }))).accounts;
 
 		expect(recovered?.address).toBe(authenticator.address);
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
@@ -165,12 +165,11 @@ describe('standard:connect', () => {
 	});
 
 	it('asks a second time when findAddress knows none of the candidates', async () => {
-		const [recovered] = (
-			await connect(createWallet(), { findAddress: () => Promise.resolve(null) })
-		).accounts;
+		const [recovered] = (await connect(createWallet({ findAddress: () => Promise.resolve(null) })))
+			.accounts;
 		vi.stubGlobal('localStorage', memoryStorage());
 		const [ignored] = (
-			await connect(createWallet(), { findAddress: () => Promise.resolve(RECIPIENT) })
+			await connect(createWallet({ findAddress: () => Promise.resolve(RECIPIENT) }))
 		).accounts;
 
 		expect(recovered?.address).toBe(authenticator.address);
@@ -509,7 +508,7 @@ function createWallet({
 	});
 }
 
-async function connect(wallet: PasskeyWallet, input?: PasskeyConnectInput) {
+async function connect(wallet: PasskeyWallet, input?: StandardConnectInput) {
 	return wallet.features[StandardConnect].connect(input);
 }
 

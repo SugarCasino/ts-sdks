@@ -43,6 +43,7 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 | `webauthn.rpName` | Name shown in the passkey prompts. |
 | `webauthn.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
 | `webauthn.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
+| `findAddress` | Picks the user's address among the candidates of one passkey signature. See [Open an existing passkey with one prompt](#open-an-existing-passkey-with-one-prompt). |
 | `wallet.name` | Name in wallet lists, such as the dApp Kit connect modal. Defaults to `Passkey`. dApp Kit reconnects a wallet by its name, so keep it stable. |
 | `wallet.icon` | Icon in wallet lists, as a data URL. Defaults to a person with a key, the usual passkey symbol. |
 
@@ -82,16 +83,16 @@ A disconnect forgets the wallet on this browser, so offer both creating a wallet
 
 #### Open an existing passkey with one prompt
 
-A passkey signature does not carry the public key. One signature narrows it down to a few candidate addresses, and a second signature with the same passkey identifies the address. If your app can tell which candidate is the user's, such as the one with transactions on chain or a known account, pass `findAddress`: when it returns one of the candidates, opening the passkey takes one prompt. When it returns `null`, the wallet asks a second time. dApp Kit passes the extra arguments of `connectWallet()` to the wallet:
+A passkey signature does not carry the public key. One signature narrows it down to a few candidate addresses, and a second signature with the same passkey identifies the address. If your app can tell which candidate is the user's, pass the `findAddress` option: when it returns one of the candidates, opening the passkey takes one prompt. When it returns `null`, the wallet asks a second time. It also applies to the dApp Kit connect modal.
 
 ```ts
-import type { PasskeyConnectInput } from '@sugarcasino/passkey-wallet';
-
-const input: PasskeyConnectInput = {
+passkeyWalletInitializer({
+	webauthn: { rpName: 'My App', rpId: 'app.example.com' },
 	findAddress: findKnownAddress,
-};
-await dAppKit.connectWallet({ wallet, ...input });
+});
 ```
+
+Recognize the address by something only its owner can do, such as a transaction it sent. Anyone can send coins to another candidate, so a balance proves nothing.
 
 Connections and disconnections follow across tabs. If the browser blocks storage, the wallet stays connected until the page reloads. `unregister()` also stops following other tabs.
 

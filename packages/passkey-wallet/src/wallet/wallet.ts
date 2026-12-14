@@ -11,6 +11,7 @@ import {
 	ReadonlyWalletAccount,
 	StandardConnect,
 	type StandardConnectFeature,
+	type StandardConnectMethod,
 	StandardDisconnect,
 	type StandardDisconnectFeature,
 	type StandardDisconnectMethod,
@@ -35,7 +36,6 @@ import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { NAMESPACE } from '../constants.js';
 import { randomChallenge, type WebAuthnOptions, WebAuthnProvider } from '../provider.js';
 import {
-	type PasskeyConnectInput,
 	PasskeyWalletCreate,
 	type PasskeyWalletCreateFeature,
 	type PasskeyWalletCreateMethod,
@@ -63,6 +63,7 @@ export class PasskeyWallet implements Wallet {
 	readonly #events: Emitter<WalletEventsMap> = mitt();
 	readonly #clients: Array<ClientWithCoreApi>;
 	readonly #webauthn: WebAuthnOptions;
+	readonly #findAddress: PasskeyWalletOptions['findAddress'];
 	readonly #name: string;
 	readonly #icon: WalletIcon;
 	readonly #storageKey: string;
@@ -74,6 +75,7 @@ export class PasskeyWallet implements Wallet {
 	constructor({
 		clients,
 		webauthn: { rpName, rpId = location.hostname, promptTimeoutMs = DEFAULT_PROMPT_TIMEOUT_MS },
+		findAddress,
 		wallet: { name = 'Passkey', icon = ICON } = {},
 	}: PasskeyWalletOptions) {
 		if (clients.length === 0) {
@@ -86,6 +88,7 @@ export class PasskeyWallet implements Wallet {
 
 		this.#clients = clients;
 		this.#webauthn = { rpId, rpName, timeoutMs: promptTimeoutMs };
+		this.#findAddress = findAddress;
 		this.#name = name;
 		this.#icon = icon;
 		this.#storageKey = `${STORAGE_KEY_PREFIX}${rpId}`;
@@ -164,11 +167,11 @@ export class PasskeyWallet implements Wallet {
 		return { accounts: this.accounts };
 	};
 
-	#connect = async (input?: PasskeyConnectInput) => {
+	#connect: StandardConnectMethod = async (input) => {
 		// Opens the wallet of any passkey of the relying party, such as one synced from another
 		// device. Never create one implicitly: an unexpected new address would look like lost funds.
 		if (input?.silent !== true && this.#state == null) {
-			this.#setState(await this.#recover(input?.findAddress));
+			this.#setState(await this.#recover());
 		}
 
 		return { accounts: this.accounts };
@@ -303,13 +306,12 @@ export class PasskeyWallet implements Wallet {
 	 * keys: `findAddress` may pick the right one, otherwise a second signature with the same passkey
 	 * identifies it.
 	 */
-	async #recover(findAddress: PasskeyConnectInput['findAddress']): Promise<WalletState> {
+	async #recover(): Promise<WalletState> {
 		const provider = new WebAuthnProvider(this.#webauthn);
 		const candidates = await PasskeyKeypair.signAndRecover(provider, randomChallenge());
-		const found =
-			typeof findAddress === 'function'
-				? await findAddress(candidates.map((candidate) => candidate.toSuiAddress()))
-				: null;
+		const found = await this.#findAddress?.(
+			candidates.map((candidate) => candidate.toSuiAddress()),
+		);
 		const publicKey =
 			candidates.find(
 				(candidate) =>

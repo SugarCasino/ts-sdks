@@ -43,6 +43,13 @@ export type PasskeyWalletOptions = {
 		 */
 		promptTimeoutMs?: number;
 	};
+	/**
+	 * Picks the wallet's address among the candidates that one passkey signature leaves, for example
+	 * the one that sent transactions. Return `null` when none is known: the wallet then asks for the
+	 * passkey a second time, which always identifies the address. Without it, opening an existing
+	 * passkey always asks twice.
+	 */
+	findAddress?: (candidates: ReadonlyArray<string>) => Promise<string | null | undefined>;
 	/** How the wallet appears in wallet lists, such as the dApp Kit connect modal. */
 	wallet?: {
 		/**
