@@ -55,21 +55,13 @@ export type SugarPackage =
 	| 'range'
 	| 'soccer'
 	| 'wheel'
-	/** Package of play session calls. */
-	| 'playSession'
-	/**
-	 * First version of the play session package, which defines `SugarPlay`. Defaults to
-	 * `playSession`.
-	 */
-	| 'playSessionOriginal';
+	| 'playSession';
 
-export type SugarPackageIds = Record<'nftV1', string> &
-	Partial<Record<Exclude<SugarPackage, 'nftV1'>, string>>;
+export type SugarPackageIds = Record<'nftV1' | 'playSession', string> &
+	Partial<Record<Exclude<SugarPackage, 'nftV1' | 'playSession'>, string>>;
 
-export type SugarObject = 'sweetHouse' | 'nftV1Factory';
-export type SugarObjectIds = Record<SugarObject, string> &
-	/** Shared registry of play sessions, required by play session transactions. */
-	Partial<Record<'playSessionRegistry', string>>;
+export type SugarObject = 'sweetHouse' | 'nftV1Factory' | 'playSessionRegistry';
+export type SugarObjectIds = Record<SugarObject, string>;
 
 export type SugarNetworkRegistry<TRegistry> = Record<SugarNetwork, TRegistry>;
 

@@ -32,7 +32,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from '@/components/ui/dialog';
-import { Field, FieldCode, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
@@ -87,28 +87,9 @@ function getDigest(execution: Execution) {
 	return execution.Transaction.digest;
 }
 
-function PlaySessionAlerts({
-	isConfigured,
-	status,
-	error,
-}: {
-	isConfigured: boolean;
-	status: Status | null;
-	error: string | null;
-}) {
+function PlaySessionAlerts({ status, error }: { status: Status | null; error: string | null }) {
 	return (
 		<>
-			{isConfigured ? null : (
-				<Alert>
-					<ShieldX />
-					<AlertTitle>Play sessions are not configured</AlertTitle>
-					<AlertDescription>
-						Set <FieldCode>NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID</FieldCode> and{' '}
-						<FieldCode>NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID</FieldCode>, then restart the
-						playground. See the playground README.
-					</AlertDescription>
-				</Alert>
-			)}
 			{status == null ? null : (
 				<Alert variant="success">
 					<CheckCircle2 />
@@ -140,11 +121,9 @@ type AllowanceReads = {
 /** The owner's play session allowances, live or paused, reloaded with `refresh`. */
 function useAllowances({
 	client,
-	isConfigured,
 	owner,
 }: {
 	client: { sugar: SugarClient };
-	isConfigured: boolean;
 	owner: string | null;
 }) {
 	const [reads, setReads] = React.useState<AllowanceReads | null>(null);
@@ -171,7 +150,7 @@ function useAllowances({
 	);
 
 	React.useEffect(() => {
-		if (!isConfigured || owner == null) {
+		if (owner == null) {
 			return;
 		}
 		let cancelled = false;
@@ -183,10 +162,10 @@ function useAllowances({
 		return () => {
 			cancelled = true;
 		};
-	}, [load, isConfigured, owner]);
+	}, [load, owner]);
 
 	async function refresh() {
-		if (isConfigured && owner != null) {
+		if (owner != null) {
 			setReads(await load(owner));
 		}
 	}
@@ -596,10 +575,8 @@ export function PlaySessionPage() {
 	const [error, setError] = React.useState<string | null>(null);
 
 	const config = client.sugar.getConfig();
-	const isConfigured =
-		config.packageIds.playSession != null && config.objectIds.playSessionRegistry != null;
 	const owner = account?.address ?? null;
-	const { reads, refresh } = useAllowances({ client, isConfigured, owner });
+	const { reads, refresh } = useAllowances({ client, owner });
 	const {
 		session: live,
 		error: lookupError,
@@ -607,7 +584,7 @@ export function PlaySessionPage() {
 		setSession,
 	} = usePlaySession({
 		client,
-		owner: isConfigured ? (owner ?? undefined) : undefined,
+		owner: owner ?? undefined,
 	});
 	const coinTypes = { sui: config.coins.sui.coinType, usdc: config.coins.usdc.coinType };
 	const openedIds = new Set(live?.allowances.map(({ allowanceId }) => allowanceId));
@@ -774,7 +751,7 @@ export function PlaySessionPage() {
 				<SessionSettings form={form} setForm={setForm} />
 				<Button
 					className="w-full"
-					disabled={!isConfigured || owner == null || pending}
+					disabled={owner == null || pending}
 					onClick={() => {
 						if (owner != null) {
 							openSession(owner);
@@ -847,7 +824,7 @@ export function PlaySessionPage() {
 						</CardTitle>
 					</CardHeader>
 					<CardContent className="space-y-4">
-						<PlaySessionAlerts isConfigured={isConfigured} status={status} error={error} />
+						<PlaySessionAlerts status={status} error={error} />
 						{reads?.error == null ? null : (
 							<p className="text-destructive text-sm">{reads.error}</p>
 						)}

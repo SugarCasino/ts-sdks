@@ -39,7 +39,6 @@ The playground uses the SDK's testnet play session ids. The env vars below repla
 | --- | --- |
 | `NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID` | Optional `config.packageIds.playSession` |
 | `NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID` | Optional `config.objectIds.playSessionRegistry` |
-| `NEXT_PUBLIC_SUGAR_PLAY_SESSION_ORIGINAL_PACKAGE_ID` | Optional `config.packageIds.playSessionOriginal`, the first version of an upgraded play session package |
 | `NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS` | Optional `game=packageId` pairs separated by commas, such as `coinflip=0x…,limbo=0x…`, for standard game packages with `play_with_session`. Without them, session bets target the MVR names `@suigar/<game>`. |
 | `NEXT_PUBLIC_SUI_GRPC_URL` | Optional gRPC URL that replaces `https://fullnode.testnet.sui.io:443` |
 

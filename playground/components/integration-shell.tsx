@@ -1491,12 +1491,7 @@ function usePlaySessionBet({
 	coinType: string;
 }) {
 	const [isSessionBetEnabled, setIsSessionBetEnabled] = React.useState(false);
-	const isPlaySessionConfigured = React.useMemo(() => {
-		const { packageIds, objectIds } = currentClient.sugar.getConfig();
-		return packageIds.playSession != null && objectIds.playSessionRegistry != null;
-	}, [currentClient]);
-
-	const isSessionGame = mode === 'standard' && isPlaySessionConfigured;
+	const isSessionGame = mode === 'standard';
 	const { session: playSession } = usePlaySession({
 		client: currentClient,
 		owner: isSessionGame ? owner : undefined,

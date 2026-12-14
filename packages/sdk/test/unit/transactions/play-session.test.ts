@@ -29,7 +29,6 @@ import { getMoveCall } from './utils.js';
 
 const address = (fill: string) => normalizeSuiAddress(`0x${fill.repeat(64)}`);
 const PLAY_SESSION = address('1');
-const PLAY_SESSION_ORIGINAL = address('2');
 const REGISTRY = address('3');
 const OWNER = address('a');
 const SESSION_KEY = address('b');
@@ -40,7 +39,6 @@ const CONFIG = {
 	packageIds: {
 		...TEST_CONFIG.packageIds,
 		playSession: PLAY_SESSION,
-		playSessionOriginal: PLAY_SESSION_ORIGINAL,
 	},
 	objectIds: { ...TEST_CONFIG.objectIds, playSessionRegistry: REGISTRY },
 };
@@ -157,7 +155,7 @@ describe('play session opening', () => {
 		// The allowance is bound to SugarPlay of the package version that defined it.
 		expect(getMoveCall(data, 3).typeArguments).toEqual([
 			normalizeStructTag(`${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>`),
-			normalizeStructTag(`${PLAY_SESSION_ORIGINAL}::play_session::SugarPlay`),
+			normalizeStructTag(`${PLAY_SESSION}::play_session::SugarPlay`),
 		]);
 		// The allowance name binds the terms to this opening's allowances; the partner is pinned.
 		const openSession = getMoveCall(data, 1);
@@ -251,8 +249,7 @@ describe('play session opening', () => {
 		]);
 	});
 
-	it('rejects a missing config, no coin, a repeated coin and a zero stake limit', () => {
-		expect(open({ config: TEST_CONFIG })).toThrow(TypeError);
+	it('rejects no coin, a repeated coin and a zero stake limit', () => {
 		expect(open({ coins: [] })).toThrow(TypeError);
 		// The short form of the same coin type is still a repeat.
 		expect(open({ coins: [{ coinType: SUI_TYPE_ARG }, { coinType: '0x2::sui::SUI' }] })).toThrow(
@@ -374,6 +371,23 @@ describe('play session bets', () => {
 		expect(bcs.vector(bcs.string()).parse(pureBytes(tx, play.arguments[7]))).toEqual([
 			'suigar_round_nonce',
 		]);
+	});
+
+	it('rejects a metadata value above 64 encoded bytes, which only session bets limit', () => {
+		const bet = (note: string, session?: typeof SESSION) => () =>
+			buildCoinflipTransaction({
+				owner: OWNER,
+				coinType: SUI_TYPE_ARG,
+				stake: 1_000n,
+				side: 'tails',
+				metadata: { note },
+				session,
+				config: CONFIG,
+			});
+
+		expect(bet('é'.repeat(32), SESSION)).not.toThrow();
+		expect(bet('é'.repeat(32) + 'z', SESSION)).toThrow(RangeError);
+		expect(bet('é'.repeat(32) + 'z')).not.toThrow();
 	});
 
 	it('uses a zero stake for a free-bet-only bet', () => {

@@ -15,7 +15,6 @@ const GRPC_URLS: Record<PlaygroundNetwork, string> = {
 const playgroundEnv = parsePlaygroundEnv({
 	grpcUrl: process.env['NEXT_PUBLIC_SUI_GRPC_URL'],
 	playSessionPackageId: process.env['NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID'],
-	playSessionOriginalPackageId: process.env['NEXT_PUBLIC_SUGAR_PLAY_SESSION_ORIGINAL_PACKAGE_ID'],
 	playSessionRegistryId: process.env['NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID'],
 	gamePackageIds: process.env['NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS'],
 });

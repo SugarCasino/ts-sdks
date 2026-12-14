@@ -30,10 +30,12 @@ export const TEST_CONFIG = {
 		range: `0x${'cd'.repeat(32)}`,
 		soccer: `0x${'de'.repeat(32)}`,
 		wheel: `0x${'ef'.repeat(32)}`,
+		playSession: `0x${'fa'.repeat(32)}`,
 	},
 	objectIds: {
 		sweetHouse: '0x456',
 		nftV1Factory: '0xnft-v1-factory',
+		playSessionRegistry: '0xplay-session-registry',
 	},
 	registryIds: {
 		pvpCoinflip: '0xregistry',

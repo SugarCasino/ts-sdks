@@ -68,12 +68,24 @@ describe('resolveSugarConfig', () => {
 
 		expect(config.objectIds.sweetHouse).toBe(OBJECT_IDS.mainnet.sweetHouse);
 		expect(config.objectIds.nftV1Factory).toBe(OBJECT_IDS.mainnet.nftV1Factory);
-		expect(config.packageIds).toEqual({ nftV1: PACKAGE_IDS.mainnet.nftV1 });
+		expect(config.packageIds).toEqual({ nftV1: PACKAGE_IDS.mainnet.nftV1, playSession: '' });
 		expect(config.coins.sui).toEqual({
 			coinType: SUI_TYPE_ARG,
 			decimals: SUI_DECIMALS,
 			priceInfoObjectId: COINS.mainnet.sui.priceInfoObjectId,
 		});
+	});
+
+	it('rejects an empty id override', () => {
+		expect(() =>
+			resolveSugarConfig({ network: 'testnet', config: { packageIds: { playSession: '' } } }),
+		).toThrow('Invalid package id configuration for playSession');
+		expect(() =>
+			resolveSugarConfig({
+				network: 'testnet',
+				config: { objectIds: { playSessionRegistry: '' } },
+			}),
+		).toThrow('Invalid object id configuration for playSessionRegistry');
 	});
 
 	it('resolves price info object ids through supported coins', () => {

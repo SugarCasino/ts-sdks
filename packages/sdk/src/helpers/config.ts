@@ -50,15 +50,12 @@ export function resolveSugarConfig({
 	) {
 		throw new TypeError('Conflicting metadata for the same coin type in coins.sui and coins.usdc');
 	}
-	const resolvedPackageIds = { ...packageIds, ...config.packageIds };
-	const resolvedObjectIds = { ...objectIds, ...config.objectIds };
-
-	assertSuiObjectIds('package', resolvedPackageIds);
-	assertSuiObjectIds('object', resolvedObjectIds);
+	assertSuiObjectIds('package', config.packageIds ?? {});
+	assertSuiObjectIds('object', config.objectIds ?? {});
 
 	return {
-		packageIds: resolvedPackageIds,
-		objectIds: resolvedObjectIds,
+		packageIds: { ...packageIds, ...config.packageIds },
+		objectIds: { ...objectIds, ...config.objectIds },
 		coins: resolvedCoins,
 	};
 }

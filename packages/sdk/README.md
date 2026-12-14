@@ -404,7 +404,7 @@ Scaling:
 
 A play session lets a key held by your app place standard game bets without a wallet prompt. The player's wallet (the owner) signs one opening transaction. It creates the session's terms and, for each coin, a native Sui allowance bound to Sugar whose spender is the session key. Each bet then draws its stake from the owner's address balance through that allowance, and the game pays the owner. The session key only pays gas.
 
-Play sessions are published on testnet only, where the SDK has default ids. On another network, configure them:
+Play sessions are published on testnet only, where the SDK has default ids. On mainnet both ids are empty strings for now, so configure them before using play sessions:
 
 ```ts
 const client = new SuiGrpcClient({ network, baseUrl }).$extend(
@@ -416,8 +416,6 @@ const client = new SuiGrpcClient({ network, baseUrl }).$extend(
 	}),
 );
 ```
-
-After an upgrade of the play session package, set `packageIds.playSession` to the latest version and `packageIds.playSessionOriginal` to the first one, which defines the `SugarPlay` app type. Without these ids, every play session builder and read throws `TypeError`.
 
 Open a session with the owner's wallet:
 
@@ -474,7 +472,7 @@ await client.signAndExecuteTransaction({ signer: sessionKey, transaction: betTx 
 - `session` takes what `getPlaySession` returned; the bet spends the allowance of its coin type. A paused allowance aborts the bet.
 - The transaction sender is the session key. `owner` stays the player: the stake comes from the owner's address balance and the payout goes to the owner.
 - `cashStake: 0` makes a bet paid only by the owner's free bet.
-- Metadata keys must be allowed by the session registry. Every other key aborts the bet.
+- Metadata keys must be allowed by the session registry. Every other key aborts the bet. A value above 64 encoded bytes throws `RangeError`.
 - The bet calls the game's `play_with_session`, which exists only in game package versions upgraded for play sessions.
 
 Pause, resume and close:
