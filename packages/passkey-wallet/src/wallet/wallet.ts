@@ -106,8 +106,8 @@ export class PasskeyWallet implements Wallet {
 		}
 	}
 
-	get version(): '1.0.0' {
-		return '1.0.0';
+	get version() {
+		return '1.0.0' as const;
 	}
 
 	get name(): string {

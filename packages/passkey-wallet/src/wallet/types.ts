@@ -14,7 +14,7 @@ export type WalletState = {
 	address: string;
 	publicKey: PasskeyPublicKey;
 	/** Lets every signature ask for this passkey directly. */
-	credentialId: Uint8Array;
+	credentialId: Uint8Array<ArrayBuffer>;
 };
 
 /** `WalletState` as kept in `localStorage`. */
