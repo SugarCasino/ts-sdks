@@ -199,7 +199,7 @@ export class PasskeyWallet implements Wallet {
 	#signTransaction: SuiSignTransactionMethod = async ({ transaction, account, chain, signal }) => {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
-		const { bytes } = await this.#buildTransaction(
+		const bytes = await this.#buildTransaction(
 			transaction,
 			account.address,
 			this.#getClient(chain),
@@ -216,7 +216,7 @@ export class PasskeyWallet implements Wallet {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
 		const client = this.#getClient(chain);
-		const { bytes } = await this.#buildTransaction(transaction, account.address, client);
+		const bytes = await this.#buildTransaction(transaction, account.address, client);
 		const { signature } = await this.#sign(account.address, signal, (signer) =>
 			signer.signTransaction(bytes),
 		);
@@ -246,10 +246,10 @@ export class PasskeyWallet implements Wallet {
 		transaction: SuiSignTransactionInput['transaction'],
 		sender: string,
 		client: ClientWithCoreApi,
-	): Promise<{ parsedTransaction: Transaction; bytes: Uint8Array<ArrayBuffer> }> {
+	): Promise<Uint8Array<ArrayBuffer>> {
 		const parsedTransaction = Transaction.from(await transaction.toJSON());
 		parsedTransaction.setSenderIfNotSet(sender);
-		return { parsedTransaction, bytes: await parsedTransaction.build({ client }) };
+		return parsedTransaction.build({ client });
 	}
 
 	#getClient(chain: IdentifierString): ClientWithCoreApi {
