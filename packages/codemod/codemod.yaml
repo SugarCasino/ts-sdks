@@ -20,6 +20,7 @@ registry:
   access: public
   visibility: public
 capabilities: []
+engine: '2.2'
 workflows:
   - name: usage
     path: migrations/usage/workflow.ts

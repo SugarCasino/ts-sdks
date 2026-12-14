@@ -124,7 +124,8 @@ export function finishEdits(root: SgRoot<TSX>, edits: Array<Edit>) {
 	if (edits.length === 0) {
 		return null;
 	}
-	return { edit: root.root().commitEdits(edits), data };
+	// Overlapping edits throw by default. Keep the first one so one file cannot stop the migration.
+	return { edit: root.root().commitEdits(edits, { overlaps: 'first-wins' }), data };
 }
 
 export function applyMigration({

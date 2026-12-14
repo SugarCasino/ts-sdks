@@ -24,6 +24,8 @@ const definition = {
 	keywords: ['upgrade', 'breaking-change', 'sui', 'sugar'],
 	registry: { access: manifest.publishConfig.access, visibility: 'public' },
 	capabilities: [],
+	// Opts in to the 2.2 API. Without it the engine runs the package in 2.1 compatibility mode.
+	engine: '2.2',
 	workflows: [
 		{
 			name: 'usage',
