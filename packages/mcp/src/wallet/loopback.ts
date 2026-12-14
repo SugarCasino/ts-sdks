@@ -26,7 +26,7 @@ export const LOOPBACK_REQUEST_TIMEOUT_MS: number = 15_000;
 export function reserveLoopbackServer(server: Pick<Server, 'once'>): void {
 	if (openLoopbackServers >= MAX_OPEN_LOOPBACK_SERVERS) {
 		throw new Error(
-			`Too many Sugar wallet browser requests are open (limit ${MAX_OPEN_LOOPBACK_SERVERS}). Finish or close an open approval, login, logout or session wallet setup, or wait for it to expire, then retry.`,
+			`Too many Sugar wallet browser requests are open (limit ${MAX_OPEN_LOOPBACK_SERVERS}). Finish or close an open approval, login or logout, or wait for it to expire, then retry.`,
 		);
 	}
 	openLoopbackServers += 1;

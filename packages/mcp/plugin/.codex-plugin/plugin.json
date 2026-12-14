@@ -41,7 +41,7 @@
 		"referral",
 		"wallet",
 		"dry-run",
-		"session-wallet",
+		"play-session",
 		"transaction-builder",
 		"transactions"
 	],
@@ -49,7 +49,7 @@
 	"interface": {
 		"displayName": "Sugar MCP",
 		"shortDescription": "Build, simulate, sign, and submit Sugar transactions on Sui",
-		"longDescription": "MCP tools for Sugar casino games, SweetHouse, NFTs, and referrals on Sui. They read Sugar config, build and dry-run transactions, submit them after approval in a paired browser wallet, or sign and submit them with a local session wallet whose key is stored in the operating-system keychain. Wallet pairing opens local browser pages and launches the Sugar MCP CLI with npx.",
+		"longDescription": "MCP tools for Sugar casino games, SweetHouse, NFTs, and referrals on Sui. They read Sugar config, build and dry-run transactions, submit them after approval in a paired browser wallet, or place standard game bets with a local play session key, within the stake limits and expiry that wallet approved. Wallet pairing opens local browser pages and launches the Sugar MCP CLI with npx.",
 		"developerName": "Sugar",
 		"category": "Developer Tools",
 		"capabilities": ["Interactive", "Read", "Write"],

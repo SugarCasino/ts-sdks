@@ -29,33 +29,10 @@ describe('game input schemas', () => {
 		expect(() => coinflipInputSchema.parse({ stake: -1 })).toThrow(/Too small/u);
 	});
 
-	it('defaults to connected execution and accepts direct session execution', () => {
-		expect(coinflipInputSchema.parse({ owner, stake: 1, side: 'heads' }).executionWallet).toBe(
-			'connected',
-		);
+	it('defaults to connected execution, which needs no explicit network', () => {
 		expect(
-			coinflipInputSchema.parse({
-				mode: 'execute',
-				executionWallet: 'session',
-				network: 'testnet',
-				stake: 1,
-				side: 'heads',
-			}),
-		).toMatchObject({ mode: 'execute', executionWallet: 'session', network: 'testnet' });
-	});
-
-	it('requires an explicit network for session-wallet execution only', () => {
-		expect(() =>
-			coinflipInputSchema.parse({
-				mode: 'execute',
-				executionWallet: 'session',
-				stake: 1,
-				side: 'heads',
-			}),
-		).toThrow(/network is required/u);
-		expect(
-			coinflipInputSchema.parse({ mode: 'execute', owner, stake: 1, side: 'heads' }).network,
-		).toBeUndefined();
+			coinflipInputSchema.parse({ mode: 'execute', owner, stake: 1, side: 'heads' }),
+		).toMatchObject({ executionWallet: 'connected' });
 	});
 
 	it('lets a standard game bet for the paired wallet with the play session key', () => {
@@ -80,7 +57,7 @@ describe('game input schemas', () => {
 				creatorSide: 'heads',
 				executionWallet: 'play-session',
 			}),
-		).toThrow(/Invalid option/u);
+		).toThrow(/Unrecognized key/u);
 	});
 
 	it('keeps PvP join game id optional for read-only planning', () => {

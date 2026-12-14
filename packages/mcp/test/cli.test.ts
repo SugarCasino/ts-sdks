@@ -183,7 +183,7 @@ describe('sugar cli bridge options', () => {
 });
 
 describe('sugar cli clean', () => {
-	it('reports that session wallets were kept', async () => {
+	it('reports that play session keys were kept', async () => {
 		const clear = vi.spyOn(wallet, 'clearCredentials').mockResolvedValue();
 		const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
 		try {
@@ -193,7 +193,7 @@ describe('sugar cli clean', () => {
 			expect(output).toContain(
 				`Removed the paired wallet credentials (${wallet.credentialsPath()}).`,
 			);
-			expect(output).toContain('Session wallets were kept');
+			expect(output).toContain('Play session keys were kept');
 			expect(output).toContain('operating-system keychain');
 			expect(output).not.toContain('Removed all');
 		} finally {

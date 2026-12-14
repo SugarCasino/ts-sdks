@@ -192,9 +192,6 @@ catalogs:
     '@noble/hashes':
       specifier: ^2.5.0
       version: 2.5.0
-    '@scure/bip39':
-      specifier: ^2.5.0
-      version: 2.5.0
   frontend:
     clsx:
       specifier: ^2.1.1
@@ -392,9 +389,6 @@ importers:
       '@posthog/mcp':
         specifier: ^1.15.0
         version: 1.15.0(@modelcontextprotocol/server@2.5.0)(posthog-node@6.9.0(@opentelemetry/api@1.9.1))
-      '@scure/bip39':
-        specifier: catalog:cryptography
-        version: 2.5.0
       '@sugarcasino/sdk':
         specifier: workspace:^
         version: link:../sdk
@@ -407,9 +401,6 @@ importers:
       posthog-node:
         specifier: ^6.9.0
         version: 6.9.0(@opentelemetry/api@1.9.1)
-      qr:
-        specifier: ^0.7.2
-        version: 0.7.2
       react:
         specifier: catalog:frontend
         version: 19.3.1
@@ -4986,10 +4977,6 @@ packages:
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
 
-  qr@0.7.2:
-    resolution: {integrity: sha512-yovYRuacJBJkG9fWSwcB2bKZhr58c04DpOXguDU+rAAoJZdi6/J3DtlomkKqdd1MutIptIK+kigWmT7LKz8y7A==}
-    engines: {node: '>= 20.19.0'}
-
   quansync@1.0.0:
     resolution: {integrity: sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==}
 
@@ -9141,8 +9128,6 @@ snapshots:
     dependencies:
       end-of-stream: 1.4.5
       once: 1.4.0
-
-  qr@0.7.2: {}
 
   quansync@1.0.0: {}
 

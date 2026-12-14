@@ -17,7 +17,7 @@ import * as credentials from '../../../src/wallet/credentials.js';
 import {
 	createPlaySessionSigner,
 	loadPlaySessionSigners,
-} from '../../../src/wallet/session-storage.js';
+} from '../../../src/wallet/play-session-keys.js';
 import { mockOfflineBuild, resolvedPackage } from '../../offline-build.js';
 
 const keychain = vi.hoisted(() => new Map<string, string>());

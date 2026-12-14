@@ -4,9 +4,6 @@
 import type { Game } from '@sugarcasino/sdk/games';
 
 export const TOOL_NAMES = {
-	setupSessionWallet: 'setup_session_wallet',
-	fundSessionWallet: 'fund_session_wallet',
-	getSessionWallet: 'get_session_wallet',
 	openPlaySession: 'open_play_session',
 	getPlaySession: 'get_play_session',
 	endPlaySession: 'end_play_session',

@@ -242,7 +242,7 @@ export async function buildTransactionResult({
 	};
 }
 
-/** Sign and submit a transaction with a local session-wallet signer. */
+/** Sign and submit a transaction with a local play session key. */
 export async function executeSessionTransaction({
 	transaction,
 	client,

@@ -31,12 +31,9 @@ const registeredToolNames = [
 	'get_wallet_balances',
 	'list_wallet_coins',
 	'get_execution_status',
-	'get_session_wallet',
-	'fund_session_wallet',
 	'get_connection_status',
 	'sugar_login',
 	'sugar_logout',
-	'setup_session_wallet',
 	'get_referral_commission',
 	'get_referral_level_up_usd_rewards',
 	'build_referral_commission_claim_transaction',
@@ -65,7 +62,6 @@ const transactionToolAnnotations = {
 };
 
 const appToolNames = [
-	'get_session_wallet',
 	'get_execution_status',
 	'get_wallet_balances',
 	'list_wallet_coins',
@@ -99,8 +95,6 @@ const nonAppToolNames = [
 	'pause_play_session',
 	'resume_play_session',
 	'close_play_session',
-	'setup_session_wallet',
-	'fund_session_wallet',
 	'sugar_login',
 	'sugar_logout',
 	'get_connection_status',

@@ -11,7 +11,6 @@ catalogs:
     '@noble/curves': ^2.5.0
     '@noble/hashes': ^2.5.0
     '@scure/base': ^2.4.0
-    '@scure/bip39': ^2.5.0
   frontend:
     'clsx': ^2.1.1
     'idb-keyval': ^6.3.0

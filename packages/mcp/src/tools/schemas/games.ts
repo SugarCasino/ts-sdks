@@ -10,7 +10,6 @@ import {
 	coinTypeSchema,
 	CURRENCY_AMOUNT_DESCRIPTION,
 	currencyAmountSchema,
-	executionWalletFields,
 	gasBudgetSchema,
 	optionalOwnerSchema,
 	requireTransactionFields,
@@ -50,7 +49,6 @@ const commonBuildInputSchema = configInputSchema
 			.boolean()
 			.optional()
 			.describe('Allow the SUI gas coin to be used for native SUI bet coins.'),
-		...executionWalletFields,
 	})
 	.strict();
 
@@ -189,9 +187,7 @@ export const pvpCoinflipCreateInputSchema = commonBuildInputSchema
 
 export const pvpCoinflipJoinInputSchema = commonBuildInputSchema
 	.extend({
-		maxStake: currencyAmountSchema
-			.optional()
-			.describe('Maximum stake in the selected currency. Required for session execution.'),
+		maxStake: currencyAmountSchema.optional().describe('Maximum stake in the selected currency.'),
 		gameId: suiObjectIdSchema.optional().describe('PvP Coinflip game object id.'),
 	})
 	.strict()

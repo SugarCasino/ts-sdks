@@ -11,7 +11,7 @@ import type {
 import { resolveOwnerAddress, type SugarClientBundle } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
 import { loadCredentials } from './credentials.js';
-import { loadPlaySessionSigners } from './session-storage.js';
+import { loadPlaySessionSigners } from './play-session-keys.js';
 
 type PlaySessionBet = NonNullable<
 	Parameters<SugarClientBundle['client']['sugar']['tx']['createGameBet']>[0]['session']

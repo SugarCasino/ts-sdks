@@ -131,30 +131,12 @@ describe('createInspectorViewModel', () => {
 });
 
 describe('execution views', () => {
-	it('uses the session-wallet view when a session wallet result is available', () => {
-		expect(
-			resolveAppView({
-				sessionWallet: {
-					address,
-					balances: [
-						{
-							coinType: '0x2::sui::SUI',
-							balanceDisplay: '1',
-							symbol: 'SUI',
-						},
-					],
-					funding: { fundingUrl: 'https://example.test/fund' },
-				},
-			}),
-		).toMatchObject({ title: 'Session Wallet' });
-	});
-
-	it('uses the status view for direct session-wallet execution', () => {
+	it('uses the status view for direct play session execution', () => {
 		expect(
 			resolveAppView({
 				summary: { game: 'coinflip' },
 				execution: {
-					wallet: 'session',
+					wallet: 'play-session',
 					address,
 					status: 'success',
 					digest: 'digest',
