@@ -44,7 +44,7 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 | `webauthn.rpId` | Domain the passkeys are bound to. Defaults to the current hostname. See [Choose the relying party ID](#choose-the-relying-party-id). |
 | `webauthn.promptTimeoutMs` | How long a passkey prompt waits for the user before failing with `PasskeyCancelledError`. Defaults to 60 seconds. Browsers may clamp it. |
 | `findAddress` | Picks the user's address among the candidates of one passkey signature. See [Open an existing passkey with one prompt](#open-an-existing-passkey-with-one-prompt). |
-| `wallet.name` | Name in wallet lists, such as the dApp Kit connect modal. Defaults to `Passkey`. dApp Kit reconnects a wallet by its name, so keep it stable. |
+| `wallet.name` | Name in wallet lists, such as the dApp Kit connect modal. Defaults to `Sign in with Passkey`. dApp Kit reconnects a wallet by its name, so keep it stable. |
 | `wallet.icon` | Icon in wallet lists, as a data URL. Defaults to a person with a key, the usual passkey symbol. |
 
 ### Create and connect
