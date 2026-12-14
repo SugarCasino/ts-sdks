@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type ClientWithCoreApi, ObjectError, type SuiClientTypes } from '@mysten/sui/client';
-import type { Transaction, TransactionArgument, TransactionResult } from '@mysten/sui/transactions';
+import type { Transaction, TransactionResult } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
+import { stake, stakeNone } from '../contracts/play-session/play_session.js';
 import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
 import type {
 	FoundPlaySession,
 	PlaySessionAllowance,
 	PlaySessionAllowanceStatus,
 	PlaySessionBetOptions,
-	StandardGame,
 	SugarConfig,
 	WithSignal,
 } from '../types/index.js';
@@ -25,22 +25,6 @@ const EXPIRY_MARGIN_MS = 60_000;
 
 /** Largest u256, the lifetime cap of an allowance without a stake limit: the cap is required. */
 export const U256_MAX = (1n << 256n) - 1n;
-
-/**
- * The game's own `play_with_session` arguments, between the round count and the metadata.
- *
- * Shortcut: play session calls are hand-written because the play session package and the upgraded
- * games are not on chain yet; generate them with the other bindings once they are.
- */
-export const PLAY_SESSION_GAME_ARGUMENT_TYPES = {
-	coinflip: ['bool'],
-	keno: ['u8', 'vector<u8>'],
-	limbo: ['u64', 'u64'],
-	plinko: ['u8'],
-	range: ['u64', 'u64', 'bool'],
-	soccer: ['u8', 'u16', 'u8'],
-	wheel: ['u8'],
-} as const satisfies Record<StandardGame, ReadonlyArray<string>>;
 
 export type ResolvedPlaySessionConfig = {
 	packageId: string;
@@ -70,25 +54,6 @@ export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessi
 	};
 }
 
-/** Adds a call of the play session module. */
-export function playSessionCall(
-	tx: Transaction,
-	playSession: ResolvedPlaySessionConfig,
-	fn: string,
-	{
-		typeArguments = [],
-		arguments: args,
-	}: { typeArguments?: Array<string>; arguments: Array<TransactionArgument> },
-): TransactionResult {
-	return tx.moveCall({
-		package: playSession.packageId,
-		module: PLAY_SESSION_MODULE,
-		function: fn,
-		typeArguments,
-		arguments: args,
-	});
-}
-
 /**
  * The session key's `Stake<C>`: `amount` drawn from the owner's address balance through the
  * allowance, or a zero stake (`stake_none`) for a bet paid only by the owner's free bet.
@@ -115,14 +80,14 @@ export function addPlaySessionStake(
 	if (allowanceId == null) {
 		throw new Error(`The play session has no allowance for ${coinType}.`);
 	}
-	const registry = tx.object(playSession.registryId);
-	const terms = tx.object(session.termsId);
-	const allowance = tx.object(allowanceId);
 	if (amount === 0n) {
-		return playSessionCall(tx, playSession, 'stake_none', {
-			typeArguments: [coinType],
-			arguments: [registry, terms, allowance, tx.object.clock()],
-		});
+		return tx.add(
+			stakeNone({
+				package: playSession.packageId,
+				typeArguments: [coinType],
+				arguments: [playSession.registryId, session.termsId, allowanceId],
+			}),
+		);
 	}
 	const withdrawal = tx.withdrawal({
 		from: 'allowance',
@@ -131,10 +96,13 @@ export function addPlaySessionStake(
 		amount,
 		type: coinType,
 	});
-	return playSessionCall(tx, playSession, 'stake', {
-		typeArguments: [coinType],
-		arguments: [registry, terms, allowance, withdrawal, tx.object.clock()],
-	});
+	return tx.add(
+		stake({
+			package: playSession.packageId,
+			typeArguments: [coinType],
+			arguments: [playSession.registryId, session.termsId, allowanceId, withdrawal],
+		}),
+	);
 }
 
 /** The state of an allowance at `nowMs`: a paused session never reads as active. */

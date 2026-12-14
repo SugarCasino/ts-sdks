@@ -1,9 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { VIP_CROWN_ACCESSORIES } from '@sugarcasino/suifrens-display-system/accessories';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
+import preview from '../../../.storybook/preview.js';
 import { LOOP } from '../../animation/preset-catalog.js';
 import { accessoryLabel } from '../../utils/accessory-label.js';
 import {
@@ -68,17 +68,13 @@ const MOTION_VARIANTS = [
 	},
 ] as const;
 
-const meta = {
+const meta = preview.meta({
 	title: 'Suifrens/Accessories/VIP Crowns',
 	parameters: { controls: { disable: true } },
 	tags: ['0.0.1'],
-} satisfies Meta;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const ClippingCheck: Story = {
+export const ClippingCheck = meta.story({
 	render: () => (
 		<div className="flex flex-col gap-10">
 			{VIP_CROWN_ACCESSORIES.map((accessory) => (
@@ -118,9 +114,9 @@ export const ClippingCheck: Story = {
 			))}
 		</div>
 	),
-};
+});
 
-export const Gallery: Story = {
+export const Gallery = meta.story({
 	render: () => (
 		<div className="flex flex-col gap-10">
 			{VIP_CROWN_ACCESSORIES.map((accessory) => (
@@ -157,9 +153,9 @@ export const Gallery: Story = {
 			))}
 		</div>
 	),
-};
+});
 
-export const MotionCheck: Story = {
+export const MotionCheck = meta.story({
 	render: () => (
 		<div className="flex flex-col gap-10">
 			{VIP_CROWN_ACCESSORIES.map((accessory) => (
@@ -197,4 +193,4 @@ export const MotionCheck: Story = {
 			))}
 		</div>
 	),
-};
+});

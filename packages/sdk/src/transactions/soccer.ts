@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Transaction } from '@mysten/sui/transactions';
-import { playV2 } from '../contracts/soccer/soccer.js';
+import { playV2, playWithSession } from '../contracts/soccer/soccer.js';
 import type { SoccerTransactionOptions, WithConfig, WithPartner } from '../types/index.js';
 import { toU16, toU8 } from '../utils/numeric.js';
 import { buildSharedStandardGameBetTransaction } from './shared.js';
@@ -16,8 +16,8 @@ export function buildSoccerTransaction(
 
 	return buildSharedStandardGameBetTransaction(
 		options,
-		'soccer',
 		playV2,
+		playWithSession,
 		options.config.packageIds.soccer,
 		[configId, countryId, shotZoneId],
 	);

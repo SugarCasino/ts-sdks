@@ -5,12 +5,20 @@ import type { ClientWithCoreApi } from '@mysten/sui/client';
 import type { Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
+import {
+	authorizeCoin,
+	endSession,
+	openSession,
+	pauseSession,
+	resumeSession,
+	sealSession,
+} from '../contracts/play-session/play_session.js';
 import { none } from '../contracts/stdlib/option.js';
 import { proposeForApp, RateLimit, revoke as revokeAllowance } from '../contracts/sui/allowance.js';
 import { Balance, sendFunds } from '../contracts/sui/balance.js';
 import { resolveSupportedCoin } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
-import { playSessionCall, resolvePlaySessionConfig, U256_MAX } from '../helpers/play-session.js';
+import { resolvePlaySessionConfig, U256_MAX } from '../helpers/play-session.js';
 import type {
 	EndPlaySessionOptions,
 	OpenPlaySessionOptions,
@@ -149,7 +157,6 @@ export function buildOpenPlaySessionTransaction(
 		throw new RangeError('A play session must expire in the future, within 90 days.');
 	}
 	const tx = createBaseTransaction(options);
-	const registry = tx.object(playSession.registryId);
 
 	addRevocations(tx, { allowances: revoke });
 	// The partner and any other attribution are pinned here: a session bet cannot carry them.
@@ -168,15 +175,12 @@ export function buildOpenPlaySessionTransaction(
 			throw new TypeError(`Metadata key "${key}" is reserved: every session bet carries it.`);
 		}
 	}
-	const terms = playSessionCall(tx, playSession, 'open_session', {
-		arguments: [
-			registry,
-			tx.pure.address(session),
-			tx.pure.string(allowanceName),
-			tx.pure.vector('string', pinned.keys),
-			tx.pure.vector('vector<u8>', pinned.values),
-		],
-	});
+	const terms = tx.add(
+		openSession({
+			package: playSession.packageId,
+			arguments: [playSession.registryId, session, allowanceName, pinned.keys, pinned.values],
+		}),
+	);
 	for (const { coinType, stakeLimit } of entries) {
 		const limit = stakeLimit == null ? U256_MAX : transactionAmount(stakeLimit);
 		if (limit === 0n) {
@@ -190,12 +194,15 @@ export function buildOpenPlaySessionTransaction(
 				arguments: [allowanceName, session, limit, null, expiration, rateLimit],
 			}),
 		);
-		playSessionCall(tx, playSession, 'authorize_coin', {
-			typeArguments: [coinType],
-			arguments: [registry, terms, proposal, tx.object.clock()],
-		});
+		tx.add(
+			authorizeCoin({
+				package: playSession.packageId,
+				typeArguments: [coinType],
+				arguments: [playSession.registryId, terms, proposal],
+			}),
+		);
 	}
-	playSessionCall(tx, playSession, 'seal_session', { arguments: [terms] });
+	tx.add(sealSession({ package: playSession.packageId, arguments: [terms] }));
 
 	const float = gasFloat == null ? 0n : transactionAmount(gasFloat);
 	for (const { coinType, deposit } of entries) {
@@ -239,10 +246,13 @@ export function buildEndPlaySessionTransaction(
 	const playSession = resolvePlaySessionConfig(config);
 	const tx = createBaseTransaction({ owner: session, gasBudget: gasBudget ?? END_GAS_BUDGET });
 	for (const { coinType, allowanceId } of allowances) {
-		playSessionCall(tx, playSession, 'end_session', {
-			typeArguments: [normalizeStructTag(coinType)],
-			arguments: [tx.object(termsId), tx.object(allowanceId)],
-		});
+		tx.add(
+			endSession({
+				package: playSession.packageId,
+				typeArguments: [normalizeStructTag(coinType)],
+				arguments: [termsId, allowanceId],
+			}),
+		);
 	}
 	if (refund == null) {
 		return tx;
@@ -289,10 +299,13 @@ export function buildPausePlaySessionTransaction(
 	const playSession = resolvePlaySessionConfig(options.config);
 	const tx = createBaseTransaction(options);
 	for (const { coinType, allowanceId } of options.allowances) {
-		playSessionCall(tx, playSession, 'pause_session', {
-			typeArguments: [normalizeStructTag(coinType)],
-			arguments: [tx.object(options.termsId), tx.object(allowanceId)],
-		});
+		tx.add(
+			pauseSession({
+				package: playSession.packageId,
+				typeArguments: [normalizeStructTag(coinType)],
+				arguments: [options.termsId, allowanceId],
+			}),
+		);
 	}
 	return tx;
 }
@@ -306,12 +319,14 @@ export function buildResumePlaySessionTransaction(
 ): Transaction {
 	const playSession = resolvePlaySessionConfig(options.config);
 	const tx = createBaseTransaction(options);
-	const registry = tx.object(playSession.registryId);
 	for (const { coinType, allowanceId } of options.allowances) {
-		playSessionCall(tx, playSession, 'resume_session', {
-			typeArguments: [normalizeStructTag(coinType)],
-			arguments: [registry, tx.object(options.termsId), tx.object(allowanceId), tx.object.clock()],
-		});
+		tx.add(
+			resumeSession({
+				package: playSession.packageId,
+				typeArguments: [normalizeStructTag(coinType)],
+				arguments: [playSession.registryId, options.termsId, allowanceId],
+			}),
+		);
 	}
 	return tx;
 }

@@ -8,4 +8,4 @@ Add play sessions, which let a session key place standard game bets without a wa
 - `createGameBet({ ..., session })` builds a bet signed by the session key. `session` is the session key's address with what `getPlaySession` returned; the bet uses the allowance of its coin type. The stake comes from the owner's address balance through the allowance and the game pays the owner.
 - `client.sugar.tx.playSession.end` and `revoke` stop a session from the session key or from the owner's wallet.
 - `client.sugar.getPlaySessionAllowances` reads the owner's allowances. `getPlaySession({ owner, session })` finds a live session from the owner and the session key alone, right after the opening or after a reload.
-- The play session package is not published yet: set `packageIds.playSession` and `objectIds.playSessionRegistry` in the config to use them.
+- Play sessions have default ids on testnet. They are not published on mainnet.

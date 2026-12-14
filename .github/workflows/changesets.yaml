@@ -62,7 +62,7 @@ jobs:
           cache: 'false'
 
       - name: Set up mise for release versioning
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           minimum_release_age: 48h
           install: false
@@ -140,3 +140,12 @@ jobs:
       contents: read
       id-token: write
     uses: ./.github/workflows/publish-mcp-registry.yaml
+
+  publish-codemod-registry:
+    needs: release
+    if: >-
+      needs.release.outputs.published == 'true' && contains(fromJSON(needs.release.outputs.published_packages || '[]').*.name, '@sugarcasino/codemod')
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-codemod-registry.yaml

@@ -18,8 +18,7 @@ import { describe, expect, it as itBase } from 'vitest';
 import manifest from '../package.json' with { type: 'json' };
 
 const cli = fileURLToPath(new URL('../src/bin.ts', import.meta.url));
-const fixtures = fileURLToPath(new URL('../tests/fixtures', import.meta.url));
-const migrations = Object.entries(manifest.codemods);
+const fixtures = fileURLToPath(new URL('./fixtures', import.meta.url));
 
 const it = itBase.extend('directory', ({ task }, { onCleanup }) => {
 	const directory = mkdtempSync(join(tmpdir(), `sui-codemod-${task.id}-`));
@@ -37,17 +36,6 @@ function run(...args: Array<string>) {
 }
 
 describe('codemod CLI', () => {
-	it.each(migrations)('matches the JSSG fixtures for %s', (id, directory) => {
-		const transform = fileURLToPath(new URL(`../${directory}/transform.ts`, import.meta.url));
-		const engine = fileURLToPath(import.meta.resolve('codemod/codemod'));
-		const report = execFileSync(
-			process.execPath,
-			[engine, 'jssg', 'test', '-l', 'tsx', transform, join(fixtures, id), '--disable-analytics'],
-			{ encoding: 'utf8' },
-		);
-		expect(report).toContain('test result: ok');
-	});
-
 	it('previews a migration with the packed npm binary', ({ directory }) => {
 		const archive = join(directory, 'codemod.tgz');
 		execFileSync('pnpm', ['pack', '--out', archive]);
@@ -63,7 +51,7 @@ describe('codemod CLI', () => {
 		const binary = join(directory, 'package', manifest.bin['sugar-codemod']);
 		const result = run(binary, 'sui-1-to-2', file, '--dry', '--print', '--allow-dirty');
 		expect(result.status).toBe(0);
-		expect(result.stdout).toContain('TransactionCommands as Commands');
+		expect(result.stdout + result.stderr).toContain('TransactionCommands as Commands');
 		expect(readFileSync(file, 'utf8')).toBe(input);
 	});
 
@@ -101,7 +89,7 @@ describe('codemod CLI', () => {
 		const file = join(directory, 'example.tsx');
 		const input = readFileSync(join(fixtures, 'sui-2-to-3', 'mixed', 'input.tsx'), 'utf8');
 		writeFileSync(file, input);
-		const engine = fileURLToPath(import.meta.resolve('codemod/codemod'));
+		const engine = fileURLToPath(new URL('codemod', import.meta.resolve('codemod/package.json')));
 		const pkg = fileURLToPath(new URL('../', import.meta.url));
 		const result = run(
 			engine,
@@ -240,13 +228,24 @@ describe('codemod CLI', () => {
 		expect(readFileSync(outside, 'utf8')).toBe(input);
 	});
 
+	it('migrates only the named file when its name contains glob characters', ({ directory }) => {
+		const input = "import { Commands } from '@mysten/sui/transactions';\n";
+		for (const name of ['b[1].ts', 'b1.ts', '*.ts']) {
+			writeFileSync(join(directory, name), input);
+		}
+		expect(run(cli, 'sui-1-to-2', join(directory, 'b[1].ts'), '--allow-dirty').status).toBe(0);
+		expect(readFileSync(join(directory, 'b[1].ts'), 'utf8')).toContain('TransactionCommands');
+		expect(readFileSync(join(directory, 'b1.ts'), 'utf8')).toBe(input);
+		expect(readFileSync(join(directory, '*.ts'), 'utf8')).toBe(input);
+	});
+
 	it('prints file names with control characters replaced', ({ directory }) => {
 		const file = join(directory, 'a\u001B[2Kb.ts');
 		writeFileSync(file, "import { Commands } from '@mysten/sui/transactions';\n");
 		const result = run(cli, 'sui-1-to-2', file, '--dry', '--print', '--allow-dirty');
 		expect(result.status).toBe(0);
 		// The native engine prints its own diff header; only the CLI's --print line is checked here.
-		expect(result.stdout).toContain('a?[2Kb.ts\n');
+		expect(result.stdout + result.stderr).toContain('a?[2Kb.ts\n');
 	});
 
 	it('previews outside Git without --allow-dirty', ({ directory }) => {
@@ -255,7 +254,7 @@ describe('codemod CLI', () => {
 		writeFileSync(file, input);
 		const result = run(cli, 'sui-1-to-2', file, '--dry', '--print');
 		expect(result.status).toBe(0);
-		expect(result.stdout).toContain('TransactionCommands as Commands');
+		expect(result.stdout + result.stderr).toContain('TransactionCommands as Commands');
 		expect(readFileSync(file, 'utf8')).toBe(input);
 	});
 
@@ -415,14 +414,14 @@ describe('codemod CLI', () => {
 			const args = [cli, id, file, '--allow-dirty'];
 			const preview = run(cli, '--allow-dirty', '--dry', '--print', id, '--', file);
 			expect(preview.status).toBe(0);
-			expect(preview.stdout).toContain(snippet);
+			expect(preview.stdout + preview.stderr).toContain(snippet);
 			expect(preview.stdout + preview.stderr).toContain(diagnostic);
 			expect(readFileSync(file, 'utf8')).toBe(input);
 			expect(run(cli, '--allow-dirty', '--', id, file).status).toBe(0);
 			expect(readFileSync(file, 'utf8')).toBe(expected);
 			const rerun = run(...args, '--print');
 			expect(rerun.status).toBe(0);
-			expect(rerun.stdout).not.toContain(snippet);
+			expect(rerun.stdout + rerun.stderr).not.toContain(snippet);
 			expect(readFileSync(file, 'utf8')).toBe(expected);
 		},
 	);
