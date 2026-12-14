@@ -25,6 +25,7 @@ const ZERO_ADDRESS = normalizeSuiAddress('0x0');
 const EXPIRY_MARGIN_MS = 60_000;
 /** Longest allowance name the framework accepts, in UTF-8 bytes. */
 const MAX_ALLOWANCE_NAME_BYTES = 128;
+const TEXT_ENCODER: TextEncoder = new TextEncoder();
 
 /** Largest u256, the lifetime cap of an allowance without a stake limit: the cap is required. */
 export const U256_MAX = (1n << 256n) - 1n;
@@ -67,10 +68,7 @@ export function resolveAllowanceName({
 }): string {
 	const prefix = allowanceNamePrefix(session);
 	const name = allowanceName ?? `${prefix}${bytesToHex(randomBytes(16))}`;
-	if (
-		!name.startsWith(prefix) ||
-		new TextEncoder().encode(name).length > MAX_ALLOWANCE_NAME_BYTES
-	) {
+	if (!name.startsWith(prefix) || TEXT_ENCODER.encode(name).length > MAX_ALLOWANCE_NAME_BYTES) {
 		throw new RangeError(
 			'The allowance name must start with the session address without 0x and fit in 128 bytes.',
 		);
