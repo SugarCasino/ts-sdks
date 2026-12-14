@@ -4,6 +4,9 @@
 import type { BetMetadataInput } from './bet-metadata.type.js';
 import type { TransactionSenderOptions, WithCoinType } from './transaction-options.type.js';
 
+/** A play session allowance and the coin type it stakes. */
+export type PlaySessionCoinAllowance = WithCoinType<{ allowanceId: string }>;
+
 /** The session that signs a standard game bet instead of the player's wallet. */
 export type PlaySessionBetOptions = {
 	/**
@@ -17,7 +20,7 @@ export type PlaySessionBetOptions = {
 	 * The session's allowances, as `getPlaySession` returns them. The bet spends the one of its coin
 	 * type.
 	 */
-	allowances: Array<WithCoinType<{ allowanceId: string }>>;
+	allowances: Array<PlaySessionCoinAllowance>;
 };
 
 /** A coin the session may stake. */
@@ -34,10 +37,7 @@ export type PlaySessionCoinOptions = WithCoinType<{
 }>;
 
 /** One of the owner's play session allowances and the cap that revokes it. */
-export type PlaySessionAllowanceRef = WithCoinType<{
-	capId: string;
-	allowanceId: string;
-}>;
+export type PlaySessionAllowanceRef = PlaySessionCoinAllowance & { capId: string };
 
 export type OpenPlaySessionOptions = TransactionSenderOptions & {
 	/** Address of the session key. It must differ from `owner`. */
@@ -70,7 +70,7 @@ export type EndPlaySessionOptions = {
 	session: string;
 	termsId: string;
 	/** The session's allowances to end. */
-	allowances: Array<WithCoinType<{ allowanceId: string }>>;
+	allowances: Array<PlaySessionCoinAllowance>;
 	/**
 	 * SUI the session key sends back to the owner, in MIST. Without `amount`, all of the session
 	 * key's SUI but the gas budget, read when the transaction is built.
@@ -87,7 +87,7 @@ export type RevokePlaySessionOptions = TransactionSenderOptions & {
 /** Owner: the session and the allowances to pause or resume. */
 export type PausePlaySessionOptions = TransactionSenderOptions & {
 	termsId: string;
-	allowances: Array<WithCoinType<{ allowanceId: string }>>;
+	allowances: Array<PlaySessionCoinAllowance>;
 };
 
 export type ResumePlaySessionOptions = PausePlaySessionOptions;
