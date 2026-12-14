@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
 	Angry,
 	ArrowDown,
@@ -17,6 +16,7 @@ import { type PointerEvent, type RefObject, useEffect, useRef, useState } from '
 import { expect } from 'storybook/test';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
+import preview from '../../../.storybook/preview.js';
 import { DEFAULT_BULLSHARK_ATTRIBUTES } from '../../utils/default-attributes.js';
 import { isDocsView } from '../../utils/is-docs-view.js';
 import {
@@ -35,15 +35,11 @@ const initialPosition = { x: PLAYGROUND_WIDTH / 2, y: PLAYGROUND_HEIGHT - bounds
 
 const baseAttributes = DEFAULT_BULLSHARK_ATTRIBUTES;
 
-const meta = {
+const meta = preview.meta({
 	title: 'Suifrens/Playground/Sandbox',
 	parameters: { controls: { disable: true } },
 	tags: ['0.0.1'],
-} satisfies Meta;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+});
 
 type DirectionKey = 'up' | 'down' | 'left' | 'right';
 
@@ -183,7 +179,7 @@ function SuiFrenStage({ state, spriteRef, title, note }: StageProps) {
 	);
 }
 
-export const ControlPadPlayground: Story = {
+export const ControlPadPlayground = meta.story({
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole('button', { name: 'Heart eyes' }));
 		await expect(canvas.getByText('Expression: heartEyes', { exact: false })).toBeVisible();
@@ -496,4 +492,4 @@ export const ControlPadPlayground: Story = {
 			</div>
 		);
 	},
-};
+});

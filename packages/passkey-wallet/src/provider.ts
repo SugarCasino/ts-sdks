@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { PasskeyProvider } from '@mysten/sui/keypairs/passkey';
+import { randomBytes } from '@noble/hashes/utils.js';
 import { PasskeyCancelledError } from './errors.js';
 
 /** Relying party and prompt timeout of every passkey request. */
@@ -46,7 +47,7 @@ export class WebAuthnProvider implements PasskeyProvider {
 					publicKey: {
 						rp: { id: rpId, name: rpName },
 						user: {
-							id: crypto.getRandomValues(new Uint8Array(16)),
+							id: randomBytes(16),
 							name: this.#label,
 							displayName: this.#label,
 						},
@@ -119,5 +120,5 @@ async function requestCredential<T>(
 
 /** A random WebAuthn challenge: no server checks the registrations or signatures it goes into. */
 export function randomChallenge(): Uint8Array<ArrayBuffer> {
-	return crypto.getRandomValues(new Uint8Array(32));
+	return randomBytes(32);
 }

@@ -1,8 +1,8 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SgNode } from 'codemod:ast-grep';
-import type TSX from 'codemod:ast-grep/langs/tsx';
+import type { SgNode } from 'codemod/ast-grep';
+import type TSX from 'codemod/ast-grep/langs/tsx';
 import { codeChildren, stringValue } from '../ast.ts';
 
 export const endpoints = new Map([

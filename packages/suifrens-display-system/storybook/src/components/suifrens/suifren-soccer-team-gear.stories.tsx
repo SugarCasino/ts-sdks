@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { AccessoryKit } from '@sugarcasino/suifrens-display-system/accessories';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import {
@@ -10,6 +9,7 @@ import {
 	type SoccerTeamCountryCode,
 	type SoccerTeamSide,
 } from '@sugarcasino/suifrens-display-system/kits';
+import preview from '../../../.storybook/preview.js';
 import {
 	DEFAULT_BULLSHARK_ATTRIBUTES,
 	DEFAULT_CAPY_ATTRIBUTES,
@@ -45,17 +45,13 @@ function buildTeamGear(country: SoccerTeamCountryCode, side: SoccerTeamSide = 'h
 	];
 }
 
-const meta = {
+const meta = preview.meta({
 	title: 'Suifrens/Accessories/Kits/Soccer Team Kit',
 	parameters: { controls: { disable: true } },
 	tags: ['0.0.1'],
-} satisfies Meta;
+});
 
-export default meta;
-
-type Story = StoryObj<typeof meta>;
-
-export const AllCountries: Story = {
+export const AllCountries = meta.story({
 	render: () => (
 		<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7">
 			{countries.map((country) => (
@@ -78,9 +74,9 @@ export const AllCountries: Story = {
 			))}
 		</div>
 	),
-};
+});
 
-export const CompareSvgRenderers: Story = {
+export const CompareSvgRenderers = meta.story({
 	name: 'Compare SVG Renderers',
 	render: () => {
 		const showcaseCountries: Array<SoccerTeamCountryCode> = [
@@ -120,4 +116,4 @@ export const CompareSvgRenderers: Story = {
 			</div>
 		);
 	},
-};
+});

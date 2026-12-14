@@ -12,19 +12,22 @@ targets:
     - tsx
     - javascript
 keywords:
-  - codemod
-  - migration
-  - sugar
+  - upgrade
+  - breaking-change
   - sui
-  - typescript
+  - sugar
 registry:
   access: public
   visibility: public
 capabilities: []
 workflows:
   - name: usage
-    path: migrations/usage/workflow.yaml
+    path: migrations/usage/workflow.ts
+    description: Explain how to pick a migration
+    default: true
   - name: sui-2-to-3
-    path: migrations/sui/2-to-3/workflow.yaml
+    path: migrations/sui/2-to-3/workflow.ts
+    description: Migrate @mysten/sui 2.x to 3.x
   - name: sui-1-to-2
-    path: migrations/sui/1-to-2/workflow.yaml
+    path: migrations/sui/1-to-2/workflow.ts
+    description: Migrate @mysten/sui 1.x to 2.x

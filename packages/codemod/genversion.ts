@@ -7,6 +7,11 @@ import manifest from './package.json' with { type: 'json' };
 
 const path = new URL('./codemod.yaml', import.meta.url);
 
+const DESCRIPTIONS: Record<string, string> = {
+	'sui-2-to-3': 'Migrate @mysten/sui 2.x to 3.x',
+	'sui-1-to-2': 'Migrate @mysten/sui 1.x to 2.x',
+};
+
 const definition = {
 	schema_version: '1.0',
 	name: manifest.name,
@@ -16,16 +21,23 @@ const definition = {
 	license: manifest.license,
 	repository: manifest.repository.url.replace(/^git\+/u, '').replace(/\.git$/u, ''),
 	targets: { languages: ['typescript', 'tsx', 'javascript'] },
-	keywords: manifest.keywords,
+	keywords: ['upgrade', 'breaking-change', 'sui', 'sugar'],
 	registry: { access: manifest.publishConfig.access, visibility: 'public' },
 	capabilities: [],
 	workflows: [
-		// Codemod selects the first workflow when --workflow-name is omitted.
-		{ name: 'usage', path: 'migrations/usage/workflow.yaml' },
-		...Object.entries(manifest.codemods).map(([name, directory]) => ({
-			name,
-			path: `${directory}/workflow.yaml`,
-		})),
+		{
+			name: 'usage',
+			path: 'migrations/usage/workflow.ts',
+			description: 'Explain how to pick a migration',
+			default: true,
+		},
+		...Object.entries(manifest.codemods).map(([name, directory]) => {
+			const description = DESCRIPTIONS[name];
+			if (description == null) {
+				throw new Error(`Add a description for the ${name} workflow to genversion.ts`);
+			}
+			return { name, path: `${directory}/workflow.ts`, description };
+		}),
 	],
 };
 
