@@ -1493,7 +1493,7 @@ function usePlaySessionBet({
 	const [isSessionBetEnabled, setIsSessionBetEnabled] = React.useState(false);
 	const isPlaySessionConfigured = React.useMemo(() => {
 		const { packageIds, objectIds } = currentClient.sugar.getConfig();
-		return packageIds.playSession != null && objectIds.playSessionRegistry != null;
+		return packageIds.playSession !== '' && objectIds.playSessionRegistry !== '';
 	}, [currentClient]);
 
 	const isSessionGame = mode === 'standard' && isPlaySessionConfigured;

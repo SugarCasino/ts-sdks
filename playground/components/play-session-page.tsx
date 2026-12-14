@@ -597,7 +597,7 @@ export function PlaySessionPage() {
 
 	const config = client.sugar.getConfig();
 	const isConfigured =
-		config.packageIds.playSession != null && config.objectIds.playSessionRegistry != null;
+		config.packageIds.playSession !== '' && config.objectIds.playSessionRegistry !== '';
 	const owner = account?.address ?? null;
 	const { reads, refresh } = useAllowances({ client, isConfigured, owner });
 	const {

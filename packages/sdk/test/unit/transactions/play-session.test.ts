@@ -250,7 +250,11 @@ describe('play session opening', () => {
 	});
 
 	it('rejects a missing config, no coin, a repeated coin and a zero stake limit', () => {
-		expect(open({ config: TEST_CONFIG })).toThrow(TypeError);
+		expect(
+			open({
+				config: { ...CONFIG, packageIds: { ...CONFIG.packageIds, playSession: '' } },
+			}),
+		).toThrow(TypeError);
 		expect(open({ coins: [] })).toThrow(TypeError);
 		// The short form of the same coin type is still a repeat.
 		expect(open({ coins: [{ coinType: SUI_TYPE_ARG }, { coinType: '0x2::sui::SUI' }] })).toThrow(

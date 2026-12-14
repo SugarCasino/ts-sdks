@@ -404,7 +404,7 @@ Scaling:
 
 A play session lets a key held by your app place standard game bets without a wallet prompt. The player's wallet (the owner) signs one opening transaction. It creates the session's terms and, for each coin, a native Sui allowance bound to Sugar whose spender is the session key. Each bet then draws its stake from the owner's address balance through that allowance, and the game pays the owner. The session key only pays gas.
 
-Play sessions are published on testnet only, where the SDK has default ids. On another network, configure them:
+Play sessions are published on testnet only, where the SDK has default ids. On mainnet both ids are empty strings until you configure them:
 
 ```ts
 const client = new SuiGrpcClient({ network, baseUrl }).$extend(

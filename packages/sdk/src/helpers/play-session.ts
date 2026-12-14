@@ -39,7 +39,7 @@ export type ResolvedPlaySessionConfig = {
 export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessionConfig {
 	const packageId = config.packageIds.playSession;
 	const registryId = config.objectIds.playSessionRegistry;
-	if (packageId == null || registryId == null) {
+	if (packageId === '' || registryId === '') {
 		throw new TypeError(
 			'Play sessions need packageIds.playSession and objectIds.playSessionRegistry in the config.',
 		);

@@ -24,7 +24,13 @@ describe('coinflip transaction builder', () => {
 			coinType: SUI_TYPE_ARG,
 			stake: 1_000,
 			side: 'heads',
-			config: { ...TEST_CONFIG, packageIds: { nftV1: TEST_CONFIG.packageIds.nftV1 } },
+			config: {
+				...TEST_CONFIG,
+				packageIds: {
+					nftV1: TEST_CONFIG.packageIds.nftV1,
+					playSession: TEST_CONFIG.packageIds.playSession,
+				},
+			},
 		});
 
 		expect(getFirstMockArg(playV2)).not.toHaveProperty('package');

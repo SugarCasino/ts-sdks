@@ -53,8 +53,8 @@ export function resolveSugarConfig({
 	const resolvedPackageIds = { ...packageIds, ...config.packageIds };
 	const resolvedObjectIds = { ...objectIds, ...config.objectIds };
 
-	assertSuiObjectIds('package', resolvedPackageIds);
-	assertSuiObjectIds('object', resolvedObjectIds);
+	assertSuiObjectIds('package', resolvedPackageIds, packageIds);
+	assertSuiObjectIds('object', resolvedObjectIds, objectIds);
 
 	return {
 		packageIds: resolvedPackageIds,
@@ -80,8 +80,13 @@ export function resolvePriceInfoObjectId({ config, coinType }: WithConfig<WithCo
 function assertSuiObjectIds<T extends Record<string, string | undefined>>(
 	kind: 'package' | 'object',
 	ids: T,
+	defaults: Record<string, string | undefined>,
 ): asserts ids is T & { [K in keyof T]: Exclude<T[K], undefined> } {
 	for (const [name, id] of Object.entries(ids)) {
+		// An empty default marks a package not published on the network.
+		if (id === '' && defaults[name] === '') {
+			continue;
+		}
 		if (typeof id !== 'string' || !isValidSuiObjectId(id)) {
 			throw new TypeError(`Invalid ${kind} id configuration for ${name}`);
 		}
