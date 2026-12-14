@@ -40,7 +40,8 @@ describe('resolveSugarConfig', () => {
 			decimals: 6,
 			priceInfoObjectId: COINS.testnet.usdc.priceInfoObjectId,
 		});
-		expect(config.packageIds).toEqual({ nftV1: PACKAGE_IDS.testnet.nftV1 });
+		expect(config.packageIds).toEqual(PACKAGE_IDS.testnet);
+		expect(config.objectIds).toEqual(OBJECT_IDS.testnet);
 	});
 
 	it.each([{ decimals: 0 }, { priceInfoObjectId: COINS.testnet.usdc.priceInfoObjectId }])(

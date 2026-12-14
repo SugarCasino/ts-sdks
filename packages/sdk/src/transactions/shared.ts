@@ -7,20 +7,14 @@ import {
 	type TransactionResult,
 } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
-import { normalizeMoveArguments } from '../contracts/utils/index.js';
 import { resolvePriceInfoObjectId } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
-import {
-	addPlaySessionStake,
-	PLAY_SESSION_GAME_ARGUMENT_TYPES,
-	resolvePlaySessionConfig,
-} from '../helpers/play-session.js';
+import { addPlaySessionStake, resolvePlaySessionConfig } from '../helpers/play-session.js';
 import { checkSpendingLimit } from '../helpers/spending-limit.js';
 import type {
 	PlaySessionBetOptions,
 	SharedBetTransactionOptions,
-	StandardGame,
 	TransactionSenderOptions,
 	WithConfig,
 	WithPartner,
@@ -36,6 +30,24 @@ type StandardGamePlay<TGameArgs extends ReadonlyArray<unknown>> = (options: {
 		string,
 		bigint,
 		TransactionArgument,
+		bigint,
+		...TGameArgs,
+		Array<string>,
+		Array<Array<number>>,
+		string,
+	];
+	typeArguments: [string];
+}) => (tx: Transaction) => TransactionResult;
+
+/** Generated `play_with_session` helper: shared session bet arguments, then the game's own. */
+type StandardGamePlayWithSession<TGameArgs extends ReadonlyArray<unknown>> = (options: {
+	package?: string;
+	arguments: [
+		string,
+		string,
+		string,
+		TransactionArgument,
+		bigint,
 		bigint,
 		...TGameArgs,
 		Array<string>,
@@ -99,13 +111,19 @@ export function buildSharedStandardGameBetTransaction<
 	const TGameArgs extends ReadonlyArray<unknown>,
 >(
 	options: WithConfig<WithPartner<SharedBetTransactionOptions>>,
-	game: StandardGame,
 	play: StandardGamePlay<TGameArgs>,
+	playWithSession: StandardGamePlayWithSession<TGameArgs>,
 	packageId: string | undefined,
 	gameArgs: TGameArgs,
 ): Transaction {
 	if (options.session != null) {
-		return buildPlaySessionGameBetTransaction(options, options.session, game, packageId, gameArgs);
+		return buildPlaySessionGameBetTransaction(
+			options,
+			options.session,
+			playWithSession,
+			packageId,
+			gameArgs,
+		);
 	}
 	const { config, owner, coinType, stake, cashStake, betCount, useGasCoin } = options;
 	const tx = createBaseTransaction(options);
@@ -148,12 +166,12 @@ export function buildSharedStandardGameBetTransaction<
  * The game's `play_with_session`, signed by the session key: the stake comes from `owner`'s address
  * balance through the allowance and the game pays `owner` itself.
  */
-function buildPlaySessionGameBetTransaction(
+function buildPlaySessionGameBetTransaction<const TGameArgs extends ReadonlyArray<unknown>>(
 	options: WithConfig<SharedBetTransactionOptions>,
 	session: PlaySessionBetOptions,
-	game: StandardGame,
+	playWithSession: StandardGamePlayWithSession<TGameArgs>,
 	packageId: string | undefined,
-	gameArgs: ReadonlyArray<unknown>,
+	gameArgs: TGameArgs,
 ): Transaction {
 	const { config, owner, coinType, stake, cashStake, betCount, gasBudget } = options;
 	const playSession = resolvePlaySessionConfig(config);
@@ -176,13 +194,11 @@ function buildPlaySessionGameBetTransaction(
 		coinType: normalizedCoinType,
 		amount: resolvedCashStake,
 	});
-	tx.moveCall({
-		package: packageId ?? `@suigar/${game}`,
-		module: game,
-		function: 'play_with_session',
-		typeArguments: [normalizedCoinType],
-		arguments: normalizeMoveArguments(
-			[
+	tx.add(
+		playWithSession({
+			...optionalOptions({ package: packageId }),
+			typeArguments: [normalizedCoinType],
+			arguments: [
 				config.objectIds.sweetHouse,
 				playSession.registryId,
 				session.termsId,
@@ -190,27 +206,11 @@ function buildPlaySessionGameBetTransaction(
 				resolvedStake,
 				transactionAmount(betCount ?? 1),
 				...gameArgs,
-				tx.pure.vector('string', encodedMetadata.keys),
-				tx.pure.vector('vector<u8>', encodedMetadata.values),
+				encodedMetadata.keys,
+				encodedMetadata.values,
 				priceInfoObjectId,
-				tx.object.clock(),
-				tx.object.random(),
 			],
-			[
-				null,
-				null,
-				null,
-				null,
-				'u64',
-				'u64',
-				...PLAY_SESSION_GAME_ARGUMENT_TYPES[game],
-				null,
-				null,
-				null,
-				null,
-				null,
-			],
-		),
-	});
+		}),
+	);
 	return tx;
 }

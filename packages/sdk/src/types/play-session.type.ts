@@ -60,7 +60,7 @@ export type OpenPlaySessionOptions = TransactionSenderOptions & {
 	gasFloat?: number | bigint | undefined;
 	/**
 	 * Name stored in each allowance, to tell sessions apart, for example the device. Defaults to
-	 * `Sugar play session`.
+	 * `Sugar play session`, and fits in 63 bytes.
 	 */
 	name?: string | undefined;
 };

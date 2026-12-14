@@ -25,6 +25,22 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 		},
 	},
 	{
+		package: TESTNET_PACKAGE_IDS.playSession,
+		packageName: 'play-session',
+		modules: {
+			play_session: {
+				functions: [
+					'open_session',
+					'authorize_coin',
+					'seal_session',
+					'end_session',
+					'stake',
+					'stake_none',
+				],
+			},
+		},
+	},
+	{
 		package: '@suigar/core',
 		packageName: 'core',
 		modules: {
@@ -60,7 +76,7 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 		modules: {
 			coinflip: {
 				types: ['CoinFlipSettingsKey', 'Parameters'],
-				functions: ['play_v2'],
+				functions: ['play_v2', 'play_with_session'],
 			},
 		},
 	},
@@ -70,7 +86,7 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 		modules: {
 			keno: {
 				types: ['KenoSettingsKey', 'Parameters'],
-				functions: ['play_v2'],
+				functions: ['play_v2', 'play_with_session'],
 			},
 		},
 	},
@@ -80,7 +96,7 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 		modules: {
 			limbo: {
 				types: ['LimboSettingsKey', 'Parameters'],
-				functions: ['play_v2'],
+				functions: ['play_v2', 'play_with_session'],
 			},
 		},
 	},
@@ -90,7 +106,7 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 		modules: {
 			plinko: {
 				types: ['PlinkoSettingsKey', 'PlinkoConfig', 'Parameters'],
-				functions: ['play_v2'],
+				functions: ['play_v2', 'play_with_session'],
 			},
 		},
 	},
@@ -118,7 +134,7 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 		modules: {
 			range: {
 				types: ['RangeSettingsKey', 'Parameters'],
-				functions: ['play_v2'],
+				functions: ['play_v2', 'play_with_session'],
 			},
 		},
 	},
@@ -128,7 +144,7 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 		modules: {
 			soccer: {
 				types: ['SoccerSettingsKey', 'SoccerConfig', 'Parameters'],
-				functions: ['play_v2'],
+				functions: ['play_v2', 'play_with_session'],
 			},
 		},
 	},
@@ -138,7 +154,7 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 		modules: {
 			wheel: {
 				types: ['WheelSettingsKey', 'WheelConfig', 'Parameters'],
-				functions: ['play_v2'],
+				functions: ['play_v2', 'play_with_session'],
 			},
 		},
 	},

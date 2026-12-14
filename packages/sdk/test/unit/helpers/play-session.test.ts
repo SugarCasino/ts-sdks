@@ -45,7 +45,7 @@ function allowanceContent({
 			start_timestamp_ms: null,
 			expiration_timestamp_ms: 1_900_000_000_000n,
 			rate_limit: null,
-			name: 'Sugar play session',
+			name: `${SESSION_KEY.slice(2)} Sugar play session`,
 		},
 		current_spend: 40n,
 	}).toBytes();

@@ -404,7 +404,7 @@ Scaling:
 
 A play session lets a key held by your app place standard game bets without a wallet prompt. The player's wallet (the owner) signs one opening transaction. It creates the session's terms and, for each coin, a native Sui allowance bound to Sugar whose spender is the session key. Each bet then draws its stake from the owner's address balance through that allowance, and the game pays the owner. The session key only pays gas.
 
-The play session package is not published yet, so the SDK has no default ids. Configure them:
+Play sessions are published on testnet only, where the SDK has default ids. On another network, configure them:
 
 ```ts
 const client = new SuiGrpcClient({ network, baseUrl }).$extend(
@@ -454,7 +454,7 @@ const { termsId, allowances } = found;
 - `expiresAtMs` is optional and defaults to one day from now. Every session ends: there is no way to open one without an expiry.
 - `gasFloat` sends SUI to the session key so that it can pay gas.
 - `revoke` deletes earlier allowances in the same transaction. An owner can hold one live session per device: pass only the ended or expired ones to keep the others.
-- `name` is stored in each allowance and read back by `getPlaySessionAllowances` and `getPlaySession`, to tell sessions apart. It defaults to `Sugar play session`.
+- `name` is stored in each allowance and read back by `getPlaySessionAllowances` and `getPlaySession`, to tell sessions apart. It defaults to `Sugar play session` and must fit in 63 bytes, or the builder throws `RangeError`.
 - `metadata` and the extension's `partner` are pinned in the terms and added to every bet of the session. A session bet cannot carry `partner` itself.
 
 Bet with the session key by passing `session` to `createGameBet`:

@@ -33,12 +33,12 @@ A play session lets a browser-held session key place standard bets without a wal
 
 On `/standard`, the **Bet with the play session** switch is enabled when the connected wallet has a session in this browser for the selected coin. When it is on, the bet passes `session` (the session key's address and what `getPlaySession` returned) to `client.sugar.tx.createGameBet()` and the session key signs and executes it through the app's Sui client. The stake comes from the owner's address balance and the payout goes to the owner. The code preview shows the `session` option and the session-key signing.
 
-Play sessions have no SDK defaults yet. Without the env vars below, `/session` says so and stays disabled, the switch stays hidden, and the playground keeps its testnet defaults.
+The playground uses the SDK's testnet play session ids. The env vars below replace them, for example with a local deployment:
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID` | `config.packageIds.playSession` |
-| `NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID` | `config.objectIds.playSessionRegistry` |
+| `NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID` | Optional `config.packageIds.playSession` |
+| `NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID` | Optional `config.objectIds.playSessionRegistry` |
 | `NEXT_PUBLIC_SUGAR_PLAY_SESSION_ORIGINAL_PACKAGE_ID` | Optional `config.packageIds.playSessionOriginal`, the first version of an upgraded play session package |
 | `NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS` | Optional `game=packageId` pairs separated by commas, such as `coinflip=0x…,limbo=0x…`, for standard game packages with `play_with_session`. Without them, session bets target the MVR names `@suigar/<game>`. |
 | `NEXT_PUBLIC_SUI_GRPC_URL` | Optional gRPC URL that replaces `https://fullnode.testnet.sui.io:443` |

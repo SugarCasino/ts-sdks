@@ -15,7 +15,11 @@ export async function loadTransactionModuleWithMock<TModule extends Record<strin
 	transactionModulePath: string,
 ) {
 	vi.resetModules();
-	vi.doMock(contractPath, () => mockExports);
+	// Every game builder also imports the session entry, which these tests do not call.
+	vi.doMock(contractPath, () => ({
+		playWithSession: createUnusedContractCallMock(),
+		...mockExports,
+	}));
 	return vi.importActual<TModule>(transactionModulePath);
 }
 

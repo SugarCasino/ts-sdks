@@ -147,11 +147,14 @@ describe('play session opening', () => {
 		]);
 		// The partner is pinned in the terms.
 		const openSession = getMoveCall(data, 1);
-		expect(bcs.vector(bcs.string()).parse(pureBytes(tx, openSession.arguments[2]))).toEqual([
+		expect(bcs.vector(bcs.string()).parse(pureBytes(tx, openSession.arguments[3]))).toEqual([
 			'partner',
 		]);
 		const propose = getMoveCall(data, 3);
-		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe('Sugar · iPhone');
+		// `open_session` and the allowance carry the same name, which starts with the session address.
+		const allowanceName = `${SESSION_KEY.slice(2)} Sugar · iPhone`;
+		expect(bcs.string().parse(pureBytes(tx, openSession.arguments[2]))).toBe(allowanceName);
+		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe(allowanceName);
 		expect(bcs.option(bcs.u256()).parse(pureBytes(tx, propose.arguments[2]))).toBe('1000');
 		expect(bcs.option(bcs.u64()).parse(pureBytes(tx, propose.arguments[4]))).toBe('1900000000000');
 		// The deposit goes to the owner's address balance and the gas float to the session key.
@@ -180,7 +183,9 @@ describe('play session opening', () => {
 		]);
 		const data = tx.getData();
 		const propose = getMoveCall(data, 2);
-		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe('Sugar play session');
+		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe(
+			`${SESSION_KEY.slice(2)} Sugar play session`,
+		);
 		expect(bcs.option(bcs.u256()).parse(pureBytes(tx, propose.arguments[2]))).toBe(
 			U256_MAX.toString(),
 		);
@@ -232,7 +237,7 @@ describe('play session opening', () => {
 		]);
 	});
 
-	it('rejects a missing config, no coin, a repeated coin and a zero stake limit', () => {
+	it('rejects a missing config, no coin, a repeated coin, a zero stake limit and a long name', () => {
 		expect(open({ config: TEST_CONFIG })).toThrow(TypeError);
 		expect(open({ coins: [] })).toThrow(TypeError);
 		// The short form of the same coin type is still a repeat.
@@ -240,6 +245,8 @@ describe('play session opening', () => {
 			TypeError,
 		);
 		expect(open({ coins: [{ coinType: SUI_TYPE_ARG, stakeLimit: 0 }] })).toThrow(RangeError);
+		expect(open({ name: 'a'.repeat(63) })).not.toThrow();
+		expect(open({ name: 'a'.repeat(64) })).toThrow(RangeError);
 	});
 });
 

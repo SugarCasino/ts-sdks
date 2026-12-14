@@ -4,11 +4,21 @@
 import type { ClientWithCoreApi } from '@mysten/sui/client';
 import type { Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
+import {
+	authorizeCoin,
+	endSession,
+	openSession,
+	sealSession,
+} from '../contracts/play-session/play_session.js';
 import { none } from '../contracts/stdlib/option.js';
 import { proposeForApp, RateLimit, revoke as revokeAllowance } from '../contracts/sui/allowance.js';
 import { Balance, sendFunds } from '../contracts/sui/balance.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
-import { playSessionCall, resolvePlaySessionConfig, U256_MAX } from '../helpers/play-session.js';
+import {
+	playSessionAllowanceName,
+	resolvePlaySessionConfig,
+	U256_MAX,
+} from '../helpers/play-session.js';
 import type {
 	EndPlaySessionOptions,
 	OpenPlaySessionOptions,
@@ -99,7 +109,7 @@ export function buildOpenPlaySessionTransaction(
 		partner,
 		revoke = [],
 		gasFloat,
-		name,
+		name = DEFAULT_SESSION_NAME,
 	} = options;
 	const playSession = resolvePlaySessionConfig(config);
 	const session = normalizeSuiAddress(options.session);
@@ -112,19 +122,17 @@ export function buildOpenPlaySessionTransaction(
 	}
 	const expiration = transactionAmount(expiresAtMs ?? Date.now() + DEFAULT_DURATION_MS);
 	const tx = createBaseTransaction(options);
-	const registry = tx.object(playSession.registryId);
+	const allowanceName = playSessionAllowanceName({ session, name });
 
 	addRevocations(tx, { allowances: revoke });
 	// The partner and any other attribution are pinned here: a session bet cannot carry them.
 	const pinned = encodeBetMetadata({ metadata, partner });
-	const terms = playSessionCall(tx, playSession, 'open_session', {
-		arguments: [
-			registry,
-			tx.pure.address(session),
-			tx.pure.vector('string', pinned.keys),
-			tx.pure.vector('vector<u8>', pinned.values),
-		],
-	});
+	const terms = tx.add(
+		openSession({
+			package: playSession.packageId,
+			arguments: [playSession.registryId, session, allowanceName, pinned.keys, pinned.values],
+		}),
+	);
 	for (const { coinType, stakeLimit } of entries) {
 		const limit = stakeLimit == null ? U256_MAX : transactionAmount(stakeLimit);
 		if (limit === 0n) {
@@ -135,15 +143,18 @@ export function buildOpenPlaySessionTransaction(
 		const proposal = tx.add(
 			proposeForApp({
 				typeArguments: [balanceType(coinType), playSession.appType],
-				arguments: [name ?? DEFAULT_SESSION_NAME, session, limit, null, expiration, rateLimit],
+				arguments: [allowanceName, session, limit, null, expiration, rateLimit],
 			}),
 		);
-		playSessionCall(tx, playSession, 'authorize_coin', {
-			typeArguments: [coinType],
-			arguments: [registry, terms, proposal, tx.object.clock()],
-		});
+		tx.add(
+			authorizeCoin({
+				package: playSession.packageId,
+				typeArguments: [coinType],
+				arguments: [playSession.registryId, terms, proposal],
+			}),
+		);
 	}
-	playSessionCall(tx, playSession, 'seal_session', { arguments: [terms] });
+	tx.add(sealSession({ package: playSession.packageId, arguments: [terms] }));
 
 	const float = gasFloat == null ? 0n : transactionAmount(gasFloat);
 	for (const { coinType, deposit } of entries) {
@@ -187,10 +198,13 @@ export function buildEndPlaySessionTransaction(
 	const playSession = resolvePlaySessionConfig(config);
 	const tx = createBaseTransaction({ owner: session, gasBudget: gasBudget ?? END_GAS_BUDGET });
 	for (const { coinType, allowanceId } of allowances) {
-		playSessionCall(tx, playSession, 'end_session', {
-			typeArguments: [normalizeStructTag(coinType)],
-			arguments: [tx.object(termsId), tx.object(allowanceId)],
-		});
+		tx.add(
+			endSession({
+				package: playSession.packageId,
+				typeArguments: [normalizeStructTag(coinType)],
+				arguments: [termsId, allowanceId],
+			}),
+		);
 	}
 	if (refund == null) {
 		return tx;
