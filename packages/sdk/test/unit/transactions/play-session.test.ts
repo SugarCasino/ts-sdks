@@ -376,6 +376,23 @@ describe('play session bets', () => {
 		]);
 	});
 
+	it('rejects a metadata value above 64 encoded bytes, which only session bets limit', () => {
+		const bet = (note: string, session?: typeof SESSION) => () =>
+			buildCoinflipTransaction({
+				owner: OWNER,
+				coinType: SUI_TYPE_ARG,
+				stake: 1_000n,
+				side: 'tails',
+				metadata: { note },
+				session,
+				config: CONFIG,
+			});
+
+		expect(bet('é'.repeat(32), SESSION)).not.toThrow();
+		expect(bet('é'.repeat(32) + 'z', SESSION)).toThrow(RangeError);
+		expect(bet('é'.repeat(32) + 'z')).not.toThrow();
+	});
+
 	it('uses a zero stake for a free-bet-only bet', () => {
 		const tx = buildKenoTransaction({
 			owner: OWNER,

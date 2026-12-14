@@ -474,7 +474,7 @@ await client.signAndExecuteTransaction({ signer: sessionKey, transaction: betTx 
 - `session` takes what `getPlaySession` returned; the bet spends the allowance of its coin type. A paused allowance aborts the bet.
 - The transaction sender is the session key. `owner` stays the player: the stake comes from the owner's address balance and the payout goes to the owner.
 - `cashStake: 0` makes a bet paid only by the owner's free bet.
-- Metadata keys must be allowed by the session registry. Every other key aborts the bet.
+- Metadata keys must be allowed by the session registry. Every other key aborts the bet. A value above 64 encoded bytes throws `RangeError`.
 - The bet calls the game's `play_with_session`, which exists only in game package versions upgraded for play sessions.
 
 Pause, resume and close:

@@ -4,6 +4,7 @@
 import { type ClientWithCoreApi, ObjectError, type SuiClientTypes } from '@mysten/sui/client';
 import type { Transaction, TransactionResult } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
+import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 import { stake, stakeNone } from '../contracts/play-session/play_session.js';
 import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
 import type {
@@ -22,6 +23,8 @@ const ALLOWANCE_CAP_TYPE = normalizeStructTag(AllowanceCap.name.replace(/<.*>$/u
 const ZERO_ADDRESS = normalizeSuiAddress('0x0');
 /** A bet sent this close to the expiry can land after it, and the local clock can be late. */
 const EXPIRY_MARGIN_MS = 60_000;
+/** Longest allowance name the framework accepts, in UTF-8 bytes. */
+const MAX_ALLOWANCE_NAME_BYTES = 128;
 
 /** Largest u256, the lifetime cap of an allowance without a stake limit: the cap is required. */
 export const U256_MAX = (1n << 256n) - 1n;
@@ -52,6 +55,32 @@ export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessi
 		appType: normalizeStructTag(`${originalPackageId}::${PLAY_SESSION_MODULE}::SugarPlay`),
 		termsType: normalizeStructTag(`${originalPackageId}::${PLAY_SESSION_MODULE}::SessionTerms`),
 	};
+}
+
+/** What `open_session` makes the name of every allowance of `session` start with. */
+function allowanceNamePrefix(session: string): string {
+	return normalizeSuiAddress(session).slice(2);
+}
+
+/** The given allowance name once checked, or the session address and a fresh 16-byte suffix. */
+export function resolveAllowanceName({
+	session,
+	allowanceName,
+}: {
+	session: string;
+	allowanceName?: string | undefined;
+}): string {
+	const prefix = allowanceNamePrefix(session);
+	const name = allowanceName ?? `${prefix}${bytesToHex(randomBytes(16))}`;
+	if (
+		!name.startsWith(prefix) ||
+		new TextEncoder().encode(name).length > MAX_ALLOWANCE_NAME_BYTES
+	) {
+		throw new RangeError(
+			'The allowance name must start with the session address without 0x and fit in 128 bytes.',
+		);
+	}
+	return name;
 }
 
 /**
@@ -261,7 +290,7 @@ export async function findPlaySession(
 	// A paused allowance has no spender, but `open_session` makes its name start with the session address.
 	const found =
 		allowances.find(({ spender }) => spender === address) ??
-		allowances.find(({ name }) => name.startsWith(address.slice(2)));
+		allowances.find(({ name }) => name.startsWith(allowanceNamePrefix(address)));
 	if (found == null) {
 		return null;
 	}

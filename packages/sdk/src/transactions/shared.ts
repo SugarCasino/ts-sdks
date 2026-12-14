@@ -8,7 +8,7 @@ import {
 } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
 import { resolvePriceInfoObjectId } from '../helpers/config.js';
-import { encodeBetMetadata } from '../helpers/metadata.js';
+import { encodeBetMetadata, encodeSessionBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
 import { addPlaySessionStake, resolvePlaySessionConfig } from '../helpers/play-session.js';
 import { checkSpendingLimit } from '../helpers/spending-limit.js';
@@ -184,7 +184,7 @@ function buildPlaySessionGameBetTransaction<const TGameArgs extends ReadonlyArra
 		throw new RangeError('A play session bet cannot withdraw more than its stake.');
 	}
 	// The registry accepts only its own metadata keys; the partner was pinned when the session opened.
-	const encodedMetadata = encodeBetMetadata({ metadata: options.metadata });
+	const encodedMetadata = encodeSessionBetMetadata(options.metadata);
 	const priceInfoObjectId = resolvePriceInfoObjectId({ config, coinType: normalizedCoinType });
 
 	const sessionStake = addPlaySessionStake(tx, {

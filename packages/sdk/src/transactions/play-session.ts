@@ -4,7 +4,6 @@
 import type { ClientWithCoreApi } from '@mysten/sui/client';
 import type { Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
-import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 import {
 	authorizeCoin,
 	endSession,
@@ -17,8 +16,12 @@ import { none } from '../contracts/stdlib/option.js';
 import { proposeForApp, RateLimit, revoke as revokeAllowance } from '../contracts/sui/allowance.js';
 import { Balance, sendFunds } from '../contracts/sui/balance.js';
 import { resolveSupportedCoin } from '../helpers/config.js';
-import { encodeBetMetadata } from '../helpers/metadata.js';
-import { resolvePlaySessionConfig, U256_MAX } from '../helpers/play-session.js';
+import { encodePinnedMetadata } from '../helpers/metadata.js';
+import {
+	resolveAllowanceName,
+	resolvePlaySessionConfig,
+	U256_MAX,
+} from '../helpers/play-session.js';
 import type {
 	EndPlaySessionOptions,
 	OpenPlaySessionOptions,
@@ -37,23 +40,7 @@ const END_GAS_BUDGET = 20_000_000n;
 /** Longest session `play_session` accepts (`EExpiryTooLate`). */
 const MAX_DURATION_MS = 90 * 86_400_000;
 const DEFAULT_DURATION_MS = 30 * 86_400_000;
-/** Longest allowance name the framework accepts, in UTF-8 bytes. */
-const MAX_ALLOWANCE_NAME_BYTES = 128;
-const MAX_PINNED_PAIRS = 8;
-const MAX_METADATA_VALUE_BYTES = 64;
-/** Pinned metadata keys `play_session` accepts (`EInvalidMetadataKey`): 1 to 64 of `[a-z0-9_]`. */
-const METADATA_KEY_PATTERN = /^[a-z0-9_]{1,64}$/u;
-/**
- * `play_session` adds this key to every session bet and refuses it as a pinned key
- * (`EReservedMetadataKey`).
- */
-const SESSION_BET_METADATA_KEY = 'play_session';
 const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
-
-/** Bind each opening to the session address and a fresh 16-byte suffix. */
-function randomAllowanceName(prefix: string) {
-	return `${prefix}${bytesToHex(randomBytes(16))}`;
-}
 
 const balanceType = (coinType: string) =>
 	normalizeStructTag(Balance.typeTag({ typeArguments: [coinType] }));
@@ -129,16 +116,7 @@ export function buildOpenPlaySessionTransaction(
 		gasFloat,
 	} = options;
 	const session = normalizeSuiAddress(options.session);
-	const prefix = session.slice(2);
-	const allowanceName = options.allowanceName ?? randomAllowanceName(prefix);
-	if (
-		!allowanceName.startsWith(prefix) ||
-		new TextEncoder().encode(allowanceName).length > MAX_ALLOWANCE_NAME_BYTES
-	) {
-		throw new RangeError(
-			'The allowance name must start with the session address without 0x and fit in 128 bytes.',
-		);
-	}
+	const allowanceName = resolveAllowanceName({ session, allowanceName: options.allowanceName });
 	const playSession = resolvePlaySessionConfig(config);
 	// Only configured coins: an allowance in another coin could never stake.
 	const entries = coins.map((coin) => {
@@ -160,21 +138,7 @@ export function buildOpenPlaySessionTransaction(
 
 	addRevocations(tx, { allowances: revoke });
 	// The partner and any other attribution are pinned here: a session bet cannot carry them.
-	const pinned = encodeBetMetadata({ metadata, partner });
-	if (pinned.keys.length > MAX_PINNED_PAIRS) {
-		throw new RangeError('A session supports at most 8 pinned pairs including the partner.');
-	}
-	if (pinned.values.some((value) => value.length > MAX_METADATA_VALUE_BYTES)) {
-		throw new RangeError('Each pinned metadata value must fit in 64 bytes.');
-	}
-	for (const key of pinned.keys) {
-		if (!METADATA_KEY_PATTERN.test(key)) {
-			throw new TypeError(`Pinned metadata key "${key}" must be 1 to 64 of a-z, 0-9 and _.`);
-		}
-		if (key === SESSION_BET_METADATA_KEY) {
-			throw new TypeError(`Metadata key "${key}" is reserved: every session bet carries it.`);
-		}
-	}
+	const pinned = encodePinnedMetadata({ metadata, partner });
 	const terms = tx.add(
 		openSession({
 			package: playSession.packageId,
