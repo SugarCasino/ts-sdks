@@ -97,10 +97,13 @@ Accessory codegen runs directly with Node and uses [SVGO](https://github.com/svg
 
 - Show visual changes enlarged and at the size consumers will display them.
 - Storybook controls must affect the preview.
-- Component props: use `satisfies Meta<typeof Component>` and `StoryObj<typeof meta>`.
+- Write stories in CSF 4: `preview.meta({ ... })` from `.storybook/preview.js` and `meta.story({ ... })`.
+- Component props: pass `component` to `preview.meta`.
 - Species previews: use custom argument types.
-- Fixed demos: use `satisfies Meta` without a component.
+- Fixed demos: use `preview.meta` without a component.
 - Hide Controls for fixed demos and catalogue docs.
+- Unit tests render a story with `Story.Component`, which applies the preview decorators.
+- Storybook docgen reads `@typescript/typescript6` (`typescript.docgenSpecifier` in `.storybook/main.ts`) because TypeScript 7.0 has no docgen API. Remove both once the catalog uses TypeScript 7.1.
 
 Browser tests:
 

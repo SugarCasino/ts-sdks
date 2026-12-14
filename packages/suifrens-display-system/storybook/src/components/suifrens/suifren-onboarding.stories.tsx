@@ -1,19 +1,17 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { buildRunnerAccessories } from '@sugarcasino/suifrens-display-system/kits';
+import preview from '../../../.storybook/preview.js';
 import { CataloguePreview } from './CataloguePreview.js';
 
-const meta = {
+const meta = preview.meta({
 	title: 'Suifrens/Onboarding',
 	component: Onboarding,
 	tags: ['!autodocs'],
-} satisfies Meta<typeof Onboarding>;
-
-export default meta;
+});
 
 const steps = [
 	{
@@ -108,4 +106,4 @@ function Onboarding() {
 	);
 }
 
-export const GettingStarted: StoryObj<typeof meta> = { render: () => <Onboarding /> };
+export const GettingStarted = meta.story({ render: () => <Onboarding /> });

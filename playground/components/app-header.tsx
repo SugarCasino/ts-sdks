@@ -137,7 +137,7 @@ export function AppHeader({
 					width={36}
 					height={36}
 					className="size-8 md:hidden"
-					priority
+					preload
 				/>
 				<Image
 					src={withBasePath('/logo/logo-full.svg')}
@@ -145,7 +145,7 @@ export function AppHeader({
 					width={254}
 					height={93}
 					className="hidden w-auto md:block md:h-10"
-					priority
+					preload
 				/>
 			</Link>
 
