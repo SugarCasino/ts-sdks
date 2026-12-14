@@ -120,7 +120,7 @@ describe('createPasskeyWallet', () => {
 			name: 'My App',
 			icon,
 		});
-		expect(createWallet().name).toBe('Passkey');
+		expect(createWallet().name).toBe('Sign in with Passkey');
 		expect(createWallet().icon).toMatch(/^data:image\/svg\+xml;base64,/u);
 	});
 

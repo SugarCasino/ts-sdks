@@ -6,7 +6,10 @@ import type { PasskeyWalletOptions } from './types.js';
 import { PasskeyWallet } from './wallet.js';
 
 /** Registers a passkey wallet with the Wallet Standard, so dApp Kit lists it with the other wallets. */
-export function registerPasskeyWallet(options: PasskeyWalletOptions) {
+export function registerPasskeyWallet(options: PasskeyWalletOptions): {
+	wallet: PasskeyWallet;
+	unregister: () => void;
+} {
 	const wallet = new PasskeyWallet(options);
 	const unregisterWallet = getWallets().register(wallet);
 	const unregister = () => {

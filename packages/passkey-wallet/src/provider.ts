@@ -35,7 +35,7 @@ export class WebAuthnProvider implements PasskeyProvider {
 	}
 
 	/** The passkey the user created or picked, once known. */
-	get credentialId() {
+	get credentialId(): Uint8Array | undefined {
 		return this.#credentialId;
 	}
 
