@@ -7,15 +7,15 @@ packages:
 
 catalogs:
   cryptography:
-    '@noble/ciphers': ^2.4.0
+    '@noble/ciphers': ^2.5.0
     '@noble/curves': ^2.5.0
     '@noble/hashes': ^2.5.0
     '@scure/base': ^2.4.0
-    '@scure/bip39': ^2.4.0
+    '@scure/bip39': ^2.5.0
   frontend:
     'clsx': ^2.1.1
     'idb-keyval': ^6.3.0
-    'lucide-react': ^1.89.0
+    'lucide-react': ^1.91.0
     'react': ^19.3.1
     'react-dom': ^19.3.1
     'tailwind-merge': ^3.7.3
@@ -36,7 +36,7 @@ catalogs:
     'happy-dom': ^21.0.4
     'react-doctor': ^0.9.23
     'tailwindcss': ^4.3.5
-    'tsdown': ^0.23.9
+    'tsdown': ^0.23.10
     'vite': ^8.4.2
     'vitest': ^5.1.2
     'yargs': ^18.2.1

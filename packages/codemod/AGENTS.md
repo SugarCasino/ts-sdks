@@ -34,5 +34,5 @@ pnpm --filter @sugarcasino/codemod exec codemod workflow run -w . --workflow-nam
 - Add `input.tsx` and `expected.tsx` under `test/fixtures/<identifier>/<case>/`. These files represent source code across SDK versions.
 - Preserve formatting that a test case exercises, such as a statement boundary after a removed import.
 - Add `changes.json` with the case's change counts from `countChange`, `{}` when nothing changes. `test/workflow.test.ts` runs each case through its migration's workflow with `codemod/testing` and compares the files and the counts.
-- Keep `host: 'quickjs'` in `runWorkflow`: it runs the workflow in the CLI runtime. The default Node.js host has no semantic analysis, so `references()` and `definition()` find nothing.
+- Keep `host: 'quickjs'` in `runWorkflow`: it runs the workflow in the CLI runtime. The default Node.js host has no semantic analysis, so the `codemod/semantic` lookups throw.
 - Cover CLI behavior in `test/cli.test.ts`: dry runs, applying a migration, and running it again on the migrated source.
