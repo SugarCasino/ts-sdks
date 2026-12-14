@@ -26,16 +26,8 @@ export class PasskeyWalletError extends Error {
 /** The user closed or refused the passkey prompt, or it timed out. Retrying asks again. */
 export class PasskeyCancelledError extends PasskeyWalletError {}
 
-/** The passkey manager does not support the WebAuthn PRF extension, so it cannot unlock a wallet. */
-export class PasskeyPrfUnsupportedError extends PasskeyWalletError {}
-
-/** The chosen passkey opens another wallet than the connected one. */
-export class PasskeyWalletMismatchError extends PasskeyWalletError {}
-
 Object.defineProperty(PasskeyWalletError.prototype, ERROR_BRAND, { value: true });
 
 // Literal names, as on built-in errors: minifiers rename classes.
 PasskeyWalletError.prototype.name = 'PasskeyWalletError';
 PasskeyCancelledError.prototype.name = 'PasskeyCancelledError';
-PasskeyPrfUnsupportedError.prototype.name = 'PasskeyPrfUnsupportedError';
-PasskeyWalletMismatchError.prototype.name = 'PasskeyWalletMismatchError';

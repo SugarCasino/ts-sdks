@@ -1,7 +1,7 @@
 {
 	"name": "@sugarcasino/passkey-wallet",
 	"version": "0.1.0-beta.0",
-	"description": "Sui Wallet Standard wallet unlocked by a passkey: create a self-custodial wallet or open it from a synced passkey, then sign without a prompt per transaction",
+	"description": "Sui Wallet Standard wallet backed by a native Sui passkey: create a self-custodial wallet or open it from a synced passkey, and sign every transaction with the passkey",
 	"keywords": [
 		"dapp-kit",
 		"passkey",
@@ -58,15 +58,12 @@
 	"dependencies": {
 		"@mysten/utils": "catalog:mysten",
 		"@mysten/wallet-standard": "catalog:mysten",
-		"@mysten/webcrypto-signer": "catalog:mysten",
-		"@noble/curves": "catalog:cryptography",
 		"@noble/hashes": "catalog:cryptography",
-		"@scure/base": "catalog:cryptography",
-		"@wallet-standard/ui": "^1.0.3",
-		"idb-keyval": "^6.3.0"
+		"@wallet-standard/ui": "^1.0.3"
 	},
 	"devDependencies": {
 		"@mysten/sui": "catalog:mysten",
+		"@noble/curves": "catalog:cryptography",
 		"@types/node": "catalog:typescript",
 		"@vitest/coverage-v8": "catalog:tooling",
 		"@wallet-standard/ui-registry": "^1.1.1",

@@ -1,6 +1,6 @@
 ---
 name: passkey-wallet
-description: Use when adding a self-custodial passkey wallet or passkey login to a Sui dApp with @sugarcasino/passkey-wallet, including registering it with dApp Kit, creating a wallet or connecting an existing passkey, signing and executing transactions, choosing the relying party ID, tuning session length or prompt timeout, or handling passkey errors. Use this whenever the user wants users to sign in or sign Sui transactions with Face ID, Touch ID, Windows Hello or a synced passkey instead of a browser extension wallet, even if they do not name the package.
+description: Use when adding a self-custodial passkey wallet or passkey login to a Sui dApp with @sugarcasino/passkey-wallet, including registering it with dApp Kit, creating a wallet or connecting an existing passkey, signing and executing transactions, choosing the relying party ID, connecting an existing passkey with one prompt, tuning the prompt timeout, or handling passkey errors. Use this whenever the user wants users to sign in or sign Sui transactions with Face ID, Touch ID, Windows Hello or a synced passkey instead of a browser extension wallet, even if they do not name the package.
 ---
 
 # @sugarcasino/passkey-wallet

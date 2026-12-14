@@ -1,7 +1,21 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { StandardConnectOutput } from '@mysten/wallet-standard';
+import type { StandardConnectInput, StandardConnectOutput } from '@mysten/wallet-standard';
+
+/**
+ * Input of the wallet's `standard:connect`. dApp Kit's `connectWallet()` passes its extra arguments
+ * through, so `findAddress` can be given there.
+ */
+export type PasskeyConnectInput = StandardConnectInput & {
+	/**
+	 * Picks the wallet's address among the candidates that one passkey signature leaves, for example
+	 * the one with transactions on chain. Return `null` when none is known: the wallet then asks for
+	 * the passkey a second time, which always identifies the address. Without it, opening an existing
+	 * passkey always asks twice.
+	 */
+	findAddress?: (candidates: ReadonlyArray<string>) => Promise<string | null | undefined>;
+};
 
 /** Name of the feature that creates a new passkey and connects its wallet. */
 export const PasskeyWalletCreate = 'passkey-wallet:create';

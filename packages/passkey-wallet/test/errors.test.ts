@@ -2,11 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import {
-	PasskeyCancelledError,
-	PasskeyWalletError,
-	PasskeyWalletMismatchError,
-} from '../src/errors.js';
+import { PasskeyCancelledError, PasskeyWalletError } from '../src/errors.js';
 
 describe('errors', () => {
 	it('names each error after its class', () => {
@@ -26,7 +22,6 @@ describe('errors', () => {
 		expect(error).toBeInstanceOf(PasskeyCancelledError);
 		expect(error).toBeInstanceOf(PasskeyWalletError);
 		expect(error).toBeInstanceOf(Error);
-		expect(error).not.toBeInstanceOf(PasskeyWalletMismatchError);
 	});
 
 	it('does not match other errors', () => {
