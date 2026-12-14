@@ -10,7 +10,7 @@ This Next.js app runs on Sui `testnet` and uses UI styles and theme tokens based
 - `/nft`: reads the configured factory and shows which NFT specifications the connected wallet owns directly
 - `/referral`: simulates and submits commission and level-up USD reward claims for the connected referrer wallet
 
-Without a connected wallet, the header's **Create passkey wallet** button creates a [`@sugarcasino/passkey-wallet`](../packages/passkey-wallet) wallet and connects it. An existing passkey connects from **Connect Wallet**.
+Without a connected wallet, the header's **Create passkey wallet** button creates a [`@sugarcasino/passkey-wallet`](../packages/passkey-wallet) wallet and connects it. An existing passkey connects from **Connect Wallet**. It asks for the passkey once when the wallet has a play session on chain, in any browser, and twice otherwise: one passkey signature leaves several candidate addresses, and `findAddress` picks the one that opened a session.
 
 ## Game controls
 

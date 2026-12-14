@@ -25,8 +25,8 @@ pnpm --dir packages/passkey-wallet/demo dev
 
 ## Public API
 
-- Keep app-wide options flat (`clients`), WebAuthn options in `webauthn` (`rpName`, `rpId`, `promptTimeoutMs`) and wallet-list appearance in `wallet` (`name`, `icon`).
-- Per-user values belong to the method that uses them, such as `create({ label })` and `connect({ findAddress })`.
+- Keep app-wide options flat (`clients`, `findAddress`), WebAuthn options in `webauthn` (`rpName`, `rpId`, `promptTimeoutMs`) and wallet-list appearance in `wallet` (`name`, `icon`).
+- Per-user values belong to the method that uses them, such as `create({ label })`. `findAddress` is a wallet option because the dApp Kit connect modal calls `connectWallet({ wallet })` and cannot pass connect arguments.
 - Expose wallet actions beyond the Wallet Standard as `passkey-wallet:*` features with helpers that accept a `Wallet` or a `UiWallet`, as Enoki does. Keep their methods private on the class and export `PasskeyWallet` as a type only, so the helpers are the one way to call them. Never rename a feature: dApps detect the wallet by it.
 - Give every new option a default that keeps the current behavior, and validate numbers in the constructor.
 - Keep the package generic: no app-specific names, domains or copy in code, defaults or docs.
