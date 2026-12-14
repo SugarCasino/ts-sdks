@@ -260,7 +260,6 @@ Optional `config` input follows the public SDK extension override shape:
 		keno?: string;
 		limbo?: string;
 		playSession?: string;
-		playSessionOriginal?: string;
 		plinko?: string;
 		pvpCoinflip?: string;
 		range?: string;

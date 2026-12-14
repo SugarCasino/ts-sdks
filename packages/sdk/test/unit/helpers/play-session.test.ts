@@ -155,18 +155,17 @@ const find = (client: ClientWithCoreApi) =>
 	});
 
 describe('play session config', () => {
-	it('needs the package and the registry, and types SugarPlay with the original package', () => {
+	it('needs the package and the registry, and types SugarPlay with the package', () => {
 		expect(() => resolvePlaySessionConfig(TEST_CONFIG)).toThrow(TypeError);
 		const resolved = resolvePlaySessionConfig({
 			...TEST_CONFIG,
 			packageIds: {
 				...TEST_CONFIG.packageIds,
-				playSession: address('5'),
-				playSessionOriginal: PLAY_SESSION,
+				playSession: PLAY_SESSION,
 			},
 			objectIds: { ...TEST_CONFIG.objectIds, playSessionRegistry: address('3') },
 		});
-		expect(resolved.packageId).toBe(address('5'));
+		expect(resolved.packageId).toBe(PLAY_SESSION);
 		expect(resolved.appType).toBe(APP_TYPE);
 		expect(resolved.termsType).toBe(TERMS_TYPE);
 	});

@@ -29,7 +29,6 @@ import { getMoveCall } from './utils.js';
 
 const address = (fill: string) => normalizeSuiAddress(`0x${fill.repeat(64)}`);
 const PLAY_SESSION = address('1');
-const PLAY_SESSION_ORIGINAL = address('2');
 const REGISTRY = address('3');
 const OWNER = address('a');
 const SESSION_KEY = address('b');
@@ -40,7 +39,6 @@ const CONFIG = {
 	packageIds: {
 		...TEST_CONFIG.packageIds,
 		playSession: PLAY_SESSION,
-		playSessionOriginal: PLAY_SESSION_ORIGINAL,
 	},
 	objectIds: { ...TEST_CONFIG.objectIds, playSessionRegistry: REGISTRY },
 };
@@ -157,7 +155,7 @@ describe('play session opening', () => {
 		// The allowance is bound to SugarPlay of the package version that defined it.
 		expect(getMoveCall(data, 3).typeArguments).toEqual([
 			normalizeStructTag(`${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>`),
-			normalizeStructTag(`${PLAY_SESSION_ORIGINAL}::play_session::SugarPlay`),
+			normalizeStructTag(`${PLAY_SESSION}::play_session::SugarPlay`),
 		]);
 		// The allowance name binds the terms to this opening's allowances; the partner is pinned.
 		const openSession = getMoveCall(data, 1);

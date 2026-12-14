@@ -24,7 +24,6 @@ const configOverridesSchema = z
 				keno: z.string().min(1).optional(),
 				limbo: z.string().min(1).optional(),
 				playSession: z.string().min(1).optional(),
-				playSessionOriginal: z.string().min(1).optional(),
 				plinko: z.string().min(1).optional(),
 				pvpCoinflip: z.string().min(1).optional(),
 				range: z.string().min(1).optional(),

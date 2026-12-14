@@ -88,7 +88,7 @@ Layers:
 - A session bet is a standard game bet with the `session` option, routed by the shared builder to the game's `play_with_session`. Do not add a second bet entry point.
 - The play session package has no MVR name: codegen reads the testnet id in `src/configs/testnet/packages.ts`, and builders pass `packageIds.playSession` to the generated calls.
 - Session bets send only their own metadata: the registry rejects every other key, and `partner` is pinned in the terms when the session opens.
-- `SugarPlay` and `SessionTerms` keep the address of the package version that defined them (`packageIds.playSessionOriginal`); calls use the latest version (`packageIds.playSession`).
+- `resolvePlaySessionConfig` builds the `SugarPlay` and `SessionTerms` types from `packageIds.playSession`. That holds while the package is at version 1: after an upgrade, types keep the address of the version that defined them, so add that id before changing `playSession`, or existing sessions are no longer found.
 
 Unresolved PvP Coinflip lobbies: `client.sugar.getPvPCoinflipGames(options?)`.
 

@@ -32,13 +32,10 @@ export const U256_MAX = (1n << 256n) - 1n;
 export type ResolvedPlaySessionConfig = {
 	packageId: string;
 	registryId: string;
-	/** `SugarPlay`, the app type the allowances are bound to. */
 	appType: string;
-	/** `SessionTerms`, as created objects report it. */
 	termsType: string;
 };
 
-/** Play session ids of the config, or a `TypeError` naming what is missing. */
 export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessionConfig {
 	const packageId = config.packageIds.playSession;
 	const registryId = config.objectIds.playSessionRegistry;
@@ -47,13 +44,11 @@ export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessi
 			'Play sessions need packageIds.playSession and objectIds.playSessionRegistry in the config.',
 		);
 	}
-	// Types keep the address of the package version that first defined them.
-	const originalPackageId = config.packageIds.playSessionOriginal ?? packageId;
 	return {
 		packageId,
 		registryId,
-		appType: normalizeStructTag(`${originalPackageId}::${PLAY_SESSION_MODULE}::SugarPlay`),
-		termsType: normalizeStructTag(`${originalPackageId}::${PLAY_SESSION_MODULE}::SessionTerms`),
+		appType: normalizeStructTag(`${packageId}::${PLAY_SESSION_MODULE}::SugarPlay`),
+		termsType: normalizeStructTag(`${packageId}::${PLAY_SESSION_MODULE}::SessionTerms`),
 	};
 }
 

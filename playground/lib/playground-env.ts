@@ -10,7 +10,6 @@ type SugarConfigOverrides = NonNullable<NonNullable<Parameters<typeof sugar>[0]>
 export type PlaygroundEnv = {
 	grpcUrl?: string | undefined;
 	playSessionPackageId?: string | undefined;
-	playSessionOriginalPackageId?: string | undefined;
 	playSessionRegistryId?: string | undefined;
 	gamePackageIds?: string | undefined;
 };
@@ -47,7 +46,6 @@ export function parsePlaygroundEnv(env: PlaygroundEnv): {
 	config: SugarConfigOverrides;
 } {
 	const playSession = optional(env.playSessionPackageId);
-	const playSessionOriginal = optional(env.playSessionOriginalPackageId);
 	const playSessionRegistry = optional(env.playSessionRegistryId);
 	return {
 		grpcUrl: optional(env.grpcUrl),
@@ -55,7 +53,6 @@ export function parsePlaygroundEnv(env: PlaygroundEnv): {
 			packageIds: {
 				...parseGamePackageIds(env.gamePackageIds),
 				...(playSession == null ? {} : { playSession }),
-				...(playSessionOriginal == null ? {} : { playSessionOriginal }),
 			},
 			objectIds: playSessionRegistry == null ? {} : { playSessionRegistry },
 		},

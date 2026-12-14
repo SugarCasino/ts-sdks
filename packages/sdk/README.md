@@ -417,7 +417,7 @@ const client = new SuiGrpcClient({ network, baseUrl }).$extend(
 );
 ```
 
-After an upgrade of the play session package, set `packageIds.playSession` to the latest version and `packageIds.playSessionOriginal` to the first one, which defines the `SugarPlay` app type. Without these ids, every play session builder and read throws `TypeError`.
+Without these ids, every play session builder and read throws `TypeError`.
 
 Open a session with the owner's wallet:
 
