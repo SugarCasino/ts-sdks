@@ -29,6 +29,7 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 		packageName: 'play-session',
 		modules: {
 			play_session: {
+				types: ['SugarPlay', 'SessionTerms'],
 				functions: [
 					'open_session',
 					'authorize_coin',

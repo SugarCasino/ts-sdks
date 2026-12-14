@@ -50,15 +50,12 @@ export function resolveSugarConfig({
 	) {
 		throw new TypeError('Conflicting metadata for the same coin type in coins.sui and coins.usdc');
 	}
-	const resolvedPackageIds = { ...packageIds, ...config.packageIds };
-	const resolvedObjectIds = { ...objectIds, ...config.objectIds };
-
-	assertSuiObjectIds('package', resolvedPackageIds, packageIds);
-	assertSuiObjectIds('object', resolvedObjectIds, objectIds);
+	assertSuiObjectIds('package', config.packageIds ?? {});
+	assertSuiObjectIds('object', config.objectIds ?? {});
 
 	return {
-		packageIds: resolvedPackageIds,
-		objectIds: resolvedObjectIds,
+		packageIds: { ...packageIds, ...config.packageIds },
+		objectIds: { ...objectIds, ...config.objectIds },
 		coins: resolvedCoins,
 	};
 }
@@ -80,13 +77,8 @@ export function resolvePriceInfoObjectId({ config, coinType }: WithConfig<WithCo
 function assertSuiObjectIds<T extends Record<string, string | undefined>>(
 	kind: 'package' | 'object',
 	ids: T,
-	defaults: Record<string, string | undefined>,
 ): asserts ids is T & { [K in keyof T]: Exclude<T[K], undefined> } {
 	for (const [name, id] of Object.entries(ids)) {
-		// An empty default marks a package not published on the network.
-		if (id === '' && defaults[name] === '') {
-			continue;
-		}
 		if (typeof id !== 'string' || !isValidSuiObjectId(id)) {
 			throw new TypeError(`Invalid ${kind} id configuration for ${name}`);
 		}

@@ -1,8 +1,32 @@
 /**************************************************************
  * THIS FILE IS GENERATED AND SHOULD NOT BE MANUALLY MODIFIED *
  **************************************************************/
+import { MoveStruct, normalizeMoveArguments, type RawTransactionArgument } from '../utils/index.js';
+import { bcs } from '@mysten/sui/bcs';
 import { type Transaction, type TransactionArgument } from '@mysten/sui/transactions';
-import { normalizeMoveArguments, type RawTransactionArgument } from '../utils/index.js';
+import * as vec_set from './deps/0x0000000000000000000000000000000000000000000000000000000000000002/vec_set.js';
+import * as type_name from './deps/0x0000000000000000000000000000000000000000000000000000000000000001/type_name.js';
+const $moduleName =
+	'0x999803555a52789fc4b94768119ec3c6e127b0622d33f2532213af4770db239d::play_session';
+export const SugarPlay = new MoveStruct({
+	name: `${$moduleName}::SugarPlay`,
+	fields: {
+		dummy_field: bcs.bool(),
+	},
+});
+export const SessionTerms = new MoveStruct({
+	name: `${$moduleName}::SessionTerms`,
+	fields: {
+		id: bcs.Address,
+		registry: bcs.Address,
+		owner: bcs.Address,
+		session: bcs.Address,
+		pinned_keys: bcs.vector(bcs.string()),
+		pinned_values: bcs.vector(bcs.vector(bcs.u8())),
+		allowance_name: bcs.string(),
+		coins: vec_set.VecSet(type_name.TypeName),
+	},
+});
 export interface OpenSessionOptions {
 	package?: string;
 	arguments: [

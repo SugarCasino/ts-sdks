@@ -76,16 +76,16 @@ describe('resolveSugarConfig', () => {
 		});
 	});
 
-	it('accepts an empty id only where the network default is empty', () => {
-		const { packageIds, objectIds } = resolveSugarConfig({ network: 'mainnet' });
-		const config = { packageIds, objectIds };
-
-		expect(packageIds.playSession).toBe('');
-		expect(objectIds.playSessionRegistry).toBe('');
-		expect(resolveSugarConfig({ network: 'mainnet', config })).toMatchObject(config);
-		expect(() => resolveSugarConfig({ network: 'testnet', config })).toThrow(
-			'Invalid package id configuration for playSession',
-		);
+	it('rejects an empty id override', () => {
+		expect(() =>
+			resolveSugarConfig({ network: 'testnet', config: { packageIds: { playSession: '' } } }),
+		).toThrow('Invalid package id configuration for playSession');
+		expect(() =>
+			resolveSugarConfig({
+				network: 'testnet',
+				config: { objectIds: { playSessionRegistry: '' } },
+			}),
+		).toThrow('Invalid object id configuration for playSessionRegistry');
 	});
 
 	it('resolves price info object ids through supported coins', () => {

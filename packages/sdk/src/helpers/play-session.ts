@@ -5,7 +5,12 @@ import { type ClientWithCoreApi, ObjectError, type SuiClientTypes } from '@myste
 import type { Transaction, TransactionResult } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
-import { stake, stakeNone } from '../contracts/play-session/play_session.js';
+import {
+	SessionTerms,
+	stake,
+	stakeNone,
+	SugarPlay,
+} from '../contracts/play-session/play_session.js';
 import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
 import type {
 	FoundPlaySession,
@@ -17,7 +22,6 @@ import type {
 } from '../types/index.js';
 import { optionalOptions } from './options.js';
 
-const PLAY_SESSION_MODULE = 'play_session';
 // Without its type parameter, to list the caps of every coin.
 const ALLOWANCE_CAP_TYPE = normalizeStructTag(AllowanceCap.name.replace(/<.*>$/u, ''));
 const ZERO_ADDRESS = normalizeSuiAddress('0x0');
@@ -40,16 +44,11 @@ export type ResolvedPlaySessionConfig = {
 export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessionConfig {
 	const packageId = config.packageIds.playSession;
 	const registryId = config.objectIds.playSessionRegistry;
-	if (packageId === '' || registryId === '') {
-		throw new TypeError(
-			'Play sessions need packageIds.playSession and objectIds.playSessionRegistry in the config.',
-		);
-	}
 	return {
 		packageId,
 		registryId,
-		appType: normalizeStructTag(`${packageId}::${PLAY_SESSION_MODULE}::SugarPlay`),
-		termsType: normalizeStructTag(`${packageId}::${PLAY_SESSION_MODULE}::SessionTerms`),
+		appType: normalizeStructTag(SugarPlay.typeTag({ package: packageId })),
+		termsType: normalizeStructTag(SessionTerms.typeTag({ package: packageId })),
 	};
 }
 
