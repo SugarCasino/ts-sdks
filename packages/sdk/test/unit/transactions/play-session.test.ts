@@ -19,6 +19,8 @@ import { buildKenoTransaction } from '../../../src/transactions/keno.js';
 import {
 	buildEndPlaySessionTransaction,
 	buildOpenPlaySessionTransaction,
+	buildPausePlaySessionTransaction,
+	buildResumePlaySessionTransaction,
 	buildRevokePlaySessionTransaction,
 } from '../../../src/transactions/play-session.js';
 import type { SugarPackageIds } from '../../../src/types/index.js';
@@ -101,6 +103,17 @@ function pureBytes(
 const framework = (name: string) => `${SUI_FRAMEWORK_ADDRESS}::${name}`;
 const playSession = (fn: string) => `${PLAY_SESSION}::play_session::${fn}`;
 
+/** The allowance name of every proposal of the opening `tx`. */
+function proposedNames(tx: Transaction): Array<string> {
+	return tx
+		.getData()
+		.commands.flatMap((command, index) =>
+			command.MoveCall?.function === 'propose_for_app'
+				? [bcs.string().parse(pureBytes(tx, getMoveCall(tx.getData(), index).arguments[0]))]
+				: [],
+		);
+}
+
 const open = (options: Partial<Parameters<typeof buildOpenPlaySessionTransaction>[0]>) => () =>
 	buildOpenPlaySessionTransaction({
 		client: balanceClient(0n).client,
@@ -113,6 +126,7 @@ const open = (options: Partial<Parameters<typeof buildOpenPlaySessionTransaction
 
 describe('play session opening', () => {
 	it('revokes, opens, authorizes each coin and seals in one owner transaction', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(1_899_000_000_000);
 		const tx = buildOpenPlaySessionTransaction({
 			client: balanceClient(0n).client,
 			owner: OWNER,
@@ -122,7 +136,7 @@ describe('play session opening', () => {
 			revoke: [{ coinType: SUI_TYPE_ARG, capId: address('e'), allowanceId: address('f') }],
 			gasFloat: 500n,
 			partner: address('9'),
-			name: 'Sugar · iPhone',
+			allowanceName: `${SESSION_KEY.slice(2)}-iPhone`,
 			config: CONFIG,
 		});
 		const data = tx.getData();
@@ -145,25 +159,28 @@ describe('play session opening', () => {
 			normalizeStructTag(`${SUI_FRAMEWORK_ADDRESS}::balance::Balance<${SUI_TYPE_ARG}>`),
 			normalizeStructTag(`${PLAY_SESSION_ORIGINAL}::play_session::SugarPlay`),
 		]);
-		// The partner is pinned in the terms.
+		// The allowance name binds the terms to this opening's allowances; the partner is pinned.
 		const openSession = getMoveCall(data, 1);
+		expect(bcs.string().parse(pureBytes(tx, openSession.arguments[2]))).toBe(
+			`${SESSION_KEY.slice(2)}-iPhone`,
+		);
 		expect(bcs.vector(bcs.string()).parse(pureBytes(tx, openSession.arguments[3]))).toEqual([
 			'partner',
 		]);
 		const propose = getMoveCall(data, 3);
-		// `open_session` and the allowance carry the same name, which starts with the session address.
-		const allowanceName = `${SESSION_KEY.slice(2)} Sugar · iPhone`;
-		expect(bcs.string().parse(pureBytes(tx, openSession.arguments[2]))).toBe(allowanceName);
-		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe(allowanceName);
+		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe(
+			`${SESSION_KEY.slice(2)}-iPhone`,
+		);
 		expect(bcs.option(bcs.u256()).parse(pureBytes(tx, propose.arguments[2]))).toBe('1000');
 		expect(bcs.option(bcs.u64()).parse(pureBytes(tx, propose.arguments[4]))).toBe('1900000000000');
 		// The deposit goes to the owner's address balance and the gas float to the session key.
 		expect(bcs.Address.parse(pureBytes(tx, getMoveCall(data, 7).arguments[1]))).toBe(OWNER);
 		expect(bcs.Address.parse(pureBytes(tx, getMoveCall(data, 9).arguments[1]))).toBe(SESSION_KEY);
+		vi.restoreAllMocks();
 	});
 
-	// A session always ends: without expiresAtMs it lasts one day, and the stake limit defaults to none.
-	it('expires after one day, has no stake limit and a default name by default', async () => {
+	// A session always ends: without expiresAtMs it lasts 30 days, and the stake limit defaults to none.
+	it('expires after 30 days, has no stake limit and a random allowance name by default', async () => {
 		vi.spyOn(Date, 'now').mockReturnValue(1_000);
 		const tx = buildOpenPlaySessionTransaction({
 			client: balanceClient(0n).client,
@@ -183,30 +200,27 @@ describe('play session opening', () => {
 		]);
 		const data = tx.getData();
 		const propose = getMoveCall(data, 2);
-		expect(bcs.string().parse(pureBytes(tx, propose.arguments[0]))).toBe(
-			`${SESSION_KEY.slice(2)} Sugar play session`,
-		);
+		const name = bcs.string().parse(pureBytes(tx, propose.arguments[0]));
+		expect(name.slice(0, 64)).toBe(SESSION_KEY.slice(2));
+		expect(name.slice(64)).toMatch(/^[0-9a-f]{32}$/u);
+		expect(bcs.string().parse(pureBytes(tx, getMoveCall(data, 0).arguments[2]))).toBe(name);
 		expect(bcs.option(bcs.u256()).parse(pureBytes(tx, propose.arguments[2]))).toBe(
 			U256_MAX.toString(),
 		);
 		expect(bcs.option(bcs.u64()).parse(pureBytes(tx, propose.arguments[4]))).toBe(
-			(1_000 + 86_400_000).toString(),
+			(1_000 + 30 * 86_400_000).toString(),
 		);
 		vi.restoreAllMocks();
 	});
 
 	it('moves coin objects to the address balance by default, keeping SUI for gas', async () => {
-		const USDC = normalizeStructTag(`${address('7')}::usdc::USDC`);
+		const USDC = CONFIG.coins.usdc.coinType;
 		const { client, getBalance } = balanceClient(10_000_000_000n, 2_000n);
 		const tx = buildOpenPlaySessionTransaction({
 			client,
 			owner: OWNER,
 			session: SESSION_KEY,
-			coins: [
-				{ coinType: SUI_TYPE_ARG },
-				{ coinType: USDC },
-				{ coinType: USDC.replace('USDC', 'X'), deposit: 0 },
-			],
+			coins: [{ coinType: SUI_TYPE_ARG }, { coinType: USDC }],
 			gasFloat: 500n,
 			gasBudget: GAS_BUDGET,
 			config: CONFIG,
@@ -237,7 +251,7 @@ describe('play session opening', () => {
 		]);
 	});
 
-	it('rejects a missing config, no coin, a repeated coin, a zero stake limit and a long name', () => {
+	it('rejects a missing config, no coin, a repeated coin and a zero stake limit', () => {
 		expect(open({ config: TEST_CONFIG })).toThrow(TypeError);
 		expect(open({ coins: [] })).toThrow(TypeError);
 		// The short form of the same coin type is still a repeat.
@@ -245,8 +259,80 @@ describe('play session opening', () => {
 			TypeError,
 		);
 		expect(open({ coins: [{ coinType: SUI_TYPE_ARG, stakeLimit: 0 }] })).toThrow(RangeError);
-		expect(open({ name: 'a'.repeat(63) })).not.toThrow();
-		expect(open({ name: 'a'.repeat(64) })).toThrow(RangeError);
+	});
+
+	// Audit H2: an allowance in a coin Sugar does not support can never stake.
+	it('rejects a coin outside the configured coins', () => {
+		expect(open({ coins: [{ coinType: `${address('7')}::usdc::USDC` }] })).toThrow(RangeError);
+	});
+
+	it('moves nothing to the address balance with a zero deposit', async () => {
+		const tx = open({
+			client: balanceClient(10_000_000_000n).client,
+			coins: [{ coinType: SUI_TYPE_ARG, deposit: 0 }],
+		})();
+		expect(await resolvedCommandNames(tx)).not.toContain(framework('balance::send_funds'));
+	});
+
+	// Audit M6: play_session aborts a pinned key outside [a-z0-9_], such as one holding NUL.
+	it.each(['Casino', 'a\u0000b', 'a-b', 'k'.repeat(65)])('rejects the pinned key %j', (key) => {
+		expect(open({ metadata: { [key]: 'x' } })).toThrow(TypeError);
+	});
+
+	// Audit M2: play_session marks every session bet with this key, so it cannot be pinned.
+	it('rejects the reserved play_session key', () => {
+		expect(open({ metadata: { play_session: '1' } })).toThrow('reserved');
+	});
+
+	it('accepts a pinned key of a-z, 0-9 and _', () => {
+		expect(open({ metadata: { casino_2: 'x' } })).not.toThrow();
+	});
+
+	// Audit H3: play_session aborts an allowance without expiry or expiring more than 90 days ahead.
+	it('gives every coin of one opening the same allowance name, and each opening its own', () => {
+		const coins = [{ coinType: SUI_TYPE_ARG }, { coinType: CONFIG.coins.usdc.coinType }];
+		const first = proposedNames(open({ coins })());
+		const second = proposedNames(open({ coins })());
+
+		expect(first).toHaveLength(2);
+		expect(new Set(first).size).toBe(1);
+		expect(second[0]).not.toBe(first[0]);
+	});
+
+	it.each(['', 'Sugar old', OWNER.slice(2), SESSION_KEY, SESSION_KEY.slice(2) + 'é'.repeat(33)])(
+		'rejects a wrong prefix or oversized name %s',
+		(allowanceName) => {
+			expect(open({ allowanceName })).toThrow(RangeError);
+		},
+	);
+
+	it('accepts names at 64 and 128 bytes and normalizes short addresses', () => {
+		const prefix = normalizeSuiAddress('0x4').slice(2);
+		expect(open({ session: '0x4', allowanceName: prefix })).not.toThrow();
+		expect(open({ session: '0x4', allowanceName: prefix + 'é'.repeat(32) })).not.toThrow();
+		expect(
+			proposedNames(
+				open({ session: '0x4', coins: [{ coinType: SUI_TYPE_ARG, deposit: 0n }] })(),
+			)[0]?.slice(0, 64),
+		).toBe(prefix);
+	});
+
+	it('counts pinned metadata after encoding and adding the partner', () => {
+		const metadata = Object.fromEntries(
+			Array.from({ length: 8 }, (_, i) => ['k' + i, 'é'.repeat(32)]),
+		);
+		expect(open({ metadata })).not.toThrow();
+		expect(open({ metadata, partner: address('9') })).toThrow(RangeError);
+		expect(open({ metadata: { note: 'é'.repeat(32) + 'z' } })).toThrow(RangeError);
+		expect(open({ metadata: { note: new Uint8Array(65) } })).toThrow(RangeError);
+	});
+
+	it('rejects an expiry in the past or more than 90 days ahead', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(1_000);
+		expect(open({ expiresAtMs: 1_000 })).toThrow(RangeError);
+		expect(open({ expiresAtMs: 1_000 + 90 * 86_400_000 + 1 })).toThrow('within 90 days');
+		expect(open({ expiresAtMs: 1_000 + 90 * 86_400_000 })).not.toThrow();
+		vi.restoreAllMocks();
 	});
 });
 
@@ -367,8 +453,47 @@ describe('play session bets', () => {
 	});
 });
 
+describe('play session pause and resume', () => {
+	const allowances = [{ coinType: SUI_TYPE_ARG, allowanceId: ALLOWANCE }];
+
+	it('pauses each allowance from the owner without the registry', () => {
+		const tx = buildPausePlaySessionTransaction({
+			owner: OWNER,
+			termsId: TERMS,
+			allowances,
+			config: CONFIG,
+		});
+		const pause = getMoveCall(tx.getData(), 0);
+
+		expect(tx.getData().sender).toBe(OWNER);
+		expect(commandNames(tx)).toEqual([playSession('pause_session')]);
+		expect(pause.typeArguments).toEqual([normalizeStructTag(SUI_TYPE_ARG)]);
+		expect(pause.arguments).toHaveLength(2);
+	});
+
+	it('resumes each allowance from the owner with the registry and the clock', () => {
+		const tx = buildResumePlaySessionTransaction({
+			owner: OWNER,
+			termsId: TERMS,
+			allowances,
+			config: CONFIG,
+		});
+		const data = tx.getData();
+
+		expect(data.sender).toBe(OWNER);
+		expect(commandNames(tx)).toEqual([playSession('resume_session')]);
+		expect(getMoveCall(data, 0).arguments).toHaveLength(4);
+		// The fourth input is the clock.
+		expect(data.inputs.slice(0, 3).map((input) => input.UnresolvedObject?.objectId)).toEqual([
+			REGISTRY,
+			TERMS,
+			ALLOWANCE,
+		]);
+	});
+});
+
 describe('play session end and revocation', () => {
-	it('ends each allowance and refunds the owner from the session key', () => {
+	it('pauses each allowance and refunds the owner from the session key', () => {
 		const tx = buildEndPlaySessionTransaction({
 			client: balanceClient(0n).client,
 			session: SESSION_KEY,

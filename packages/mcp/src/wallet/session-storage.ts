@@ -8,6 +8,7 @@ import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { Secp256k1Keypair } from '@mysten/sui/keypairs/secp256k1';
 import { Secp256r1Keypair } from '@mysten/sui/keypairs/secp256r1';
 import type { Entry } from '@napi-rs/keyring';
+import type { SugarNetwork } from '@sugarcasino/sdk';
 import { randomUuid } from '../utils/crypto.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import { FileMutex } from './file-mutex.js';
@@ -31,8 +32,13 @@ const sessionWalletMutex = new FileMutex(
 const KEYCHAIN_UNAVAILABLE_MESSAGE: string =
 	'Session wallet secure storage is unavailable. Configure the operating-system keychain and retry.';
 
-/** Keychain entry of the play session key, beside the session wallets: their IDs are UUIDs. */
-const PLAY_SESSION_KEY_ID = 'play-session';
+/**
+ * Play session keys kept per wallet and network: they share one keychain entry, whose size some
+ * systems limit.
+ */
+const MAX_PLAY_SESSION_KEYS = 8;
+/** An opening built with a key may still be approved this long after: the key stays until then. */
+const PLAY_SESSION_KEY_GRACE_MS = 3_600_000;
 
 export type SessionWallet = {
 	id: string;
@@ -41,6 +47,9 @@ export type SessionWallet = {
 	createdAt: string;
 	source: 'created' | 'imported' | 'private-key';
 };
+
+/** Play session keys belong to one wallet on one network: their gas returns to that wallet. */
+type PlaySessionKeyScope = { network: SugarNetwork; owner: string };
 
 async function keychain(id: string): Promise<Entry> {
 	try {
@@ -137,24 +146,63 @@ export async function loadSessionSigner(id?: string): Promise<Keypair> {
 	return signerFromPrivateKey(secret);
 }
 
-/** The local play session key, or null before the first session is opened. */
-export async function loadPlaySessionSigner(): Promise<Keypair | null> {
-	const secret = await readSessionWalletSecret(PLAY_SESSION_KEY_ID);
-	return secret == null || secret === '' ? null : signerFromPrivateKey(secret);
+/** Keychain entry of a wallet's play session keys, beside the session wallets: their IDs are UUIDs. */
+function playSessionKeysId({ network, owner }: PlaySessionKeyScope): string {
+	return `play-session:${network}:${owner}`;
+}
+
+/** One `<created ms> <secret>` line per key, newest first. */
+async function readPlaySessionKeys(scope: PlaySessionKeyScope) {
+	const entry = await readSessionWalletSecret(playSessionKeysId(scope));
+	return entry == null || entry === ''
+		? []
+		: entry.split('\n').map((line) => {
+				const [createdAtMs, secret = ''] = line.split(' ');
+				return { createdAtMs: Number(createdAtMs), signer: signerFromPrivateKey(secret) };
+			});
+}
+
+/** The local play session keys of `owner`, one per opening, newest first. */
+export async function loadPlaySessionSigners(scope: PlaySessionKeyScope): Promise<Array<Keypair>> {
+	return (await readPlaySessionKeys(scope)).map(({ signer }) => signer);
 }
 
 /**
- * The local play session key, created on first use. It only ever holds gas, so it has no recovery
- * phrase: a lost key is replaced by opening a new session.
+ * Creates the key of one opening. It only ever holds gas, so it has no recovery phrase: a lost key
+ * is replaced by opening a new session. Past the limit, the oldest key makes room if its opening
+ * can no longer be approved and `isUnused` accepts it.
  */
-export function loadOrCreatePlaySessionSigner(): Promise<Keypair> {
+export function createPlaySessionSigner({
+	isUnused,
+	...scope
+}: PlaySessionKeyScope & {
+	isUnused: (signer: Keypair) => Promise<boolean>;
+}): Promise<Keypair> {
 	return withSessionWalletLock(async () => {
-		const existing = await loadPlaySessionSigner();
-		if (existing) {
-			return existing;
+		const keys = await readPlaySessionKeys(scope);
+		const now = Date.now();
+		if (keys.length >= MAX_PLAY_SESSION_KEYS) {
+			const unused = await Promise.all(
+				keys.map(
+					async ({ createdAtMs, signer }) =>
+						now - createdAtMs > PLAY_SESSION_KEY_GRACE_MS && (await isUnused(signer)),
+				),
+			);
+			const oldest = unused.lastIndexOf(true);
+			if (oldest === -1) {
+				throw new Error(
+					'This device keeps too many play session keys. Close their sessions and return their gas, or wait an hour, before opening another.',
+				);
+			}
+			keys.splice(oldest, 1);
 		}
 		const signer = Ed25519Keypair.generate();
-		await writeSessionWalletSecret({ id: PLAY_SESSION_KEY_ID, secret: signer.getSecretKey() });
+		await writeSessionWalletSecret({
+			id: playSessionKeysId(scope),
+			secret: [{ createdAtMs: now, signer }, ...keys]
+				.map((key) => `${key.createdAtMs} ${key.signer.getSecretKey()}`)
+				.join('\n'),
+		});
 		return signer;
 	});
 }

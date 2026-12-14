@@ -34,6 +34,8 @@ export const SUGAR_PACKAGES: Array<SugarPackage> = [
 					'authorize_coin',
 					'seal_session',
 					'end_session',
+					'pause_session',
+					'resume_session',
 					'stake',
 					'stake_none',
 				],

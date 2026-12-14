@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ClientWithCoreApi, SuiClientTypes } from '@mysten/sui/client';
+import { type ClientWithCoreApi, ObjectError, type SuiClientTypes } from '@mysten/sui/client';
 import type { Transaction, TransactionResult } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { stake, stakeNone } from '../contracts/play-session/play_session.js';
@@ -9,6 +9,7 @@ import { Allowance, AllowanceCap } from '../contracts/sui/allowance.js';
 import type {
 	FoundPlaySession,
 	PlaySessionAllowance,
+	PlaySessionAllowanceStatus,
 	PlaySessionBetOptions,
 	SugarConfig,
 	WithSignal,
@@ -18,12 +19,9 @@ import { optionalOptions } from './options.js';
 const PLAY_SESSION_MODULE = 'play_session';
 // Without its type parameter, to list the caps of every coin.
 const ALLOWANCE_CAP_TYPE = normalizeStructTag(AllowanceCap.name.replace(/<.*>$/u, ''));
-const OBJECTS_PER_READ = 50;
-const MAX_ALLOWANCE_NAME_BYTES = 128;
 const ZERO_ADDRESS = normalizeSuiAddress('0x0');
-
-/** The session address that starts every allowance name on chain: see `playSessionAllowanceName`. */
-const SESSION_NAME_PREFIX = /^[0-9a-f]{64} /u;
+/** A bet sent this close to the expiry can land after it, and the local clock can be late. */
+const EXPIRY_MARGIN_MS = 60_000;
 
 /** Largest u256, the lifetime cap of an allowance without a stake limit: the cap is required. */
 export const U256_MAX = (1n << 256n) - 1n;
@@ -54,18 +52,6 @@ export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessi
 		appType: normalizeStructTag(`${originalPackageId}::${PLAY_SESSION_MODULE}::SugarPlay`),
 		termsType: normalizeStructTag(`${originalPackageId}::${PLAY_SESSION_MODULE}::SessionTerms`),
 	};
-}
-
-/**
- * The on-chain name of a session's allowances: `open_session` requires it to start with the session
- * address in 64 hex digits, so the session's own name follows it.
- */
-export function playSessionAllowanceName({ session, name }: { session: string; name: string }) {
-	const allowanceName = `${normalizeSuiAddress(session).slice(2)} ${name}`;
-	if (new TextEncoder().encode(allowanceName).length > MAX_ALLOWANCE_NAME_BYTES) {
-		throw new RangeError('A play session name must fit in 63 bytes.');
-	}
-	return allowanceName;
 }
 
 /**
@@ -119,6 +105,26 @@ export function addPlaySessionStake(
 	);
 }
 
+/** The state of an allowance at `nowMs`: a paused session never reads as active. */
+export function playSessionAllowanceStatus(
+	{
+		spender,
+		stakeLimit,
+		spent,
+		expiresAtMs,
+	}: Pick<PlaySessionAllowance, 'spender' | 'stakeLimit' | 'spent' | 'expiresAtMs'>,
+	nowMs: number,
+): PlaySessionAllowanceStatus {
+	if (expiresAtMs != null && expiresAtMs <= nowMs + EXPIRY_MARGIN_MS) {
+		return 'expired';
+	}
+	// Move requires remaining capacity even when the owner is only resuming a key.
+	if (stakeLimit != null && spent >= stakeLimit) {
+		return 'limit-reached';
+	}
+	return spender == null ? 'paused' : 'active';
+}
+
 /** `C` of `Allowance<Balance<C>>` or `AllowanceCap<Balance<C>>`, or null for another type. */
 function allowanceCoinType(type: string): string | null {
 	const balance = parseStructTag(type).typeParams[0];
@@ -158,52 +164,52 @@ export async function listPlaySessionAllowances(
 		cursor = page.hasNextPage ? page.cursor : null;
 	} while (cursor != null);
 
-	const allowanceIds = [...capByAllowance.keys()];
-	const pages = await Promise.all(
-		Array.from({ length: Math.ceil(allowanceIds.length / OBJECTS_PER_READ) }, (_, index) =>
-			client.core.getObjects({
-				objectIds: allowanceIds.slice(index * OBJECTS_PER_READ, (index + 1) * OBJECTS_PER_READ),
-				include: { content: true },
-				...optionalOptions({ signal }),
-			}),
-		),
-	);
-	return pages.flatMap(({ objects }) =>
-		objects.flatMap((object): Array<PlaySessionAllowance> => {
-			if (object instanceof Error) {
+	const nowMs = Date.now();
+	const { objects } = await client.core.getObjects({
+		objectIds: [...capByAllowance.keys()],
+		include: { content: true },
+		...optionalOptions({ signal }),
+	});
+	return objects.flatMap((object): Array<PlaySessionAllowance> => {
+		if (object instanceof Error) {
+			// Only a deleted or missing allowance is gone: another error must not read as an ended session.
+			if (object instanceof ObjectError && object.reason !== 'unknown') {
 				return [];
 			}
-			const coinType = allowanceCoinType(object.type);
-			const cap = capByAllowance.get(normalizeSuiAddress(object.objectId));
-			const { settings, current_spend } = Allowance.parse(object.content);
-			if (
-				coinType == null ||
-				cap?.openingDigest == null ||
-				settings.app == null ||
-				normalizeStructTag(settings.app.name) !== appType
-			) {
-				return [];
-			}
-			const spender = settings.spender == null ? null : normalizeSuiAddress(settings.spender);
-			const lifetimeCap = settings.lifetime_cap == null ? null : BigInt(settings.lifetime_cap);
-			return [
-				{
-					coinType,
-					capId: cap.capId,
-					allowanceId: object.objectId,
-					spender: spender === ZERO_ADDRESS ? null : spender,
-					stakeLimit: lifetimeCap === U256_MAX ? null : lifetimeCap,
-					spent: BigInt(current_spend),
-					expiresAtMs:
-						settings.expiration_timestamp_ms == null
-							? null
-							: Number(settings.expiration_timestamp_ms),
-					name: settings.name.replace(SESSION_NAME_PREFIX, ''),
-					openingDigest: cap.openingDigest,
-				},
-			];
-		}),
-	);
+			throw object;
+		}
+		const coinType = allowanceCoinType(object.type);
+		const cap = capByAllowance.get(normalizeSuiAddress(object.objectId));
+		const { settings, current_spend } = Allowance.parse(object.content);
+		if (
+			coinType == null ||
+			cap?.openingDigest == null ||
+			settings.app == null ||
+			normalizeStructTag(settings.app.name) !== appType
+		) {
+			return [];
+		}
+		const spender = settings.spender == null ? null : normalizeSuiAddress(settings.spender);
+		const lifetimeCap = settings.lifetime_cap == null ? null : BigInt(settings.lifetime_cap);
+		const state = {
+			spender: spender === ZERO_ADDRESS ? null : spender,
+			stakeLimit: lifetimeCap === U256_MAX ? null : lifetimeCap,
+			spent: BigInt(current_spend),
+			expiresAtMs:
+				settings.expiration_timestamp_ms == null ? null : Number(settings.expiration_timestamp_ms),
+		};
+		return [
+			{
+				coinType,
+				capId: cap.capId,
+				allowanceId: object.objectId,
+				status: playSessionAllowanceStatus(state, nowMs),
+				...state,
+				name: settings.name,
+				openingDigest: cap.openingDigest,
+			},
+		];
+	});
 }
 
 /** The `SessionTerms` object the opening transaction `digest` created. */
@@ -231,8 +237,9 @@ async function readPlaySessionTermsId(
 }
 
 /**
- * The owner's session for the session key `session`, found from the owner's allowances, or null
- * when it has ended or was revoked. The terms come from the opening transaction of its caps.
+ * The owner's live or paused session for the session key `session`, found from the owner's
+ * allowances, or null when it was revoked. The terms come from the opening transaction of its
+ * caps.
  */
 export async function findPlaySession(
 	client: ClientWithCoreApi,
@@ -249,26 +256,25 @@ export async function findPlaySession(
 		termsType: string;
 	}>,
 ): Promise<FoundPlaySession | null> {
-	const spender = normalizeSuiAddress(session);
-	const allowances = (await listPlaySessionAllowances(client, { owner, appType, signal })).filter(
-		(allowance) => allowance.spender === spender,
-	);
-	const [first] = allowances;
-	if (first == null) {
+	const address = normalizeSuiAddress(session);
+	const allowances = await listPlaySessionAllowances(client, { owner, appType, signal });
+	// A paused allowance has no spender, but `open_session` makes its name start with the session address.
+	const found =
+		allowances.find(({ spender }) => spender === address) ??
+		allowances.find(({ name }) => name.startsWith(address.slice(2)));
+	if (found == null) {
 		return null;
 	}
+	const { openingDigest, expiresAtMs, name } = found;
+	const termsId = await readPlaySessionTermsId(client, {
+		digest: openingDigest,
+		termsType,
+		signal,
+	});
 	return {
-		termsId: await readPlaySessionTermsId(client, {
-			digest: first.openingDigest,
-			termsType,
-			signal,
-		}),
-		allowances: allowances.map(({ coinType, allowanceId, capId }) => ({
-			coinType,
-			allowanceId,
-			capId,
-		})),
-		expiresAtMs: first.expiresAtMs,
-		name: first.name,
+		termsId,
+		allowances: allowances.filter((allowance) => allowance.openingDigest === openingDigest),
+		expiresAtMs,
+		name,
 	};
 }

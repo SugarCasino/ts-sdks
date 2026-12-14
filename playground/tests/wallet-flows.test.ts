@@ -7,6 +7,7 @@ import type { SugarClient } from '@sugarcasino/sdk';
 import { AppHeader } from '@/components/app-header';
 import { PvPIntegrationPage, StandardIntegrationPage } from '@/components/integration-shell';
 import { NftPage } from '@/components/nft-page';
+import { PlaySessionPage } from '@/components/play-session-page';
 
 const wallet = vi.hoisted(() => ({
 	account: { address: '' },
@@ -250,6 +251,10 @@ function button(label: string) {
 	return [...container.querySelectorAll('button')].find(
 		(element) => element.textContent?.trim() === label,
 	);
+}
+
+function readNoAllowances() {
+	return Promise.resolve([]);
 }
 
 describe('Playground wallet flows', () => {
@@ -833,7 +838,14 @@ describe('play session bets', () => {
 	it('signs a standard bet with the session key instead of the wallet', async () => {
 		window.history.replaceState(null, '', '/standard?game=coinflip');
 		const keypair = Ed25519Keypair.generate();
-		const allowances = [{ coinType: coins.sui.coinType, allowanceId: accountC, capId: accountB }];
+		const allowances = [
+			{
+				coinType: coins.sui.coinType,
+				allowanceId: accountC,
+				capId: accountB,
+				status: 'active' as const,
+			},
+		];
 		const session = { address: keypair.toSuiAddress(), termsId: accountB, allowances };
 		const objectIds = { nftV1Factory: accountB, playSessionRegistry: accountB };
 		const packageIds = { nftV1: accountC, playSession: accountC };
@@ -848,7 +860,7 @@ describe('play session bets', () => {
 		client.sugar.getPlaySession.mockResolvedValue({
 			termsId: session.termsId,
 			allowances,
-			expiresAtMs: 1,
+			expiresAtMs: Date.now() + 60_000,
 			name: 'Laptop',
 		});
 		await render(StandardIntegrationPage);
@@ -904,5 +916,29 @@ describe('NFT ownership pagination', () => {
 		await render(NftPage);
 		expect(list).toHaveBeenCalledTimes(3);
 		expect(container.textContent).toContain('missing or repeated continuation cursor');
+	});
+});
+
+describe('play session page', () => {
+	it('shows a failed read instead of offering to open another session', async () => {
+		const config = {
+			...client.sugar.getConfig(),
+			packageIds: { nftV1: accountC, playSession: accountB },
+			objectIds: { nftV1Factory: accountB, playSessionRegistry: accountC },
+		};
+		Object.assign(client.sugar, {
+			getConfig: () => config,
+			getPlaySessionAllowances: readNoAllowances,
+		});
+		sessionKeys.addresses = [accountB];
+		client.sugar.getPlaySession.mockRejectedValue(new Error('Fullnode offline.'));
+
+		await render(PlaySessionPage);
+
+		await vi.waitFor(() => {
+			expect(container.textContent).toContain('Your session could not be read: Fullnode offline.');
+		});
+		expect(container.textContent).not.toContain('Open session');
+		sessionKeys.addresses = [];
 	});
 });

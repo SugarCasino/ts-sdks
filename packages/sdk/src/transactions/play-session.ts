@@ -4,25 +4,27 @@
 import type { ClientWithCoreApi } from '@mysten/sui/client';
 import type { Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
+import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 import {
 	authorizeCoin,
 	endSession,
 	openSession,
+	pauseSession,
+	resumeSession,
 	sealSession,
 } from '../contracts/play-session/play_session.js';
 import { none } from '../contracts/stdlib/option.js';
 import { proposeForApp, RateLimit, revoke as revokeAllowance } from '../contracts/sui/allowance.js';
 import { Balance, sendFunds } from '../contracts/sui/balance.js';
+import { resolveSupportedCoin } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
-import {
-	playSessionAllowanceName,
-	resolvePlaySessionConfig,
-	U256_MAX,
-} from '../helpers/play-session.js';
+import { resolvePlaySessionConfig, U256_MAX } from '../helpers/play-session.js';
 import type {
 	EndPlaySessionOptions,
 	OpenPlaySessionOptions,
+	PausePlaySessionOptions,
 	PlaySessionAllowanceRef,
+	ResumePlaySessionOptions,
 	RevokePlaySessionOptions,
 	WithClient,
 	WithConfig,
@@ -32,10 +34,26 @@ import { createBaseTransaction, transactionAmount } from './shared.js';
 
 /** Gas budget of `end`: what it leaves unspent stays on the session key. */
 const END_GAS_BUDGET = 20_000_000n;
-/** Session length when `expiresAtMs` is omitted: every session ends. */
-const DEFAULT_DURATION_MS = 86_400_000;
-const DEFAULT_SESSION_NAME = 'Sugar play session';
+/** Longest session `play_session` accepts (`EExpiryTooLate`). */
+const MAX_DURATION_MS = 90 * 86_400_000;
+const DEFAULT_DURATION_MS = 30 * 86_400_000;
+/** Longest allowance name the framework accepts, in UTF-8 bytes. */
+const MAX_ALLOWANCE_NAME_BYTES = 128;
+const MAX_PINNED_PAIRS = 8;
+const MAX_METADATA_VALUE_BYTES = 64;
+/** Pinned metadata keys `play_session` accepts (`EInvalidMetadataKey`): 1 to 64 of `[a-z0-9_]`. */
+const METADATA_KEY_PATTERN = /^[a-z0-9_]{1,64}$/u;
+/**
+ * `play_session` adds this key to every session bet and refuses it as a pinned key
+ * (`EReservedMetadataKey`).
+ */
+const SESSION_BET_METADATA_KEY = 'play_session';
 const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
+
+/** Bind each opening to the session address and a fresh 16-byte suffix. */
+function randomAllowanceName(prefix: string) {
+	return `${prefix}${bytesToHex(randomBytes(16))}`;
+}
 
 const balanceType = (coinType: string) =>
 	normalizeStructTag(Balance.typeTag({ typeArguments: [coinType] }));
@@ -109,24 +127,54 @@ export function buildOpenPlaySessionTransaction(
 		partner,
 		revoke = [],
 		gasFloat,
-		name = DEFAULT_SESSION_NAME,
 	} = options;
-	const playSession = resolvePlaySessionConfig(config);
 	const session = normalizeSuiAddress(options.session);
-	const entries = coins.map((coin) => ({ ...coin, coinType: normalizeStructTag(coin.coinType) }));
+	const prefix = session.slice(2);
+	const allowanceName = options.allowanceName ?? randomAllowanceName(prefix);
+	if (
+		!allowanceName.startsWith(prefix) ||
+		new TextEncoder().encode(allowanceName).length > MAX_ALLOWANCE_NAME_BYTES
+	) {
+		throw new RangeError(
+			'The allowance name must start with the session address without 0x and fit in 128 bytes.',
+		);
+	}
+	const playSession = resolvePlaySessionConfig(config);
+	// Only configured coins: an allowance in another coin could never stake.
+	const entries = coins.map((coin) => {
+		resolveSupportedCoin({ config, coinType: coin.coinType });
+		return { ...coin, coinType: normalizeStructTag(coin.coinType) };
+	});
 	if (
 		entries.length === 0 ||
 		new Set(entries.map(({ coinType }) => coinType)).size !== entries.length
 	) {
 		throw new TypeError('A play session needs at least one coin, each coin type once.');
 	}
-	const expiration = transactionAmount(expiresAtMs ?? Date.now() + DEFAULT_DURATION_MS);
+	const nowMs = Date.now();
+	const expiration = transactionAmount(expiresAtMs ?? nowMs + DEFAULT_DURATION_MS);
+	if (expiration <= BigInt(nowMs) || expiration > BigInt(nowMs + MAX_DURATION_MS)) {
+		throw new RangeError('A play session must expire in the future, within 90 days.');
+	}
 	const tx = createBaseTransaction(options);
-	const allowanceName = playSessionAllowanceName({ session, name });
 
 	addRevocations(tx, { allowances: revoke });
 	// The partner and any other attribution are pinned here: a session bet cannot carry them.
 	const pinned = encodeBetMetadata({ metadata, partner });
+	if (pinned.keys.length > MAX_PINNED_PAIRS) {
+		throw new RangeError('A session supports at most 8 pinned pairs including the partner.');
+	}
+	if (pinned.values.some((value) => value.length > MAX_METADATA_VALUE_BYTES)) {
+		throw new RangeError('Each pinned metadata value must fit in 64 bytes.');
+	}
+	for (const key of pinned.keys) {
+		if (!METADATA_KEY_PATTERN.test(key)) {
+			throw new TypeError(`Pinned metadata key "${key}" must be 1 to 64 of a-z, 0-9 and _.`);
+		}
+		if (key === SESSION_BET_METADATA_KEY) {
+			throw new TypeError(`Metadata key "${key}" is reserved: every session bet carries it.`);
+		}
+	}
 	const terms = tx.add(
 		openSession({
 			package: playSession.packageId,
@@ -190,7 +238,7 @@ export function buildOpenPlaySessionTransaction(
 	return tx;
 }
 
-/** Session key: stops each listed allowance and can send SUI back to the owner. */
+/** Session key: pauses each listed allowance and can send SUI back to the owner. */
 export function buildEndPlaySessionTransaction(
 	options: WithClient<WithConfig<EndPlaySessionOptions>>,
 ): Transaction {
@@ -241,5 +289,44 @@ function addRefund({ tx, owner, amount }: { tx: Transaction; owner: string; amou
 export function buildRevokePlaySessionTransaction(options: RevokePlaySessionOptions): Transaction {
 	const tx = createBaseTransaction(options);
 	addRevocations(tx, { allowances: options.allowances });
+	return tx;
+}
+
+/** Owner: pauses the listed allowances of the session, as `end` does from the session key. */
+export function buildPausePlaySessionTransaction(
+	options: WithConfig<PausePlaySessionOptions>,
+): Transaction {
+	const playSession = resolvePlaySessionConfig(options.config);
+	const tx = createBaseTransaction(options);
+	for (const { coinType, allowanceId } of options.allowances) {
+		tx.add(
+			pauseSession({
+				package: playSession.packageId,
+				typeArguments: [normalizeStructTag(coinType)],
+				arguments: [options.termsId, allowanceId],
+			}),
+		);
+	}
+	return tx;
+}
+
+/**
+ * Owner: gives the session key back the listed allowances of a paused session. `play_session`
+ * refuses an expired or used-up allowance.
+ */
+export function buildResumePlaySessionTransaction(
+	options: WithConfig<ResumePlaySessionOptions>,
+): Transaction {
+	const playSession = resolvePlaySessionConfig(options.config);
+	const tx = createBaseTransaction(options);
+	for (const { coinType, allowanceId } of options.allowances) {
+		tx.add(
+			resumeSession({
+				package: playSession.packageId,
+				typeArguments: [normalizeStructTag(coinType)],
+				arguments: [playSession.registryId, options.termsId, allowanceId],
+			}),
+		);
+	}
 	return tx;
 }

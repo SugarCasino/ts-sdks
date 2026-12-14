@@ -83,6 +83,46 @@ export function endSession(options: EndSessionOptions) {
 			typeArguments: options.typeArguments,
 		});
 }
+export interface PauseSessionOptions {
+	package?: string;
+	arguments: [RawTransactionArgument<string>, RawTransactionArgument<string>];
+	typeArguments: [string];
+}
+export function pauseSession(options: PauseSessionOptions) {
+	const packageAddress =
+		options.package ?? '0x999803555a52789fc4b94768119ec3c6e127b0622d33f2532213af4770db239d';
+	const argumentsTypes = [null, null] satisfies Array<string | null>;
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'play_session',
+			function: 'pause_session',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
+			typeArguments: options.typeArguments,
+		});
+}
+export interface ResumeSessionOptions {
+	package?: string;
+	arguments: [
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+	];
+	typeArguments: [string];
+}
+export function resumeSession(options: ResumeSessionOptions) {
+	const packageAddress =
+		options.package ?? '0x999803555a52789fc4b94768119ec3c6e127b0622d33f2532213af4770db239d';
+	const argumentsTypes = [null, null, null, '0x2::clock::Clock'] satisfies Array<string | null>;
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'play_session',
+			function: 'resume_session',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
+			typeArguments: options.typeArguments,
+		});
+}
 export interface StakeOptions {
 	package?: string;
 	arguments: [

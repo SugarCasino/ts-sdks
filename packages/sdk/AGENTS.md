@@ -87,7 +87,6 @@ Layers:
 
 - A session bet is a standard game bet with the `session` option, routed by the shared builder to the game's `play_with_session`. Do not add a second bet entry point.
 - The play session package has no MVR name: codegen reads the testnet id in `src/configs/testnet/packages.ts`, and builders pass `packageIds.playSession` to the generated calls.
-- `open_session` requires the allowance name to start with the session address in 64 hex digits. `playSessionAllowanceName` adds that prefix and the reads remove it.
 - Session bets send only their own metadata: the registry rejects every other key, and `partner` is pinned in the terms when the session opens.
 - `SugarPlay` and `SessionTerms` keep the address of the package version that defined them (`packageIds.playSessionOriginal`); calls use the latest version (`packageIds.playSession`).
 

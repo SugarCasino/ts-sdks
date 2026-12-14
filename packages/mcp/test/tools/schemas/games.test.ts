@@ -68,6 +68,10 @@ describe('game input schemas', () => {
 		expect(() => coinflipInputSchema.parse({ ...bet, mode: 'execute' })).toThrow(
 			/network is required.*play-session/u,
 		);
+		// No one approves it, and a low budget would let losses land while wins run out of gas.
+		expect(() => coinflipInputSchema.parse({ ...bet, gasBudget: 10_000_000 })).toThrow(
+			/gasBudget cannot be set/u,
+		);
 		// PvP Coinflip has no play session entry.
 		expect(() =>
 			pvpCoinflipCreateInputSchema.parse({
