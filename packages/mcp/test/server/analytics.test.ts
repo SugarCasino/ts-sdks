@@ -135,7 +135,7 @@ describe('Sugar MCP analytics', () => {
 			await client.connect(clientTransport);
 			await client.callTool({
 				name: 'get_execution_status',
-				arguments: { network: 'testnet', requestId },
+				arguments: { requestId },
 			});
 			await vi.waitFor(() => {
 				expect(sentEvents()).toContainEqual(

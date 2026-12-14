@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as React from 'react';
 import type { SugarClient } from '@sugarcasino/sdk';
+import type { PlaySessionBetOptions } from '@sugarcasino/sdk/games';
 import { DEFAULT_RANGE_SCALE } from '@sugarcasino/sdk/utils';
 import { AppHeader } from '@/components/app-header';
 import { EventsTable } from '@/components/events-table';
@@ -21,6 +22,7 @@ import { RangeForm } from '@/components/forms/games/range-form';
 import { SoccerForm } from '@/components/forms/games/soccer-form';
 import { WheelForm } from '@/components/forms/games/wheel-form';
 import { StandardGameBetCountProvider } from '@/components/forms/shared-game-fields';
+import { SwitchField } from '@/components/forms/switch-field';
 import {
 	CodeSample,
 	CodeSampleSkeleton,
@@ -53,7 +55,7 @@ import {
 	STANDARD_GAME_OPTIONS,
 } from '@/components/integration-shell/options';
 import { Button } from '@/components/ui/button';
-import { FieldCode, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { FieldCode, FieldDescription } from '@/components/ui/field';
 import {
 	Select,
 	SelectContent,
@@ -62,7 +64,6 @@ import {
 	SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import { useEventLog } from '@/hooks/use-event-log';
 import { createPersistentForms } from '@/hooks/use-persistent-forms';
 import { useWalletBalances } from '@/hooks/use-wallet-balances';
@@ -73,6 +74,8 @@ import {
 	summarizeStandardGameParameters,
 } from '@/lib/on-chain-parameters';
 import { getContinuationCursor } from '@/lib/pagination';
+import { findSessionBet, usePlaySession } from '@/lib/play-session-store';
+import { loadSessionSigner } from '@/lib/session-key-store';
 import {
 	clampStakeValue,
 	DEFAULT_PVP_FORMS,
@@ -517,6 +520,7 @@ function IntegrationHero({
 
 function IntegrationSidebar({
 	currentCode,
+	executeDescription,
 	executionBlockedReason,
 	handleExecute,
 	isExecuting,
@@ -524,6 +528,7 @@ function IntegrationSidebar({
 	error,
 }: {
 	currentCode: string;
+	executeDescription: string | undefined;
 	executionBlockedReason: string | null;
 	handleExecute: () => Promise<void>;
 	isExecuting: boolean;
@@ -534,6 +539,7 @@ function IntegrationSidebar({
 		<div className="flex flex-col gap-6">
 			<CodeSample code={currentCode} />
 			<ExecuteTransactionCard
+				description={executeDescription}
 				onExecute={() => {
 					void handleExecute();
 				}}
@@ -570,23 +576,13 @@ function PvPJoinControls({
 }) {
 	return (
 		<>
-			<div className="border-border/70 bg-background/45 rounded-2xl border p-4">
-				<FieldGroup className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-					<div className="min-w-0 space-y-1">
-						<FieldLabel htmlFor="join-private-lobbies">Show private lobbies</FieldLabel>
-						<FieldDescription size="sm">
-							Public unresolved lobbies stay visible even when the wallet is disconnected
-						</FieldDescription>
-					</div>
-					<Switch
-						id="join-private-lobbies"
-						size="default"
-						className="mt-0.5 self-start justify-self-end"
-						checked={showPrivateJoinLobbies}
-						onCheckedChange={setShowPrivateJoinLobbies}
-					/>
-				</FieldGroup>
-			</div>
+			<SwitchField
+				id="join-private-lobbies"
+				label="Show private lobbies"
+				description="Public unresolved lobbies stay visible even when the wallet is disconnected"
+				checked={showPrivateJoinLobbies}
+				onCheckedChange={setShowPrivateJoinLobbies}
+			/>
 			<PvPLobbyPicker
 				title="Open lobbies to join"
 				description="Unresolved PvP lobbies are shown here. Select a lobby to review its stake and currency. The selected coin switches to the lobby currency."
@@ -627,6 +623,7 @@ function PvPCancelControls({
 
 function IntegrationControls({
 	betCountLimit,
+	playSessionToggle,
 	mode,
 	standardGame,
 	pvpAction,
@@ -659,6 +656,7 @@ function IntegrationControls({
 	openSettings,
 }: {
 	betCountLimit: StandardGameParametersSummary['betCountLimit'];
+	playSessionToggle: React.ReactNode;
 	mode: Mode;
 	standardGame: StandardGameId;
 	pvpAction: PvPAction;
@@ -878,6 +876,7 @@ function IntegrationControls({
 				}
 			>
 				<div className="space-y-6">
+					{mode === 'standard' ? playSessionToggle : null}
 					{mode === 'standard' ? (
 						<StandardGameBetCountProvider
 							value={effectiveStandardForms[standardGame].betCount}
@@ -931,6 +930,7 @@ async function executeIntegrationTransaction({
 	refreshBalances,
 	refreshPvPLobbies,
 	reviewedLobby,
+	sessionBet,
 	setPvpForms,
 	standardGame,
 }: {
@@ -955,6 +955,7 @@ async function executeIntegrationTransaction({
 	refreshBalances: () => Promise<void>;
 	refreshPvPLobbies: () => Promise<void>;
 	reviewedLobby: ReviewedPvPLobby | null;
+	sessionBet: ReturnType<typeof findSessionBet>;
 	setPvpForms: React.Dispatch<React.SetStateAction<PvPCoinflipForms>>;
 	standardGame: StandardGameId;
 }) {
@@ -980,6 +981,7 @@ async function executeIntegrationTransaction({
 						owner,
 						coinDecimal,
 						coinType,
+						sessionBet?.session,
 					)
 				: buildPvPTransaction(
 						currentClient,
@@ -990,9 +992,16 @@ async function executeIntegrationTransaction({
 						coinType,
 						reviewedLobby,
 					);
-		const execution = await dAppKit.signAndExecuteTransaction({
-			transaction: buildResult.transaction,
-		});
+		// A session bet is signed by the session key, without a wallet prompt.
+		const execution =
+			sessionBet == null
+				? await dAppKit.signAndExecuteTransaction({ transaction: buildResult.transaction })
+				: await (
+						await loadSessionSigner(sessionBet.session.address)
+					).signAndExecuteTransaction({
+						transaction: buildResult.transaction,
+						client: currentClient,
+					});
 		if (execution.$kind === 'FailedTransaction') {
 			throw new Error(
 				`Transaction execution failed: ${execution.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
@@ -1084,6 +1093,7 @@ function getTransactionPreview({
 	coinDecimal,
 	previewOwner,
 	currentClient,
+	session,
 }: {
 	mode: Mode;
 	pvpAction: PvPAction;
@@ -1095,6 +1105,7 @@ function getTransactionPreview({
 	coinDecimal: number;
 	previewOwner: string;
 	currentClient: Parameters<typeof buildStandardTransaction>[0];
+	session: PlaySessionBetOptions | undefined;
 }) {
 	const isMissingPvPGameSelection =
 		mode === 'pvp' &&
@@ -1117,6 +1128,7 @@ function getTransactionPreview({
 						previewOwner,
 						coinDecimal,
 						coinType,
+						session,
 					).code
 				: isMissingPvPGameSelection || needsLobbyReview
 					? buildPvPPreviewFallback(pvpAction, {
@@ -1467,6 +1479,62 @@ function useStandardConfig(
 	return { activeConfigId, activeConfigOption, betCountLimit, activeStakeRange };
 }
 
+function usePlaySessionBet({
+	currentClient,
+	mode,
+	owner,
+	coinType,
+}: {
+	currentClient: ReturnType<typeof useCurrentClient> & { sugar: SugarClient };
+	mode: Mode;
+	owner: string | undefined;
+	coinType: string;
+}) {
+	const [isSessionBetEnabled, setIsSessionBetEnabled] = React.useState(false);
+	const isPlaySessionConfigured = React.useMemo(() => {
+		const { packageIds, objectIds } = currentClient.sugar.getConfig();
+		return packageIds.playSession != null && objectIds.playSessionRegistry != null;
+	}, [currentClient]);
+
+	const isSessionGame = mode === 'standard' && isPlaySessionConfigured;
+	const { session: playSession } = usePlaySession({
+		client: currentClient,
+		owner: isSessionGame ? owner : undefined,
+	});
+	const availableSessionBet = isSessionGame
+		? findSessionBet({ session: playSession, coinType })
+		: null;
+	const sessionBet = isSessionBetEnabled ? availableSessionBet : null;
+	return {
+		sessionBet,
+		executeDescription:
+			sessionBet == null
+				? undefined
+				: 'The session key signs and submits the transaction shown in the code block, without a wallet prompt.',
+		playSessionToggle: isSessionGame ? (
+			<SwitchField
+				id="use-play-session"
+				label="Bet with the play session"
+				description={
+					availableSessionBet == null ? (
+						<>
+							<Link href="/session" className="underline">
+								Open a session
+							</Link>{' '}
+							for this wallet and coin to bet without a wallet prompt.
+						</>
+					) : (
+						'The session key signs without a wallet prompt. The stake comes from your address balance.'
+					)
+				}
+				checked={sessionBet != null}
+				disabled={availableSessionBet == null}
+				onCheckedChange={setIsSessionBetEnabled}
+			/>
+		) : null,
+	};
+}
+
 function useIntegrationState({
 	mode,
 	routeParams,
@@ -1784,6 +1852,13 @@ function useIntegrationState({
 		[pvpForms, selectedCancelLobby],
 	);
 
+	// Called after the memoized values above so that React Compiler keeps their memoization.
+	const { sessionBet, executeDescription, playSessionToggle } = usePlaySessionBet({
+		currentClient,
+		mode,
+		owner: currentAccount?.address,
+		coinType,
+	});
 	const { currentCode, isMissingPvPGameSelection, needsLobbyReview } = getTransactionPreview({
 		mode,
 		pvpAction,
@@ -1795,6 +1870,7 @@ function useIntegrationState({
 		coinDecimal,
 		previewOwner,
 		currentClient,
+		session: sessionBet?.session,
 	});
 
 	const updateQuery = React.useCallback(
@@ -1930,6 +2006,7 @@ function useIntegrationState({
 			refreshBalances,
 			refreshPvPLobbies,
 			reviewedLobby: activeReviewedLobby,
+			sessionBet,
 			setPvpForms,
 			standardGame,
 		});
@@ -1949,6 +2026,8 @@ function useIntegrationState({
 
 	return {
 		executionBlockedReason,
+		executeDescription,
+		playSessionToggle,
 		betCountLimit,
 		navNode,
 		standardGame,
@@ -2141,6 +2220,7 @@ function IntegrationContent({ mode }: { mode: Mode }) {
 			controls={
 				<IntegrationControls
 					betCountLimit={integration.betCountLimit}
+					playSessionToggle={integration.playSessionToggle}
 					mode={mode}
 					standardGame={integration.standardGame}
 					pvpAction={integration.pvpAction}
@@ -2176,6 +2256,7 @@ function IntegrationContent({ mode }: { mode: Mode }) {
 			sidebar={
 				<IntegrationSidebar
 					currentCode={integration.currentCode}
+					executeDescription={integration.executeDescription}
 					executionBlockedReason={integration.executionBlockedReason}
 					handleExecute={integration.handleExecute}
 					isExecuting={integration.isExecuting}

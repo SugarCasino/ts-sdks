@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
 import type { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
 import { buildPlinkoTransaction } from '../../../src/transactions/plinko.js';
@@ -23,7 +24,7 @@ describe('plinko transaction builder', () => {
 
 		buildPlinkoTransactionWithMock({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1000,
 			configId: 7,
 			config: TEST_CONFIG,
@@ -37,7 +38,7 @@ describe('plinko transaction builder', () => {
 		expect(() =>
 			buildPlinkoTransaction({
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				configId: 256,
 				config: TEST_CONFIG,

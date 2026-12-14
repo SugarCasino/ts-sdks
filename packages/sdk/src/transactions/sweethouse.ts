@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { coinWithBalance, type Transaction } from '@mysten/sui/transactions';
+import type { Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag } from '@mysten/sui/utils';
 import { StakedCoin } from '../contracts/core/house.js';
 import {
@@ -31,7 +31,7 @@ export function buildDepositSweetHouseTransaction(
 			typeArguments: [normalizedCoinType],
 			arguments: [
 				config.objectIds.sweetHouse,
-				coinWithBalance({
+				tx.coin({
 					type: normalizedCoinType,
 					balance: transactionAmount(amount),
 					...optionalOptions({ useGasCoin }),
@@ -58,7 +58,7 @@ export function buildRedeemSweetHouseRequestTransaction(
 			typeArguments: [normalizedCoinType],
 			arguments: [
 				config.objectIds.sweetHouse,
-				coinWithBalance({
+				tx.coin({
 					type: StakedCoin.typeTag({
 						...optionalOptions({ package: config.packageIds.core }),
 						typeArguments: [normalizedCoinType],

@@ -19,6 +19,9 @@ const appToolMeta = {
 } as const;
 
 const registeredToolNames = [
+	'open_play_session',
+	'get_play_session',
+	'end_play_session',
 	'read_config',
 	'read_game_metadata',
 	'list_nfts',
@@ -87,6 +90,9 @@ const appToolNames = [
 ];
 
 const nonAppToolNames = [
+	'open_play_session',
+	'get_play_session',
+	'end_play_session',
 	'setup_session_wallet',
 	'fund_session_wallet',
 	'sugar_login',

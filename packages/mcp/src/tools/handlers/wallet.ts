@@ -159,7 +159,7 @@ export async function getExecutionStatusTool(
 		throw new Error('Unknown execution request. It may have expired or this MCP server restarted.');
 	}
 	const { network } = execution;
-	const { config } = createSugarClient({ ...getConfigInput(input), network });
+	const { config } = createSugarClient({ network });
 	return asTextResponse({ network, config, execution });
 }
 

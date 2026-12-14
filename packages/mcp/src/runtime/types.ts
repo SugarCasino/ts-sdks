@@ -264,7 +264,7 @@ export type ExecutionRequestResult = {
 	execution:
 		| { requestId: string; approvalUrl?: string | undefined; status: 'pending' }
 		| {
-				wallet: 'session';
+				wallet: 'session' | 'play-session';
 				address: string;
 				status: 'success' | 'failed';
 				digest: string;
@@ -305,7 +305,14 @@ export type SessionWalletResult = {
 	sessionWallet: Record<string, unknown>;
 };
 
+export type PlaySessionResult = {
+	network: SugarNetwork;
+	config: McpConfig;
+	playSession: Record<string, unknown>;
+};
+
 export type ToolStructuredResult =
+	| PlaySessionResult
 	| ReadConfigResult
 	| ReadGameMetadataResult
 	| ListNftsResult

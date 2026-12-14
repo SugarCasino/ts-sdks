@@ -1,6 +1,6 @@
 import { normalizeStructTag } from '@mysten/sui/utils';
 import type { SugarClient } from '@sugarcasino/sdk';
-import { COIN_SIDES } from '@sugarcasino/sdk/games';
+import { COIN_SIDES, type PlaySessionBetOptions } from '@sugarcasino/sdk/games';
 import { parseOptionalNumber, toAtomicAmount } from '@/lib/sugar-app';
 import type {
 	PvPAction,
@@ -134,13 +134,11 @@ export function buildStandardTransaction(
 	owner: string,
 	coinDecimals: number,
 	coinType: string,
+	session?: PlaySessionBetOptions,
 ) {
-	const { baseOptions, codeLines } = buildStandardSharedOptions(
-		owner,
-		coinType,
-		coinDecimals,
-		form,
-	);
+	const shared = buildStandardSharedOptions(owner, coinType, coinDecimals, form);
+	const { codeLines } = shared;
+	const baseOptions = { ...shared.baseOptions, session };
 	const txApi: TxApi = client.sugar.tx;
 	let transaction: ReturnType<TxApi['createGameBet']>;
 
@@ -253,12 +251,25 @@ export function buildStandardTransaction(
 		}
 	}
 
+	if (session) {
+		codeLines.push(
+			'session: {',
+			`\taddress: sessionKeypair.toSuiAddress(), // ${session.address}`,
+			`\ttermsId: '${session.termsId}',`,
+			'\tallowances, // from getPlaySession',
+			'},',
+		);
+	}
+	const code = toCodeBlock(`const tx = client.sugar.tx.createGameBet({`, [
+		`game: '${gameId}',`,
+		...codeLines,
+	]);
+
 	return {
 		transaction,
-		code: toCodeBlock(`const tx = client.sugar.tx.createGameBet({`, [
-			`game: '${gameId}',`,
-			...codeLines,
-		]),
+		code: session
+			? `${code}\n// The session key signs: no wallet prompt.\nawait sessionKeypair.signAndExecuteTransaction({ transaction: tx, client });`
+			: code,
 	};
 }
 

@@ -33,7 +33,7 @@ export const optionalOwnerSchema = z
 	.min(1)
 	.optional()
 	.describe(
-		`${ADDRESS_DESCRIPTION} Required unless mode is read-only, or mode is execute with executionWallet session.`,
+		`${ADDRESS_DESCRIPTION} Required unless mode is read-only, mode is execute with executionWallet session, or executionWallet is play-session, which always bets for the paired wallet.`,
 	);
 
 export const coinTypeSchema = z.string().min(1).optional().describe(COIN_TYPE_DESCRIPTION);
@@ -60,6 +60,14 @@ export const executionWalletFields = {
 	),
 };
 
+/** Standard games can also be signed by the play session key, which stakes from the paired wallet. */
+export const standardGameExecutionWalletSchema = z
+	.enum(['connected', 'session', 'play-session'])
+	.default('connected')
+	.describe(
+		'For execute mode, use connected for browser approval, or session to sign and submit with the local session wallet. play-session signs with the local play session key: the stake comes from the paired wallet within the limits it approved with open_play_session, and the payout returns to it. It applies in build and dry-run too, and ignores partner and useGasCoin. Session and play-session execution require an explicit network.',
+	);
+
 export const suiObjectIdSchema = z
 	.string()
 	.min(1)
@@ -81,8 +89,11 @@ export function requireTransactionFields({
 		return;
 	}
 
+	const playSession = input.executionWallet === 'play-session';
+	const signsLocally =
+		input.mode === 'execute' && (playSession || input.executionWallet === 'session');
 	for (const field of fields) {
-		if (field === 'owner' && input.mode === 'execute' && input.executionWallet === 'session') {
+		if (field === 'owner' && (playSession || signsLocally)) {
 			continue;
 		}
 
@@ -96,12 +107,12 @@ export function requireTransactionFields({
 		}
 	}
 
-	// The session wallet signs without approval, so it never falls back to a network saved by an earlier login.
-	if (input.mode === 'execute' && input.executionWallet === 'session' && input['network'] == null) {
+	// A local key signs without approval, so it never falls back to a network saved by an earlier login.
+	if (signsLocally && input['network'] == null) {
 		context.addIssue({
 			code: 'custom',
 			path: ['network'],
-			message: 'network is required when mode is "execute" and executionWallet is "session".',
+			message: `network is required when mode is "execute" and executionWallet is "${input.executionWallet}".`,
 		});
 	}
 }

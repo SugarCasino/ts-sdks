@@ -1,11 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-	coinWithBalance,
-	type Transaction,
-	type TransactionArgument,
-} from '@mysten/sui/transactions';
+import type { Transaction, TransactionArgument } from '@mysten/sui/transactions';
 import { normalizeStructTag } from '@mysten/sui/utils';
 import {
 	cancelGame,
@@ -70,7 +66,7 @@ export function buildCreatePvPCoinflipTransaction(
 			typeArguments: [normalizedCoinType],
 			arguments: [
 				config.objectIds.sweetHouse,
-				coinWithBalance({
+				tx.coin({
 					type: normalizedCoinType,
 					balance: stake,
 					...optionalOptions({ useGasCoin: options.useGasCoin }),

@@ -8,12 +8,14 @@ import { Transaction } from '@mysten/sui/transactions';
 import {
 	deriveDynamicFieldID,
 	fromHex,
+	MOVE_STDLIB_ADDRESS,
 	normalizeStructTag,
 	normalizeSuiAddress,
 	SUI_ADDRESS_LENGTH,
+	SUI_FRAMEWORK_ADDRESS,
+	SUI_TYPE_ARG,
 } from '@mysten/sui/utils';
 import { afterEach, assert, describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { CoinStruct } from '../../src/bcs/index.js';
 import { sugar, type SugarClient } from '../../src/client.js';
 import { COINS, OBJECT_IDS } from '../../src/configs/index.js';
 import type * as CoinflipContract from '../../src/contracts/coinflip/coinflip.js';
@@ -31,6 +33,7 @@ import {
 	PvpCoinflipRegistryKey,
 } from '../../src/contracts/pvp-coinflip/pvp_coinflip.js';
 import { TypeName } from '../../src/contracts/stdlib/type_name.js';
+import { Coin } from '../../src/contracts/sui/coin.js';
 import type { CreateGameBetOptions, SugarConfigOverrides } from '../../src/types/index.js';
 import { createContractCallMock, getFirstMockArg, TEST_CONFIG } from '../utils.js';
 
@@ -88,7 +91,7 @@ function createDynamicField(childId: string): SuiClientTypes.DynamicFieldEntry {
 			bcs: new Uint8Array(),
 		},
 		type: 'DynamicObject',
-		valueType: '0x2::object::ID',
+		valueType: `${SUI_FRAMEWORK_ADDRESS}::object::ID`,
 		value: undefined,
 		$kind: 'DynamicObject',
 		childId,
@@ -97,12 +100,12 @@ function createDynamicField(childId: string): SuiClientTypes.DynamicFieldEntry {
 
 function createTypeNameDynamicField(
 	childId: string,
-	coinType = normalizeStructTag('0x2::sui::SUI'),
+	coinType = SUI_TYPE_ARG,
 ): SuiClientTypes.DynamicFieldEntry {
 	return {
 		fieldId: `${childId}-field`,
 		name: {
-			type: normalizeStructTag('0x1::type_name::TypeName'),
+			type: normalizeStructTag(`${MOVE_STDLIB_ADDRESS}::type_name::TypeName`),
 			bcs: TypeName.serialize({ name: coinType }).toBytes(),
 		},
 		type: 'DynamicObject',
@@ -122,7 +125,7 @@ function createPvPCoinflipGameObject(gameId: string): SuiClientTypes.Object<{ co
 			$kind: 'AddressOwner',
 			AddressOwner: '0xowner',
 		},
-		type: `${TEST_CONFIG.packageIds.pvpCoinflip}::pvp_coinflip::Game<0x2::sui::SUI>`,
+		type: `${TEST_CONFIG.packageIds.pvpCoinflip}::pvp_coinflip::Game<${SUI_TYPE_ARG}>`,
 		content: new Uint8Array([1]),
 		previousTransaction: undefined,
 		objectBcs: undefined,
@@ -146,7 +149,7 @@ function createCoinflipParametersObject({
 			$kind: 'AddressOwner',
 			AddressOwner: '0xowner',
 		},
-		type: `${TEST_CONFIG.packageIds.coinflip}::coinflip::Parameters<0x2::sui::SUI>`,
+		type: `${TEST_CONFIG.packageIds.coinflip}::coinflip::Parameters<${SUI_TYPE_ARG}>`,
 		content: GeneratedCoinflipParameters.serialize({
 			id: objectId,
 			house_edge: 100n,
@@ -169,7 +172,7 @@ function createLimboParametersObject(objectId: string): SuiClientTypes.Object<{ 
 			$kind: 'AddressOwner',
 			AddressOwner: '0xowner',
 		},
-		type: `${TEST_CONFIG.packageIds.limbo}::limbo::Parameters<0x2::sui::SUI>`,
+		type: `${TEST_CONFIG.packageIds.limbo}::limbo::Parameters<${SUI_TYPE_ARG}>`,
 		content: GeneratedLimboParameters.serialize({
 			id: objectId,
 			min_stake: 25n,
@@ -205,7 +208,7 @@ function createObjectWithoutContent(objectId: string): SuiClientTypes.Object {
 			$kind: 'AddressOwner',
 			AddressOwner: '0xowner',
 		},
-		type: `${TEST_CONFIG.packageIds.coinflip}::coinflip::Parameters<0x2::sui::SUI>`,
+		type: `${TEST_CONFIG.packageIds.coinflip}::coinflip::Parameters<${SUI_TYPE_ARG}>`,
 		content: undefined,
 		previousTransaction: undefined,
 		objectBcs: undefined,
@@ -241,7 +244,7 @@ function createDynamicObjectFieldObject({
 			$kind: 'AddressOwner',
 			AddressOwner: '0xowner',
 		},
-		type: `0x2::dynamic_object_field::Field<${nameType}, 0x2::object::ID>`,
+		type: `${SUI_FRAMEWORK_ADDRESS}::dynamic_object_field::Field<${nameType}, ${SUI_FRAMEWORK_ADDRESS}::object::ID>`,
 		content,
 		previousTransaction: undefined,
 		objectBcs: undefined,
@@ -259,7 +262,7 @@ function createPvPCoinflipGameObjectWithoutContent(gameId: string): SuiClientTyp
 			$kind: 'AddressOwner',
 			AddressOwner: '0xowner',
 		},
-		type: `${TEST_CONFIG.packageIds.pvpCoinflip}::pvp_coinflip::Game<0x2::sui::SUI>`,
+		type: `${TEST_CONFIG.packageIds.pvpCoinflip}::pvp_coinflip::Game<${SUI_TYPE_ARG}>`,
 		content: undefined,
 		previousTransaction: undefined,
 		objectBcs: undefined,
@@ -410,7 +413,7 @@ class TestClient extends CoreClient {
 	getBalance: CoreClient['getBalance'] = () =>
 		Promise.resolve({
 			balance: {
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				balance: '0',
 				coinBalance: '0',
 				addressBalance: '0',
@@ -547,7 +550,7 @@ class TestClient extends CoreClient {
 			const lookup = this.mockDynamicFieldLookups.find((entry) => {
 				const nameTypes = [
 					entry.nameType,
-					`0x2::dynamic_object_field::Wrapper<${entry.nameType}>`,
+					`${SUI_FRAMEWORK_ADDRESS}::dynamic_object_field::Wrapper<${entry.nameType}>`,
 				].map((type) => normalizeStructTag(type));
 				return (
 					entry.parentId === resolvedOptions.parentId &&
@@ -724,7 +727,7 @@ describe('SugarClient', () => {
 
 	it('gets referral claim amounts by simulating the complete claim transaction', async () => {
 		const client = createSugarTestClient();
-		const claimCoinBcs = CoinStruct.serialize({ id: TEST_OBJECT_ID, balance: 123n }).toBytes();
+		const claimCoinBcs = Coin.serialize({ id: TEST_OBJECT_ID, balance: { value: 123n } }).toBytes();
 		client.mockSimulationResult = {
 			$kind: 'Transaction',
 			Transaction: {},
@@ -739,7 +742,7 @@ describe('SugarClient', () => {
 		await expect(
 			client.sugar.view.referral.getCommission({
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 			}),
 		).resolves.toBe(123n);
 		await expect(
@@ -758,7 +761,7 @@ describe('SugarClient', () => {
 		await expect(
 			client.sugar.view.referral.getCommission({
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 			}),
 		).resolves.toBe(0n);
 	});
@@ -768,7 +771,7 @@ describe('SugarClient', () => {
 		const owner = 'invalid-address';
 
 		await expect(
-			client.sugar.view.referral.getCommission({ owner, coinType: '0x2::sui::SUI' }),
+			client.sugar.view.referral.getCommission({ owner, coinType: SUI_TYPE_ARG }),
 		).rejects.toThrow('Invalid Sui address');
 		await expect(client.sugar.view.referral.getLevelUpUsdRewards({ owner })).rejects.toThrow(
 			'Invalid Sui address',
@@ -783,7 +786,7 @@ describe('SugarClient', () => {
 		vi.spyOn(client.core, 'simulateTransaction').mockRejectedValueOnce(error);
 
 		await expect(
-			client.sugar.view.referral.getCommission({ owner: '0x123', coinType: '0x2::sui::SUI' }),
+			client.sugar.view.referral.getCommission({ owner: '0x123', coinType: SUI_TYPE_ARG }),
 		).rejects.toBe(error);
 	});
 
@@ -1722,7 +1725,7 @@ describe('SugarClient', () => {
 			GeneratedRedeemRequestCreatedEvent.serialize({
 				request_id: TEST_OBJECT_ID,
 				player: TEST_ADDRESS,
-				coin_type: { name: '0x2::sui::SUI' },
+				coin_type: { name: SUI_TYPE_ARG },
 				staked_amount: 10n,
 				created_at_ms: 20n,
 			}).toBytes(),

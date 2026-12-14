@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Transaction } from '@mysten/sui/transactions';
-import { playV2 } from '../contracts/plinko/plinko.js';
+import { playV2, playWithSession } from '../contracts/plinko/plinko.js';
 import type { PlinkoTransactionOptions, WithConfig, WithPartner } from '../types/index.js';
 import { toU8 } from '../utils/numeric.js';
 import { buildSharedStandardGameBetTransaction } from './shared.js';
@@ -12,7 +12,11 @@ export function buildPlinkoTransaction(
 ): Transaction {
 	const configId = toU8(options.configId);
 
-	return buildSharedStandardGameBetTransaction(options, playV2, options.config.packageIds.plinko, [
-		configId,
-	]);
+	return buildSharedStandardGameBetTransaction(
+		options,
+		playV2,
+		playWithSession,
+		options.config.packageIds.plinko,
+		[configId],
+	);
 }

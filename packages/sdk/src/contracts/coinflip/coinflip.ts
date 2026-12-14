@@ -3,7 +3,7 @@
  **************************************************************/
 import { MoveStruct, normalizeMoveArguments, type RawTransactionArgument } from '../utils/index.js';
 import { bcs } from '@mysten/sui/bcs';
-import { type Transaction } from '@mysten/sui/transactions';
+import { type Transaction, type TransactionArgument } from '@mysten/sui/transactions';
 const $moduleName = '@suigar/coinflip::coinflip';
 export const CoinFlipSettingsKey = new MoveStruct({
 	name: `${$moduleName}::CoinFlipSettingsKey`,
@@ -53,6 +53,47 @@ export function playV2(options: PlayV2Options) {
 			package: packageAddress,
 			module: 'coinflip',
 			function: 'play_v2',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
+			typeArguments: options.typeArguments,
+		});
+}
+export interface PlayWithSessionOptions {
+	package?: string;
+	arguments: [
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+		TransactionArgument,
+		RawTransactionArgument<number | bigint>,
+		RawTransactionArgument<number | bigint>,
+		RawTransactionArgument<boolean>,
+		RawTransactionArgument<Array<string>>,
+		RawTransactionArgument<Array<Array<number>>>,
+		RawTransactionArgument<string>,
+	];
+	typeArguments: [string];
+}
+export function playWithSession(options: PlayWithSessionOptions) {
+	const packageAddress = options.package ?? '@suigar/coinflip';
+	const argumentsTypes = [
+		null,
+		null,
+		null,
+		null,
+		'u64',
+		'u64',
+		'bool',
+		'vector<0x1::string::String>',
+		'vector<vector<u8>>',
+		null,
+		'0x2::clock::Clock',
+		'0x2::random::Random',
+	] satisfies Array<string | null>;
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'coinflip',
+			function: 'play_with_session',
 			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
 			typeArguments: options.typeArguments,
 		});

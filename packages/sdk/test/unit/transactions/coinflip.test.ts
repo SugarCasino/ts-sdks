@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { fromHex, normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import { fromHex, normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it, vi } from 'vitest';
 import { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
 import { createContractCallMock, encodeUtf8, getFirstMockArg, TEST_CONFIG } from '../../utils.js';
@@ -21,7 +21,7 @@ describe('coinflip transaction builder', () => {
 
 		buildWithMock({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1_000,
 			side: 'heads',
 			config: { ...TEST_CONFIG, packageIds: { nftV1: TEST_CONFIG.packageIds.nftV1 } },
@@ -33,7 +33,7 @@ describe('coinflip transaction builder', () => {
 	it('builds a coinflip transaction with a configured package override', () => {
 		const tx = buildCoinflipTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1_000,
 			side: 'heads',
 			config: TEST_CONFIG,
@@ -61,7 +61,7 @@ describe('coinflip transaction builder', () => {
 
 		buildCoinflipTransactionWithMock({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1000,
 			betCount: 2,
 			side: 'tails',
@@ -73,7 +73,7 @@ describe('coinflip transaction builder', () => {
 		const options = getFirstMockArg(playV2);
 
 		expect(options.package).toBe(TEST_CONFIG.packageIds.coinflip);
-		expect(options.typeArguments).toEqual([normalizeStructTag('0x2::sui::SUI')]);
+		expect(options.typeArguments).toEqual([SUI_TYPE_ARG]);
 		expect(options.arguments[0]).toBe(TEST_CONFIG.objectIds.sweetHouse);
 		expect(options.arguments[1]).toBe(1000n);
 		expect(options.arguments[3]).toBe(2n);

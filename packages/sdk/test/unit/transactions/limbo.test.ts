@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
 import type { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
 import { buildLimboTransaction as buildLimbo } from '../../../src/transactions/limbo.js';
@@ -18,7 +19,7 @@ describe('limbo transaction builder', () => {
 
 		buildLimboTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1000,
 			targetMultiplier: 2.5,
 			config: TEST_CONFIG,
@@ -39,7 +40,7 @@ describe('limbo transaction builder', () => {
 
 		buildLimboTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1000,
 			targetMultiplier: 2.5,
 			scale: 1_000,
@@ -63,7 +64,7 @@ describe('limbo transaction builder', () => {
 		expect(() =>
 			buildLimbo({
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				config: TEST_CONFIG,
 				...input,

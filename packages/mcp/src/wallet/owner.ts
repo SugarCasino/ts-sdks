@@ -6,6 +6,7 @@ import { TOOL_NAMES } from '../tools/names.js';
 import type { TransactionToolInput } from '../tools/schemas/index.js';
 import { requireString } from '../utils/validation.js';
 import { loadCredentials } from './credentials.js';
+import { resolvePlaySessionOwner } from './play-session.js';
 import { loadSessionSigner, loadSessionWallet } from './session-storage.js';
 
 export async function resolveTransactionOwner({
@@ -17,6 +18,9 @@ export async function resolveTransactionOwner({
 	input: Pick<TransactionToolInput, 'mode' | 'executionWallet' | 'owner' | 'sessionWalletId'>;
 	bundle: SugarClientBundle;
 }): Promise<string> {
+	if (input.executionWallet === 'play-session') {
+		return resolvePlaySessionOwner({ owner: input.owner, bundle });
+	}
 	if (input.mode !== 'execute' || input.executionWallet !== 'session') {
 		return resolveOwnerAddress({
 			owner: requireString({ value: input.owner, fieldName: 'owner' }),

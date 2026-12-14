@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Spinner } from '@/components/ui/spinner';
 
 type Props = {
+	description?: string | undefined;
 	onExecute: () => void;
 	executionBlockedReason: string | null;
 	isExecuting: boolean;
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function ExecuteTransactionCard({
+	description = 'The connected wallet signs and submits the same transaction shown in the code block.',
 	onExecute,
 	executionBlockedReason,
 	isExecuting,
@@ -40,10 +42,7 @@ export function ExecuteTransactionCard({
 					<SendHorizontal className="text-secondary dark:text-primary size-5" />
 					Execute transaction
 				</CardTitle>
-				<CardDescription>
-					{executionBlockedReason ??
-						'The connected wallet signs and submits the same transaction shown in the code block.'}
-				</CardDescription>
+				<CardDescription>{executionBlockedReason ?? description}</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-4">
 				<div className="flex flex-col items-center gap-4">

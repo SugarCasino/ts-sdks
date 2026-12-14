@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SuiCodegenConfig } from '@mysten/codegen';
-import { MOVE_STDLIB_ADDRESS } from '@mysten/sui/utils';
+import { MOVE_STDLIB_ADDRESS, SUI_FRAMEWORK_ADDRESS } from '@mysten/sui/utils';
 import { SUGAR_PACKAGES } from './sugar-packages.ts';
 
 const NETWORK = 'testnet';
@@ -31,6 +31,29 @@ const config: SuiCodegenConfig = {
 				modules: {
 					type_name: {
 						types: ['TypeName'],
+					},
+					option: {
+						functions: ['none'],
+					},
+				},
+			},
+		},
+		{
+			package: SUI_FRAMEWORK_ADDRESS,
+			packageName: 'sui',
+			network: NETWORK,
+			generate: {
+				modules: {
+					allowance: {
+						types: ['Allowance', 'AllowanceCap'],
+						functions: ['propose_for_app', 'revoke'],
+					},
+					balance: {
+						types: ['Balance'],
+						functions: ['send_funds'],
+					},
+					coin: {
+						types: ['Coin'],
 					},
 				},
 			},

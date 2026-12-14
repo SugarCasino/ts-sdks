@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Transaction } from '@mysten/sui/transactions';
-import { playV2 } from '../contracts/range/range.js';
+import { playV2, playWithSession } from '../contracts/range/range.js';
 import type { RangeTransactionOptions, WithConfig, WithPartner } from '../types/index.js';
 import { DEFAULT_RANGE_SCALE, RANGE_POINT_LIMIT } from '../utils/constants.js';
 import { buildSharedStandardGameBetTransaction } from './shared.js';
@@ -26,9 +26,11 @@ export function buildRangeTransaction(
 		);
 	}
 
-	return buildSharedStandardGameBetTransaction(options, playV2, options.config.packageIds.range, [
-		BigInt(leftPoint),
-		BigInt(rightPoint),
-		Boolean(options.outOfRange),
-	]);
+	return buildSharedStandardGameBetTransaction(
+		options,
+		playV2,
+		playWithSession,
+		options.config.packageIds.range,
+		[BigInt(leftPoint), BigInt(rightPoint), Boolean(options.outOfRange)],
+	);
 }

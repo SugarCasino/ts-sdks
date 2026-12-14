@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
 import type { buildCoinflipTransaction } from '../../../src/transactions/coinflip.js';
 import { buildKenoTransaction } from '../../../src/transactions/keno.js';
@@ -19,7 +20,7 @@ describe('keno transaction builder', () => {
 
 		buildKenoTransactionWithMock({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			stake: 1000,
 			configId: 2,
 			picks: [1, 7, 20],
@@ -35,7 +36,7 @@ describe('keno transaction builder', () => {
 		expect(() =>
 			buildKenoTransaction({
 				owner: '0x123',
-				coinType: '0x2::sui::SUI',
+				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 				configId: 2,
 				picks: [1, 256],

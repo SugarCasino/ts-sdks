@@ -127,7 +127,7 @@ describe('wallet credentials', () => {
 
 	it.each([
 		{ version: 2, defaultNetwork: 'mainnet', profiles: {} },
-		{ defaultNetwork: 'mainnet', profiles: 'legacy' },
+		{ defaultNetwork: 'mainnet', profiles: 'invalid' },
 	])('ignores an unrecognized credentials envelope %j, including its network', async (envelope) => {
 		await credentials.setDefaultNetwork('testnet');
 		const stored = JSON.stringify(envelope);

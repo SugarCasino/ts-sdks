@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import { normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
 import { transactionAmount } from '../../../src/transactions/shared.js';
 import {
@@ -53,7 +53,7 @@ describe('SweetHouse transaction builder', () => {
 	it('builds a public pool deposit and transfers returned staked coins to the owner', () => {
 		const tx = buildDepositSweetHouseTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			amount: 1_000,
 			useGasCoin: false,
 			config: SWEETHOUSE_CONFIG,
@@ -66,7 +66,7 @@ describe('SweetHouse transaction builder', () => {
 		expect(depositCall.package).toBe(normalizeSuiAddress(SWEETHOUSE_CONFIG.packageIds.core));
 		expect(depositCall.module).toBe('sweethouse');
 		expect(depositCall.function).toBe('deposit_public_pool_and_mint_staked_coins');
-		expect(depositCall.typeArguments).toEqual([normalizeStructTag('0x2::sui::SUI')]);
+		expect(depositCall.typeArguments).toEqual([SUI_TYPE_ARG]);
 		expect(depositCall.arguments).toHaveLength(2);
 		expect(data.commands[2]?.TransferObjects).toBeDefined();
 	});
@@ -74,7 +74,7 @@ describe('SweetHouse transaction builder', () => {
 	it('builds a redeem request with the staked coin and Clock', () => {
 		const tx = buildRedeemSweetHouseRequestTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			amount: 500,
 			config: SWEETHOUSE_CONFIG,
 		});
@@ -85,14 +85,14 @@ describe('SweetHouse transaction builder', () => {
 		expect(call.package).toBe(normalizeSuiAddress(SWEETHOUSE_CONFIG.packageIds.core));
 		expect(call.module).toBe('sweethouse');
 		expect(call.function).toBe('redeem_request');
-		expect(call.typeArguments).toEqual([normalizeStructTag('0x2::sui::SUI')]);
+		expect(call.typeArguments).toEqual([SUI_TYPE_ARG]);
 		expect(call.arguments).toHaveLength(3);
 	});
 
 	it('builds a delayed own redeem request claim with the request id and Clock', () => {
 		const tx = buildClaimOwnSweetHouseRedeemRequestAfterDelayTransaction({
 			owner: '0x123',
-			coinType: '0x2::sui::SUI',
+			coinType: SUI_TYPE_ARG,
 			requestId: '0x444',
 			config: SWEETHOUSE_CONFIG,
 		});
@@ -101,7 +101,7 @@ describe('SweetHouse transaction builder', () => {
 		expect(call.package).toBe(normalizeSuiAddress(SWEETHOUSE_CONFIG.packageIds.core));
 		expect(call.module).toBe('sweethouse');
 		expect(call.function).toBe('claim_own_redeem_request_after_delay');
-		expect(call.typeArguments).toEqual([normalizeStructTag('0x2::sui::SUI')]);
+		expect(call.typeArguments).toEqual([SUI_TYPE_ARG]);
 		expect(call.arguments).toHaveLength(3);
 	});
 });

@@ -23,6 +23,8 @@ const configOverridesSchema = z
 				coinflip: z.string().min(1).optional(),
 				keno: z.string().min(1).optional(),
 				limbo: z.string().min(1).optional(),
+				playSession: z.string().min(1).optional(),
+				playSessionOriginal: z.string().min(1).optional(),
 				plinko: z.string().min(1).optional(),
 				pvpCoinflip: z.string().min(1).optional(),
 				range: z.string().min(1).optional(),
@@ -35,6 +37,7 @@ const configOverridesSchema = z
 			.object({
 				sweetHouse: z.string().min(1).optional(),
 				nftV1Factory: z.string().min(1).optional(),
+				playSessionRegistry: z.string().min(1).optional(),
 			} satisfies Record<keyof SugarConfig['objectIds'], z.ZodType>)
 			.strict()
 			.optional(),

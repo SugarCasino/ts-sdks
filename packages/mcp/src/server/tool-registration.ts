@@ -31,10 +31,12 @@ import {
 	coinflipInputSchema,
 	configIdInputSchema,
 	connectionInputSchema,
+	endPlaySessionTool,
 	fundSessionWalletTool,
 	getConnectionStatusTool,
 	getExecutionStatusInputSchema,
 	getExecutionStatusTool,
+	getPlaySessionTool,
 	getReferralCommissionInputSchema,
 	getReferralCommissionTool,
 	getReferralLevelUpUsdRewardsInputSchema,
@@ -49,6 +51,9 @@ import {
 	listNftsTool,
 	listWalletCoinsInputSchema,
 	listWalletCoinsTool,
+	networkInputSchema,
+	openPlaySessionInputSchema,
+	openPlaySessionTool,
 	pvpCoinflipCancelInputSchema,
 	pvpCoinflipCreateInputSchema,
 	pvpCoinflipJoinInputSchema,
@@ -170,17 +175,21 @@ function defineTool<TInput>(definition: ToolDefinition<TInput>) {
 
 function transactionDescription(
 	action: string,
-	execution: 'game' | 'sweethouse' | 'paired-only' = 'game',
+	execution: 'standard-game' | 'game' | 'sweethouse' | 'paired-only' = 'game',
 ): string {
 	const pairedApproval =
-		execution === 'game'
+		execution === 'game' || execution === 'standard-game'
 			? 'Paired execute opens browser approval for the paired wallet.'
 			: 'Paired execute requires a compatible approval site. The hosted site only approves games.';
 	const sessionExecution =
 		execution === 'paired-only'
 			? ''
 			: ' In execute mode, set executionWallet to "session" to sign and submit immediately with the local session wallet.';
-	return `Prepare the ${action} transaction. Build returns unsigned bytes, dry-run simulates, and read-only describes the inputs. ${pairedApproval}${sessionExecution}`;
+	const playSessionExecution =
+		execution === 'standard-game'
+			? ' Set it to "play-session" to sign with the local play session key, which stakes from the paired wallet within the limits approved with open_play_session.'
+			: '';
+	return `Prepare the ${action} transaction. Build returns unsigned bytes, dry-run simulates, and read-only describes the inputs. ${pairedApproval}${sessionExecution}${playSessionExecution}`;
 }
 
 const toolDefinitions = [
@@ -213,6 +222,36 @@ const toolDefinitions = [
 		annotations: networkReadToolAnnotations,
 		handler: getSessionWalletTool,
 		isAppTool: true,
+	}),
+	defineTool({
+		name: TOOL_NAMES.openPlaySession,
+		title: 'Open Play Session',
+		description:
+			'Prepare the opening of a play session: the paired wallet lets the local play session key stake from its balance, up to a stake limit per coin and until an expiry, for standard game bets with executionWallet "play-session". Execute opens browser approval and the paired wallet signs once. The key holds only gas, has no recovery phrase and never receives the stakes or payouts. Opening replaces the earlier session of this key.',
+		inputSchema: openPlaySessionInputSchema,
+		annotations: transactionToolAnnotations,
+		handler: openPlaySessionTool,
+		isAppTool: false,
+	}),
+	defineTool({
+		name: TOOL_NAMES.getPlaySession,
+		title: 'Get Play Session',
+		description:
+			'Read the play session of the paired wallet and the local play session key: status, stake limit and amount staked per coin, expiry, and the gas left on the key.',
+		inputSchema: readInputSchema,
+		annotations: networkReadToolAnnotations,
+		handler: getPlaySessionTool,
+		isAppTool: false,
+	}),
+	defineTool({
+		name: TOOL_NAMES.endPlaySession,
+		title: 'End Play Session',
+		description:
+			'End the play session with the local play session key, without browser approval: its allowances stop working and the gas left on the key returns to the paired wallet. If the key is lost or compromised, the owner revokes the session from their wallet instead.',
+		inputSchema: networkInputSchema,
+		annotations: transactionToolAnnotations,
+		handler: endPlaySessionTool,
+		isAppTool: false,
 	}),
 	defineTool({
 		name: TOOL_NAMES.sugarLogin,
@@ -379,7 +418,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildCoinflipTransaction,
 		title: 'Build Coinflip Transaction',
-		description: transactionDescription('coinflip'),
+		description: transactionDescription('coinflip', 'standard-game'),
 		inputSchema: coinflipInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildCoinflipTransactionTool,
@@ -388,7 +427,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildLimboTransaction,
 		title: 'Build Limbo Transaction',
-		description: transactionDescription('limbo'),
+		description: transactionDescription('limbo', 'standard-game'),
 		inputSchema: limboInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildLimboTransactionTool,
@@ -397,7 +436,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildKenoTransaction,
 		title: 'Build Keno Transaction',
-		description: transactionDescription('Keno'),
+		description: transactionDescription('Keno', 'standard-game'),
 		inputSchema: kenoInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildKenoTransactionTool,
@@ -406,7 +445,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPlinkoTransaction,
 		title: 'Build Plinko Transaction',
-		description: transactionDescription('plinko'),
+		description: transactionDescription('plinko', 'standard-game'),
 		inputSchema: configIdInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPlinkoTransactionTool,
@@ -415,7 +454,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildWheelTransaction,
 		title: 'Build Wheel Transaction',
-		description: transactionDescription('wheel'),
+		description: transactionDescription('wheel', 'standard-game'),
 		inputSchema: configIdInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildWheelTransactionTool,
@@ -424,7 +463,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildRangeTransaction,
 		title: 'Build Range Transaction',
-		description: transactionDescription('range'),
+		description: transactionDescription('range', 'standard-game'),
 		inputSchema: rangeInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildRangeTransactionTool,
@@ -433,7 +472,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSoccerTransaction,
 		title: 'Build Soccer Transaction',
-		description: transactionDescription('Soccer'),
+		description: transactionDescription('Soccer', 'standard-game'),
 		inputSchema: soccerInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSoccerTransactionTool,

@@ -31,6 +31,9 @@ const sessionWalletMutex = new FileMutex(
 const KEYCHAIN_UNAVAILABLE_MESSAGE: string =
 	'Session wallet secure storage is unavailable. Configure the operating-system keychain and retry.';
 
+/** Keychain entry of the play session key, beside the session wallets: their IDs are UUIDs. */
+const PLAY_SESSION_KEY_ID = 'play-session';
+
 export type SessionWallet = {
 	id: string;
 	name: string;
@@ -132,6 +135,28 @@ export async function loadSessionSigner(id?: string): Promise<Keypair> {
 		throw new Error('No session wallet is available. Create or recover one first.');
 	}
 	return signerFromPrivateKey(secret);
+}
+
+/** The local play session key, or null before the first session is opened. */
+export async function loadPlaySessionSigner(): Promise<Keypair | null> {
+	const secret = await readSessionWalletSecret(PLAY_SESSION_KEY_ID);
+	return secret == null || secret === '' ? null : signerFromPrivateKey(secret);
+}
+
+/**
+ * The local play session key, created on first use. It only ever holds gas, so it has no recovery
+ * phrase: a lost key is replaced by opening a new session.
+ */
+export function loadOrCreatePlaySessionSigner(): Promise<Keypair> {
+	return withSessionWalletLock(async () => {
+		const existing = await loadPlaySessionSigner();
+		if (existing) {
+			return existing;
+		}
+		const signer = Ed25519Keypair.generate();
+		await writeSessionWalletSecret({ id: PLAY_SESSION_KEY_ID, secret: signer.getSecretKey() });
+		return signer;
+	});
 }
 
 async function readSessionWalletSecret(id: string): Promise<string | null> {

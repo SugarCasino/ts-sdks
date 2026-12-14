@@ -58,6 +58,27 @@ describe('game input schemas', () => {
 		).toBeUndefined();
 	});
 
+	it('lets a standard game bet for the paired wallet with the play session key', () => {
+		const bet = { executionWallet: 'play-session', stake: 1, side: 'heads' };
+		// No owner in any mode: the play session key only ever bets for the paired wallet.
+		expect(coinflipInputSchema.parse(bet)).toMatchObject({ mode: 'build' });
+		expect(
+			coinflipInputSchema.parse({ ...bet, mode: 'execute', network: 'testnet' }),
+		).toMatchObject({ executionWallet: 'play-session' });
+		expect(() => coinflipInputSchema.parse({ ...bet, mode: 'execute' })).toThrow(
+			/network is required.*play-session/u,
+		);
+		// PvP Coinflip has no play session entry.
+		expect(() =>
+			pvpCoinflipCreateInputSchema.parse({
+				owner,
+				stake: 1,
+				creatorSide: 'heads',
+				executionWallet: 'play-session',
+			}),
+		).toThrow(/Invalid option/u);
+	});
+
 	it('keeps PvP join game id optional for read-only planning', () => {
 		expect(pvpCoinflipJoinInputSchema.parse({ mode: 'read-only' }).mode).toBe('read-only');
 		expect(() => pvpCoinflipJoinInputSchema.parse({ owner })).toThrow(/gameId is required/u);

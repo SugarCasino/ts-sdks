@@ -46,7 +46,7 @@ describe('wallet tools', () => {
 		vi.spyOn(utils, 'runSugarCommand').mockReturnValue({ command: '', pid: undefined });
 	});
 
-	it('uses the originating network for status and config with a legacy network argument', async () => {
+	it('uses the originating network for status and config', async () => {
 		const requestId = 'a'.repeat(32);
 		vi.spyOn(wallet, 'refreshExecutionStatus').mockResolvedValue({
 			requestId,
@@ -55,7 +55,7 @@ describe('wallet tools', () => {
 			digest: 'submitted-digest',
 		});
 
-		const result = await getExecutionStatusTool({ requestId, network: 'mainnet' });
+		const result = await getExecutionStatusTool({ requestId });
 
 		expect(wallet.refreshExecutionStatus).toHaveBeenCalledExactlyOnceWith(requestId);
 		expect(result.structuredContent).toMatchObject({

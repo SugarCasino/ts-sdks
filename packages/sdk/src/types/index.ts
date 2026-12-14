@@ -9,5 +9,6 @@ export * from './game-settings.type.js';
 export * from './game.type.js';
 export * from './move-float.type.js';
 export * from './network.type.js';
+export * from './play-session.type.js';
 export * from './sugar-config.type.js';
 export * from './transaction-options.type.js';

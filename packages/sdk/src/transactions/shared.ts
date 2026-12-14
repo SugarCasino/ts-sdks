@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-	coinWithBalance,
 	Transaction,
 	type TransactionArgument,
 	type TransactionResult,
@@ -11,8 +10,10 @@ import { normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
 import { resolvePriceInfoObjectId } from '../helpers/config.js';
 import { encodeBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
+import { addPlaySessionStake, resolvePlaySessionConfig } from '../helpers/play-session.js';
 import { checkSpendingLimit } from '../helpers/spending-limit.js';
 import type {
+	PlaySessionBetOptions,
 	SharedBetTransactionOptions,
 	TransactionSenderOptions,
 	WithConfig,
@@ -29,6 +30,24 @@ type StandardGamePlay<TGameArgs extends ReadonlyArray<unknown>> = (options: {
 		string,
 		bigint,
 		TransactionArgument,
+		bigint,
+		...TGameArgs,
+		Array<string>,
+		Array<Array<number>>,
+		string,
+	];
+	typeArguments: [string];
+}) => (tx: Transaction) => TransactionResult;
+
+/** Generated `play_with_session` helper: shared session bet arguments, then the game's own. */
+type StandardGamePlayWithSession<TGameArgs extends ReadonlyArray<unknown>> = (options: {
+	package?: string;
+	arguments: [
+		string,
+		string,
+		string,
+		TransactionArgument,
+		bigint,
 		bigint,
 		...TGameArgs,
 		Array<string>,
@@ -93,9 +112,19 @@ export function buildSharedStandardGameBetTransaction<
 >(
 	options: WithConfig<WithPartner<SharedBetTransactionOptions>>,
 	play: StandardGamePlay<TGameArgs>,
+	playWithSession: StandardGamePlayWithSession<TGameArgs>,
 	packageId: string | undefined,
 	gameArgs: TGameArgs,
 ): Transaction {
+	if (options.session != null) {
+		return buildPlaySessionGameBetTransaction(
+			options,
+			options.session,
+			playWithSession,
+			packageId,
+			gameArgs,
+		);
+	}
 	const { config, owner, coinType, stake, cashStake, betCount, useGasCoin } = options;
 	const tx = createBaseTransaction(options);
 	const normalizedCoinType = normalizeStructTag(coinType);
@@ -115,7 +144,7 @@ export function buildSharedStandardGameBetTransaction<
 			arguments: [
 				config.objectIds.sweetHouse,
 				resolvedStake,
-				coinWithBalance({
+				tx.coin({
 					type: normalizedCoinType,
 					balance: resolvedCashStake,
 					...optionalOptions({ useGasCoin }),
@@ -130,5 +159,58 @@ export function buildSharedStandardGameBetTransaction<
 	);
 
 	transferToOwner(tx, rewardCoin, owner);
+	return tx;
+}
+
+/**
+ * The game's `play_with_session`, signed by the session key: the stake comes from `owner`'s address
+ * balance through the allowance and the game pays `owner` itself.
+ */
+function buildPlaySessionGameBetTransaction<const TGameArgs extends ReadonlyArray<unknown>>(
+	options: WithConfig<SharedBetTransactionOptions>,
+	session: PlaySessionBetOptions,
+	playWithSession: StandardGamePlayWithSession<TGameArgs>,
+	packageId: string | undefined,
+	gameArgs: TGameArgs,
+): Transaction {
+	const { config, owner, coinType, stake, cashStake, betCount, gasBudget } = options;
+	const playSession = resolvePlaySessionConfig(config);
+	const tx = createBaseTransaction({ owner: session.address, gasBudget });
+	const normalizedCoinType = normalizeStructTag(coinType);
+	const resolvedStake = transactionAmount(stake);
+	const resolvedCashStake = cashStake == null ? resolvedStake : transactionAmount(cashStake);
+	if (resolvedCashStake > resolvedStake) {
+		// `play_with_session` aborts instead of refunding the excess.
+		throw new RangeError('A play session bet cannot withdraw more than its stake.');
+	}
+	// The registry accepts only its own metadata keys; the partner was pinned when the session opened.
+	const encodedMetadata = encodeBetMetadata({ metadata: options.metadata });
+	const priceInfoObjectId = resolvePriceInfoObjectId({ config, coinType: normalizedCoinType });
+
+	const sessionStake = addPlaySessionStake(tx, {
+		playSession,
+		session,
+		owner,
+		coinType: normalizedCoinType,
+		amount: resolvedCashStake,
+	});
+	tx.add(
+		playWithSession({
+			...optionalOptions({ package: packageId }),
+			typeArguments: [normalizedCoinType],
+			arguments: [
+				config.objectIds.sweetHouse,
+				playSession.registryId,
+				session.termsId,
+				sessionStake,
+				resolvedStake,
+				transactionAmount(betCount ?? 1),
+				...gameArgs,
+				encodedMetadata.keys,
+				encodedMetadata.values,
+				priceInfoObjectId,
+			],
+		}),
+	);
 	return tx;
 }

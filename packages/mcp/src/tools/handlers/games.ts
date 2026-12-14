@@ -32,6 +32,7 @@ import {
 	toPositiveInteger,
 } from '../../utils/validation.js';
 import { resolveTransactionOwner } from '../../wallet/owner.js';
+import { resolvePlaySessionBet } from '../../wallet/play-session.js';
 import { GAME_LABELS } from '../names.js';
 import {
 	COINFLIP_REQUIRED_FIELDS,
@@ -550,6 +551,7 @@ async function stakeOptions({
 			betCount?: number | bigint | undefined;
 			cashStake?: bigint | undefined;
 			stake: bigint;
+			session?: Awaited<ReturnType<typeof resolvePlaySessionBet>>;
 		}
 > {
 	const options = await gameTransactionOptions({ input, bundle });
@@ -557,6 +559,9 @@ async function stakeOptions({
 	return {
 		...options,
 		stake,
+		...(input.executionWallet === 'play-session'
+			? { session: await resolvePlaySessionBet({ owner: options.owner, bundle }) }
+			: {}),
 		...(input.cashStake == null ? {} : { cashStake: BigInt(context.cashStake ?? stake) }),
 		// BuildTransactionTool validates betCount once and records it in the summary context.
 		...(input.betCount == null ? {} : { betCount: BigInt(context.betCount ?? 1) }),
@@ -628,6 +633,10 @@ async function buildTransactionTool({
 		transaction: await createTransaction(bundle, context),
 		bundle,
 		context,
+		playSession:
+			mode === 'execute' && input.executionWallet === 'play-session'
+				? { game, gamePackageName: getSugarPackageId({ config: bundle.config, pkg: game }) }
+				: undefined,
 		session:
 			mode === 'execute' && input.executionWallet === 'session'
 				? {

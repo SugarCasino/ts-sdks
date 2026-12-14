@@ -9,6 +9,7 @@ import type {
 	GameParameters,
 	GameParameterValue,
 	OnChainGameParameters,
+	WithSignal,
 } from '../types/index.js';
 import { fromMoveFloat, isMoveFloat } from '../utils/numeric.js';
 import { optionalOptions } from './options.js';
@@ -60,14 +61,13 @@ export async function readGameParameters<TGame extends Game>({
 	settingsKeyType,
 	coinType,
 	signal,
-}: {
+}: WithSignal<{
 	client: ClientWithCoreApi;
 	sweetHouseObjectId: string;
 	game: TGame;
 	settingsKeyType: string;
 	coinType: string;
-	signal?: AbortSignal | undefined;
-}): Promise<GameParameters<TGame>> {
+}>): Promise<GameParameters<TGame>> {
 	const requestOptions = optionalOptions({ signal });
 	const {
 		object: { objectId },

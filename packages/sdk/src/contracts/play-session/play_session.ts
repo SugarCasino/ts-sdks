@@ -1,0 +1,132 @@
+/**************************************************************
+ * THIS FILE IS GENERATED AND SHOULD NOT BE MANUALLY MODIFIED *
+ **************************************************************/
+import { type Transaction, type TransactionArgument } from '@mysten/sui/transactions';
+import { normalizeMoveArguments, type RawTransactionArgument } from '../utils/index.js';
+export interface OpenSessionOptions {
+	package?: string;
+	arguments: [
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+		RawTransactionArgument<Array<string>>,
+		RawTransactionArgument<Array<Array<number>>>,
+	];
+}
+export function openSession(options: OpenSessionOptions) {
+	const packageAddress =
+		options.package ?? '0x999803555a52789fc4b94768119ec3c6e127b0622d33f2532213af4770db239d';
+	const argumentsTypes = [
+		null,
+		'address',
+		'0x1::string::String',
+		'vector<0x1::string::String>',
+		'vector<vector<u8>>',
+	] satisfies Array<string | null>;
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'play_session',
+			function: 'open_session',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
+		});
+}
+export interface AuthorizeCoinOptions {
+	package?: string;
+	arguments: [RawTransactionArgument<string>, RawTransactionArgument<string>, TransactionArgument];
+	typeArguments: [string];
+}
+export function authorizeCoin(options: AuthorizeCoinOptions) {
+	const packageAddress =
+		options.package ?? '0x999803555a52789fc4b94768119ec3c6e127b0622d33f2532213af4770db239d';
+	const argumentsTypes = [null, null, null, '0x2::clock::Clock'] satisfies Array<string | null>;
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'play_session',
+			function: 'authorize_coin',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
+			typeArguments: options.typeArguments,
+		});
+}
+export interface SealSessionOptions {
+	package?: string;
+	arguments: [RawTransactionArgument<string>];
+}
+export function sealSession(options: SealSessionOptions) {
+	const packageAddress =
+		options.package ?? '0x999803555a52789fc4b94768119ec3c6e127b0622d33f2532213af4770db239d';
+	const argumentsTypes = [null] satisfies Array<string | null>;
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'play_session',
+			function: 'seal_session',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
+		});
+}
+export interface EndSessionOptions {
+	package?: string;
+	arguments: [RawTransactionArgument<string>, RawTransactionArgument<string>];
+	typeArguments: [string];
+}
+export function endSession(options: EndSessionOptions) {
+	const packageAddress =
+		options.package ?? '0x999803555a52789fc4b94768119ec3c6e127b0622d33f2532213af4770db239d';
+	const argumentsTypes = [null, null] satisfies Array<string | null>;
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'play_session',
+			function: 'end_session',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
+			typeArguments: options.typeArguments,
+		});
+}
+export interface StakeOptions {
+	package?: string;
+	arguments: [
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+		TransactionArgument,
+	];
+	typeArguments: [string];
+}
+export function stake(options: StakeOptions) {
+	const packageAddress =
+		options.package ?? '0x999803555a52789fc4b94768119ec3c6e127b0622d33f2532213af4770db239d';
+	const argumentsTypes = [null, null, null, null, '0x2::clock::Clock'] satisfies Array<
+		string | null
+	>;
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'play_session',
+			function: 'stake',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
+			typeArguments: options.typeArguments,
+		});
+}
+export interface StakeNoneOptions {
+	package?: string;
+	arguments: [
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+		RawTransactionArgument<string>,
+	];
+	typeArguments: [string];
+}
+export function stakeNone(options: StakeNoneOptions) {
+	const packageAddress =
+		options.package ?? '0x999803555a52789fc4b94768119ec3c6e127b0622d33f2532213af4770db239d';
+	const argumentsTypes = [null, null, null, '0x2::clock::Clock'] satisfies Array<string | null>;
+	return (tx: Transaction) =>
+		tx.moveCall({
+			package: packageAddress,
+			module: 'play_session',
+			function: 'stake_none',
+			arguments: normalizeMoveArguments(options.arguments, argumentsTypes),
+			typeArguments: options.typeArguments,
+		});
+}
