@@ -2,9 +2,10 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
+import type { BULLSHARK_FIN_STYLES } from '../constants/fin-styles.js';
 import type { SuiFrenAppearance } from './appearance.type.js';
 
-export type BullsharkFinStyle = 'classic';
+export type BullsharkFinStyle = (typeof BULLSHARK_FIN_STYLES)[number];
 
 export type BullsharkAttributes = SuiFrenAppearance & {
 	finStyle: BullsharkFinStyle;

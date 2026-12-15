@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-	AnimationConfig,
-	PlaybackOptions,
+import {
+	type AnimationConfig,
+	clamp,
+	normalizePlayback,
+	type PlaybackOptions,
 } from '@sugarcasino/suifrens-display-system/animation';
-import { clamp } from './clamp.js';
 
 const ACTOR_DEFAULTS = {
 	moveSpeed: 280,
@@ -107,12 +108,10 @@ type DerivedConfig<TExpression extends string> = {
 
 type EmoteState<TExpression extends string> = { expression: TExpression; until: number } | null;
 
-// Mirrors the library's internal playback normalization so `{}` and `{ iterations: 1 }` match.
+// Compares normalized playback so `{}` and `{ iterations: 1 }` match.
 function playbackSignature(playback?: PlaybackOptions) {
-	const iterations =
-		playback?.iterations === 'infinite' ? Infinity : Math.max(1, playback?.iterations ?? 1);
-	const speed = playback?.speed ?? 1;
-	return `${iterations}|${playback?.alternate === true ? 1 : 0}|${speed > 0 ? speed : 1}`;
+	const { iterations, alternate, speed } = normalizePlayback(playback);
+	return `${iterations}|${alternate ? 1 : 0}|${speed}`;
 }
 
 function playbackEquals(a?: PlaybackOptions, b?: PlaybackOptions) {
