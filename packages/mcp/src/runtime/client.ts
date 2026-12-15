@@ -16,9 +16,10 @@ import {
 	sugar,
 	type SugarClient,
 	type SugarNetwork,
+	type SugarPackage,
 	SUPPORTED_SUI_NETWORKS,
 } from '@sugarcasino/sdk';
-import type { Game } from '@sugarcasino/sdk/games';
+import { type Game, GAME_SETTINGS } from '@sugarcasino/sdk/games';
 import { toJsonValue } from '../utils/json.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import { requireChoice } from '../utils/validation.js';
@@ -41,22 +42,7 @@ import type {
 	TransactionSummaryContext,
 } from './types.js';
 
-type PackageKey = keyof McpConfig['sdk']['packageIds'];
 type ResolvablePackage = Game | 'referral' | 'nftV1' | 'core';
-
-const SUGAR_PACKAGE_KEYS: Record<ResolvablePackage, PackageKey> = {
-	coinflip: 'coinflip',
-	core: 'core',
-	keno: 'keno',
-	limbo: 'limbo',
-	nftV1: 'nftV1',
-	plinko: 'plinko',
-	range: 'range',
-	referral: 'referral',
-	soccer: 'soccer',
-	wheel: 'wheel',
-	'pvp-coinflip': 'pvpCoinflip',
-};
 
 export function normalizeNetwork(network?: string): SugarNetwork {
 	const resolvedNetwork = network ?? readPersistedDefaultNetwork();
@@ -122,10 +108,11 @@ export function getSugarPackageId({
 	config: McpConfig;
 	pkg: ResolvablePackage;
 }): string {
+	const packageKey: SugarPackage =
+		pkg === 'referral' || pkg === 'nftV1' || pkg === 'core' ? pkg : GAME_SETTINGS[pkg].packageId;
 	// nftV1 has no MVR fallback; its package id comes from the SDK config.
 	const packageId =
-		config.sdk.packageIds[SUGAR_PACKAGE_KEYS[pkg]] ??
-		(pkg === 'nftV1' ? undefined : sugarMvrName(pkg));
+		config.sdk.packageIds[packageKey] ?? (pkg === 'nftV1' ? undefined : sugarMvrName(pkg));
 	if (packageId == null || packageId === '') {
 		throw new RangeError(`Missing Sugar package id for ${pkg}.`);
 	}
