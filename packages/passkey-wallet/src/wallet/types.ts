@@ -26,7 +26,10 @@ export type StoredState = {
 /** A candidate address of a passkey, with the signature serialized for its public key. */
 export type PasskeyCandidate = {
 	address: string;
-	/** Base64 Sui signature of the signed message, valid only if this candidate is the passkey's. */
+	/**
+	 * Base64 Sui signature of the signed message for this candidate's public key. Every candidate's
+	 * signature verifies, so it does not tell which candidate is the passkey's.
+	 */
 	signature: string;
 };
 

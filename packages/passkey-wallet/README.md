@@ -93,12 +93,12 @@ passkeyWalletInitializer({
 	onConnect: async (sign) => {
 		const challenge = await fetchSignInChallenge();
 		const candidates = await sign(new TextEncoder().encode(challenge.message));
-		return signIn(challenge, candidates); // the candidate the server signed in, or null
+		return signIn(challenge, candidates); // the candidate with an account or history, or null
 	},
 });
 ```
 
-Only the signature of the passkey's own address verifies for it, so a server that verifies each candidate's signature finds the address and signs the user in from the same prompt. Without a server, recognize the address by something only its owner can do, such as a transaction it sent. Anyone can send coins to another candidate, so a balance proves nothing.
+Every candidate's signature verifies, because each candidate key is recovered from that signature. Pick the address by something only the passkey's own address has, such as a transaction it sent or an account on your server, then sign the user in with that candidate's signature. Anyone can send coins to another candidate, so a balance proves nothing.
 
 Safari may refuse a passkey prompt that does not follow a click closely. Fetch what `sign` needs before the user clicks, such as when the sign-in dialog opens.
 

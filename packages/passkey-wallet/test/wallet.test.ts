@@ -165,7 +165,7 @@ describe('standard:connect', () => {
 		expect(recovered?.address).toBe(authenticator.address);
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
 		expect(candidates.length).toBeGreaterThan(1);
-		// The one prompt signed the app's message: its candidate's signature verifies for the wallet.
+		// The one prompt signed the app's message, serialized for the wallet's own key too.
 		const own = candidates.find(({ address }) => address === authenticator.address);
 		await expect(
 			verifyPersonalMessageSignature(message, own!.signature, {
