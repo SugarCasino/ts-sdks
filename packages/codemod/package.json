@@ -38,7 +38,6 @@
 		"build:ci": "pnpm run build",
 		"clean": "rimraf dist",
 		"codegen:version": "node genversion.ts",
-		"prepack": "pnpm run build",
 		"test": "codemod workflow validate -w . && vitest run",
 		"test:coverage": "vitest run --coverage",
 		"typecheck": "tsc",
