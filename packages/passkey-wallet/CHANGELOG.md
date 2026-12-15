@@ -1,5 +1,21 @@
 # @sugarcasino/passkey-wallet
 
+## 0.1.0-beta.2
+
+### Minor Changes
+
+- [#147](https://github.com/SugarCasino/ts-sdks/pull/147) [`61806c1`](https://github.com/SugarCasino/ts-sdks/commit/61806c1c4ee7b7afab216284d8043bd212ddc0ae) - **Breaking:** `onConnect` replaces `findAddress`. When connecting must find the address of an existing passkey, the wallet calls `onConnect(sign)`. `sign(message)` asks for the passkey once and signs `message` as a Sui personal message, such as a sign-in challenge. It returns the ID of the passkey the user picked and each candidate address with the signature serialized for it, so the same prompt can open the wallet and sign the user in. Return the user's address, or `null` to have the wallet ask a second time. To migrate `findAddress: find`, pass `onConnect: async (sign) => find((await sign(message)).candidates.map(({ address }) => address))`.
+
+  The new `rememberOnDisconnect` option keeps the public key and credential ID after a disconnect, so the next connect on this browser opens the same wallet without a prompt. It defaults to `false`: a disconnect still forgets the wallet.
+
+  `createPasskeyWallet()` also returns the new passkey's `credentialId`, so a server can save it with the address at sign-up.
+
+### Patch Changes
+
+- [#149](https://github.com/SugarCasino/ts-sdks/pull/149) [`61837cf`](https://github.com/SugarCasino/ts-sdks/commit/61837cf73288c253ad988e647aea775a9f26f48b) - The packaged skill stubs follow their skills: `sugar-mcp` drops its paired-execution notes, which the full skill's wallet reference already covers, and the `passkey-wallet` description names saving the passkey's credential ID and keeping the wallet after a disconnect.
+
+- [#146](https://github.com/SugarCasino/ts-sdks/pull/146) [`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865) - Publish the output of the single `build` script; the identical `build:ci` script is removed.
+
 ## 0.1.0-beta.1
 
 ### Minor Changes

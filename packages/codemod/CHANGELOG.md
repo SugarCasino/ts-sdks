@@ -1,5 +1,11 @@
 # @sugarcasino/codemod
 
+## 0.1.0-beta.3
+
+### Patch Changes
+
+- [#146](https://github.com/SugarCasino/ts-sdks/pull/146) [`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865) - Publish the migrations to the Codemod registry: the `sui-1-to-2` and `sui-2-to-3` workflows now pass the registry's package checks.
+
 ## 0.1.0-beta.2
 
 ### Patch Changes
