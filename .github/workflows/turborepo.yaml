@@ -86,6 +86,12 @@ jobs:
           git diff --exit-code -- packages/suifrens-display-system/src/generated
           test -z "$(git ls-files --others --exclude-standard -- packages/suifrens-display-system/src/generated)"
 
+      - name: Verify generated SDK bindings
+        run: |
+          pnpm --dir packages/sdk run codegen
+          git diff --exit-code -- packages/sdk/src/contracts
+          test -z "$(git ls-files --others --exclude-standard -- packages/sdk/src/contracts)"
+
       - name: Build packages
         shell: bash
         run: pnpm turbo run build --filter='./packages/*'
