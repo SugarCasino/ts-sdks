@@ -78,7 +78,7 @@ pnpm turbo run dev --filter='./playground'
 
 Then open [http://localhost:3000](http://localhost:3000).
 
-The app resolves the workspace-local `@sugarcasino/sdk` package through `workspace:^`. Use the root Turbo command to build the SDK dependency graph with `build:ci` before starting the app command.
+The app resolves the workspace-local `@sugarcasino/sdk` package through `workspace:^`. Use the root Turbo command to build the SDK dependency graph with `build` before starting the app command.
 
 GitHub Pages deploys the static export from `main`. Manual runs on other branches validate the build, and the Turborepo workflow builds it on pull requests.
 

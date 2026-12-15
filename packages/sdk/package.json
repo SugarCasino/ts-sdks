@@ -77,8 +77,7 @@
 		"access": "public"
 	},
 	"scripts": {
-		"build": "pnpm run clean && pnpm run codegen && tsdown",
-		"build:ci": "pnpm run clean && tsdown",
+		"build": "pnpm run clean && tsdown",
 		"clean": "rimraf dist",
 		"codegen": "sui-ts-codegen generate && pnpm run lint:fix",
 		"test": "vitest run",

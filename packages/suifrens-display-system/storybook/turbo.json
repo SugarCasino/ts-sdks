@@ -2,7 +2,7 @@
 	"extends": ["//"],
 	"tasks": {
 		"build": {
-			"dependsOn": ["^build:ci"],
+			"dependsOn": ["^build"],
 			"outputs": ["storybook-static/**"]
 		}
 	}
