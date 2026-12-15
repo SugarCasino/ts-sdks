@@ -6,7 +6,6 @@ import type { Signer } from '@mysten/sui/cryptography';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Transaction } from '@mysten/sui/transactions';
 import {
-	isValidSuiAddress,
 	isValidSuiNSName,
 	normalizeStructTag,
 	normalizeSuiAddress,
@@ -21,7 +20,7 @@ import {
 import type { Game } from '@sugarcasino/sdk/games';
 import { toJsonValue } from '../utils/json.js';
 import { isNonArrayRecord } from '../utils/record.js';
-import { requireChoice } from '../utils/validation.js';
+import { normalizeWalletAddress, requireChoice } from '../utils/validation.js';
 import { readPersistedDefaultNetwork } from '../wallet/credentials.js';
 import { sugarMvrName } from './defaults.js';
 import {
@@ -139,13 +138,9 @@ export async function resolveOwnerAddress({
 	owner: string;
 	bundle: SugarClientBundle;
 }): Promise<string> {
-	try {
-		const normalizedAddress = normalizeSuiAddress(owner);
-		if (isValidSuiAddress(normalizedAddress)) {
-			return normalizedAddress;
-		}
-	} catch {
-		// Fall through to SuiNS validation.
+	const hexAddress = normalizeWalletAddress(owner);
+	if (hexAddress != null) {
+		return hexAddress;
 	}
 
 	if (!isValidSuiNSName(owner)) {

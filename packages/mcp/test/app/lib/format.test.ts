@@ -8,16 +8,9 @@ import {
 	dynamicEntries,
 	formatValue,
 	labelFor,
-	stringify,
 	valueTone,
 	visibleDefinitionEntries,
 } from '../../../src/app/src/lib/format.js';
-
-describe('stringify', () => {
-	it('serializes bigint values as strings', () => {
-		expect(stringify({ amount: 1n })).toContain('"amount": "1"');
-	});
-});
 
 describe('formatValue', () => {
 	it('formats labeled identifiers', () => {

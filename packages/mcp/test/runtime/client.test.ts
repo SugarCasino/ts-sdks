@@ -119,7 +119,19 @@ describe('owner resolution', () => {
 		await expect(
 			resolveOwnerAddress({ owner, bundle: createResolverBundle(lookup) }),
 		).resolves.toBe(owner);
+		await expect(
+			resolveOwnerAddress({ owner: ` ${owner} `, bundle: createResolverBundle(lookup) }),
+		).resolves.toBe(owner);
 		expect(lookup).not.toHaveBeenCalled();
+	});
+
+	it('rejects an empty owner instead of resolving the zero address', async () => {
+		await expect(
+			resolveOwnerAddress({
+				owner: '',
+				bundle: createResolverBundle(vi.fn<ResolveNameServiceAddress>()),
+			}),
+		).rejects.toThrow(/Sui address or SuiNS name/u);
 	});
 
 	it('resolves SuiNS names and subnames before transaction construction', async () => {
