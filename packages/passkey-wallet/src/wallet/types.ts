@@ -21,6 +21,8 @@ export type WalletState = {
 export type StoredState = {
 	publicKey: string;
 	credentialId: string;
+	/** Set when a disconnect kept the wallet for `rememberOnDisconnect`: no accounts until a connect. */
+	disconnected?: true;
 };
 
 /** A candidate address of a passkey, with the signature serialized for its public key. */

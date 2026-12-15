@@ -232,7 +232,8 @@ describe('standard:connect', () => {
 		const [account] = (await createPasskeyWallet(wallet)).accounts;
 		await wallet.features[StandardDisconnect].disconnect();
 		expect(wallet.accounts).toEqual([]);
-		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+		// The same entry stays, marked disconnected.
+		expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toMatchObject({ disconnected: true });
 		// A reload after the disconnect does not reconnect on its own.
 		expect(createWallet({ rememberOnDisconnect: true }).accounts).toEqual([]);
 		expect((await connect(wallet, { silent: true })).accounts).toEqual([]);
@@ -241,6 +242,7 @@ describe('standard:connect', () => {
 
 		expect(wallet.accounts[0]?.address).toBe(account?.address);
 		expect(authenticator.get).not.toHaveBeenCalled();
+		expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).not.toHaveProperty('disconnected');
 		// Without the option, a remembered wallet is ignored.
 		await wallet.features[StandardDisconnect].disconnect();
 		await connect(createWallet());

@@ -187,10 +187,8 @@ export class PasskeyWallet implements Wallet {
 		// Opens the wallet of any passkey of the relying party, such as one synced from another
 		// device. Never create one implicitly: an unexpected new address would look like lost funds.
 		if (input?.silent !== true && this.#state == null) {
-			const remembered = this.#rememberOnDisconnect
-				? this.#readStoredState(this.#rememberedKey)
-				: null;
-			this.#setState(remembered ?? (await this.#recover()));
+			const remembered = this.#rememberOnDisconnect ? this.#readStoredState() : null;
+			this.#setState(remembered?.state ?? (await this.#recover()));
 		}
 
 		return { accounts: this.accounts };
@@ -202,9 +200,10 @@ export class PasskeyWallet implements Wallet {
 		const state = this.#state;
 		this.#state = null;
 		try {
-			localStorage.removeItem(this.#storageKey);
 			if (this.#rememberOnDisconnect && state != null) {
-				this.#writeStoredState(state, this.#rememberedKey);
+				this.#writeStoredState(state, { disconnected: true });
+			} else {
+				localStorage.removeItem(this.#storageKey);
 			}
 		} catch {
 			// Storage is blocked: nothing was saved.
@@ -337,19 +336,9 @@ export class PasskeyWallet implements Wallet {
 				throw new Error('onConnect can sign only once: each signature is a passkey prompt.');
 			}
 
-			const bytes = bcs.byteVector().serialize(message).toBytes();
-			const digest = blake2b(messageWithIntent('PersonalMessage', bytes), { dkLen: 32 });
-			const replay = replayFirstAssertion(provider);
-			const recovered = await PasskeyKeypair.signAndRecover(replay, digest);
-			candidates = recovered;
-			return Promise.all(
-				recovered.map(async (candidate) => ({
-					address: candidate.toSuiAddress(),
-					signature: (
-						await new PasskeyKeypair(candidate.toRawBytes(), replay).signPersonalMessage(message)
-					).signature,
-				})),
-			);
+			const signed = await this.#signAndRecover(provider, message);
+			candidates = signed.map(({ publicKey }) => publicKey);
+			return signed.map(({ address, signature }) => ({ address, signature }));
 		};
 		const found = await this.#onConnect?.(sign);
 		const first = candidates ?? (await PasskeyKeypair.signAndRecover(provider, randomChallenge()));
@@ -363,9 +352,27 @@ export class PasskeyWallet implements Wallet {
 		return toWalletState(publicKey.toRawBytes(), provider.credentialId!);
 	}
 
-	/** Where `rememberOnDisconnect` keeps the wallet once disconnected. */
-	get #rememberedKey(): string {
-		return `${this.#storageKey}:remembered`;
+	/**
+	 * Signs `message` as a personal message with one passkey prompt, and serializes that signature
+	 * for each candidate public key it leaves.
+	 */
+	async #signAndRecover(
+		provider: WebAuthnProvider,
+		message: Uint8Array,
+	): Promise<Array<PasskeyCandidate & { publicKey: PublicKey }>> {
+		const bytes = bcs.byteVector().serialize(message).toBytes();
+		const digest = blake2b(messageWithIntent('PersonalMessage', bytes), { dkLen: 32 });
+		const replay = replayFirstAssertion(provider);
+		const candidates = await PasskeyKeypair.signAndRecover(replay, digest);
+		return Promise.all(
+			candidates.map(async (publicKey) => ({
+				publicKey,
+				address: publicKey.toSuiAddress(),
+				signature: (
+					await new PasskeyKeypair(publicKey.toRawBytes(), replay).signPersonalMessage(message)
+				).signature,
+			})),
+		);
 	}
 
 	#setState(state: WalletState): void {
@@ -389,15 +396,17 @@ export class PasskeyWallet implements Wallet {
 		});
 	}
 
-	/** Loads the connected wallet from storage and returns its accounts. */
+	/** Loads the connected wallet from storage and returns its accounts. A disconnected one has none. */
 	#loadState(): Array<ReadonlyWalletAccount> {
-		this.#state = this.#readStoredState();
+		const stored = this.#readStoredState();
+		this.#state = stored?.disconnected === false ? stored.state : null;
 		return this.#state == null ? [] : [this.#createAccount(this.#state)];
 	}
 
-	#readStoredState(key = this.#storageKey): WalletState | null {
+	/** The stored wallet, and whether a disconnect kept it for `rememberOnDisconnect`. */
+	#readStoredState(): { state: WalletState; disconnected: boolean } | null {
 		try {
-			const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+			const stored: unknown = JSON.parse(localStorage.getItem(this.#storageKey) ?? 'null');
 			if (
 				typeof stored !== 'object' ||
 				stored == null ||
@@ -410,20 +419,27 @@ export class PasskeyWallet implements Wallet {
 			}
 
 			// Rejects malformed public keys before they are shown as an address.
-			return toWalletState(fromBase64(stored.publicKey), fromBase64(stored.credentialId));
+			return {
+				state: toWalletState(fromBase64(stored.publicKey), fromBase64(stored.credentialId)),
+				disconnected: 'disconnected' in stored && stored.disconnected === true,
+			};
 		} catch {
 			return null;
 		}
 	}
 
-	#writeStoredState({ publicKey, credentialId }: WalletState, key = this.#storageKey): void {
+	#writeStoredState(
+		{ publicKey, credentialId }: WalletState,
+		{ disconnected = false }: { disconnected?: boolean } = {},
+	): void {
 		const stored: StoredState = {
 			publicKey: publicKey.toBase64(),
 			credentialId: toBase64(credentialId),
+			...(disconnected && { disconnected: true }),
 		};
 
 		try {
-			localStorage.setItem(key, JSON.stringify(stored));
+			localStorage.setItem(this.#storageKey, JSON.stringify(stored));
 		} catch {
 			// Storage is blocked or full: the wallet stays connected in memory until the page reloads.
 		}
