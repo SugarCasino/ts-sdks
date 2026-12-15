@@ -18,7 +18,7 @@ Requires Node.js `^24.0.0 || ^26.0.0`.
 Install Sugar MCP for all detected coding agents with [add-mcp](https://www.npmjs.com/package/add-mcp):
 
 ```bash
-npx add-mcp @sugarcasino/mcp@1.0.0-beta.7 --name sugar
+npx add-mcp @sugarcasino/mcp@1.0.0-beta.8 --name sugar
 ```
 
 Add `-y` to skip the installer prompts, then restart or reload your MCP client.
@@ -34,7 +34,7 @@ Add the stdio server to your MCP client:
 	"mcpServers": {
 		"sugar": {
 			"command": "npx",
-			"args": ["-y", "@sugarcasino/mcp@1.0.0-beta.7"]
+			"args": ["-y", "@sugarcasino/mcp@1.0.0-beta.8"]
 		}
 	}
 }
@@ -45,7 +45,7 @@ Add the stdio server to your MCP client:
 Install the package directly to import its programmatic API or run a local copy:
 
 ```bash
-npm install @sugarcasino/mcp@1.0.0-beta.7
+npm install @sugarcasino/mcp@1.0.0-beta.8
 ```
 
 The server registers tools and resources through the MCP server and MCP Apps APIs and targets MCP [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28). The server and bundled App use MCP SDK 2 and ext-apps 2 and support MCP Apps 1.x hosts. Older clients that use initialization are also supported.
@@ -159,7 +159,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - `pause_play_session`, `resume_play_session` and `close_play_session` are signed by the paired wallet. They support `build`, `dry-run` and `execute`, which opens browser approval. Pausing stops the key's allowances; resuming gives the same key its paused allowances back, with the same limits and expiry, and is refused once they have expired or are used up, or when another key may sign for the session address; closing deletes them for good, so that a new session can open. `close_play_session` takes an `openingDigest` to close one of `otherSessions`. The wallet's owner can also revoke a session from their own wallet at any time, without this machine. Call `end_play_session` after closing to return the gas left on the key.
   - Play sessions need `packageIds.playSession` and `objectIds.playSessionRegistry`. The SDK has defaults on testnet only, and execute rejects `config` overrides, so on mainnet play sessions work only in `build` and `dry-run` with a custom `config`. The hosted approval site does not review play session transactions yet, so `execute` refuses them unless a compatible approval site is configured.
 - Command-line wallet management
-  - Run `npx -y @sugarcasino/mcp@1.0.0-beta.7 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
+  - Run `npx -y @sugarcasino/mcp@1.0.0-beta.8 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking; the profiles remain in `credentials.json`. Pairing stores the canonical Sui address, and a malformed profile does not prevent other profiles from loading.
   - If the connected-wallet file uses an unrecognized format, profile reads return an empty profile list. Profile updates require a recognized format and leave the existing file intact if they fail.
   - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the paired-wallet credential file without opening a browser. Session wallets survive it: their metadata stays in `~/.sugar-mcp/session-wallets.json` and their signing keys stay in the operating-system keychain.
@@ -290,7 +290,7 @@ The server sends operational events to Sugar's EU PostHog project for initializa
 
 The server excludes tool arguments, results, errors and stack traces, RPC URLs, wallet addresses, approval links, and client-provided names and identifiers from telemetry.
 
-To disable telemetry, append `--no-telemetry` to the server command (for example, `npx -y @sugarcasino/mcp@1.0.0-beta.7 --no-telemetry`), or set `SUGAR_MCP_TELEMETRY=0` in the server process environment. The environment variable accepts `0` or `false` to disable telemetry and `1` or `true` to enable it (case-insensitive). An explicit opt-out through the environment, CLI, or embedded server option takes precedence. Restart the MCP server after changing its launch configuration.
+To disable telemetry, append `--no-telemetry` to the server command (for example, `npx -y @sugarcasino/mcp@1.0.0-beta.8 --no-telemetry`), or set `SUGAR_MCP_TELEMETRY=0` in the server process environment. The environment variable accepts `0` or `false` to disable telemetry and `1` or `true` to enable it (case-insensitive). An explicit opt-out through the environment, CLI, or embedded server option takes precedence. Restart the MCP server after changing its launch configuration.
 
 For embedded servers, pass `{ telemetry: false }` to `createSugarMcpServer` or `startSugarMcpServer`. The same environment opt-out applies.
 

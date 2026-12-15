@@ -12,10 +12,10 @@ This npm package ships only a pointer. The full Sugar skills live in `SugarCasin
 Read the full skill completely before writing Sugar SDK integration code:
 
 ```
-https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/installation/SKILL.md
+https://raw.githubusercontent.com/SugarCasino/agent-skills/0b82dada1250b2ee1da8d91f487b3fccca167785/skills/installation/SKILL.md
 ```
 
-Browse the skill: https://github.com/SugarCasino/agent-skills/tree/15914cea687500436e8aca5141486004ec3c8f3e/skills/installation
+Browse the skill: https://github.com/SugarCasino/agent-skills/tree/0b82dada1250b2ee1da8d91f487b3fccca167785/skills/installation
 
 ## Pinned commit
 
@@ -25,11 +25,11 @@ Browse the skill: https://github.com/SugarCasino/agent-skills/tree/15914cea68750
 
 ## Related skills
 
-- Standard single-player game transactions: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/create-standard-games/SKILL.md
-- Play sessions, standard game bets signed by a session key without a wallet prompt: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/create-standard-games/references/play-sessions.md
-- PvP game flows: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/create-pvp-games/SKILL.md
-- Event decoding and generated numeric values: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/event-parsing/SKILL.md
-- Public pool deposits, redeem requests and delayed self-claims: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/sweethouse/SKILL.md
-- NFT V1 catalog, ownership and minting: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/sugar-nft/SKILL.md
-- Partner attribution and referral reward claims: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/referrals/SKILL.md
+- Standard single-player game transactions: https://raw.githubusercontent.com/SugarCasino/agent-skills/0b82dada1250b2ee1da8d91f487b3fccca167785/skills/create-standard-games/SKILL.md
+- Play sessions, standard game bets signed by a session key without a wallet prompt: https://raw.githubusercontent.com/SugarCasino/agent-skills/0b82dada1250b2ee1da8d91f487b3fccca167785/skills/create-standard-games/references/play-sessions.md
+- PvP game flows: https://raw.githubusercontent.com/SugarCasino/agent-skills/0b82dada1250b2ee1da8d91f487b3fccca167785/skills/create-pvp-games/SKILL.md
+- Event decoding and generated numeric values: https://raw.githubusercontent.com/SugarCasino/agent-skills/0b82dada1250b2ee1da8d91f487b3fccca167785/skills/event-parsing/SKILL.md
+- Public pool deposits, redeem requests and delayed self-claims: https://raw.githubusercontent.com/SugarCasino/agent-skills/0b82dada1250b2ee1da8d91f487b3fccca167785/skills/sweethouse/SKILL.md
+- NFT V1 catalog, ownership and minting: https://raw.githubusercontent.com/SugarCasino/agent-skills/0b82dada1250b2ee1da8d91f487b3fccca167785/skills/sugar-nft/SKILL.md
+- Partner attribution and referral reward claims: https://raw.githubusercontent.com/SugarCasino/agent-skills/0b82dada1250b2ee1da8d91f487b3fccca167785/skills/referrals/SKILL.md
 - Documentation: https://sugar.win/docs/sdk
