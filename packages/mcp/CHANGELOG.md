@@ -1,5 +1,15 @@
 # @sugarcasino/mcp
 
+## 1.0.0-beta.9
+
+### Patch Changes
+
+- [#146](https://github.com/SugarCasino/ts-sdks/pull/146) [`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865) - Publish the output of the single `build` script; the `build:ci` alias is removed.
+
+- [#149](https://github.com/SugarCasino/ts-sdks/pull/149) [`61837cf`](https://github.com/SugarCasino/ts-sdks/commit/61837cf73288c253ad988e647aea775a9f26f48b) - The packaged skill stubs follow their skills: `sugar-mcp` drops its paired-execution notes, which the full skill's wallet reference already covers, and the `passkey-wallet` description names saving the passkey's credential ID and keeping the wallet after a disconnect.
+- Updated dependencies [[`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865)]:
+  - @sugarcasino/sdk@1.0.0-beta.8
+
 ## 1.0.0-beta.8
 
 ### Major Changes

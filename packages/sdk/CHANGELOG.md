@@ -1,5 +1,11 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.8
+
+### Patch Changes
+
+- [#146](https://github.com/SugarCasino/ts-sdks/pull/146) [`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865) - Build from the committed contract bindings: the package build no longer regenerates them.
+
 ## 1.0.0-beta.7
 
 ### Major Changes
