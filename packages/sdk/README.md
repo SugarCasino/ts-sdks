@@ -7,10 +7,10 @@ Use this TypeScript SDK to build transactions for Sugar's provably fair casino g
 Install Sugar SDK from npm.
 
 ```bash
-npm install @sugarcasino/sdk@latest
+npm install @sugarcasino/sdk@beta
 ```
 
-To use a prerelease, install its exact version, for example `npm install @sugarcasino/sdk@<version>`.
+Releases are published on the `beta` dist-tag. `@latest` does not yet point to a usable release. To pin a release, install its exact version, for example `npm install @sugarcasino/sdk@<version>`.
 
 ### Requirements
 
@@ -19,7 +19,7 @@ To use a prerelease, install its exact version, for example `npm install @sugarc
 - `@mysten/sui@3`
 - `@mysten/bcs@2`
 
-Before updating an existing app's Mysten packages, check the release's peer dependencies, for example with `npm view @sugarcasino/sdk@latest peerDependencies`.
+Before updating an existing app's Mysten packages, check the release's peer dependencies, for example with `npm view @sugarcasino/sdk@beta peerDependencies`.
 
 When moving an app to Sui 3, update every Mysten package that shares the Sui client, including dApp Kit if you use it. Follow the [Sui 3 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-3.0) for JSON-RPC and other API changes.
 

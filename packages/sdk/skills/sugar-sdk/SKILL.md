@@ -1,6 +1,6 @@
 ---
 name: sugar-sdk
-description: Use when writing TypeScript code with @sugarcasino/sdk for client setup and configuration, standard or PvP game transactions, event parsing, SweetHouse pools, NFTs or referrals. Use this whenever an app needs to place Sugar bets, read Sugar game data or decode Sugar events on Sui, even if the user does not name the SDK.
+description: Use when writing TypeScript code with @sugarcasino/sdk for client setup and configuration, standard or PvP game transactions, play sessions (standard game bets signed by a session key without a wallet prompt), event parsing, SweetHouse pools, NFTs or referrals. Use this whenever an app needs to place Sugar bets, read Sugar game data or decode Sugar events on Sui, even if the user does not name the SDK.
 ---
 
 # @sugarcasino/sdk
@@ -15,12 +15,6 @@ Read the full skill completely before writing Sugar SDK integration code:
 https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/installation/SKILL.md
 ```
 
-Its links to `references/*.md` are relative to that URL. Fetch them from:
-
-```
-https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/installation/references/<file>.md
-```
-
 Browse the skill: https://github.com/SugarCasino/agent-skills/tree/15914cea687500436e8aca5141486004ec3c8f3e/skills/installation
 
 ## Pinned commit
@@ -32,6 +26,7 @@ Browse the skill: https://github.com/SugarCasino/agent-skills/tree/15914cea68750
 ## Related skills
 
 - Standard single-player game transactions: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/create-standard-games/SKILL.md
+- Play sessions, standard game bets signed by a session key without a wallet prompt: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/create-standard-games/references/play-sessions.md
 - PvP game flows: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/create-pvp-games/SKILL.md
 - Event decoding and generated numeric values: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/event-parsing/SKILL.md
 - Public pool deposits, redeem requests and delayed self-claims: https://raw.githubusercontent.com/SugarCasino/agent-skills/15914cea687500436e8aca5141486004ec3c8f3e/skills/sweethouse/SKILL.md
