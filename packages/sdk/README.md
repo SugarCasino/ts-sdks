@@ -122,7 +122,7 @@ import type {
 } from '@sugarcasino/sdk/games';
 ```
 
-The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`.
+The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`, `OpenPlaySessionOptions`, `EndPlaySessionOptions`, `PausePlaySessionOptions`, `ResumePlaySessionOptions`, `RevokePlaySessionOptions`, `PlaySessionAllowance`, `PlaySessionAllowanceStatus`, `PlaySessionAllowanceRef`, `PlaySessionBetOptions`, `PlaySessionCoinOptions`, `FoundPlaySession`.
 
 `COIN_SIDES` is the readonly list `['heads', 'tails']`; `CoinSide` is its element type. `PVP_COINFLIP_ACTIONS` lists `['create', 'join', 'cancel']` and defines `PvPCoinflipAction`. Reuse these lists for validation and selectors.
 
@@ -677,6 +677,8 @@ const transaction = client.sugar.tx.nftV1.mint({
 - `ReferrerClaimCommissionBalanceEvent`
 - `ReferrerClaimLevelUpUsdRewardsEvent`
 - `RedeemRequestCreatedEvent`
+- `NftV1Factory`
+- `NftV1`
 
 For the value parsers in `@sugarcasino/sdk/utils`, see [Public exports](#public-exports).
 
