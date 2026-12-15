@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Game identifiers and transaction option types for standard and PvP Sugar games.
+ * Game identifiers, per-game settings and transaction option types for standard and PvP Sugar
+ * games.
  *
  * @module
  */
 
+export { GAME_SETTINGS } from './configs/games.js';
 export { COIN_SIDES, GAMES, PVP_COINFLIP_ACTIONS } from './types/game.type.js';
 export type {
 	CoinSide,

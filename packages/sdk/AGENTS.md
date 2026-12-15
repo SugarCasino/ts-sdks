@@ -39,8 +39,8 @@ Public entrypoints:
 
 | Entrypoint               | Exports                                                 |
 | ------------------------ | ------------------------------------------------------- |
-| `@sugarcasino/sdk`       | `sugar()`, `SugarClient`, network and coin types        |
-| `@sugarcasino/sdk/games` | Game types and choices                                  |
+| `@sugarcasino/sdk`       | `sugar()`, `SugarClient`, network, coin, package types  |
+| `@sugarcasino/sdk/games` | Game types, choices and per-game settings               |
 | `@sugarcasino/sdk/utils` | Parsers, numeric helpers, defaults and public constants |
 
 - Reuse `SUGAR_COINS`, `SUPPORTED_SUI_NETWORKS`, `COIN_SIDES` and `PVP_COINFLIP_ACTIONS` for validation and iteration.

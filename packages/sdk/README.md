@@ -65,10 +65,11 @@ import {
 	SUPPORTED_SUI_NETWORKS,
 	type SugarCoin,
 	type SugarNetwork,
+	type SugarPackage,
 } from '@sugarcasino/sdk';
 ```
 
-`SUGAR_COINS` is the readonly list `['sui', 'usdc']`, and `SugarCoin` is its element type. Iterate it instead of copying the coin keys.
+`SUGAR_COINS` is the readonly list `['sui', 'usdc']`, and `SugarCoin` is its element type. Iterate it instead of copying the coin keys. `SugarPackage` lists the keys of `config.packageIds`.
 
 Utilities:
 
@@ -108,7 +109,7 @@ Behavior:
 Game types:
 
 ```ts
-import { COIN_SIDES, GAMES, PVP_COINFLIP_ACTIONS } from '@sugarcasino/sdk/games';
+import { COIN_SIDES, GAME_SETTINGS, GAMES, PVP_COINFLIP_ACTIONS } from '@sugarcasino/sdk/games';
 import type {
 	CoinflipTransactionOptions,
 	CoinSide,
@@ -120,9 +121,11 @@ import type {
 } from '@sugarcasino/sdk/games';
 ```
 
-The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`.
+The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`.
 
 `COIN_SIDES` is the readonly list `['heads', 'tails']`; `CoinSide` is its element type. `PVP_COINFLIP_ACTIONS` lists `['create', 'join', 'cancel']` and defines `PvPCoinflipAction`. Reuse these lists for validation and selectors.
+
+`GAME_SETTINGS` maps each game to its `packageId`, the `SugarPackage` key of its package in `config.packageIds` (`'pvpCoinflip'` for `'pvp-coinflip'`), and to the generated `settingsKey` and `parameters` BCS structs stored under SweetHouse. Read the package key from it instead of mapping game names yourself.
 
 ## Extension registration
 

@@ -73,7 +73,12 @@ describe('public source subpath modules', () => {
 		const module = await import('../../src/games.js');
 
 		expect(module).toBeDefined();
-		expect(Object.keys(module)).toEqual(['COIN_SIDES', 'GAMES', 'PVP_COINFLIP_ACTIONS']);
+		expect(Object.keys(module).toSorted()).toEqual([
+			'COIN_SIDES',
+			'GAMES',
+			'GAME_SETTINGS',
+			'PVP_COINFLIP_ACTIONS',
+		]);
 		expect(module.COIN_SIDES).toEqual(['heads', 'tails']);
 		expect(module.PVP_COINFLIP_ACTIONS).toEqual(['create', 'join', 'cancel']);
 		expect(module.GAMES).toEqual([
@@ -86,6 +91,8 @@ describe('public source subpath modules', () => {
 			'soccer',
 			'wheel',
 		]);
+		expect(Object.keys(module.GAME_SETTINGS)).toEqual(module.GAMES);
+		expect(module.GAME_SETTINGS['pvp-coinflip'].packageId).toBe('pvpCoinflip');
 	});
 
 	it('loads the utils subpath module', async () => {
