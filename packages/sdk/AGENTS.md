@@ -5,10 +5,8 @@
 ## Commands
 
 ```bash
-# Regenerate contract bindings and build
+# Build from the committed bindings
 pnpm --dir packages/sdk run build
-# Build without regeneration
-pnpm --dir packages/sdk run build:ci
 # Regenerate bindings only
 pnpm --dir packages/sdk run codegen
 # Typecheck the test project separately

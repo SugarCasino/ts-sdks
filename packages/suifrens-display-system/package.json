@@ -87,8 +87,7 @@
 		"access": "public"
 	},
 	"scripts": {
-		"build": "pnpm run clean && pnpm run codegen && tsdown",
-		"build:ci": "pnpm run clean && tsdown",
+		"build": "pnpm run clean && tsdown",
 		"clean": "rimraf dist",
 		"codegen": "pnpm run codegen:assets && pnpm run codegen:presets && pnpm exec oxfmt src/generated",
 		"codegen:assets": "node scripts/generate-accessory-assets.ts",

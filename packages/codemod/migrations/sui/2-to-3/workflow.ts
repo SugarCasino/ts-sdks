@@ -16,7 +16,7 @@ export default async function main({ params }: WorkflowContext<Params>) {
 		forEachFile(
 			selectSources(params.file),
 			(file) => applyMigration({ file, migrate, print }),
-			addChanges,
+			(total, changes) => addChanges(total, changes),
 			{},
 		),
 	);

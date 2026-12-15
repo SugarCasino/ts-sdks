@@ -3,22 +3,17 @@
 	"globalDependencies": [".oxfmtrc.json", "pnpm-workspace.yaml", "tsconfig.shared.json"],
 	"tasks": {
 		"test": {
-			"dependsOn": ["^build:ci"],
+			"dependsOn": ["^build"],
 			"inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md"],
 			"outputs": []
 		},
 		"typecheck": {
-			"dependsOn": ["^build:ci"],
+			"dependsOn": ["^build"],
 			"inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md"],
 			"outputs": []
 		},
 		"build": {
 			"dependsOn": ["^build"],
-			"inputs": ["$TURBO_DEFAULT$", "!test/**", "!README.md", "!CHANGELOG.md"],
-			"outputs": ["dist/**"]
-		},
-		"build:ci": {
-			"dependsOn": ["^build:ci"],
 			"inputs": ["$TURBO_DEFAULT$", "!test/**", "!README.md", "!CHANGELOG.md"],
 			"outputs": ["dist/**"]
 		}
