@@ -463,7 +463,8 @@ export class PasskeyWallet implements Wallet {
 function replayFirstAssertion(provider: WebAuthnProvider): PasskeyProvider {
 	let assertion: ReturnType<PasskeyProvider['get']> | null = null;
 	return {
-		create: async () => provider.create(),
+		// Opening a passkey must never create one: a new address would look like lost funds.
+		create: () => Promise.reject(new Error('A passkey cannot be created while opening one.')),
 		get: async (challenge) => (assertion ??= provider.get(challenge)),
 	};
 }
