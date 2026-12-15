@@ -39,25 +39,24 @@ export type SugarEventParseOptions = {
 	packageIds?: Iterable<string> | undefined;
 };
 
-export type BetResultWitness = {
-	/** Game named by the witness module, such as `pvp-coinflip` for `pvp_coinflip::PvpCoinflip`. */
+export type BetResultGame = {
+	/** Game named by the witness module. */
 	game: Game;
-	/** Normalized address of the package that defines the witness. */
-	address: string;
+	/** Normalized ID of the package that defines the game witness, read from the event type. */
+	packageId: string;
 };
 
 /**
  * A `BetResultEvent` names its game through its first type argument, the game package's witness
- * type such as `coinflip::CoinFlip` or `pvp_coinflip::PvpCoinflip`. Only a Sugar game module
- * counts.
+ * type such as `coinflip::CoinFlip`. Only a Sugar game module counts.
  */
-function betResultWitness(tag: ReturnType<typeof parseStructTag>): BetResultWitness | null {
+function betResultGame(tag: ReturnType<typeof parseStructTag>): BetResultGame | null {
 	const [witness] = tag.typeParams;
 	if (tag.name !== 'BetResultEvent' || typeof witness !== 'object') {
 		return null;
 	}
 	const game = GAMES.find((known) => known === witness.module.replaceAll('_', '-'));
-	return game == null ? null : { game, address: normalizeSuiAddress(witness.address) };
+	return game == null ? null : { game, packageId: normalizeSuiAddress(witness.address) };
 }
 
 /**
@@ -65,11 +64,11 @@ function betResultWitness(tag: ReturnType<typeof parseStructTag>): BetResultWitn
  * module, which a wrapper call chooses, the type names the game for certain.
  *
  * @param eventType Move event type, such as `0x…::core::BetResultEvent<0x…::coinflip::CoinFlip>`.
- * @returns The game and the witness package address, or `null` for an invalid type, another event,
- *   or a first type argument that is not a Sugar game's witness.
+ * @returns The game and the ID of the package that defines its witness, or `null` for an invalid
+ *   type, another event, or a first type argument that is not a Sugar game's witness.
  */
-export function parseBetResultWitness(eventType: string): BetResultWitness | null {
-	return isValidStructTag(eventType) ? betResultWitness(parseStructTag(eventType)) : null;
+export function parseBetResultGame(eventType: string): BetResultGame | null {
+	return isValidStructTag(eventType) ? betResultGame(parseStructTag(eventType)) : null;
 }
 
 function fromPackages(
@@ -80,10 +79,10 @@ function fromPackages(
 		return true;
 	}
 	const allowed = new Set([...packageIds].map((id) => normalizeSuiAddress(id)));
-	const witness = betResultWitness(tag);
+	const betResult = betResultGame(tag);
 	return (
 		allowed.has(normalizeSuiAddress(tag.address)) &&
-		(witness == null || allowed.has(witness.address))
+		(betResult == null || allowed.has(betResult.packageId))
 	);
 }
 
@@ -110,7 +109,7 @@ export function parseGameEvent(
 	}
 	const { name: event } = tag;
 	const module = suiEvent.module.replaceAll('_', '-');
-	const genericGame = betResultWitness(tag)?.game;
+	const genericGame = betResultGame(tag)?.game;
 	// With an allowlist, trust only the event type: a core bet result names its game through its
 	// witness type argument, and any other event belongs to the module that defines it.
 	const typedGame =

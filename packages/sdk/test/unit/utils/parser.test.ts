@@ -19,7 +19,7 @@ import type {
 } from '../../../src/types/game-details.type.js';
 import { type Game, GAME_EVENTS, type SugarGameEvent } from '../../../src/types/game.type.js';
 import {
-	parseBetResultWitness,
+	parseBetResultGame,
 	parseCoinType,
 	parseGameDetails,
 	parseGameEvent,
@@ -546,7 +546,7 @@ describe('parseGameDetails', () => {
 	});
 });
 
-describe('parseBetResultWitness', () => {
+describe('parseBetResultGame', () => {
 	const corePackage = testAddress('e');
 	const gamePackage = testAddress('f');
 
@@ -554,17 +554,17 @@ describe('parseBetResultWitness', () => {
 		'reads %s from its witness type argument',
 		(game, witness) => {
 			expect(
-				parseBetResultWitness(`${corePackage}::core::BetResultEvent<${gamePackage}::${witness}>`),
-			).toEqual({ game, address: gamePackage });
+				parseBetResultGame(`${corePackage}::core::BetResultEvent<${gamePackage}::${witness}>`),
+			).toEqual({ game, packageId: gamePackage });
 		},
 	);
 
 	it('reads PvP Coinflip from its witness module', () => {
 		const eventType = `${corePackage}::core::BetResultEvent<${gamePackage}::pvp_coinflip::PvpCoinflip>`;
 
-		expect(parseBetResultWitness(eventType)).toEqual({
+		expect(parseBetResultGame(eventType)).toEqual({
 			game: 'pvp-coinflip',
-			address: gamePackage,
+			packageId: gamePackage,
 		});
 		expect(
 			parseGameEvent(createEvent({ module: 'pvp_coinflip', eventType }), {
@@ -573,10 +573,10 @@ describe('parseBetResultWitness', () => {
 		).toEqual({ game: 'pvp-coinflip', event: 'BetResultEvent' });
 	});
 
-	it('normalizes the witness package address', () => {
-		expect(parseBetResultWitness('0x1::core::BetResultEvent<0x2::coinflip::CoinFlip>')).toEqual({
+	it('normalizes the game package ID', () => {
+		expect(parseBetResultGame('0x1::core::BetResultEvent<0x2::coinflip::CoinFlip>')).toEqual({
 			game: 'coinflip',
-			address: normalizeSuiAddress('0x2'),
+			packageId: normalizeSuiAddress('0x2'),
 		});
 	});
 
@@ -592,6 +592,6 @@ describe('parseBetResultWitness', () => {
 			`${corePackage}::core::BetResultEvent<u64, ${gamePackage}::coinflip::CoinFlip>`,
 		],
 	])('returns null for %s', (_case, eventType) => {
-		expect(parseBetResultWitness(eventType)).toBeNull();
+		expect(parseBetResultGame(eventType)).toBeNull();
 	});
 });
