@@ -15,20 +15,24 @@ export type MinecraftHealthBarProps = {
 	style?: CSSProperties;
 };
 
-export type SuiFrenBattleSpriteProps = {
-	attributes: SuiFrenAttributes;
-	animation?: AnimationConfig | null;
+type SuiFrenBattleSpriteHealthBar = {
 	health: number;
 	maxHealth: number;
 	label?: ReactNode;
+	healthBarProps?: Omit<MinecraftHealthBarProps, 'health' | 'maxHealth' | 'label'>;
+};
+
+/** Omit `health` and `maxHealth` to render the sprite without a health bar. */
+export type SuiFrenBattleSpriteProps = {
+	attributes: SuiFrenAttributes;
+	animation?: AnimationConfig | null;
 	facing?: DuelSide;
 	size?: number;
 	shadow?: boolean;
-	healthBarProps?: Omit<MinecraftHealthBarProps, 'health' | 'maxHealth' | 'label'>;
 	imageStyle?: CSSProperties;
 	hitFlashTrigger?: string | number | null;
 	style?: CSSProperties;
-};
+} & (SuiFrenBattleSpriteHealthBar | { [TKey in keyof SuiFrenBattleSpriteHealthBar]?: never });
 
 export type DuelSide = 'left' | 'right';
 

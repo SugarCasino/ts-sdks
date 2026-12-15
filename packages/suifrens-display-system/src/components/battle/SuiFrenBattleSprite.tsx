@@ -97,22 +97,24 @@ export function SuiFrenBattleSprite({
 					</filter>
 				</defs>
 			</svg>
-			<div
-				style={{
-					position: 'absolute',
-					left: '50%',
-					top: -healthBarOffset,
-					transform: 'translateX(-50%)',
-					pointerEvents: 'none',
-				}}
-			>
-				<MinecraftHealthBar
-					health={health}
-					maxHealth={maxHealth}
-					label={label}
-					{...healthBarProps}
-				/>
-			</div>
+			{health == null ? null : (
+				<div
+					style={{
+						position: 'absolute',
+						left: '50%',
+						top: -healthBarOffset,
+						transform: 'translateX(-50%)',
+						pointerEvents: 'none',
+					}}
+				>
+					<MinecraftHealthBar
+						health={health}
+						maxHealth={maxHealth}
+						label={label}
+						{...healthBarProps}
+					/>
+				</div>
+			)}
 
 			<div
 				style={{

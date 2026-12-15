@@ -76,6 +76,19 @@ async function advance(ms: number) {
 }
 
 describe('SuiFrenBattleSprite', () => {
+	it('renders the health bar only when health is given', () => {
+		const withBar = renderToString(
+			<SuiFrenBattleSprite attributes={attributes} health={5} maxHealth={10} label="Capy" />,
+		);
+		const withoutBar = renderToString(<SuiFrenBattleSprite attributes={attributes} />);
+
+		expect(withBar).toContain('Capy');
+		expect(withBar).toContain('shape-rendering="crispEdges"');
+		expect(withoutBar).not.toContain('shape-rendering="crispEdges"');
+		// @ts-expect-error health and maxHealth go together.
+		expect(<SuiFrenBattleSprite attributes={attributes} health={5} />).toBeDefined();
+	});
+
 	it('a hit flashes for exactly 160ms and preserves the base image filter', async () => {
 		await renderHit();
 		expect(filter()).toBe('blur(2px)');

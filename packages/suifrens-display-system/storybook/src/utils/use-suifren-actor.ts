@@ -402,6 +402,7 @@ export function useSuiFrenActor<TExpression extends string = string>(
 
 			stateRef.current = nextState;
 
+			const facingChanged = lastSynced.facing !== nextState.facing;
 			const locomotionChanged = lastSynced.locomotion !== nextState.locomotion;
 			const expressionChanged = lastSynced.expression !== nextState.expression;
 			const baseExpressionChanged = lastSynced.baseExpression !== nextState.baseExpression;
@@ -410,6 +411,7 @@ export function useSuiFrenActor<TExpression extends string = string>(
 			if (
 				shouldSyncByTime ||
 				animationChanged ||
+				facingChanged ||
 				locomotionChanged ||
 				expressionChanged ||
 				baseExpressionChanged

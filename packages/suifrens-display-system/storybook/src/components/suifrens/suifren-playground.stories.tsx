@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { expect } from 'storybook/test';
-import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
+import { SuiFrenBattleSprite } from '@sugarcasino/suifrens-display-system/battle';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
 import preview from '../../../.storybook/preview.js';
 import { DEFAULT_BULLSHARK_ATTRIBUTES } from '../../utils/default-attributes.js';
@@ -118,7 +118,6 @@ function updateSprite(el: HTMLDivElement | null, pose: SuiFrenActorPose) {
 	const x = (pose.position.x / SPRITE_SIZE - 0.5) * 100;
 	const y = ((pose.position.y - pose.elevation) / SPRITE_SIZE - 1) * 100;
 	el.style.transform = `translate3d(${x}%, ${y}%, 0)`;
-	el.style.setProperty('--sprite-facing', pose.facing === 'left' ? '-1' : '1');
 }
 
 function SuiFrenStage({ state, spriteRef, title, note }: StageProps) {
@@ -149,14 +148,12 @@ function SuiFrenStage({ state, spriteRef, title, note }: StageProps) {
 								{state.expression}
 							</div>
 						) : null}
-						<div className="h-full w-full" style={{ transform: 'scaleX(var(--sprite-facing, 1))' }}>
-							<SuiFrenImage
-								attributes={{ ...baseAttributes, expression: state.expression }}
-								shadow
-								style={{ width: '100%', height: '100%' }}
-								animation={state.animation}
-							/>
-						</div>
+						<SuiFrenBattleSprite
+							attributes={{ ...baseAttributes, expression: state.expression }}
+							animation={state.animation}
+							facing={state.facing}
+							style={{ width: '100%', height: '100%' }}
+						/>
 					</div>
 				</div>
 
