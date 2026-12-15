@@ -42,13 +42,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Build packages
-        shell: bash
-        run: pnpm turbo run build:ci --filter='./playground^...'
-
       - name: Build playground site
         shell: bash
-        run: pnpm turbo run build --filter='./playground' --only
+        run: pnpm turbo run build --filter='./playground'
         env:
           BASE_PATH: ${{ steps.github-pages.outputs.base_path }}
 

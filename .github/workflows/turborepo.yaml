@@ -88,7 +88,7 @@ jobs:
 
       - name: Build packages
         shell: bash
-        run: pnpm turbo run build:ci --filter='./packages/*'
+        run: pnpm turbo run build --filter='./packages/*'
 
       - name: Lint workspace sources and tests
         run: pnpm run lint
@@ -107,7 +107,7 @@ jobs:
 
       - name: Run Playground build
         shell: bash
-        run: pnpm turbo run build --filter='./playground' --only
+        run: pnpm turbo run build --filter='./playground'
 
       - name: Validate display Storybook and examples
-        run: pnpm turbo run build test typecheck --filter='./packages/suifrens-display-system/examples/*' --filter='./packages/suifrens-display-system/storybook' --only
+        run: pnpm turbo run build test typecheck --filter='./packages/suifrens-display-system/examples/*' --filter='./packages/suifrens-display-system/storybook'
