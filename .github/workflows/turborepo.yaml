@@ -107,7 +107,7 @@ jobs:
 
       - name: Run Playground build
         shell: bash
-        run: pnpm turbo run build --filter='./playground'
+        run: pnpm turbo run build --filter='./playground' --only
 
       - name: Validate display Storybook and examples
-        run: pnpm turbo run build test typecheck --filter='./packages/suifrens-display-system/examples/*' --filter='./packages/suifrens-display-system/storybook'
+        run: pnpm turbo run build test typecheck --filter='./packages/suifrens-display-system/examples/*' --filter='./packages/suifrens-display-system/storybook' --only

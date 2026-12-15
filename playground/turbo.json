@@ -2,7 +2,7 @@
 	"extends": ["//"],
 	"tasks": {
 		"build": {
-			"dependsOn": ["^build:ci"],
+			"dependsOn": ["^build"],
 			"env": ["BASE_PATH"],
 			"outputs": [".next/**", "!.next/cache/**", "out/**"]
 		},
