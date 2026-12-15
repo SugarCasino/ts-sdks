@@ -51,8 +51,7 @@ function renderHit(trigger?: string | number | null) {
 	return view.render(
 		<SuiFrenBattleSprite
 			attributes={attributes}
-			health={10}
-			maxHealth={10}
+			healthBar={{ health: 10, maxHealth: 10 }}
 			{...(trigger != null && { hitFlashTrigger: trigger })}
 			imageStyle={{ filter: 'blur(2px)' }}
 		/>,
@@ -76,6 +75,20 @@ async function advance(ms: number) {
 }
 
 describe('SuiFrenBattleSprite', () => {
+	it('renders the health bar only when healthBar is given', () => {
+		const withBar = renderToString(
+			<SuiFrenBattleSprite
+				attributes={attributes}
+				healthBar={{ health: 5, maxHealth: 10, label: 'Capy' }}
+			/>,
+		);
+		const withoutBar = renderToString(<SuiFrenBattleSprite attributes={attributes} />);
+
+		expect(withBar).toContain('Capy');
+		expect(withBar).toContain('shape-rendering="crispEdges"');
+		expect(withoutBar).not.toContain('shape-rendering="crispEdges"');
+	});
+
 	it('a hit flashes for exactly 160ms and preserves the base image filter', async () => {
 		await renderHit();
 		expect(filter()).toBe('blur(2px)');
@@ -117,7 +130,11 @@ describe('SuiFrenBattleSprite', () => {
 
 	it('each sprite references its own hit-flash filter', async () => {
 		const sprite = (
-			<SuiFrenBattleSprite attributes={attributes} health={10} maxHealth={10} hitFlashTrigger={1} />
+			<SuiFrenBattleSprite
+				attributes={attributes}
+				healthBar={{ health: 10, maxHealth: 10 }}
+				hitFlashTrigger={1}
+			/>
 		);
 		await view.render(
 			<>
@@ -137,7 +154,11 @@ describe('SuiFrenBattleSprite', () => {
 	it('server-rendered filter ids hydrate without a mismatch', async () => {
 		const errors = vi.spyOn(console, 'error');
 		const sprite = (
-			<SuiFrenBattleSprite attributes={attributes} health={10} maxHealth={10} hitFlashTrigger={1} />
+			<SuiFrenBattleSprite
+				attributes={attributes}
+				healthBar={{ health: 10, maxHealth: 10 }}
+				hitFlashTrigger={1}
+			/>
 		);
 		const container = document.createElement('div');
 		container.innerHTML = renderToString(sprite);
