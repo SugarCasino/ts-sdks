@@ -18,7 +18,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 | Path | Contents |
 | --- | --- |
 | `src/wallet/` | The Wallet Standard wallet, split as in Enoki: `PasskeyWallet`, its types, registration, the dApp Kit initializer, the `passkey-wallet:create` feature with its helpers, and `toWalletState` in `state.ts` |
-| `src/provider.ts` | `WebAuthnProvider`: WebAuthn `create()` and `get()` for `PasskeyKeypair`, bound to one relying party ID, and `randomChallenge()` |
+| `src/provider.ts` | `WebAuthnProvider`: WebAuthn `create()` and `get()` for `PasskeyKeypair`, bound to one relying party ID, `randomChallenge()`, and `replayFirstAssertion()` that serializes one prompt for several keys |
 | `src/constants.ts` | `NAMESPACE`, the prefix of the storage keys |
 | `test/` | Vitest tests with a software P-256 authenticator that signs like a browser |
 | `demo/` | Private Vite demo: create, connect, sign and execute on testnet |

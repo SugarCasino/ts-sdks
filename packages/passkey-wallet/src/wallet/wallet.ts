@@ -4,11 +4,7 @@
 import { bcs } from '@mysten/sui/bcs';
 import type { ClientWithCoreApi, SuiClientTypes } from '@mysten/sui/client';
 import { messageWithIntent, type PublicKey } from '@mysten/sui/cryptography';
-import {
-	findCommonPublicKey,
-	PasskeyKeypair,
-	type PasskeyProvider,
-} from '@mysten/sui/keypairs/passkey';
+import { findCommonPublicKey, PasskeyKeypair } from '@mysten/sui/keypairs/passkey';
 import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64, normalizeSuiAddress, toBase64 } from '@mysten/sui/utils';
 import { type Emitter, mitt } from '@mysten/utils';
@@ -41,7 +37,12 @@ import {
 import { blake2b } from '@noble/hashes/blake2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { NAMESPACE } from '../constants.js';
-import { randomChallenge, type WebAuthnOptions, WebAuthnProvider } from '../provider.js';
+import {
+	randomChallenge,
+	replayFirstAssertion,
+	type WebAuthnOptions,
+	WebAuthnProvider,
+} from '../provider.js';
 import {
 	PasskeyWalletCreate,
 	type PasskeyWalletCreateFeature,
@@ -454,17 +455,4 @@ export class PasskeyWallet implements Wallet {
 			// Storage is blocked or full: the wallet stays connected in memory until the page reloads.
 		}
 	}
-}
-
-/**
- * Prompts once through `provider`, then answers every later request with that same assertion: the
- * signatures it serializes for each candidate key come from the one prompt.
- */
-function replayFirstAssertion(provider: WebAuthnProvider): PasskeyProvider {
-	let assertion: ReturnType<PasskeyProvider['get']> | null = null;
-	return {
-		// Opening a passkey must never create one: a new address would look like lost funds.
-		create: () => Promise.reject(new Error('A passkey cannot be created while opening one.')),
-		get: async (challenge) => (assertion ??= provider.get(challenge)),
-	};
 }
