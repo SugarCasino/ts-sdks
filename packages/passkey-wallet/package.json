@@ -43,6 +43,7 @@
 	},
 	"scripts": {
 		"build": "pnpm run clean && tsdown",
+		"build:ci": "pnpm run clean && tsdown",
 		"clean": "rimraf dist",
 		"test": "vitest run",
 		"test:coverage": "vitest run --coverage",

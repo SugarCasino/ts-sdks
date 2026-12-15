@@ -5,8 +5,10 @@
 ## Commands
 
 ```bash
-# Build from the committed generated files
+# Regenerate assets and presets, then build
 pnpm --dir packages/suifrens-display-system run build
+# Build without regeneration
+pnpm --dir packages/suifrens-display-system run build:ci
 # Regenerate and format all generated files
 pnpm --dir packages/suifrens-display-system run codegen
 # Run after building: distribution tests import dist/

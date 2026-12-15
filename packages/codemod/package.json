@@ -35,6 +35,7 @@
 	},
 	"scripts": {
 		"build": "pnpm run clean && tsdown",
+		"build:ci": "pnpm run build",
 		"clean": "rimraf dist",
 		"codegen:version": "node genversion.ts",
 		"test": "codemod workflow validate -w . && vitest run",

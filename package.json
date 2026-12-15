@@ -15,7 +15,7 @@
 		"changeset:version": "changeset version && pnpm run codegen:version",
 		"changeset:version:release": "pnpm run changeset:version && mise lock --bump",
 		"codegen:version": "pnpm --filter './packages/*' --if-present run codegen:version && node scripts/pin-agent-skills.mjs",
-		"release": "turbo run build --filter='./packages/*' && changeset publish",
+		"release": "turbo run build:ci --filter='./packages/*' && changeset publish",
 		"oxlint": "oxlint",
 		"oxlint:fix": "oxlint --fix",
 		"oxfmt": "oxfmt --check",
