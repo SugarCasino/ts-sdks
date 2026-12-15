@@ -18,15 +18,15 @@ pnpm --dir packages/passkey-wallet/demo dev
 | Path | Contents |
 | --- | --- |
 | `src/wallet/` | The Wallet Standard wallet, split as in Enoki: `PasskeyWallet`, its types, registration, the dApp Kit initializer, the `passkey-wallet:create` feature with its helpers, and `toWalletState` in `state.ts` |
-| `src/provider.ts` | `WebAuthnProvider`: WebAuthn `create()` and `get()` for `PasskeyKeypair`, bound to one relying party ID, and `randomChallenge()` |
+| `src/provider.ts` | `WebAuthnProvider`: WebAuthn `create()` and `get()` for `PasskeyKeypair`, bound to one relying party ID, `randomChallenge()`, and `replayFirstAssertion()` that serializes one prompt for several keys |
 | `src/constants.ts` | `NAMESPACE`, the prefix of the storage keys |
 | `test/` | Vitest tests with a software P-256 authenticator that signs like a browser |
 | `demo/` | Private Vite demo: create, connect, sign and execute on testnet |
 
 ## Public API
 
-- Keep app-wide options flat (`clients`, `findAddress`), WebAuthn options in `webauthn` (`rpName`, `rpId`, `promptTimeoutMs`) and wallet-list appearance in `wallet` (`name`, `icon`).
-- Per-user values belong to the method that uses them, such as `create({ label })`. `findAddress` is a wallet option because the dApp Kit connect modal calls `connectWallet({ wallet })` and cannot pass connect arguments.
+- Keep app-wide options flat (`clients`, `onConnect`, `rememberOnDisconnect`), WebAuthn options in `webauthn` (`rpName`, `rpId`, `promptTimeoutMs`) and wallet-list appearance in `wallet` (`name`, `icon`).
+- Per-user values belong to the method that uses them, such as `create({ label })`. `onConnect` is a wallet option because the dApp Kit connect modal calls `connectWallet({ wallet })` and cannot pass connect arguments.
 - Expose wallet actions beyond the Wallet Standard as `passkey-wallet:*` features with helpers that accept a `Wallet` or a `UiWallet`, as Enoki does. Keep their methods private on the class and export `PasskeyWallet` as a type only, so the helpers are the one way to call them. Never rename a feature: dApps detect the wallet by it.
 - Give every new option a default that keeps the current behavior, and validate numbers in the constructor.
 - Keep the package generic: no app-specific names, domains or copy in code, defaults or docs.
@@ -34,14 +34,14 @@ pnpm --dir packages/passkey-wallet/demo dev
 ## Keys and storage
 
 - The address is the native passkey address of the credential's public key. Never derive another key from the passkey.
-- `localStorage` holds only public data of the connected wallet under `sui-passkey-wallet:<rpId>`: the compressed public key and the credential ID. A disconnect removes it.
+- `localStorage` holds only public data of the connected wallet under `sui-passkey-wallet:<rpId>`: the compressed public key and the credential ID. A disconnect removes it. With `rememberOnDisconnect` it stays, marked `disconnected: true`: it then shows no accounts, and only an interactive connect reopens it.
 - Keep the storage keys and stored shapes backward compatible: users rely on them to reconnect.
 - A failed `localStorage` operation must not fail the action: the wallet stays connected in memory. Other tabs follow changes through the `storage` event.
 
 ## Prompts
 
 - Every WebAuthn request requires user verification (`userVerification: 'required'`) and passes `rpId`. A passkey only works for its relying party ID, and changing it after launch locks users out of their funds.
-- `standard:connect` never creates a passkey. With no connected wallet it opens the wallet of the passkey the user picks: one signature gives candidate keys, `findAddress` may pick one, otherwise a second signature limited to the same credential identifies it. Only `passkey-wallet:create` makes a new address, so do not add a separate recover action. A silent connect never prompts.
+- `standard:connect` never creates a passkey. With no connected wallet it opens the wallet of the passkey the user picks: one signature gives candidate keys, `onConnect` may sign its message with it and pick one, otherwise a second signature limited to the same credential identifies it. `onConnect` signs at most once. Only `passkey-wallet:create` makes a new address, so do not add a separate recover action. A silent connect never prompts.
 - Every signature asks for the passkey of the connected credential. Signatures queue, so each gets its own prompt and one prompt never approves two of them. A queued signature checks its abort signal and the connection before it prompts.
 
 ## Errors
