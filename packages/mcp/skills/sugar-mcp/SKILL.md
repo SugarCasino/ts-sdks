@@ -29,14 +29,6 @@ Browse the skill: https://github.com/SugarCasino/agent-skills/tree/0b82dada1250b
 - Fetch skills, references and linked skills from the same commit as the URLs in this file.
 - Resolve links to other skills relative to the fetched document URL.
 
-## Paired execution
-
-- Pass the paired address on the transaction network as `owner`.
-- The server checks the final transaction sender before opening approval.
-- Poll `get_execution_status` with the returned request ID.
-- The request keeps its original network.
-- Polling an `unconfirmed` submission retries receipt lookup without submitting again.
-
 ## Related links
 
 - Documentation: https://sugar.win/docs/mcp
