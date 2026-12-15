@@ -18,9 +18,18 @@ export type CreatePasskeyWalletOptions = {
 	label?: string;
 };
 
+/** What `createPasskeyWallet()` returns: the connected accounts and the new passkey's ID. */
+export type PasskeyWalletCreateOutput = StandardConnectOutput & {
+	/**
+	 * Base64 ID of the new passkey, public like the stored one, such as for a server to save with the
+	 * address.
+	 */
+	credentialId: string;
+};
+
 export type PasskeyWalletCreateMethod = (
 	input?: CreatePasskeyWalletOptions,
-) => Promise<StandardConnectOutput>;
+) => Promise<PasskeyWalletCreateOutput>;
 
 /** Wallet Standard feature that creates a new passkey, which gives a new address. */
 export type PasskeyWalletCreateFeature = {

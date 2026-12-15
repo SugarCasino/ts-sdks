@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export { PasskeyCancelledError, PasskeyWalletError } from './errors.js';
-export type { CreatePasskeyWalletOptions } from './wallet/features.js';
+export type { CreatePasskeyWalletOptions, PasskeyWalletCreateOutput } from './wallet/features.js';
 export { passkeyWalletInitializer } from './wallet/initializer.js';
 export { registerPasskeyWallet } from './wallet/register.js';
 export { createPasskeyWallet, isPasskeyWallet } from './wallet/utils.js';

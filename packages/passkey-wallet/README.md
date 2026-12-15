@@ -57,6 +57,8 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 | Reload the page | dApp Kit auto-connect | 0 |
 | Sign | Any signing feature | 1 per signature |
 
+`createPasskeyWallet()` returns the accounts and the new passkey's `credentialId`, public like the address. A server that saves it with the address finds the user's candidate when `onConnect` opens this passkey on another device.
+
 `label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `webauthn.rpName`.
 
 `wallet` is the passkey wallet from dApp Kit's `useWallets()`, found with `isPasskeyWallet()`, or the `wallet` returned by `registerPasskeyWallet()`.

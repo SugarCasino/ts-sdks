@@ -185,7 +185,7 @@ export class PasskeyWallet implements Wallet {
 		const provider = new WebAuthnProvider(this.#webauthn, { label });
 		const signer = await PasskeyKeypair.getPasskeyInstance(provider);
 		this.#setState(toWalletState(signer.getPublicKey().toRawBytes(), provider.credentialId!));
-		return { accounts: this.accounts };
+		return { accounts: this.accounts, credentialId: toBase64(provider.credentialId!) };
 	};
 
 	#connect: StandardConnectMethod = async (input) => {

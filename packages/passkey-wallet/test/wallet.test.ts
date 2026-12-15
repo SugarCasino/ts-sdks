@@ -80,7 +80,10 @@ beforeEach(() => {
 
 describe('createPasskeyWallet', () => {
 	it('connects a new wallet with one passkey prompt and stores only public data', async () => {
-		const [account] = (await createPasskeyWallet(createWallet())).accounts;
+		const { accounts, credentialId } = await createPasskeyWallet(createWallet());
+		const [account] = accounts;
+
+		expect(credentialId).toBe(toBase64(authenticator.credentialId));
 
 		expect(account?.chains).toEqual([CHAIN]);
 		expect(account?.address).toBe(authenticator.address);

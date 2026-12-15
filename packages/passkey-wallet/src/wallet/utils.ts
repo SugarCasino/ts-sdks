@@ -1,12 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { StandardConnectOutput, Wallet } from '@mysten/wallet-standard';
+import type { Wallet } from '@mysten/wallet-standard';
 import { getWalletFeature, type UiWallet } from '@wallet-standard/ui';
 import {
 	type CreatePasskeyWalletOptions,
 	PasskeyWalletCreate,
 	type PasskeyWalletCreateFeature,
+	type PasskeyWalletCreateOutput,
 } from './features.js';
 import type { PasskeyWallet } from './wallet.js';
 
@@ -23,13 +24,14 @@ export function isPasskeyWallet(wallet: Wallet | UiWallet): boolean {
 }
 
 /**
- * Creates a new passkey, which gives a new address, and connects its wallet. Then call dApp Kit's
- * `connectWallet()` so it marks the wallet as connected.
+ * Creates a new passkey, which gives a new address, and connects its wallet. Returns its accounts
+ * and the new passkey's ID. Then call dApp Kit's `connectWallet()` so it marks the wallet as
+ * connected.
  */
 export async function createPasskeyWallet(
 	wallet: Wallet | UiWallet,
 	options?: CreatePasskeyWalletOptions,
-): Promise<StandardConnectOutput> {
+): Promise<PasskeyWalletCreateOutput> {
 	return getFeature(wallet, PasskeyWalletCreate).create(options);
 }
 
