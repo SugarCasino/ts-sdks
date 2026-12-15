@@ -125,7 +125,7 @@ The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAM
 
 `COIN_SIDES` is the readonly list `['heads', 'tails']`; `CoinSide` is its element type. `PVP_COINFLIP_ACTIONS` lists `['create', 'join', 'cancel']` and defines `PvPCoinflipAction`. Reuse these lists for validation and selectors.
 
-`GAME_SETTINGS` maps each game to its `packageId`, the `SugarPackage` key of its package in `config.packageIds` (`'pvpCoinflip'` for `'pvp-coinflip'`), and to the generated `settingsKey` and `parameters` BCS structs stored under SweetHouse. Read the package key from it instead of mapping game names yourself.
+`GAME_SETTINGS` maps each game to its `packageId`, the `SugarPackage` key of its package in `config.packageIds`, and to the generated `settingsKey` and `parameters` BCS structs stored under SweetHouse.
 
 ## Extension registration
 
