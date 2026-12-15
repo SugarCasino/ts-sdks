@@ -1,6 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+export { normalizePlayback } from '../helpers/animation/normalize-playback.js';
+export { clamp } from '../utils/clamp.js';
+export { nowMs } from '../utils/now.js';
 export {
 	type AnimationPresetName,
 	getPresetDurationMs,
@@ -15,6 +18,7 @@ export type {
 	AnimationShadow,
 	AnimationTrack,
 	EasingName,
+	NormalizedPlayback,
 	PartPose,
 	PlayState,
 	PlaybackOptions,

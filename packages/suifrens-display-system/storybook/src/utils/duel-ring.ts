@@ -1,14 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AnimationConfig } from '@sugarcasino/suifrens-display-system/animation';
+import { type AnimationConfig, clamp } from '@sugarcasino/suifrens-display-system/animation';
 import type {
 	BullsharkAttributes,
 	CapyAttributes,
 } from '@sugarcasino/suifrens-display-system/attributes';
 import type { DuelScript, DuelSide } from '@sugarcasino/suifrens-display-system/battle';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
-import { clamp } from './clamp.js';
 
 export const WANDER_MIN_SPEED = 22;
 export const WANDER_MAX_SPEED = 80;
@@ -41,8 +40,6 @@ export type FighterState = FighterSeed & {
 };
 
 export const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
-
-export const nowMs = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
 
 export const randomVelocity = () => {
 	const speed = randomBetween(WANDER_MIN_SPEED, WANDER_MAX_SPEED);

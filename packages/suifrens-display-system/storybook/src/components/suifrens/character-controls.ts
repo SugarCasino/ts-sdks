@@ -1,16 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SuiFrenGesture } from '@sugarcasino/suifrens-display-system';
-import { SUIFREN_SKINS } from '@sugarcasino/suifrens-display-system/attributes';
+import { SUIFREN_GESTURES, SUIFREN_SKINS } from '@sugarcasino/suifrens-display-system/attributes';
 import { COLORS } from '@sugarcasino/suifrens-display-system/colors';
 import { ALL_EXPRESSIONS } from '@sugarcasino/suifrens-display-system/expressions';
 
-const gestures = ['thumbs_up', 'thumbs_down', 'point'] satisfies Array<SuiFrenGesture>;
-
 export const gestureControl = {
 	control: { type: 'select' as const },
-	options: ['none', ...gestures],
+	options: ['none', ...SUIFREN_GESTURES],
 	mapping: { none: undefined },
 };
 

@@ -47,7 +47,7 @@ import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 <SuiFrenImage attributes={attributes} renderSize={240} />;
 ```
 
-Both renderers accept the same props. Set `detail="head"` for a portrait and pass catalogue entries or custom `SuiFrenAccessory` objects through `accessories`. The `gesture` prop accepts `thumbs_up`, `thumbs_down` or `point`. Held objects take precedence over gestures, and gestures don't affect portraits.
+Both renderers accept the same props. Set `detail="head"` for a portrait and pass catalogue entries or custom `SuiFrenAccessory` objects through `accessories`. The `gesture` prop accepts `thumbs_up`, `thumbs_down` or `point`, listed in `SUIFREN_GESTURES` from `/attributes`. Held objects take precedence over gestures, and gestures don't affect portraits.
 
 The object returned by `resolveSoccerTeamKit('GLOBAL')` can be reused as a soccer kit. Custom team codes use one to four uppercase letters or digits, and kit objects need valid colors and a supported pattern.
 
@@ -88,11 +88,11 @@ Omit `animation` or pass `null` for a static image. Animations play once at thei
 | `@sugarcasino/suifrens-display-system` | External SVG image renderer and image props |
 | `@sugarcasino/suifrens-display-system/embed` | `SuiFrenImage` for embedded SVG accessories |
 | `@sugarcasino/suifrens-display-system/accessories` | Accessory catalogue, slot lookup and VIP crowns |
-| `@sugarcasino/suifrens-display-system/animation` | Preset lookup, duration and animation types |
+| `@sugarcasino/suifrens-display-system/animation` | Preset lookup, duration, playback normalization, `clamp`, `nowMs` and animation types |
 | `@sugarcasino/suifrens-display-system/battle` | Battle sprite, health bar and duel script hook |
 | `@sugarcasino/suifrens-display-system/kits` | Runner and football outfit helpers |
 | `@sugarcasino/suifrens-display-system/colors` | Color palette |
-| `@sugarcasino/suifrens-display-system/attributes` | Ear gene mappings and skin values |
+| `@sugarcasino/suifrens-display-system/attributes` | Ear gene mappings and skin, gesture and fin style values |
 | `@sugarcasino/suifrens-display-system/expressions` | Shared expression lists |
 
 In the `/battle` duel script hook, disabling a duel or turning off automatic playback during an automatic run stops playback and clears the running flag. Unmounting the hook cancels pending duel timers, including timers started by a manual restart.

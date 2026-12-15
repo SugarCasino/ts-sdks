@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	type AnimationConfig,
+	clamp,
 	getPresetDurationMs,
+	nowMs,
 } from '@sugarcasino/suifrens-display-system/animation';
 import type {
 	BullsharkAttributes,
@@ -19,7 +21,6 @@ import {
 } from '@sugarcasino/suifrens-display-system/battle';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
 import preview from '../../../.storybook/preview.js';
-import { clamp } from '../../utils/clamp.js';
 import { DEFAULT_BULLSHARK_ATTRIBUTES } from '../../utils/default-attributes.js';
 import {
 	buildGridPositions,
@@ -29,7 +30,6 @@ import {
 	findClosestPair,
 	getHitFlashTrigger,
 	mirrorScript,
-	nowMs,
 	pickWanderExpression,
 	pickWanderPreset,
 	randomBetween,
