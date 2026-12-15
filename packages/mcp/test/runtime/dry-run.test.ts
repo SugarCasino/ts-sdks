@@ -485,6 +485,18 @@ describe('Sugar event package verification', () => {
 				packageIds,
 			),
 		).toEqual([]);
+		expect(
+			summarizeEvent(
+				`${packageId}::core::BetResultEvent<${gamePackageId}::pvp_coinflip::PvpCoinflip>`,
+				packageIds,
+			),
+		).toEqual([expect.objectContaining({ game: 'pvp-coinflip', event: 'BetResultEvent' })]);
+		expect(
+			summarizeEvent(
+				`${packageId}::core::BetResultEvent<${otherPackageId}::pvp_coinflip::PvpCoinflip>`,
+				packageIds,
+			),
+		).toEqual([]);
 	});
 
 	it('requests the real game witness types', async () => {

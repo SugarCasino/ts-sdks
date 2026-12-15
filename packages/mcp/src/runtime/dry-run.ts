@@ -277,7 +277,7 @@ function summarizeDryRunEvent({
 					? 'pvp_coinflip'
 					: '';
 	const witness = parseBetResultWitness(eventType);
-	// Standard game ids match their Move module names.
+	// The SDK parser reads `pvp-coinflip` and `pvp_coinflip` alike.
 	const envelope = { eventType, module: witness?.game ?? module };
 	const options = { packageIds };
 	// Drop look-alike Sugar events from packages outside the resolved Sugar addresses. The witness
