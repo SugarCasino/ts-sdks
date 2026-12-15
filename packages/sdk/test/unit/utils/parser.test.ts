@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { MOVE_STDLIB_ADDRESS, SUI_FRAMEWORK_ADDRESS, SUI_TYPE_ARG } from '@mysten/sui/utils';
+import {
+	MOVE_STDLIB_ADDRESS,
+	normalizeSuiAddress,
+	SUI_FRAMEWORK_ADDRESS,
+	SUI_TYPE_ARG,
+} from '@mysten/sui/utils';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { GAME_DETAIL_BCS } from '../../../src/bcs/game-detail.js';
 import { GameCancelledEvent } from '../../../src/contracts/pvp-coinflip/pvp_coinflip.js';
@@ -14,6 +19,7 @@ import type {
 } from '../../../src/types/game-details.type.js';
 import { type Game, GAME_EVENTS, type SugarGameEvent } from '../../../src/types/game.type.js';
 import {
+	parseBetResultWitness,
 	parseCoinType,
 	parseGameDetails,
 	parseGameEvent,
@@ -537,5 +543,42 @@ describe('parseGameDetails', () => {
 			player_bet: string;
 			coin_outcome: string;
 		}>();
+	});
+});
+
+describe('parseBetResultWitness', () => {
+	const corePackage = testAddress('e');
+	const gamePackage = testAddress('f');
+
+	it.each(Object.entries(GAME_WITNESSES))(
+		'reads %s from its witness type argument',
+		(game, witness) => {
+			expect(
+				parseBetResultWitness(`${corePackage}::core::BetResultEvent<${gamePackage}::${witness}>`),
+			).toEqual({ game, address: gamePackage });
+		},
+	);
+
+	it('normalizes the witness package address', () => {
+		expect(parseBetResultWitness('0x1::core::BetResultEvent<0x2::coinflip::CoinFlip>')).toEqual({
+			game: 'coinflip',
+			address: normalizeSuiAddress('0x2'),
+		});
+	});
+
+	it.each([
+		['an invalid type', 'not a type'],
+		['another event', `${corePackage}::core::OtherEvent<${gamePackage}::coinflip::CoinFlip>`],
+		[
+			'a non-game witness',
+			`${corePackage}::core::BetResultEvent<${MOVE_STDLIB_ADDRESS}::vector::Vector>`,
+		],
+		['a PvP module', `${corePackage}::core::BetResultEvent<${gamePackage}::pvp_coinflip::Game>`],
+		[
+			'a game witness after another type argument',
+			`${corePackage}::core::BetResultEvent<u64, ${gamePackage}::coinflip::CoinFlip>`,
+		],
+	])('returns null for %s', (_case, eventType) => {
+		expect(parseBetResultWitness(eventType)).toBeNull();
 	});
 });
