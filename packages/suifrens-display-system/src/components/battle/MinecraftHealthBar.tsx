@@ -59,7 +59,7 @@ export function MinecraftHealthBar({
 
 	const heartStates: Array<HeartFill> = Array.from({ length: resolvedHearts }, (_, index) => {
 		const remaining = clampedHealth - index * perHeart;
-		// Without health, every heart is empty, even when maxHealth is 0.
+		// With a maxHealth of 0, perHeart is 0 and every heart would read as full.
 		if (remaining <= 0) {
 			return 0;
 		}
