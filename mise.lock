@@ -25,6 +25,7 @@ url_api = "https://api.github.com/repos/modelcontextprotocol/registry/releases/a
 [[tools.sui]]
 version = "mainnet-v1.85.3"
 backend = "github:MystenLabs/sui"
+specifiers = ["mainnet-v1"]
 
 [tools.sui."platforms.linux-x64"]
 checksum = "sha256:fd1d717f642cf8f5f1b19a5493d17546cc0d2efc911aff8584b1f5ce1353858d"
