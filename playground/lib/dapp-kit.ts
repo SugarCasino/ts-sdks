@@ -36,8 +36,13 @@ export const dAppKit = createDAppKit({
 	walletInitializers: [
 		passkeyWalletInitializer({
 			webauthn: { rpName: 'Sugar Playground' },
-			findAddress: async (candidates) =>
-				findSessionOwner({ client: createClient('testnet'), candidates }),
+			onConnect: async (sign) =>
+				findSessionOwner({
+					client: createClient('testnet'),
+					candidates: (await sign(crypto.getRandomValues(new Uint8Array(32)))).map(
+						({ address }) => address,
+					),
+				}),
 		}),
 	],
 	storageKey: 'sugar-playground:dapp-kit:wallet',

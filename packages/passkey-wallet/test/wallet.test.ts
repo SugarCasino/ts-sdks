@@ -26,6 +26,7 @@ import {
 	createPasskeyWallet,
 	isPasskeyWallet,
 	PasskeyCancelledError,
+	type PasskeyCandidate,
 	passkeyWalletInitializer,
 	type PasskeyWalletOptions,
 } from '../src/index.js';
@@ -151,30 +152,57 @@ describe('standard:connect', () => {
 		]);
 	});
 
-	it('opens an existing passkey with one prompt when findAddress picks the address', async () => {
-		const findAddress = vi.fn<(candidates: ReadonlyArray<string>) => Promise<string | null>>(() =>
-			Promise.resolve(authenticator.address),
-		);
+	it('opens an existing passkey with one prompt when onConnect picks the address', async () => {
+		const message = new TextEncoder().encode('Sign in: nonce-1');
+		let candidates: ReadonlyArray<PasskeyCandidate> = [];
+		const onConnect = vi.fn<NonNullable<PasskeyWalletOptions['onConnect']>>(async (sign) => {
+			candidates = await sign(message);
+			return authenticator.address;
+		});
 
-		const [recovered] = (await connect(createWallet({ findAddress }))).accounts;
+		const [recovered] = (await connect(createWallet({ onConnect }))).accounts;
 
 		expect(recovered?.address).toBe(authenticator.address);
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
-		expect(findAddress.mock.calls[0]?.[0]).toContain(authenticator.address);
-		expect(findAddress.mock.calls[0]?.[0].length).toBeGreaterThan(1);
+		expect(candidates.length).toBeGreaterThan(1);
+		// The one prompt signed the app's message: its candidate's signature verifies for the wallet.
+		const own = candidates.find(({ address }) => address === authenticator.address);
+		await expect(
+			verifyPersonalMessageSignature(message, own!.signature, {
+				address: authenticator.address,
+				offline: true,
+			}),
+		).resolves.toBeDefined();
 	});
 
-	it('asks a second time when findAddress knows none of the candidates', async () => {
-		const [recovered] = (await connect(createWallet({ findAddress: () => Promise.resolve(null) })))
-			.accounts;
+	it('asks a second time when onConnect knows none of the candidates or does not sign', async () => {
+		const unknown = createWallet({
+			onConnect: async (sign) => {
+				await sign(new Uint8Array([1]));
+				return RECIPIENT;
+			},
+		});
+		const [recovered] = (await connect(unknown)).accounts;
 		vi.stubGlobal('localStorage', memoryStorage());
-		const [ignored] = (
-			await connect(createWallet({ findAddress: () => Promise.resolve(RECIPIENT) }))
-		).accounts;
+		const [unsigned] = (await connect(createWallet({ onConnect: () => Promise.resolve(null) })))
+			.accounts;
 
 		expect(recovered?.address).toBe(authenticator.address);
-		expect(ignored?.address).toBe(authenticator.address);
+		expect(unsigned?.address).toBe(authenticator.address);
 		expect(authenticator.get).toHaveBeenCalledTimes(4);
+	});
+
+	it('lets onConnect sign only once', async () => {
+		const wallet = createWallet({
+			onConnect: async (sign) => {
+				await sign(new Uint8Array([1]));
+				await sign(new Uint8Array([2]));
+				return null;
+			},
+		});
+
+		await expect(connect(wallet)).rejects.toThrow('only once');
+		expect(authenticator.get).toHaveBeenCalledTimes(1);
 	});
 
 	it('restores the wallet after a reload without a prompt', async () => {
@@ -197,6 +225,26 @@ describe('standard:connect', () => {
 
 		expect(authenticator.get).toHaveBeenCalledTimes(2);
 		expect(wallet.accounts[0]?.address).toBe(account?.address);
+	});
+
+	it('reopens the wallet without a prompt after a disconnect with rememberOnDisconnect', async () => {
+		const wallet = createWallet({ rememberOnDisconnect: true });
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		await wallet.features[StandardDisconnect].disconnect();
+		expect(wallet.accounts).toEqual([]);
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+		// A reload after the disconnect does not reconnect on its own.
+		expect(createWallet({ rememberOnDisconnect: true }).accounts).toEqual([]);
+		expect((await connect(wallet, { silent: true })).accounts).toEqual([]);
+
+		await connect(wallet);
+
+		expect(wallet.accounts[0]?.address).toBe(account?.address);
+		expect(authenticator.get).not.toHaveBeenCalled();
+		// Without the option, a remembered wallet is ignored.
+		await wallet.features[StandardDisconnect].disconnect();
+		await connect(createWallet());
+		expect(authenticator.get).toHaveBeenCalledTimes(2);
 	});
 
 	it('stays disconnected when the passkey prompt is cancelled at reconnect', async () => {
