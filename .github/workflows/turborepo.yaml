@@ -18,6 +18,8 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'tsconfig.shared.json'
+      - 'mise.toml'
+      - 'mise.lock'
       - 'turbo.json'
   pull_request:
     paths:
@@ -33,6 +35,8 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'tsconfig.shared.json'
+      - 'mise.toml'
+      - 'mise.lock'
       - 'turbo.json'
 
 permissions:
@@ -87,18 +91,10 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard -- packages/suifrens-display-system/src/generated)"
 
       - name: Install the Sui CLI for SDK codegen
-        env:
-          SUI_RELEASE: testnet-v1.68.1
-          SUI_SHA256: d2e4f3431ca3da13ebacfa91f69828c765352d1af608fb1cfa602d17625dbe7b
-        run: |
-          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/sui.tgz" \
-            "https://github.com/MystenLabs/sui/releases/download/${SUI_RELEASE}/sui-${SUI_RELEASE}-ubuntu-x86_64.tgz"
-          echo "${SUI_SHA256}  $RUNNER_TEMP/sui.tgz" | sha256sum --check --strict
-          mkdir -p "$RUNNER_TEMP/sui" "$RUNNER_TEMP/bin"
-          tar -xzf "$RUNNER_TEMP/sui.tgz" -C "$RUNNER_TEMP/sui"
-          install -m 755 "$(find "$RUNNER_TEMP/sui" -type f -name sui | head -n 1)" "$RUNNER_TEMP/bin/sui"
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/bin/sui" --version
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          minimum_release_age: 48h
+          install_args: sui
 
       - name: Verify generated SDK bindings
         run: |
