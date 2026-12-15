@@ -50,7 +50,7 @@ export const standardGameExecutionWalletSchema = z
 	.enum(['connected', 'play-session'])
 	.default('connected')
 	.describe(
-		'For execute mode, connected asks the paired wallet for browser approval and play-session signs with the local play session key: the stake comes from the paired wallet within the limits it approved with open_play_session, and the payout returns to it. It applies in build and dry-run too, ignores partner and useGasCoin, and refuses gasBudget. Play session execution requires an explicit network.',
+		'For execute mode, connected asks the paired wallet for browser approval and play-session signs with the local play session key: the stake comes from the paired wallet within the limits it approved with open_play_session, and the payout returns to it. It applies in build and dry-run too, and refuses partner, useGasCoin and gasBudget. Play session execution requires an explicit network.',
 	);
 
 export const suiObjectIdSchema = z
@@ -96,6 +96,24 @@ export function requireTransactionFields({
 			code: 'custom',
 			path: ['gasBudget'],
 			message: 'gasBudget cannot be set when executionWallet is "play-session".',
+		});
+	}
+
+	if (playSession && input['partner'] != null) {
+		context.addIssue({
+			code: 'custom',
+			path: ['partner'],
+			message:
+				'partner cannot be set when executionWallet is "play-session": the session uses the partner recorded by open_play_session.',
+		});
+	}
+
+	if (playSession && input['useGasCoin'] != null) {
+		context.addIssue({
+			code: 'custom',
+			path: ['useGasCoin'],
+			message:
+				'useGasCoin cannot be set when executionWallet is "play-session": the stake comes from the paired wallet.',
 		});
 	}
 

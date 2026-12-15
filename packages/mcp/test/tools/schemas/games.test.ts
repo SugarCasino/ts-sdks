@@ -49,6 +49,13 @@ describe('game input schemas', () => {
 		expect(() => coinflipInputSchema.parse({ ...bet, gasBudget: 10_000_000 })).toThrow(
 			/gasBudget cannot be set/u,
 		);
+		// The session already records its partner, and the stake never comes from the key's gas coin.
+		expect(() => coinflipInputSchema.parse({ ...bet, partner: owner })).toThrow(
+			/partner cannot be set/u,
+		);
+		expect(() => coinflipInputSchema.parse({ ...bet, useGasCoin: false })).toThrow(
+			/useGasCoin cannot be set/u,
+		);
 		// PvP Coinflip has no play session entry.
 		expect(() =>
 			pvpCoinflipCreateInputSchema.parse({
