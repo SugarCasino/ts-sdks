@@ -4,6 +4,7 @@
 import type { CSSProperties } from 'react';
 import { buildHeartPixels, HEART_HEIGHT, HEART_WIDTH } from '../../helpers/battle/heart-pixels.js';
 import type { MinecraftHealthBarProps } from '../../types/battle.type.js';
+import { clamp } from '../../utils/clamp.js';
 
 type HeartFill = 0 | 0.5 | 1;
 
@@ -49,15 +50,19 @@ export function MinecraftHealthBar({
 	showNumbers = false,
 	style,
 }: MinecraftHealthBarProps) {
-	// Not clamp(): with a negative maxHealth, clamp returns maxHealth while this returns 0.
-	const clampedHealth = Math.max(0, Math.min(health, maxHealth));
+	const resolvedMaxHealth = Math.max(0, maxHealth);
+	const clampedHealth = clamp(health, 0, resolvedMaxHealth);
 	// Only whole hearts are drawn, so the health math uses the same whole count.
 	const resolvedHearts = Math.max(0, Math.floor(hearts));
-	const perHeart = resolvedHearts > 0 ? maxHealth / resolvedHearts : 0;
+	const perHeart = resolvedHearts > 0 ? resolvedMaxHealth / resolvedHearts : 0;
 	const half = perHeart / 2;
 
 	const heartStates: Array<HeartFill> = Array.from({ length: resolvedHearts }, (_, index) => {
 		const remaining = clampedHealth - index * perHeart;
+		// Without health, every heart is empty, even when maxHealth is 0.
+		if (remaining <= 0) {
+			return 0;
+		}
 		if (remaining >= perHeart) {
 			return 1;
 		}
@@ -94,7 +99,7 @@ export function MinecraftHealthBar({
 			) : null}
 			{showNumbers ? (
 				<span style={{ fontWeight: 700, color: '#374151' }}>
-					{Math.round(clampedHealth)}/{Math.round(maxHealth)}
+					{Math.round(clampedHealth)}/{Math.round(resolvedMaxHealth)}
 				</span>
 			) : null}
 		</div>
