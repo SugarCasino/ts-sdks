@@ -42,7 +42,7 @@ export type SugarEventParseOptions = {
 export type BetResultGame = {
 	/** Game named by the witness module. */
 	game: Game;
-	/** Normalized ID of the package that defines the game witness, read from the event type. */
+	/** Normalized ID of the package that defines the game witness. */
 	packageId: string;
 };
 
@@ -64,8 +64,7 @@ function betResultGame(tag: ReturnType<typeof parseStructTag>): BetResultGame | 
  * module, which a wrapper call chooses, the type names the game for certain.
  *
  * @param eventType Move event type, such as `0x…::core::BetResultEvent<0x…::coinflip::CoinFlip>`.
- * @returns The game and the ID of the package that defines its witness, or `null` for an invalid
- *   type, another event, or a first type argument that is not a Sugar game's witness.
+ * @returns The game and its package ID, or `null` when the type names no Sugar game witness.
  */
 export function parseBetResultGame(eventType: string): BetResultGame | null {
 	return isValidStructTag(eventType) ? betResultGame(parseStructTag(eventType)) : null;
