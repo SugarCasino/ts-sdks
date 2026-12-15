@@ -26,7 +26,7 @@ import {
 	createPasskeyWallet,
 	isPasskeyWallet,
 	PasskeyCancelledError,
-	type PasskeyCandidate,
+	type PasskeyConnectSignature,
 	passkeyWalletInitializer,
 	type PasskeyWalletOptions,
 } from '../src/index.js';
@@ -154,9 +154,9 @@ describe('standard:connect', () => {
 
 	it('opens an existing passkey with one prompt when onConnect picks the address', async () => {
 		const message = new TextEncoder().encode('Sign in: nonce-1');
-		let candidates: ReadonlyArray<PasskeyCandidate> = [];
+		const seen: { signed?: PasskeyConnectSignature } = {};
 		const onConnect = vi.fn<NonNullable<PasskeyWalletOptions['onConnect']>>(async (sign) => {
-			candidates = await sign(message);
+			seen.signed = await sign(message);
 			return authenticator.address;
 		});
 
@@ -164,9 +164,10 @@ describe('standard:connect', () => {
 
 		expect(recovered?.address).toBe(authenticator.address);
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
-		expect(candidates.length).toBeGreaterThan(1);
+		expect(seen.signed?.credentialId).toBe(toBase64(authenticator.credentialId));
+		expect(seen.signed?.candidates.length).toBeGreaterThan(1);
 		// The one prompt signed the app's message, serialized for the wallet's own key too.
-		const own = candidates.find(({ address }) => address === authenticator.address);
+		const own = seen.signed?.candidates.find(({ address }) => address === authenticator.address);
 		await expect(
 			verifyPersonalMessageSignature(message, own!.signature, {
 				address: authenticator.address,

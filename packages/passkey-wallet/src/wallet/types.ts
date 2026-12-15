@@ -35,6 +35,16 @@ export type PasskeyCandidate = {
 	signature: string;
 };
 
+/** What `onConnect`'s `sign(message)` returns: the one prompt's passkey and candidates. */
+export type PasskeyConnectSignature = {
+	/**
+	 * Base64 ID of the passkey the user picked. Public, like the stored one: a server that saved it
+	 * with the passkey's public key finds the user's candidate with it.
+	 */
+	credentialId: string;
+	candidates: ReadonlyArray<PasskeyCandidate>;
+};
+
 export type PasskeyWalletOptions = {
 	/** One client per supported network, used to build and execute transactions. */
 	clients: Array<ClientWithCoreApi>;
@@ -58,14 +68,15 @@ export type PasskeyWalletOptions = {
 	/**
 	 * Runs when connecting must find the address of an existing passkey: an interactive connect with
 	 * no wallet on this browser. `sign(message)` asks for the passkey once and signs `message` as a
-	 * Sui personal message, such as a sign-in challenge. It returns each candidate address that one
-	 * signature leaves, with that signature serialized for it. Return the user's address, for example
-	 * the candidate a server signed in or the one that sent transactions. Return `null` when none is
-	 * known: the wallet then asks for the passkey a second time, which always identifies the address.
-	 * Without it, opening an existing passkey always asks twice.
+	 * Sui personal message, such as a sign-in challenge. It returns the ID of the passkey the user
+	 * picked and each candidate address that one signature leaves, with that signature serialized for
+	 * it. Return the user's address, for example the candidate a server signed in or the one that
+	 * sent transactions. Return `null` when none is known: the wallet then asks for the passkey a
+	 * second time, which always identifies the address. Without it, opening an existing passkey
+	 * always asks twice.
 	 */
 	onConnect?: (
-		sign: (message: Uint8Array) => Promise<ReadonlyArray<PasskeyCandidate>>,
+		sign: (message: Uint8Array) => Promise<PasskeyConnectSignature>,
 	) => Promise<string | null | undefined>;
 	/**
 	 * Keeps the public key and credential ID on this browser after a disconnect, so the next connect

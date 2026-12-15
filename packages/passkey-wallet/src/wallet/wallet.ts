@@ -51,6 +51,7 @@ import {
 import { toWalletState } from './state.js';
 import type {
 	PasskeyCandidate,
+	PasskeyConnectSignature,
 	PasskeyWalletOptions,
 	StoredState,
 	WalletEventsMap,
@@ -336,14 +337,18 @@ export class PasskeyWallet implements Wallet {
 		const provider = new WebAuthnProvider(this.#webauthn);
 		// An object, so TypeScript sees the assignment made inside `sign`.
 		const prompt: { signing: Promise<Array<SignedCandidate>> | null } = { signing: null };
-		const sign = async (message: Uint8Array): Promise<ReadonlyArray<PasskeyCandidate>> => {
+		const sign = async (message: Uint8Array): Promise<PasskeyConnectSignature> => {
 			// Set before the prompt, so two calls at once cannot both prompt.
 			if (prompt.signing != null) {
 				throw new Error('onConnect can sign only once: each signature is a passkey prompt.');
 			}
 
 			prompt.signing = this.#signAndRecover(provider, message);
-			return (await prompt.signing).map(({ address, signature }) => ({ address, signature }));
+			const signed = await prompt.signing;
+			return {
+				credentialId: toBase64(provider.credentialId!),
+				candidates: signed.map(({ address, signature }) => ({ address, signature })),
+			};
 		};
 		const found = await this.#onConnect?.(sign);
 		const signed = prompt.signing == null ? null : await prompt.signing;

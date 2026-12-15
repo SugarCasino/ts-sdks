@@ -39,7 +39,7 @@ export const dAppKit = createDAppKit({
 			onConnect: async (sign) =>
 				findSessionOwner({
 					client: createClient('testnet'),
-					candidates: (await sign(crypto.getRandomValues(new Uint8Array(32)))).map(
+					candidates: (await sign(crypto.getRandomValues(new Uint8Array(32)))).candidates.map(
 						({ address }) => address,
 					),
 				}),

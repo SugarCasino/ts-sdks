@@ -84,7 +84,7 @@ A disconnect forgets the wallet on this browser, so offer both creating a wallet
 
 #### Open an existing passkey with one prompt
 
-A passkey signature does not carry the public key. One signature narrows it down to a few candidate addresses, and a second signature with the same passkey identifies the address. Pass `onConnect` to make that one prompt count: `sign(message)` asks for the passkey once and signs `message` as a Sui personal message. It returns each candidate address with the signature serialized for it. Return the user's address and opening the passkey takes one prompt. Return `null` and the wallet asks a second time. It also applies to the dApp Kit connect modal.
+A passkey signature does not carry the public key. One signature narrows it down to a few candidate addresses, and a second signature with the same passkey identifies the address. Pass `onConnect` to make that one prompt count: `sign(message)` asks for the passkey once and signs `message` as a Sui personal message. It returns the ID of the passkey the user picked (`credentialId`) and each candidate address with the signature serialized for it (`candidates`). Return the user's address and opening the passkey takes one prompt. Return `null` and the wallet asks a second time. It also applies to the dApp Kit connect modal.
 
 ```ts
 passkeyWalletInitializer({
@@ -92,13 +92,13 @@ passkeyWalletInitializer({
 	// One prompt opens the wallet and signs the user in.
 	onConnect: async (sign) => {
 		const challenge = await fetchSignInChallenge();
-		const candidates = await sign(new TextEncoder().encode(challenge.message));
-		return signIn(challenge, candidates); // the candidate with an account or history, or null
+		const { credentialId, candidates } = await sign(new TextEncoder().encode(challenge.message));
+		return signIn(challenge, credentialId, candidates); // the candidate with an account or history, or null
 	},
 });
 ```
 
-Every candidate's signature verifies, because each candidate key is recovered from that signature. Pick the address by something only the passkey's own address has, such as a transaction it sent or an account on your server, then sign the user in with that candidate's signature. Anyone can send coins to another candidate, so a balance proves nothing.
+Every candidate's signature verifies, because each candidate key is recovered from that signature. Pick the address by something only the passkey's own address has, such as the public key your server saved with `credentialId` at sign-up or a transaction it sent, then sign the user in with that candidate's signature. Anyone can send coins to another candidate, so a balance proves nothing.
 
 Safari may refuse a passkey prompt that does not follow a click closely. Fetch what `sign` needs before the user clicks, such as when the sign-in dialog opens.
 
