@@ -559,6 +559,20 @@ describe('parseBetResultWitness', () => {
 		},
 	);
 
+	it('reads PvP Coinflip from its witness module', () => {
+		const eventType = `${corePackage}::core::BetResultEvent<${gamePackage}::pvp_coinflip::PvpCoinflip>`;
+
+		expect(parseBetResultWitness(eventType)).toEqual({
+			game: 'pvp-coinflip',
+			address: gamePackage,
+		});
+		expect(
+			parseGameEvent(createEvent({ module: 'pvp_coinflip', eventType }), {
+				packageIds: [corePackage, gamePackage],
+			}),
+		).toEqual({ game: 'pvp-coinflip', event: 'BetResultEvent' });
+	});
+
 	it('normalizes the witness package address', () => {
 		expect(parseBetResultWitness('0x1::core::BetResultEvent<0x2::coinflip::CoinFlip>')).toEqual({
 			game: 'coinflip',
@@ -573,7 +587,6 @@ describe('parseBetResultWitness', () => {
 			'a non-game witness',
 			`${corePackage}::core::BetResultEvent<${MOVE_STDLIB_ADDRESS}::vector::Vector>`,
 		],
-		['a PvP module', `${corePackage}::core::BetResultEvent<${gamePackage}::pvp_coinflip::Game>`],
 		[
 			'a game witness after another type argument',
 			`${corePackage}::core::BetResultEvent<u64, ${gamePackage}::coinflip::CoinFlip>`,

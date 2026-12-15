@@ -21,7 +21,6 @@ import type {
 	GameDetails,
 	GameDetailSchemaValueType,
 	GameDetailValueType,
-	StandardGame,
 	SugarGameEvent,
 	WithGame,
 } from '../types/index.js';
@@ -41,30 +40,24 @@ export type SugarEventParseOptions = {
 };
 
 export type BetResultWitness = {
-	/** Standard game named by the witness module. */
-	game: StandardGame;
+	/** Game named by the witness module, such as `pvp-coinflip` for `pvp_coinflip::PvpCoinflip`. */
+	game: Game;
 	/** Normalized address of the package that defines the witness. */
 	address: string;
 };
 
-function isStandardGame(module: string): module is StandardGame {
-	return GAMES.some((game) => game === module && !game.startsWith('pvp-'));
-}
-
 /**
  * A `BetResultEvent` names its game through its first type argument, the game package's witness
- * type such as `coinflip::CoinFlip`. Only a standard game module counts as a witness.
+ * type such as `coinflip::CoinFlip` or `pvp_coinflip::PvpCoinflip`. Only a Sugar game module
+ * counts.
  */
 function betResultWitness(tag: ReturnType<typeof parseStructTag>): BetResultWitness | null {
 	const [witness] = tag.typeParams;
-	if (
-		tag.name !== 'BetResultEvent' ||
-		typeof witness !== 'object' ||
-		!isStandardGame(witness.module)
-	) {
+	if (tag.name !== 'BetResultEvent' || typeof witness !== 'object') {
 		return null;
 	}
-	return { game: witness.module, address: normalizeSuiAddress(witness.address) };
+	const game = GAMES.find((known) => known === witness.module.replaceAll('_', '-'));
+	return game == null ? null : { game, address: normalizeSuiAddress(witness.address) };
 }
 
 /**
@@ -72,8 +65,8 @@ function betResultWitness(tag: ReturnType<typeof parseStructTag>): BetResultWitn
  * module, which a wrapper call chooses, the type names the game for certain.
  *
  * @param eventType Move event type, such as `0x…::core::BetResultEvent<0x…::coinflip::CoinFlip>`.
- * @returns The standard game and the witness package address, or `null` for an invalid type,
- *   another event, or a first type argument that is not a standard game's witness.
+ * @returns The game and the witness package address, or `null` for an invalid type, another event,
+ *   or a first type argument that is not a Sugar game's witness.
  */
 export function parseBetResultWitness(eventType: string): BetResultWitness | null {
 	return isValidStructTag(eventType) ? betResultWitness(parseStructTag(eventType)) : null;

@@ -784,7 +784,7 @@ Use `parseGameEvent(event)` when you need only the normalized game and raw Move 
 
 Both parsers identify Sugar events by module and event name. Any Move package can reuse those names, so when you parse events from transactions your application did not build, such as an event or transaction query, pass `{ packageIds }` with the Sugar package addresses that define them (the core package and each game package). Events from other packages then return `null`, and the game is read from the event type alone: for a core bet result, the module of the game witness type argument, whose package must also be listed; for a PvP event, the defining module. The reported `module` is ignored, because the calling transaction chooses it.
 
-`parseBetResultWitness(eventType)` reads only the event type. For a `BetResultEvent` whose first type argument is a standard game's witness, it returns `{ game, address }`, with the witness package address normalized; otherwise, including for an invalid type, it returns `null`. Use it to tell the game of a bet result whose `module` you cannot trust and to check the witness package yourself.
+`parseBetResultWitness(eventType)` reads only the event type. For a `BetResultEvent` whose first type argument is a Sugar game's witness, PvP Coinflip's `pvp_coinflip::PvpCoinflip` included, it returns `{ game, address }`, with the witness package address normalized; otherwise, including for an invalid type, it returns `null`. Use it to tell the game of a bet result whose `module` you cannot trust and to check the witness package yourself.
 
 ### Parse SweetHouse redeem requests
 
