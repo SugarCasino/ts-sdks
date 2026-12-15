@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ReactNode } from 'react';
-import { stringify, valueTone, visibleDefinitionEntries } from '../lib/format.js';
+import { stringifyJson } from '../../../utils/json.js';
+import { valueTone, visibleDefinitionEntries } from '../lib/format.js';
 import type { DefinitionEntry } from '../lib/types.js';
 import { isSafeActionUrl } from '../lib/url.js';
 import { cn } from '../lib/utils.js';
@@ -202,7 +203,7 @@ export function RawPayload({ payload }: { payload: unknown }) {
 				Raw payload
 			</summary>
 			<pre className="border-border/70 bg-background/75 text-foreground mt-3 max-h-105 overflow-auto rounded-lg border p-3 font-mono text-xs leading-5">
-				{stringify(payload)}
+				{stringifyJson(payload)}
 			</pre>
 		</details>
 	);

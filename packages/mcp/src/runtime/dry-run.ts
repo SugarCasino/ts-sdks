@@ -13,7 +13,7 @@ import {
 } from '@mysten/sui/utils';
 import type { SugarNetwork } from '@sugarcasino/sdk';
 import type { StandardGame } from '@sugarcasino/sdk/games';
-import { parseGameEvent, parseSugarEvent } from '@sugarcasino/sdk/utils';
+import { parseBetResultGame, parseGameEvent, parseSugarEvent } from '@sugarcasino/sdk/utils';
 import { formatAmount, formatCoinBalance, isAmountFieldName, isRecord } from '../utils/index.js';
 import { toJsonValue } from '../utils/json.js';
 import { sugarMvrName } from './defaults.js';
@@ -236,29 +236,6 @@ function eventFields({
 	return formattedFields;
 }
 
-/**
- * Reads the game of a `BetResultEvent` from its witness type argument's module, whatever the
- * witness struct is called. The type, unlike the event's calling module, names the game for
- * certain.
- */
-function betResultWitness(eventType: string): { module: string; address: string } | null {
-	if (!isValidStructTag(eventType)) {
-		return null;
-	}
-	const {
-		name,
-		typeParams: [witness],
-	} = parseStructTag(eventType);
-	if (
-		name !== 'BetResultEvent' ||
-		typeof witness !== 'object' ||
-		!Object.hasOwn(GAME_WITNESSES, witness.module)
-	) {
-		return null;
-	}
-	return { module: witness.module, address: normalizeSuiAddress(witness.address) };
-}
-
 function tryParseGameEvent(
 	...args: Parameters<typeof parseGameEvent>
 ): ReturnType<typeof parseGameEvent> {
@@ -299,18 +276,19 @@ function summarizeDryRunEvent({
 				: eventType.includes('::pvp_coinflip::')
 					? 'pvp_coinflip'
 					: '';
-	const witness = betResultWitness(eventType);
-	const envelope = { eventType, module: witness?.module ?? module };
+	const betResult = parseBetResultGame(eventType);
+	const envelope = { eventType, module: betResult?.game ?? module };
 	const options = { packageIds };
-	// Drop look-alike Sugar events from packages outside the resolved Sugar addresses. The witness
-	// module names the game here because, without an allowlist, the SDK parser trusts the calling
+	// Drop look-alike Sugar events from packages outside the resolved Sugar addresses. The event type
+	// names the game here because, without an allowlist, the SDK parser trusts the calling
 	// module, which a wrapper call sets to its own name.
 	if (
 		envelope.module &&
 		packageIds != null &&
-		(witness != null || tryParseGameEvent(envelope) != null) &&
+		(betResult != null || tryParseGameEvent(envelope) != null) &&
 		(tryParseGameEvent(envelope, options) == null ||
-			(witness != null && !packageIds.some((id) => normalizeSuiAddress(id) === witness.address)))
+			(betResult != null &&
+				!packageIds.some((id) => normalizeSuiAddress(id) === betResult.packageId)))
 	) {
 		return null;
 	}
@@ -330,7 +308,7 @@ function summarizeDryRunEvent({
 					}),
 				};
 			}
-			if (witness) {
+			if (betResult) {
 				return null;
 			}
 		} catch {
