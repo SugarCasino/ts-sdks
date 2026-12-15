@@ -56,6 +56,9 @@ import type {
 	WalletState,
 } from './types.js';
 
+/** A candidate with the public key it was recovered as. */
+type SignedCandidate = PasskeyCandidate & { publicKey: PublicKey };
+
 const STORAGE_KEY_PREFIX = `${NAMESPACE}:`;
 
 const DEFAULT_PROMPT_TIMEOUT_MS = 60_000;
@@ -330,24 +333,31 @@ export class PasskeyWallet implements Wallet {
 	 */
 	async #recover(): Promise<WalletState> {
 		const provider = new WebAuthnProvider(this.#webauthn);
-		let candidates: Array<PublicKey> | null = null;
+		// An object, so TypeScript sees the assignment made inside `sign`.
+		const prompt: { signing: Promise<Array<SignedCandidate>> | null } = { signing: null };
 		const sign = async (message: Uint8Array): Promise<ReadonlyArray<PasskeyCandidate>> => {
-			if (candidates != null) {
+			// Set before the prompt, so two calls at once cannot both prompt.
+			if (prompt.signing != null) {
 				throw new Error('onConnect can sign only once: each signature is a passkey prompt.');
 			}
 
-			const signed = await this.#signAndRecover(provider, message);
-			candidates = signed.map(({ publicKey }) => publicKey);
-			return signed.map(({ address, signature }) => ({ address, signature }));
+			prompt.signing = this.#signAndRecover(provider, message);
+			return (await prompt.signing).map(({ address, signature }) => ({ address, signature }));
 		};
 		const found = await this.#onConnect?.(sign);
-		const first = candidates ?? (await PasskeyKeypair.signAndRecover(provider, randomChallenge()));
+		const signed = prompt.signing == null ? null : await prompt.signing;
+		const candidates: Array<PublicKey> =
+			signed?.map(({ publicKey }) => publicKey) ??
+			(await PasskeyKeypair.signAndRecover(provider, randomChallenge()));
 		const publicKey =
-			first.find(
+			candidates.find(
 				(candidate) =>
 					typeof found === 'string' && candidate.toSuiAddress() === normalizeSuiAddress(found),
 			) ??
-			findCommonPublicKey(first, await PasskeyKeypair.signAndRecover(provider, randomChallenge()));
+			findCommonPublicKey(
+				candidates,
+				await PasskeyKeypair.signAndRecover(provider, randomChallenge()),
+			);
 
 		return toWalletState(publicKey.toRawBytes(), provider.credentialId!);
 	}
@@ -359,7 +369,7 @@ export class PasskeyWallet implements Wallet {
 	async #signAndRecover(
 		provider: WebAuthnProvider,
 		message: Uint8Array,
-	): Promise<Array<PasskeyCandidate & { publicKey: PublicKey }>> {
+	): Promise<Array<SignedCandidate>> {
 		const bytes = bcs.byteVector().serialize(message).toBytes();
 		const digest = blake2b(messageWithIntent('PersonalMessage', bytes), { dkLen: 32 });
 		const replay = replayFirstAssertion(provider);

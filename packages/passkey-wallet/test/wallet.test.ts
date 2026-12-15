@@ -205,6 +205,25 @@ describe('standard:connect', () => {
 		expect(authenticator.get).toHaveBeenCalledTimes(1);
 	});
 
+	it('prompts once when onConnect signs twice at the same time', async () => {
+		const wallet = createWallet({
+			onConnect: async (sign) => {
+				const [first, second] = await Promise.allSettled([
+					sign(new Uint8Array([1])),
+					sign(new Uint8Array([2])),
+				]);
+				expect(first.status).toBe('fulfilled');
+				expect(second.status).toBe('rejected');
+				return authenticator.address;
+			},
+		});
+
+		await connect(wallet);
+
+		expect(wallet.accounts[0]?.address).toBe(authenticator.address);
+		expect(authenticator.get).toHaveBeenCalledTimes(1);
+	});
+
 	it('restores the wallet after a reload without a prompt', async () => {
 		const [created] = (await createPasskeyWallet(createWallet())).accounts;
 
