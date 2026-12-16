@@ -57,10 +57,10 @@ npx skills add SugarCasino/agent-skills --skill sugar-mcp --global --yes
 
 The npm scope is `@sugarcasino`. Use it for package installation and all public imports, including subpaths. The client extension remains `sugar()` and `client.sugar`.
 
-- [`@sugarcasino/codemod`](packages/codemod/README.md) migrates application source between Sui SDK versions. After the beta is published, run `npx @sugarcasino/codemod@beta --list` to see the available migrations.
+- [`@sugarcasino/codemod`](packages/codemod/README.md) migrates application source between Sui SDK versions. Run `npx @sugarcasino/codemod@beta --list` to see the available migrations.
 - [`@sugarcasino/sdk`](packages/sdk/README.md) in `packages/sdk`: ESM-only TypeScript SDK for transactions involving Sugar's provably fair casino games on Sui, SweetHouse, NFTs and referrals.
 - [`@sugarcasino/mcp`](packages/mcp/README.md) in `packages/mcp`: MCP stdio server and MCP App for reading Sugar config, game metadata, NFTs, and referral claim amounts, plus building, simulating, and executing Sugar and SweetHouse transactions through the SDK.
-- [`@sugarcasino/passkey-wallet`](packages/passkey-wallet/README.md) in `packages/passkey-wallet`: Wallet Standard wallet unlocked by a passkey: one prompt, then signatures without prompts for 7 days by default.
+- [`@sugarcasino/passkey-wallet`](packages/passkey-wallet/README.md) in `packages/passkey-wallet`: Wallet Standard wallet whose account is a native Sui passkey: the passkey signs every transaction, and a synced passkey opens the same wallet on every device.
 - [`@sugarcasino/suifrens-display-system`](packages/suifrens-display-system/README.md) in `packages/suifrens-display-system`: React components for rendering Suifrens.
 
 ## Development

@@ -4,7 +4,7 @@ Migrate JavaScript and TypeScript source between Sui SDK versions. Requires Node
 
 ## Usage
 
-Once the npm beta is published, run the CLI from the project you want to migrate.
+Run the CLI from the project you want to migrate.
 
 ```bash
 npx @sugarcasino/codemod@beta --list

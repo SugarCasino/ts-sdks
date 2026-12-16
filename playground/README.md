@@ -53,7 +53,7 @@ NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID=0x…
 NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS=coinflip=0x…
 ```
 
-`sui-fork` sends no CORS headers, so the browser needs a local proxy that adds them, here on port 9001 in front of the fork's 9000. Then start the playground with `pnpm turbo run dev --filter='./playground'`. Use the **Passkey** wallet: it executes through the playground's client, so through `NEXT_PUBLIC_SUI_GRPC_URL`. Extension wallets execute through their own RPC, which is the real testnet.
+`sui-fork` sends no CORS headers, so the browser needs a local proxy that adds them, here on port 9001 in front of the fork's 9000. Then start the playground with `pnpm turbo run dev --filter='./playground'`. Use the **Sign in with Passkey** wallet: it executes through the playground's client, so through `NEXT_PUBLIC_SUI_GRPC_URL`. Extension wallets execute through their own RPC, which is the real testnet.
 
 ## Transactions and events
 
