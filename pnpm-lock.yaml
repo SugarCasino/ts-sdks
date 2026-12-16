@@ -183,9 +183,6 @@ settings:
 
 catalogs:
   cryptography:
-    '@noble/ciphers':
-      specifier: ^2.5.0
-      version: 2.5.0
     '@noble/curves':
       specifier: ^2.5.0
       version: 2.5.0
@@ -380,9 +377,6 @@ importers:
       '@mysten/sui':
         specifier: catalog:mysten
         version: 3.1.2(typescript@7.0.2)
-      '@noble/ciphers':
-        specifier: catalog:cryptography
-        version: 2.5.0
       '@posthog/mcp':
         specifier: ^1.15.0
         version: 1.15.0(@modelcontextprotocol/server@2.5.0)(posthog-node@6.9.0(@opentelemetry/api@1.9.1))
@@ -1786,10 +1780,6 @@ packages:
 
   '@noble/ciphers@2.4.0':
     resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
-    engines: {node: '>= 20.19.0'}
-
-  '@noble/ciphers@2.5.0':
-    resolution: {integrity: sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/curves@2.4.0':
@@ -6475,8 +6465,6 @@ snapshots:
     optional: true
 
   '@noble/ciphers@2.4.0': {}
-
-  '@noble/ciphers@2.5.0': {}
 
   '@noble/curves@2.4.0':
     dependencies:

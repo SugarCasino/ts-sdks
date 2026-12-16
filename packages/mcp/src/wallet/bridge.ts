@@ -176,7 +176,7 @@ function isJson(request: IncomingMessage): boolean {
 	return request.headers['content-type']?.startsWith('application/json') === true;
 }
 
-function hasQueryState(url: URL, state: string): Promise<boolean> {
+function hasQueryState(url: URL, state: string): boolean {
 	return sameState(url.searchParams.get('state') ?? '', state);
 }
 
@@ -200,7 +200,7 @@ async function readCallback({
 	if (!isNonArrayRecord(payload)) {
 		throw new TypeError('Expected a JSON object.');
 	}
-	return typeof payload['state'] === 'string' && (await sameState(payload['state'], state))
+	return typeof payload['state'] === 'string' && sameState(payload['state'], state)
 		? payload
 		: null;
 }
@@ -322,7 +322,7 @@ export async function createLoginBridge({
 			}
 			const url = new URL(request.url ?? '/', loopbackOrigin(port));
 			if (request.method === 'GET' && url.pathname === '/handshake') {
-				if (!(await hasQueryState(url, state))) {
+				if (!hasQueryState(url, state)) {
 					respond({ response, status: 403, body: { ok: false, error: 'Invalid pairing state' } });
 					return;
 				}
@@ -434,7 +434,7 @@ export async function createExecutionBridge({
 			if (!loopback.authorize({ request, response })) {
 				return;
 			}
-			if (!(await hasQueryState(url, state)) && request.method === 'GET') {
+			if (!hasQueryState(url, state) && request.method === 'GET') {
 				respond({ response, status: 403, body: { error: 'Invalid approval state' } });
 				return;
 			}
@@ -558,7 +558,7 @@ export async function createLogoutBridge({
 			}
 			const url = new URL(request.url ?? '/', loopbackOrigin(port));
 			if (request.method === 'GET' && url.pathname === '/request') {
-				if (!(await hasQueryState(url, state))) {
+				if (!hasQueryState(url, state)) {
 					respond({ response, status: 403, body: { error: 'Invalid logout state' } });
 					return;
 				}
