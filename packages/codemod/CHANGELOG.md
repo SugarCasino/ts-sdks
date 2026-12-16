@@ -1,5 +1,11 @@
 # @sugarcasino/codemod
 
+## 0.1.0-beta.5
+
+### Patch Changes
+
+- [#152](https://github.com/SugarCasino/ts-sdks/pull/152) [`f5d5fc8`](https://github.com/SugarCasino/ts-sdks/commit/f5d5fc8ed63211effd421d42f736fd96c10a8f30) - The package homepage points to the codemod guide at https://sugar.win/docs/codemod.
+
 ## 0.1.0-beta.4
 
 ### Patch Changes

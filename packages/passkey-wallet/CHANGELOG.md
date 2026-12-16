@@ -1,5 +1,11 @@
 # @sugarcasino/passkey-wallet
 
+## 0.1.0-beta.3
+
+### Patch Changes
+
+- [#152](https://github.com/SugarCasino/ts-sdks/pull/152) [`f5d5fc8`](https://github.com/SugarCasino/ts-sdks/commit/f5d5fc8ed63211effd421d42f736fd96c10a8f30) - The package homepage and the skill's documentation link point to the passkey wallet guide at https://sugar.win/docs/passkey-wallet. The README and demo send users to the Sugar faucet for testnet SUI.
+
 ## 0.1.0-beta.2
 
 ### Minor Changes

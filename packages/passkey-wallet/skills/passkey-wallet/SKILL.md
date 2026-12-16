@@ -12,10 +12,10 @@ This npm package ships only a pointer. The full skills live in `SugarCasino/agen
 Read the full skill completely before adding or changing a passkey wallet integration:
 
 ```
-https://raw.githubusercontent.com/SugarCasino/agent-skills/5bd39a6d1a3cc78b9fd49762c1ce4449d8f75a2e/skills/passkey-wallet/SKILL.md
+https://raw.githubusercontent.com/SugarCasino/agent-skills/3ba86d90a23d8643b90c6dcc15d990c19a5c4fb3/skills/passkey-wallet/SKILL.md
 ```
 
-Browse the skill: https://github.com/SugarCasino/agent-skills/tree/5bd39a6d1a3cc78b9fd49762c1ce4449d8f75a2e/skills/passkey-wallet
+Browse the skill: https://github.com/SugarCasino/agent-skills/tree/3ba86d90a23d8643b90c6dcc15d990c19a5c4fb3/skills/passkey-wallet
 
 ## Pinned commit
 
