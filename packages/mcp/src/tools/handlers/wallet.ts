@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { SugarNetwork } from '@sugarcasino/sdk';
 import { optionalOptions } from '@sugarcasino/sdk/utils';
 import { resolveCoinDisplayMetadata } from '../../runtime/coins.js';
 import {
@@ -9,26 +8,15 @@ import {
 	type SugarClientBundle,
 	type ToolTextResult,
 } from '../../runtime/index.js';
-import { createQrCodeDataUrl, formatCoinBalance, runSugarCommand } from '../../utils/index.js';
+import { formatCoinBalance, runSugarCommand } from '../../utils/index.js';
 import { requireNextCursor } from '../../utils/validation.js';
-import {
-	createSessionWalletSetup,
-	listSessionWallets,
-	loadCredentials,
-	loadSessionWallet,
-	refreshExecutionStatus,
-	resolveWebOrigin,
-} from '../../wallet/index.js';
+import { loadCredentials, refreshExecutionStatus } from '../../wallet/index.js';
 import { resolveWalletOwner } from '../../wallet/owner.js';
-import { selectSessionWallet } from '../../wallet/session-storage.js';
-import { TOOL_NAMES } from '../names.js';
 import type {
 	ConnectionInput,
 	GetExecutionStatusInput,
-	GetSessionWalletInput,
 	GetWalletBalancesInput,
 	ListWalletCoinsInput,
-	SessionWalletInput,
 } from '../schemas/index.js';
 import { DEFAULT_WALLET_COIN_PAGE_SIZE } from '../schemas/wallet.js';
 import { asTextResponse, getConfigInput } from './shared.js';
@@ -213,103 +201,4 @@ export function sugarLoginTool(input: ConnectionInput): Promise<ToolTextResult> 
 
 export function sugarLogoutTool(input: ConnectionInput): Promise<ToolTextResult> {
 	return startConnectionCommand('logout', input);
-}
-
-export async function setupSessionWalletTool(input: SessionWalletInput): Promise<ToolTextResult> {
-	const { config } = createSugarClient(getConfigInput(input));
-	await createSessionWalletSetup({
-		accountUrl: new URL('/account', resolveWebOrigin({ network: config.network })).toString(),
-	});
-	return asTextResponse({
-		network: config.network,
-		config,
-		sessionWallet: {
-			status: 'setup-pending',
-			note: 'Continue in the local browser to create or recover a named session wallet shared by mainnet and testnet. The recovery phrase is intentionally never returned through MCP.',
-		},
-	});
-}
-
-function sessionFundingUrl(network: SugarNetwork, destination: string, owner: string): string {
-	const url = new URL('/fund-session-wallet', resolveWebOrigin({ network }));
-	url.searchParams.set('destination', destination);
-	url.searchParams.set('owner', owner);
-	url.searchParams.set('network', network);
-	return url.toString();
-}
-
-export async function getSessionWalletTool(input: GetSessionWalletInput): Promise<ToolTextResult> {
-	const bundle = createSugarClient(getConfigInput(input));
-	const [wallets, credentials] = await Promise.all([listSessionWallets(), loadCredentials()]);
-	const wallet = selectSessionWallet(wallets, input.sessionWalletId);
-	if (!wallet) {
-		return asTextResponse({
-			network: bundle.config.network,
-			config: bundle.config,
-			sessionWallet: {
-				status: 'setup-required',
-				wallets,
-				note:
-					input.sessionWalletId != null && input.sessionWalletId !== ''
-						? `No local session wallet exists with that ID. Create or recover a named session wallet, or call "${TOOL_NAMES.getSessionWallet}" without sessionWalletId to use the first wallet.`
-						: `Call "${TOOL_NAMES.setupSessionWallet}" to create or recover a named wallet shared by mainnet and testnet.`,
-			},
-		});
-	}
-
-	const balances = await readWalletBalances(bundle, wallet.address);
-	const addressQrCodeDataUrl = createQrCodeDataUrl({ text: wallet.address });
-	const pairedWallet = credentials.profiles[bundle.config.network];
-	const fundingUrl = pairedWallet
-		? sessionFundingUrl(bundle.config.network, wallet.address, pairedWallet.address)
-		: undefined;
-	return asTextResponse({
-		network: bundle.config.network,
-		config: bundle.config,
-		sessionWallet: {
-			status: 'ready',
-			selectedSessionWalletId: wallet.id,
-			wallets,
-			...wallet,
-			balances,
-			funding: {
-				address: wallet.address,
-				addressQrCodeDataUrl,
-				...optionalOptions({ fundingUrl }),
-				note:
-					fundingUrl == null
-						? `Pair a wallet on ${bundle.config.network} with "${TOOL_NAMES.sugarLogin}" before opening the funding flow.`
-						: 'Open the funding URL to select a coin and amount from the paired wallet, then approve the transfer in the browser.',
-			},
-		},
-	});
-}
-
-export async function fundSessionWalletTool(input: SessionWalletInput): Promise<ToolTextResult> {
-	const { config } = createSugarClient(getConfigInput(input));
-	const [credentials, sessionWallet] = await Promise.all([
-		loadCredentials(),
-		loadSessionWallet(input.sessionWalletId),
-	]);
-	const profile = credentials.profiles[config.network];
-	if (!profile) {
-		throw new Error(
-			`No wallet is connected for this network. Call "${TOOL_NAMES.sugarLogin}" first.`,
-		);
-	}
-	if (!sessionWallet) {
-		throw new Error(`No session wallet exists. Call "${TOOL_NAMES.setupSessionWallet}" first.`);
-	}
-
-	return asTextResponse({
-		network: config.network,
-		config,
-		sessionWallet: {
-			id: sessionWallet.id,
-			name: sessionWallet.name,
-			address: sessionWallet.address,
-			fundingUrl: sessionFundingUrl(config.network, sessionWallet.address, profile.address),
-			note: 'Open this URL to select a coin and amount from the connected wallet. The transfer is reviewed and signed in the browser.',
-		},
-	});
 }

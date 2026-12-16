@@ -167,14 +167,14 @@ export async function runSugarCli(argv: Array<string> = hideBin(process.argv)): 
 		)
 		.command(
 			'clean',
-			'Remove the paired wallet credentials. Session wallets stay in the OS keychain.',
+			'Remove the paired wallet credentials. Play session keys stay.',
 			(command: Argv) => command.option('json', JSON_OPTION),
 			async (args: JsonArgs) => {
 				await clearCredentials();
 				process.stdout.write(
 					args.json
 						? `${JSON.stringify({ cleaned: true })}\n`
-						: `Removed the paired wallet credentials (${credentialsPath()}).\nSession wallets were kept: their details stay in session-wallets.json in the same folder, and their signing keys stay in the operating-system keychain.\n`,
+						: `Removed the paired wallet credentials (${credentialsPath()}).\nPlay session keys were kept.\n`,
 				);
 			},
 		)

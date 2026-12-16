@@ -9,7 +9,6 @@ import { ExecutionStatusView } from './execution-status.js';
 import { GameMetadataView } from './game-metadata.js';
 import { NftView } from './nft.js';
 import { ReferralView } from './referral.js';
-import { SessionWalletView } from './session-wallet.js';
 import { TransactionView } from './transaction.js';
 import { WalletView } from './wallet.js';
 
@@ -26,7 +25,6 @@ export type ResolvedAppView = {
 
 export function resolveAppView(payload: unknown): ResolvedAppView {
 	const result = asRecord(payload);
-	const hasSessionWallet = Boolean(result['sessionWallet']);
 	const hasReferral = Boolean(result['referral']);
 	const hasSummary = Boolean(result['summary']);
 	const hasSweethouse = Boolean(result['sweethouse']);
@@ -35,13 +33,6 @@ export function resolveAppView(payload: unknown): ResolvedAppView {
 	const hasSupportedGames = Boolean(result['supportedGames']);
 	const hasExecution = Boolean(result['execution']);
 
-	if (hasSessionWallet) {
-		return {
-			coinBadge: null,
-			title: 'Session Wallet',
-			View: SessionWalletView,
-		};
-	}
 	const wallet = asRecord(result['wallet']);
 	if (Array.isArray(wallet['balances']) || Array.isArray(wallet['coins'])) {
 		return { coinBadge: null, title: 'Wallet', View: WalletView };

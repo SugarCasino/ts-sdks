@@ -330,13 +330,6 @@ export async function buildPvpCoinflipJoinTransactionTool(
 		);
 	}
 
-	if (
-		getMode(input.mode) === 'execute' &&
-		input.executionWallet === 'session' &&
-		input.maxStake == null
-	) {
-		throw new Error('Session execution requires maxStake.');
-	}
 	const gameId = requireString({ value: input.gameId, fieldName: 'gameId' });
 	return buildTransactionTool({
 		input,
@@ -401,7 +394,7 @@ function gameMoveAction(game: Game, action: PvPCoinflipAction | undefined) {
 		return { module: game, functionName: 'play_v2' };
 	}
 	if (!action) {
-		throw new Error('Missing PvP session action.');
+		throw new Error('Missing PvP action.');
 	}
 	const functionName = { create: 'create_game', join: 'join_game_v2', cancel: 'cancel_game' }[
 		action
@@ -453,7 +446,7 @@ async function gameTransactionOptions({
 	>
 > {
 	return {
-		owner: await resolveTransactionOwner({ input, bundle, operation: 'games' }),
+		owner: await resolveTransactionOwner({ input, bundle }),
 		coinType: resolveDefaultCoinType({ config: bundle.config, coinType: input.coinType }),
 		metadata: input.metadata,
 		gasBudget: input.gasBudget,
@@ -469,7 +462,7 @@ async function cancelTransactionOptions({
 	bundle: SugarClientBundle;
 }): Promise<{ owner: string; coinType: string } & Pick<TransactionToolInput, 'gasBudget'>> {
 	return {
-		owner: await resolveTransactionOwner({ input, bundle, operation: 'games' }),
+		owner: await resolveTransactionOwner({ input, bundle }),
 		coinType: resolveDefaultCoinType({ config: bundle.config, coinType: input.coinType }),
 		gasBudget: input.gasBudget,
 	};
@@ -634,24 +627,8 @@ async function buildTransactionTool({
 		bundle,
 		context,
 		playSession:
-			mode === 'execute' && input.executionWallet === 'play-session'
+			mode === 'execute' && 'executionWallet' in input && input.executionWallet === 'play-session'
 				? { game, gamePackageName: getSugarPackageId({ config: bundle.config, pkg: game }) }
-				: undefined,
-		session:
-			mode === 'execute' && input.executionWallet === 'session'
-				? {
-						walletId: input.sessionWalletId,
-						packageName: getSugarPackageId({ config: bundle.config, pkg: game }),
-						...gameMoveAction(game, action),
-						houseArgument: game === 'pvp-coinflip' && action !== 'create' ? 1 : 0,
-						transferResult: game !== 'pvp-coinflip',
-						gameId:
-							game === 'pvp-coinflip' &&
-							action !== 'create' &&
-							typeof gameInputs?.['gameId'] === 'string'
-								? gameInputs['gameId']
-								: undefined,
-					}
 				: undefined,
 	});
 }

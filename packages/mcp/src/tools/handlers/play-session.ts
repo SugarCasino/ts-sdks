@@ -14,13 +14,13 @@ import {
 } from '../../runtime/index.js';
 import { formatCoinBalance, toBaseUnits } from '../../utils/index.js';
 import { assertHostedApprovalSupport } from '../../wallet/index.js';
+import { createPlaySessionSigner, loadPlaySessionSigners } from '../../wallet/play-session-keys.js';
 import {
 	findLocalPlaySession,
 	isAllowanceOf,
 	playSessionStatus,
 	resolvePlaySessionOwner,
 } from '../../wallet/play-session.js';
-import { createPlaySessionSigner, loadPlaySessionSigners } from '../../wallet/session-storage.js';
 import { TOOL_NAMES } from '../names.js';
 import type {
 	ClosePlaySessionInput,

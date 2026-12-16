@@ -71,7 +71,7 @@ export async function writeWalletJson(path: string, value: unknown): Promise<voi
 	}
 }
 
-export async function syncWalletDirectory(path: string): Promise<void> {
+async function syncWalletDirectory(path: string): Promise<void> {
 	// Windows does not support opening a directory through Node's file API.
 	if (process.platform !== 'win32') {
 		const directory = await open(dirname(path), 'r');

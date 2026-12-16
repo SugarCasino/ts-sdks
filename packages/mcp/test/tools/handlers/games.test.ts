@@ -47,8 +47,8 @@ describe('game transaction tools', () => {
 	});
 
 	it.each([
-		{ executionWallet: 'session' as const, config: {} },
-		{ executionWallet: 'session' as const, providerUrl: 'https://example.test' },
+		{ executionWallet: 'play-session' as const, config: {} },
+		{ executionWallet: 'play-session' as const, providerUrl: 'https://example.test' },
 		{ executionWallet: 'connected' as const, config: {} },
 		{ executionWallet: 'connected' as const, providerUrl: 'https://example.test' },
 	])(
@@ -284,12 +284,6 @@ describe('game transaction tools', () => {
 			}
 		},
 	);
-	it('requires a spending cap before preparing a session join', async () => {
-		await expect(
-			buildPvpCoinflipJoinTransactionTool({ mode: 'execute', executionWallet: 'session', gameId }),
-		).rejects.toThrow('maxStake');
-	});
-
 	it('treats stake input as the selected coin currency amount', async () => {
 		const result = await buildCoinflipTransactionTool({
 			mode: 'build',

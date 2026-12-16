@@ -41,7 +41,7 @@
 		"referral",
 		"wallet",
 		"dry-run",
-		"session-wallet",
+		"play-session",
 		"transaction-builder",
 		"transactions"
 	],

@@ -5,11 +5,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	connectionInputSchema,
 	getExecutionStatusInputSchema,
-	getSessionWalletInputSchema,
 	getWalletBalancesInputSchema,
 	listWalletCoinsInputSchema,
 	MAX_CONNECTION_TIMEOUT_MS,
-	sessionWalletInputSchema,
 } from '../../../src/tools/schemas/wallet.js';
 
 describe('wallet input schemas', () => {
@@ -49,11 +47,10 @@ describe('wallet input schemas', () => {
 	});
 
 	it.each([
-		['session wallet setup', sessionWalletInputSchema, 'config'],
 		['execution status', getExecutionStatusInputSchema, 'partner'],
 		['the execution status network', getExecutionStatusInputSchema, 'network'],
 		['wallet balance reads', getWalletBalancesInputSchema, 'partner'],
-		['session wallet reads', getSessionWalletInputSchema, 'partner'],
+		['wallet balance reads of a session wallet', getWalletBalancesInputSchema, 'sessionWalletId'],
 	] as const)('rejects removed options for %s', (_name, schema, key) => {
 		expect(schema.safeParse({ [key]: {} }).error?.issues).toContainEqual(
 			expect.objectContaining({ code: 'unrecognized_keys', keys: [key] }),

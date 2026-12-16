@@ -8,7 +8,6 @@ import {
 	coinTypeSchema,
 	CURRENCY_AMOUNT_DESCRIPTION,
 	currencyAmountSchema,
-	executionWalletFields,
 	gasBudgetSchema,
 	optionalOwnerSchema,
 	requireTransactionFields,
@@ -24,7 +23,6 @@ const sweethouseBuildInputSchema = readInputSchema
 		owner: optionalOwnerSchema,
 		coinType: coinTypeSchema,
 		gasBudget: gasBudgetSchema,
-		...executionWalletFields,
 	})
 	.strict();
 

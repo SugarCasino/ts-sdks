@@ -8,6 +8,7 @@ import {
 	buildTransactionResult,
 	createSugarClient,
 	executeSessionTransaction,
+	getSugarPackageId,
 	normalizeNetwork,
 	resolveDefaultCoinType,
 	resolveOwnerAddress,
@@ -109,6 +110,32 @@ describe('coin type resolution', () => {
 			'0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI',
 		);
 		expect(resolveDefaultCoinType({ config, coinType: customCoinType })).toBe(customCoinType);
+	});
+});
+
+describe('Sugar package id resolution', () => {
+	const { config } = createSugarClient({ network: 'testnet' });
+
+	it('reads the configured package id for a game through its package key', () => {
+		const pvpConfig = {
+			...config,
+			sdk: { ...config.sdk, packageIds: { ...config.sdk.packageIds, pvpCoinflip: '0xpvp' } },
+		};
+
+		expect(getSugarPackageId({ config: pvpConfig, pkg: 'pvp-coinflip' })).toBe('0xpvp');
+	});
+
+	it('falls back to the MVR name except for nftV1', () => {
+		const mvrConfig = {
+			...config,
+			sdk: { ...config.sdk, packageIds: { ...config.sdk.packageIds, nftV1: '' } },
+		};
+
+		expect(getSugarPackageId({ config: mvrConfig, pkg: 'pvp-coinflip' })).toBe(
+			'@suigar/pvp-coinflip',
+		);
+		expect(getSugarPackageId({ config: mvrConfig, pkg: 'core' })).toBe('@suigar/core');
+		expect(() => getSugarPackageId({ config: mvrConfig, pkg: 'nftV1' })).toThrow(RangeError);
 	});
 });
 

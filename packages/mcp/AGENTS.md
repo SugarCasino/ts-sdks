@@ -22,7 +22,7 @@ node packages/mcp/dist/bin.mjs
 | `src/tools/handlers/` | SDK-backed tool handlers                                          |
 | `src/tools/schemas/`  | Tool input and output schemas                                     |
 | `src/runtime/`        | SDK client setup and transaction runtime support                  |
-| `src/wallet/`         | Wallet bridges and session setup                                  |
+| `src/wallet/`         | Wallet bridges and play session keys                              |
 | `src/app/`            | Inspector UI                                                      |
 
 ## SDK boundary
@@ -79,7 +79,7 @@ Error cases:
 
 ## Wallet and shared utilities
 
-- Compare wallet bridge and session setup state with `sameState()` from `src/utils/crypto.ts`.
+- Compare wallet bridge state with `sameState()` from `src/utils/crypto.ts`.
 - Keep hex decoding and strict 32-byte state validation in `sameState()`.
 - Import shared validators from `src/utils/validation.ts`.
 - Import browser-safe object guards from `src/utils/record.ts`.

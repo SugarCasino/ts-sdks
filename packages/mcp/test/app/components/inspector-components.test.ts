@@ -8,7 +8,7 @@ describe('ActionLink', () => {
 	it.each([
 		'https://suigar.example/approval?port=1&state=a',
 		'http://localhost:5173/approval',
-		'http://127.0.0.1:5173/fund-session-wallet',
+		'http://127.0.0.1:5173/approval',
 		'http://[::1]:5173/approval',
 	])('renders a link for %s', (href) => {
 		expect(ActionLink({ children: 'Open', href })?.props).toMatchObject({ href });

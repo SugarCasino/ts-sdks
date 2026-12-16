@@ -9,7 +9,7 @@ MCP server for agents working with Sugar's provably fair casino games on Sui, Sw
 - An MCP App inspector for compatible hosts
 - Text and structured results for other MCP clients
 
-Transactions are unsigned unless you use `mode: "execute"`, which asks the user to approve in the paired Sugar browser wallet. With `executionWallet: "session"`, the server signs and submits with the local session-wallet key stored in the operating-system keychain and returns the final transaction digest without an approval URL. With `executionWallet: "play-session"`, a local play session key signs standard game bets that stake from the paired wallet, within a stake limit and an expiry that wallet approved once.
+Transactions are unsigned unless you use `mode: "execute"`, which asks the user to approve in the paired Sugar browser wallet. With `executionWallet: "play-session"`, a local play session key signs standard game bets that stake from the paired wallet, within a stake limit and an expiry that wallet approved once.
 
 ## Installation
 
@@ -91,9 +91,6 @@ For local Cursor development, you can also copy or symlink `packages/mcp/plugin`
 
 ## Tools
 
-- `setup_session_wallet`
-- `get_session_wallet`
-- `fund_session_wallet`
 - `open_play_session`
 - `get_play_session`
 - `end_play_session`
@@ -137,24 +134,15 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
 - Paired browser wallet
   - `sugar_login`, `sugar_logout`, and `get_connection_status` manage the paired browser wallet.
   - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version, use the locally configured browser origin, and open the mainnet or testnet pairing page in the default browser. They accept `timeoutMs` and `maxBodyBytes` inputs matching the CLI bridge options. `open: false` is rejected; run `sugar login --no-open` in a terminal to get the URL instead.
-  - `get_wallet_balances` reads aggregate balances and `list_wallet_coins` reads paginated coin objects. Both accept an explicit address, and short and padded addresses use the same configured coin metadata. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata, showing raw base units when token decimals are unavailable. Ordinary and session wallet balance reads return an error if the provider returns a missing, empty or repeated cursor on a nonterminal page. With no coin type, `list_wallet_coins` requests the configured SUI type.
+  - `get_wallet_balances` reads aggregate balances and `list_wallet_coins` reads paginated coin objects. Both accept an explicit address, and short and padded addresses use the same configured coin metadata. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata, showing raw base units when token decimals are unavailable. Balance reads return an error if the provider returns a missing, empty or repeated cursor on a nonterminal page. With no coin type, `list_wallet_coins` requests the configured SUI type.
   - Call `get_execution_status` with the request ID. The response and receipt lookup use the network where the request originated, even if the default network changes. Approval requires a matching digest, paired sender, and successful on-chain execution.
   - Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry receipt lookup without resubmitting the transaction.
-- Local session wallet
-  - `setup_session_wallet` opens a local, one-time setup page to create or recover one persistent session wallet shared by mainnet and testnet. It does not require a paired browser wallet. The page can also import a standard `suiprivkey...` export. Recovery phrases and private keys never pass through MCP, and private keys never enter the session-wallet JSON file. Only the local browser receives the single-use setup link.
-  - Set `SUGAR_MCP_SESSION_SETUP_TIMEOUT_MS` to control how long local setup pages remain available. The built-in default is `600000`.
-  - The signing key is stored in the operating-system keychain without a separate application passphrase. Do not use custom encrypted files.
-  - MCP can keep multiple named session wallets and uses the first saved wallet by default. Local metadata updates are locked across processes. If setup is interrupted after the keychain write, MCP recovers the wallet on the next read. Keep the original recovery phrase or private-key backup to restore it later.
-  - `get_session_wallet` returns the public address, formatted balances, and a funding QR code, plus a prefilled funding URL if a wallet is paired on the selected network. In an App-capable host, it shows a Session Wallet view with the same information for the selected network, or directs you to call `setup_session_wallet` if no wallet exists.
-  - `fund_session_wallet` requires a paired wallet and opens a prefilled mcp-website transfer form. The user chooses an owned coin and amount, then reviews and signs the transfer in their browser.
-  - Use a dedicated wallet with a small balance: fund it only with what the agent may wager, plus gas. Apart from the PvP join `maxStake`, MCP sets no per-transaction spending cap in session mode. The agent chooses the stake and bet count, and the session-wallet balance is the only limit.
-  - For game tools, `mode: "execute", executionWallet: "session"` makes the session wallet the sender and submits immediately. `owner` is optional in this mode and, if supplied, must match the session-wallet address. `network` is required, so a session-wallet transaction never follows the network saved by an earlier login. Before signing the final transaction bytes, the server verifies the game action, SweetHouse object, signer and reward recipient.
 - Play session
-  - A play session lets the server place standard game bets (Coinflip, Keno, Limbo, Plinko, Range, Soccer and Wheel) for the paired wallet without a funded local wallet. The paired wallet approves once, in the browser, a stake limit per coin and an expiry. Stakes then come from the paired wallet's address balance through native Sui allowances, and the games pay the paired wallet.
-  - Each opening creates its own local play session key, kept in the operating-system keychain for the paired wallet and network. It holds only the SUI that pays its gas, so it has no recovery phrase and nothing to back up. Sign a built opening within an hour, or build a new one: after that the server may drop its key. If it is lost, close the session with its `openingDigest` and open a new one.
+  - A play session lets the server place standard game bets (Coinflip, Keno, Limbo, Plinko, Range, Soccer and Wheel) for the paired wallet without an approval per bet. The paired wallet approves once, in the browser, a stake limit per coin and an expiry. Stakes then come from the paired wallet's address balance through native Sui allowances, and the games pay the paired wallet.
+  - Each opening creates its own local play session key, kept for the paired wallet and network in `~/.sugar-mcp/play-session-keys.json`, which only your user can read. It holds only the SUI that pays its gas, so it has no recovery phrase and nothing to back up. Sign a built opening within an hour, or build a new one: after that the server may drop its key. If it is lost, close the session with its `openingDigest` and open a new one.
   - `open_play_session` takes `coins` (one `stakeLimit` per coin type), `durationHours` (default 720, that is 30 days, at most 2160, that is 90 days) and `gasFloat` (SUI sent to the key for gas, default 0.1, at most 1). The `summary.playSession` of the result shows what the wallet approves: the session address, the stake limit per coin, the expiry, the gas and the partner. It supports `build`, `dry-run` and `execute`, which opens browser approval for the paired wallet. The paired wallet has one session on this device: while that session is open or paused, the opening is refused, so resume or close it instead. The opening names its allowances after its session address, replaces a used-up session of this device, deletes the wallet's expired play session allowances, keeps the sessions of other devices, moves the wallet's coin objects of each coin into its address balance and records the `partner` for every bet of the session.
   - `get_play_session` returns the status (`open`, `paused`, `expired`, `limit-reached` or `closed`), the status, stake limit and amount staked per coin, the expiry and the gas left on the key. A session is `open` while one of its coins can still be staked, and reads as `expired` from one minute before its expiry. `otherSessions` lists the wallet's sessions opened from other devices or with a lost key, each with its `openingDigest`.
-  - For standard game tools, `executionWallet: "play-session"` builds the bet for the session key in every mode but `read-only`, and `mode: "execute"` signs and submits it immediately. `owner` is optional and, if supplied, must be the paired wallet. Execute requires `network`. Before signing, the server checks that the transaction holds only the session stake and the game's `play_with_session` on the configured SweetHouse, with at least the default gas budget. A session bet ignores `partner` and `useGasCoin`, and refuses `gasBudget`: a low budget would let losses land while wins run out of gas. The stake limit counts what is drawn from the wallet: the part of a bet paid by the wallet's free bets (`cashStake` below `stake`) is outside it.
+  - For standard game tools, `executionWallet: "play-session"` builds the bet for the session key in every mode but `read-only`, and `mode: "execute"` signs and submits it immediately. `owner` is optional and, if supplied, must be the paired wallet. Execute requires `network`. Before signing, the server checks that the transaction holds only the session stake and the game's `play_with_session` on the configured SweetHouse, with at least the default gas budget. A session bet refuses `partner`, because the session records the partner chosen at `open_play_session`, `useGasCoin`, because the stake comes from the paired wallet, and `gasBudget`, because a low budget would let losses land while wins run out of gas. The stake limit counts what is drawn from the wallet: the part of a bet paid by the wallet's free bets (`cashStake` below `stake`) is outside it.
   - `end_play_session` is signed by the session key, without browser approval. It pauses the session's allowances and returns the key's remaining SUI to the paired wallet, less the gas budget. It also returns the SUI left on the local keys whose session is closed.
   - `pause_play_session`, `resume_play_session` and `close_play_session` are signed by the paired wallet. They support `build`, `dry-run` and `execute`, which opens browser approval. Pausing stops the key's allowances; resuming gives the same key its paused allowances back, with the same limits and expiry, and is refused once they have expired or are used up, or when another key may sign for the session address; closing deletes them for good, so that a new session can open. `close_play_session` takes an `openingDigest` to close one of `otherSessions`. The wallet's owner can also revoke a session from their own wallet at any time, without this machine. Call `end_play_session` after closing to return the gas left on the key.
   - Play sessions need `packageIds.playSession` and `objectIds.playSessionRegistry`. The SDK has defaults on testnet only, and execute rejects `config` overrides, so on mainnet play sessions work only in `build` and `dry-run` with a custom `config`. The hosted approval site does not review play session transactions yet, so `execute` refuses them unless a compatible approval site is configured.
@@ -162,20 +150,20 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Run `npx -y @sugarcasino/mcp@1.0.0-beta.9 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking; the profiles remain in `credentials.json`. Pairing stores the canonical Sui address, and a malformed profile does not prevent other profiles from loading.
   - If the connected-wallet file uses an unrecognized format, profile reads return an empty profile list. Profile updates require a recognized format and leave the existing file intact if they fail.
-  - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the paired-wallet credential file without opening a browser. Session wallets survive it: their metadata stays in `~/.sugar-mcp/session-wallets.json` and their signing keys stay in the operating-system keychain.
+  - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the paired-wallet credential file without opening a browser. Play session keys survive it.
   - Set `SUGAR_MCP_BRIDGE_WEB_URL` or pass `--web-url` to use a local or custom connection-page origin. Use an HTTP(S) URL without credentials. Paths and trailing slashes resolve to the same browser origin.
   - Set `SUGAR_MCP_BRIDGE_TIMEOUT_MS` or pass `--timeout-ms` to control how long login, logout, and approval bridges wait before expiring. The default is `300000`.
   - Set `SUGAR_MCP_BRIDGE_MAX_BODY_BYTES` or pass `--max-body-bytes` to control the maximum browser callback JSON body size. The default is `16384` and the maximum is `1048576`.
   - Bridge URLs open automatically. Pass `--no-open` to CLI login or logout to print the URL or URLs only.
-  - One MCP process keeps at most 8 approval, login, logout and session wallet setup pages open at once. Finish or wait for one to expire before starting another. Finished and unconfirmed approval statuses stay available to `get_execution_status` for one hour after their last update. The `timeoutMs` that `sugar_login` and `sugar_logout` accept is limited to 30 minutes.
+  - One MCP process keeps at most 8 approval, login and logout pages open at once. Finish or wait for one to expire before starting another. Finished and unconfirmed approval statuses stay available to `get_execution_status` for one hour after their last update. The `timeoutMs` that `sugar_login` and `sugar_logout` accept is limited to 30 minutes.
 
-Listing wallets skips malformed entries. If a wallet metadata file cannot be read or its format is unrecognized, restore the file before retrying. Malformed recovery phrases raise `TypeError`. Unsupported private-key schemes and oversized bridge requests raise `RangeError`. Wallet bridges and session setup validate 32-byte hexadecimal state tokens, then compare the decoded bytes with timing-safe equality. Setup pages display the error message. Operational failures, such as expired sessions or unavailable keychain storage, remain generic errors.
+If the credential or play session key file cannot be read, restore it before retrying. Oversized bridge requests raise `RangeError`. Wallet bridges validate 32-byte hexadecimal state tokens, then compare the decoded bytes with timing-safe equality. Operational failures, such as expired sessions, remain generic errors.
 
 ### Read tools
 
 - `read_config`, `read_game_metadata`, `list_nfts`, wallet balance and coin reads, execution status, and the referral amount reads are read-only.
 - SDK-backed reads accept shared `network`, `providerUrl` and `config` inputs. They build no transaction, so they do not accept `partner`.
-- Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`), `setup_session_wallet`, `fund_session_wallet` and `end_play_session` accept only `network` among the shared inputs. `get_execution_status` accepts only `requestId`.
+- Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`) and `end_play_session` accept only `network` among the shared inputs. `get_execution_status` accepts only `requestId`.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.
 - `list_nfts` returns owned NFTs in provider order and reports a pagination error if a nonterminal page has a missing or repeated cursor.
 - Referral reads simulate the SDK's real claim transaction and return `0` when it cannot be claimed or simulated. `get_referral_commission` accepts an optional `coinType` that defaults to the configured SUI type. For USDC commissions, pass `config.sdk.coins.usdc.coinType` from `read_config` to both `get_referral_commission` and `build_referral_commission_claim_transaction`. Level-up USD rewards use configured USDC.
@@ -189,7 +177,7 @@ All transaction tools accept the shared config inputs and support these `mode` v
 - `read-only`: resolves SDK config and returns the intended Move target, type arguments, required inputs, and notes.
 - `build`: returns unsigned transaction bytes as base64 and a summary. The server decodes the sender, gas, resolved Move targets and object inputs from the bytes. The tool handler supplies `gameInputs`, such as coinflip `side`, Keno `configId` and `picks`, limbo `targetMultiplier`, plinko/wheel `configId`, and range points.
 - `dry-run`: simulates the unsigned transaction through Mysten client APIs and returns a JSON-safe raw `dryRun` result plus a stable `dryRunSummary`. Failed dry-runs include an `errors` array extracted from the failed transaction status.
-- `execute`: opens a paired-wallet approval request by default. For game and SweetHouse tools, `executionWallet: "session"` has MCP sign and execute immediately with the local session wallet. For standard game tools, `executionWallet: "play-session"` has the local play session key sign and execute.
+- `execute`: opens a paired-wallet approval request by default. For standard game tools, `executionWallet: "play-session"` has the local play session key sign and execute.
 
 Delayed SweetHouse claims and PvP cancellations accept the pool or lobby's Move coin type even when it has no configured decimals. Their summaries include `coinDecimals` when configured. Wagers, deposits and redeem requests still require configured precision.
 
@@ -206,13 +194,13 @@ Dry-run summaries include:
 
 ### Shared transaction inputs
 
-For `build`, `dry-run`, and paired-wallet `execute`, provide `owner` as a raw Sui address, a SuiNS name such as `name.sui`, or a SuiNS subname such as `sub.name.sui`. The server resolves SuiNS owners through the configured network before building or dry-running the unsigned transaction. Paired execution checks that the sender in the built transaction matches the paired wallet on that network before opening browser approval. Session execution uses the session-wallet address, so no owner is required. Play session bets are always for the paired wallet, so no owner is required either. Use `read-only` to inspect a tool's requirements before providing an owner.
+For `build`, `dry-run`, and paired-wallet `execute`, provide `owner` as a raw Sui address, a SuiNS name such as `name.sui`, or a SuiNS subname such as `sub.name.sui`. The server resolves SuiNS owners through the configured network before building or dry-running the unsigned transaction. Paired execution checks that the sender in the built transaction matches the paired wallet on that network before opening browser approval. Play session bets are always for the paired wallet, so no owner is required. Use `read-only` to inspect a tool's requirements before providing an owner.
 
-The hosted approval site supports games. For SweetHouse, NFT minting and referral claims, use `build` or `dry-run` mode, or configure a compatible approval site. SweetHouse also supports session execution.
+The hosted approval site supports games. For SweetHouse, NFT minting and referral claims, use `build` or `dry-run` mode, or configure a compatible approval site.
 
 NFT V1 mint transactions accept an optional `maxPrice` as a nonnegative integer string in MIST, such as `"1500000000"` for 1.5 SUI. The SDK rejects a transaction build when the configured factory price exceeds this cap.
 
-PvP joins report the lobby stake and accept a currency-denominated `maxStake`, which session execution requires. Standard wager summaries include both the logical stake and the wallet contribution.
+PvP joins report the lobby stake and accept a currency-denominated `maxStake`. Standard wager summaries include both the logical stake and the wallet contribution.
 
 `coinType` defaults to configured SUI. Transaction `stake`, `cashStake`, and SweetHouse `amount` inputs are currency amounts in the chosen coin, not base-unit integers. For example, `stake: 1` or `amount: 1` means `1` SUI or `1` USDC depending on the resolved coin type. The server converts these amounts to base units using the configured coin `decimals` before calling the SDK transaction builders. A numeric SUI amount of `1e-9` converts to one MIST. For string inputs, write `"0.000000001"`. Amounts with more fractional digits than the coin supports are rejected.
 
@@ -231,7 +219,7 @@ When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, th
 | Soccer | `configId`, `countryId`, `shotZoneId` | None |  |
 | Range | `leftPoint`, `rightPoint` | `outOfRange` |  |
 | PvP Coinflip Create | `creatorSide` | `isPrivate` |  |
-| PvP Coinflip Join | `gameId` | `maxStake` | Session execution requires the cap. |
+| PvP Coinflip Join | `gameId` | `maxStake` |  |
 | PvP Coinflip Cancel | `gameId` | None | Does not accept `metadata` or `useGasCoin`. |
 | Referral Commission Claim | `owner` | `coinType` | `coinType` defaults to configured SUI. |
 | Referral Level-up USD Rewards Claim | `owner` | None | Uses configured USDC. |
@@ -240,13 +228,11 @@ When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, th
 | SweetHouse Redeem Request | `owner`, `amount` | `coinType` | Spends staked coins from `owner` and creates a redeem request. |
 | SweetHouse Delayed Redeem Claim | `owner`, `requestId` | `coinType` | Must be signed by the address that created the redeem request. |
 
-For SweetHouse session execution, MCP verifies the resolved action and SweetHouse object before signing the exact transaction bytes.
-
 ## Config
 
 `network` defaults to the saved default network: the one set by the server `--network` option or the latest `login`, else `testnet`. Only `mainnet` and `testnet` are supported.
 
-Before forwarding config overrides to the SDK, the server skips nested fields set to `undefined` and keeps concrete values, including zero. `execute` requests, paired or session, always use the default provider and SDK configuration and reject `config` and `providerUrl`; use `build` or `dry-run` to inspect a custom configuration. `open_play_session` rejects both in every mode, because each opening stores a key. `providerUrl` must use HTTPS and cannot name a localhost, loopback, private or link-local IP address.
+Before forwarding config overrides to the SDK, the server skips nested fields set to `undefined` and keeps concrete values, including zero. `execute` requests, paired or play session, always use the default provider and SDK configuration and reject `config` and `providerUrl`; use `build` or `dry-run` to inspect a custom configuration. `open_play_session` rejects both in every mode, because each opening stores a key. `providerUrl` must use HTTPS and cannot name a localhost, loopback, private or link-local IP address.
 
 Optional `config` input follows the public SDK extension override shape:
 

@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Keypair } from '@mysten/sui/cryptography';
 import type { Transaction } from '@mysten/sui/transactions';
 import { optionalOptions } from '@sugarcasino/sdk/utils';
 import {
@@ -17,13 +16,10 @@ import {
 	type TransactionSummaryContext,
 } from '../../runtime/index.js';
 import { stringifyJson } from '../../utils/json.js';
-import { createExecutionBridge, loadSessionSigner, resolveWebOrigin } from '../../wallet/index.js';
+import { createExecutionBridge, resolveWebOrigin } from '../../wallet/index.js';
+import { loadPlaySessionSigners } from '../../wallet/play-session-keys.js';
+import { verifiedPlaySessionBytes } from '../../wallet/play-session-transaction.js';
 import { resolvePlaySessionOwner } from '../../wallet/play-session.js';
-import { loadPlaySessionSigners } from '../../wallet/session-storage.js';
-import {
-	verifiedPlaySessionBytes,
-	verifiedSessionBytes,
-} from '../../wallet/session-transaction.js';
 import type { ReadConfigInput } from '../schemas/index.js';
 
 export function asTextResponse(
@@ -52,30 +48,21 @@ async function requestBrowserExecution(built: BuildTransactionResult): Promise<T
 	});
 }
 
-/** The Move call a session-wallet transaction must contain before MCP signs it. */
-type SessionAction = Omit<
-	Parameters<typeof verifiedSessionBytes>[0],
-	'encoded' | 'bundle' | 'sender' | 'coinType'
->;
-
 /**
- * Returns a built or dry-run transaction, or executes it: with the session wallet when `session` is
- * given, with the play session key when `playSession` is, otherwise through a paired-wallet
- * approval request.
+ * Returns a built or dry-run transaction, or executes it: with the play session key when
+ * `playSession` is given, otherwise through a paired-wallet approval request.
  */
 export async function finishTransaction({
 	mode,
 	transaction,
 	bundle,
 	context,
-	session,
 	playSession,
 }: {
 	mode: Exclude<BuilderMode, 'read-only'>;
 	transaction: Transaction;
 	bundle: SugarClientBundle;
 	context: TransactionSummaryContext;
-	session?: (SessionAction & { walletId: string | undefined }) | undefined;
 	/** The game whose `play_with_session` the play session key signs. */
 	playSession?: { game: string; gamePackageName: string } | undefined;
 }): Promise<ToolTextResult> {
@@ -89,67 +76,39 @@ export async function finishTransaction({
 	if (mode !== 'execute') {
 		return asTextResponse(built);
 	}
-	/** Signs and submits with a local key, once `verify` has accepted the built bytes. */
-	const executeLocally = async ({
-		wallet,
-		signer,
-		verify,
-	}: {
-		wallet: 'session' | 'play-session';
-		signer: Keypair;
-		verify: (built: {
-			encoded: string | undefined;
-			bundle: SugarClientBundle;
-			sender: string;
-			coinType: string;
-		}) => Promise<Uint8Array>;
-	}) => {
-		const { coinType } = context;
-		if (coinType == null) {
-			throw new Error('Resolve the coin type before signing a session transaction.');
-		}
-		const bytes = await verify({
-			encoded: built.transactionBytesBase64,
-			bundle,
-			sender: signer.toSuiAddress(),
-			coinType,
-		});
-		const execution = await executeSessionTransaction({
-			transaction: bytes,
-			client: bundle.client,
-			signer,
-		});
-		return asTextResponse({
-			mode: 'execute',
-			network: bundle.config.network,
-			config: bundle.config,
-			summary: built.summary,
-			execution: { wallet, ...execution },
-		});
-	};
-	if (playSession != null) {
-		const signers = await loadPlaySessionSigners({
-			network: bundle.config.network,
-			owner: await resolvePlaySessionOwner({ bundle }),
-		});
-		const signer = signers.find((key) => key.toSuiAddress() === built.summary.sender);
-		if (!signer) {
-			throw new Error('The play session key is missing from secure storage.');
-		}
-		return executeLocally({
-			wallet: 'play-session',
-			signer,
-			verify: (signed) => verifiedPlaySessionBytes({ ...signed, ...playSession }),
-		});
-	}
-	if (session == null) {
+	if (playSession == null) {
 		return requestBrowserExecution(built);
 	}
-	const { walletId, ...action } = session;
-	return executeLocally({
-		wallet: 'session',
-		signer: await loadSessionSigner(walletId),
-		verify: (signed) => verifiedSessionBytes({ ...signed, ...action }),
+	const { coinType } = context;
+	if (coinType == null) {
+		throw new Error('Resolve the coin type before signing a session transaction.');
+	}
+	const signers = await loadPlaySessionSigners({
+		network: bundle.config.network,
+		owner: await resolvePlaySessionOwner({ bundle }),
+	});
+	const signer = signers.find((key) => key.toSuiAddress() === built.summary.sender);
+	if (!signer) {
+		throw new Error('The play session key is missing from this device.');
+	}
+	const bytes = await verifiedPlaySessionBytes({
+		encoded: built.transactionBytesBase64,
+		bundle,
+		sender: signer.toSuiAddress(),
+		coinType,
+		...playSession,
+	});
+	const execution = await executeSessionTransaction({
+		transaction: bytes,
+		client: bundle.client,
+		signer,
+	});
+	return asTextResponse({
+		mode: 'execute',
+		network: bundle.config.network,
+		config: bundle.config,
+		summary: built.summary,
+		execution: { wallet: 'play-session', ...execution },
 	});
 }
 
