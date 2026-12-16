@@ -1,45 +1,23 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { rm } from 'node:fs/promises';
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { normalizeSuiAddress } from '@mysten/sui/utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
 	createPlaySessionSigner,
 	loadPlaySessionSigners,
 } from '../../src/wallet/play-session-keys.js';
 import { testHome } from '../system-mocks.js';
 
-const keychain = vi.hoisted(() => new Map<string, string>());
-
-vi.mock('@napi-rs/keyring', () => ({
-	Entry: class Entry {
-		constructor(
-			private readonly service: string,
-			private readonly account: string,
-		) {}
-
-		getPassword() {
-			return keychain.get(`${this.service}:${this.account}`) ?? null;
-		}
-
-		setPassword(secret: string) {
-			keychain.set(`${this.service}:${this.account}`, secret);
-		}
-	},
-}));
-
 const scope = { network: 'testnet', owner: normalizeSuiAddress('0xa') } as const;
-const account = `com.sugar.mcp:play-session:testnet:${scope.owner}`;
+const keysFile = join(testHome, '.sugar-mcp', 'play-session-keys.json');
 
 const createSigner = () =>
 	createPlaySessionSigner({ ...scope, isUnused: () => Promise.resolve(false) });
 
 describe('play session keys', () => {
-	beforeEach(() => {
-		keychain.clear();
-	});
-
 	afterEach(async () => {
 		await rm(testHome, { force: true, recursive: true });
 	});
@@ -51,9 +29,22 @@ describe('play session keys', () => {
 		expect(stored.toSorted()).toEqual(addresses.toSorted());
 	});
 
+	it('keeps the keys in a file only the user can read', async () => {
+		await createSigner();
+		expect((await stat(keysFile)).mode & 0o777).toBe(0o600);
+		expect(await loadPlaySessionSigners({ ...scope, network: 'mainnet' })).toEqual([]);
+	});
+
 	it('keeps a malformed stored key out of the error', async () => {
 		const secret = 'suiprivkey1malformed';
-		keychain.set(account, `1 ${secret}`);
+		await mkdir(join(testHome, '.sugar-mcp'), { recursive: true });
+		await writeFile(
+			keysFile,
+			JSON.stringify({
+				version: 1,
+				keys: { [`testnet:${scope.owner}`]: [{ createdAtMs: 1, secretKey: secret }] },
+			}),
+		);
 		const error: unknown = await loadPlaySessionSigners(scope).catch((cause: unknown) => cause);
 		expect(error).toBeInstanceOf(TypeError);
 		expect(String(error)).toContain('Invalid play session keys');

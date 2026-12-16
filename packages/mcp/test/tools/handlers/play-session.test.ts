@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { rm } from 'node:fs/promises';
 import { normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as runtime from '../../../src/runtime/index.js';
@@ -19,25 +20,7 @@ import {
 	loadPlaySessionSigners,
 } from '../../../src/wallet/play-session-keys.js';
 import { mockOfflineBuild, resolvedPackage } from '../../offline-build.js';
-
-const keychain = vi.hoisted(() => new Map<string, string>());
-
-vi.mock('@napi-rs/keyring', () => ({
-	Entry: class Entry {
-		constructor(
-			private readonly service: string,
-			private readonly account: string,
-		) {}
-
-		getPassword() {
-			return keychain.get(`${this.service}:${this.account}`) ?? null;
-		}
-
-		setPassword(secret: string) {
-			keychain.set(`${this.service}:${this.account}`, secret);
-		}
-	},
-}));
+import { testHome } from '../../system-mocks.js';
 
 /** The configured SUI coin: a test coin on testnet. */
 const SUI = runtime.createSugarClient({ network: 'testnet' }).config.sdk.coins.sui.coinType;
@@ -130,8 +113,8 @@ function commandTargets({ structuredContent }: runtime.ToolTextResult): Array<st
 }
 
 describe('play session tools', () => {
-	beforeEach(() => {
-		keychain.clear();
+	beforeEach(async () => {
+		await rm(testHome, { force: true, recursive: true });
 		vi.spyOn(credentials, 'loadCredentials').mockResolvedValue({
 			version: 1,
 			defaultNetwork: 'testnet',

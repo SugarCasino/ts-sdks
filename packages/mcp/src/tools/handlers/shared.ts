@@ -89,7 +89,7 @@ export async function finishTransaction({
 	});
 	const signer = signers.find((key) => key.toSuiAddress() === built.summary.sender);
 	if (!signer) {
-		throw new Error('The play session key is missing from secure storage.');
+		throw new Error('The play session key is missing from this device.');
 	}
 	const bytes = await verifiedPlaySessionBytes({
 		encoded: built.transactionBytesBase64,

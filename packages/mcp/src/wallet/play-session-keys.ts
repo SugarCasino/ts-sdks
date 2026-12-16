@@ -4,56 +4,78 @@
 import { join } from 'node:path';
 import type { Keypair } from '@mysten/sui/cryptography';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
-import type { Entry } from '@napi-rs/keyring';
 import type { SugarNetwork } from '@sugarcasino/sdk';
+import { isNonArrayRecord } from '../utils/record.js';
 import { FileMutex } from './file-mutex.js';
-import { ensureSugarMcpDataDirectory, SUGAR_MCP_DATA_DIRECTORY } from './storage.js';
+import {
+	ensureSugarMcpDataDirectory,
+	readWalletJson,
+	SUGAR_MCP_DATA_DIRECTORY,
+	writeWalletJson,
+} from './storage.js';
 
-const KEYCHAIN_SERVICE: string = 'com.sugar.mcp';
+/** Owner-only file, like the other files of the data directory. */
+const PLAY_SESSION_KEYS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'play-session-keys.json');
 
 const playSessionKeysMutex = new FileMutex(
 	join(SUGAR_MCP_DATA_DIRECTORY, 'play-session-keys-lock.sqlite'),
 );
 
-const KEYCHAIN_UNAVAILABLE_MESSAGE: string =
-	'Play session key storage is unavailable. Configure the operating-system keychain and retry.';
-
-/**
- * Play session keys kept per wallet and network: they share one keychain entry, whose size some
- * systems limit.
- */
+/** Play session keys kept per wallet and network. */
 const MAX_PLAY_SESSION_KEYS = 8;
+
 /** An opening built with a key may still be approved this long after: the key stays until then. */
 const PLAY_SESSION_KEY_GRACE_MS = 3_600_000;
 
 /** Play session keys belong to one wallet on one network: their gas returns to that wallet. */
 type PlaySessionKeyScope = { network: SugarNetwork; owner: string };
 
-/** Keychain entry holding every play session key of a wallet on a network. */
-async function keychain({ network, owner }: PlaySessionKeyScope): Promise<Entry> {
+/** `<network>:<owner>` → `{ createdAtMs, secretKey }` per key, newest first. */
+type StoredKeys = Record<string, unknown>;
+
+const scopeKey = ({ network, owner }: PlaySessionKeyScope) => `${network}:${owner}`;
+
+async function readStoredKeys(): Promise<StoredKeys> {
+	let stored: unknown;
 	try {
-		const { Entry } = await import('@napi-rs/keyring');
-		return new Entry(KEYCHAIN_SERVICE, `play-session:${network}:${owner}`);
-	} catch (error) {
-		throw new Error(KEYCHAIN_UNAVAILABLE_MESSAGE, { cause: error });
+		stored = await readWalletJson(PLAY_SESSION_KEYS_FILE);
+	} catch {
+		// No cause: a parse error quotes the file, and tool results return the message.
+		throw new Error(`Unable to read the play session keys in ${PLAY_SESSION_KEYS_FILE}.`);
 	}
+	if (stored === undefined) {
+		return {};
+	}
+	if (!isNonArrayRecord(stored) || stored['version'] !== 1 || !isNonArrayRecord(stored['keys'])) {
+		throw new TypeError(`Invalid play session keys in ${PLAY_SESSION_KEYS_FILE}.`);
+	}
+	return stored['keys'];
 }
 
-/** One `<created ms> <secret>` line per key, newest first. */
 async function readPlaySessionKeys(scope: PlaySessionKeyScope) {
-	const entry = await readSecret(scope);
-	if (entry == null || entry === '') {
-		return [];
+	const keys = (await readStoredKeys())[scopeKey(scope)] ?? [];
+	// Keep the stored key out of the message, which tool results return.
+	const invalid = new TypeError(`Invalid play session keys in ${PLAY_SESSION_KEYS_FILE}.`);
+	if (!Array.isArray(keys)) {
+		throw invalid;
 	}
-	try {
-		return entry.split('\n').map((line) => {
-			const [createdAtMs, secret = ''] = line.split(' ');
-			return { createdAtMs: Number(createdAtMs), signer: Ed25519Keypair.fromSecretKey(secret) };
-		});
-	} catch {
-		// Keep the stored key out of the message, which tool results return.
-		throw new TypeError('Invalid play session keys in secure storage.');
-	}
+	return keys.map((key: unknown) => {
+		if (
+			!isNonArrayRecord(key) ||
+			typeof key['createdAtMs'] !== 'number' ||
+			typeof key['secretKey'] !== 'string'
+		) {
+			throw invalid;
+		}
+		try {
+			return {
+				createdAtMs: key['createdAtMs'],
+				signer: Ed25519Keypair.fromSecretKey(key['secretKey']),
+			};
+		} catch {
+			throw invalid;
+		}
+	});
 }
 
 /** The local play session keys of `owner`, one per opening, newest first. */
@@ -92,44 +114,12 @@ export async function createPlaySessionSigner({
 			keys.splice(oldest, 1);
 		}
 		const signer = Ed25519Keypair.generate();
-		await writeSecret({
-			scope,
-			secret: [{ createdAtMs: now, signer }, ...keys]
-				.map((key) => `${key.createdAtMs} ${key.signer.getSecretKey()}`)
-				.join('\n'),
-		});
+		const stored = await readStoredKeys();
+		stored[scopeKey(scope)] = [{ createdAtMs: now, signer }, ...keys].map((key) => ({
+			createdAtMs: key.createdAtMs,
+			secretKey: key.signer.getSecretKey(),
+		}));
+		await writeWalletJson(PLAY_SESSION_KEYS_FILE, { version: 1, keys: stored });
 		return signer;
 	});
-}
-
-async function readSecret(scope: PlaySessionKeyScope): Promise<string | null> {
-	try {
-		return (await keychain(scope)).getPassword();
-	} catch (error) {
-		if (error instanceof Error && error.message === KEYCHAIN_UNAVAILABLE_MESSAGE) {
-			throw error;
-		}
-		throw new Error('Unable to read the play session keys from secure storage.', {
-			cause: error,
-		});
-	}
-}
-
-async function writeSecret({
-	scope,
-	secret,
-}: {
-	scope: PlaySessionKeyScope;
-	secret: string;
-}): Promise<void> {
-	try {
-		(await keychain(scope)).setPassword(secret);
-	} catch (error) {
-		if (error instanceof Error && error.message === KEYCHAIN_UNAVAILABLE_MESSAGE) {
-			throw error;
-		}
-		throw new Error('Unable to save the play session keys to secure storage.', {
-			cause: error,
-		});
-	}
 }

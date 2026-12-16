@@ -194,7 +194,6 @@ describe('sugar cli clean', () => {
 				`Removed the paired wallet credentials (${wallet.credentialsPath()}).`,
 			);
 			expect(output).toContain('Play session keys were kept');
-			expect(output).toContain('operating-system keychain');
 			expect(output).not.toContain('Removed all');
 		} finally {
 			stdout.mockRestore();
