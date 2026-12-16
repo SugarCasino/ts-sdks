@@ -49,5 +49,14 @@ describe('play session keys', () => {
 		expect(error).toBeInstanceOf(TypeError);
 		expect(String(error)).toContain('Invalid play session keys');
 		expect(String(error)).not.toContain(secret);
+		expect(String(error)).not.toContain(testHome);
+	});
+
+	it('names the file and its error code without its path when the file cannot be read', async () => {
+		await mkdir(keysFile, { recursive: true });
+		const error: unknown = await loadPlaySessionSigners(scope).catch((cause: unknown) => cause);
+		expect(String(error)).toContain('~/.sugar-mcp/play-session-keys.json (EISDIR)');
+		expect(String(error)).toContain('Restore the file');
+		expect(String(error)).not.toContain(testHome);
 	});
 });

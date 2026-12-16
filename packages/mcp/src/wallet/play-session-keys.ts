@@ -17,6 +17,12 @@ import {
 /** Owner-only file, like the other files of the data directory. */
 const PLAY_SESSION_KEYS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'play-session-keys.json');
 
+/** How messages name the file: tool results never carry the user's home path. */
+const PLAY_SESSION_KEYS_LABEL = '~/.sugar-mcp/play-session-keys.json';
+
+/** Removing the file would lose keys that still hold gas, so recovery is a restore. */
+const INVALID_KEYS_MESSAGE = `Invalid play session keys in ${PLAY_SESSION_KEYS_LABEL}. Restore the file before retrying.`;
+
 const playSessionKeysMutex = new FileMutex(
 	join(SUGAR_MCP_DATA_DIRECTORY, 'play-session-keys-lock.sqlite'),
 );
@@ -39,15 +45,23 @@ async function readStoredKeys(): Promise<StoredKeys> {
 	let stored: unknown;
 	try {
 		stored = await readWalletJson(PLAY_SESSION_KEYS_FILE);
-	} catch {
-		// No cause: a parse error quotes the file, and tool results return the message.
-		throw new Error(`Unable to read the play session keys in ${PLAY_SESSION_KEYS_FILE}.`);
+	} catch (error) {
+		// The message keeps only the code: a parse error quotes the file and a file system error names
+		// its path. Tool results never include the cause.
+		const code =
+			error instanceof Error && 'code' in error && typeof error.code === 'string'
+				? ` (${error.code})`
+				: '';
+		throw new Error(
+			`Unable to read the play session keys in ${PLAY_SESSION_KEYS_LABEL}${code}. Restore the file before retrying.`,
+			{ cause: error },
+		);
 	}
 	if (stored === undefined) {
 		return {};
 	}
 	if (!isNonArrayRecord(stored) || stored['version'] !== 1 || !isNonArrayRecord(stored['keys'])) {
-		throw new TypeError(`Invalid play session keys in ${PLAY_SESSION_KEYS_FILE}.`);
+		throw new TypeError(INVALID_KEYS_MESSAGE);
 	}
 	return stored['keys'];
 }
@@ -55,7 +69,7 @@ async function readStoredKeys(): Promise<StoredKeys> {
 async function readPlaySessionKeys(scope: PlaySessionKeyScope) {
 	const keys = (await readStoredKeys())[scopeKey(scope)] ?? [];
 	// Keep the stored key out of the message, which tool results return.
-	const invalid = new TypeError(`Invalid play session keys in ${PLAY_SESSION_KEYS_FILE}.`);
+	const invalid = new TypeError(INVALID_KEYS_MESSAGE);
 	if (!Array.isArray(keys)) {
 		throw invalid;
 	}
