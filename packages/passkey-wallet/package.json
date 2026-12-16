@@ -10,7 +10,7 @@
 		"wallet-standard",
 		"webauthn"
 	],
-	"homepage": "https://github.com/SugarCasino/ts-sdks/tree/main/packages/passkey-wallet#readme",
+	"homepage": "https://sugar.win/docs/passkey-wallet",
 	"bugs": {
 		"url": "https://github.com/SugarCasino/ts-sdks/issues/new"
 	},

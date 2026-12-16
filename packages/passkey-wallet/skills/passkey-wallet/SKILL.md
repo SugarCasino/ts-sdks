@@ -25,4 +25,4 @@ Browse the skill: https://github.com/SugarCasino/agent-skills/tree/5bd39a6d1a3cc
 
 ## Related links
 
-- Documentation: https://github.com/SugarCasino/ts-sdks/tree/main/packages/passkey-wallet#readme
+- Documentation: https://sugar.win/docs/passkey-wallet
