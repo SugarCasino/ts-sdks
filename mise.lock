@@ -3,7 +3,7 @@
 lockfile_version = 4
 
 [[tools."github:modelcontextprotocol/registry"]]
-version = "1.8.30"
+version = "1.8.31"
 backend = "github:modelcontextprotocol/registry"
 specifiers = ["1.8"]
 
@@ -11,16 +11,16 @@ specifiers = ["1.8"]
 matching = "mcp-publisher"
 
 [tools."github:modelcontextprotocol/registry"."platforms.linux-x64"]
-checksum = "sha256:a0d546ee7d174b8c47465be5053df11992faf805cc13fb76720cb5c7b446247f"
+checksum = "sha256:ad97f2a32da996c6844e8c3d2b93973a6b1970cb5353cf902c94f7283877c88f"
 checksum_source = "mise-versions"
-url = "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.30/mcp-publisher_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/modelcontextprotocol/registry/releases/assets/876792650"
+url = "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.31/mcp-publisher_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/modelcontextprotocol/registry/releases/assets/879215850"
 
 [tools."github:modelcontextprotocol/registry"."platforms.macos-arm64"]
-checksum = "sha256:85a072bf407e96e9205696c6f698600e080ed9ced035d0805291980743023a35"
+checksum = "sha256:40993f3b35afcef2fd4bdfc10b4aae93c419465e1729c154b396d713f27d56f5"
 checksum_source = "mise-versions"
-url = "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.30/mcp-publisher_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/modelcontextprotocol/registry/releases/assets/876792693"
+url = "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.31/mcp-publisher_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/modelcontextprotocol/registry/releases/assets/879215950"
 
 [[tools.sui]]
 version = "mainnet-v1.85.3"
