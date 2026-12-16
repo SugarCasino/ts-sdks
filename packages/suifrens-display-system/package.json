@@ -1,6 +1,6 @@
 {
 	"name": "@sugarcasino/suifrens-display-system",
-	"version": "0.1.0-beta.6",
+	"version": "1.0.0-beta.8",
 	"description": "React components for rendering and animating Suifrens capys and bullsharks with embedded or external SVG accessories",
 	"keywords": [
 		"animation",
@@ -87,8 +87,7 @@
 		"access": "public"
 	},
 	"scripts": {
-		"build": "pnpm run clean && pnpm run codegen && tsdown",
-		"build:ci": "pnpm run clean && tsdown",
+		"build": "pnpm run clean && tsdown",
 		"clean": "rimraf dist",
 		"codegen": "pnpm run codegen:assets && pnpm run codegen:presets && pnpm exec oxfmt src/generated",
 		"codegen:assets": "node scripts/generate-accessory-assets.ts",

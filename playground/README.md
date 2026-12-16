@@ -10,7 +10,7 @@ This Next.js app runs on Sui `testnet` and uses UI styles and theme tokens based
 - `/nft`: reads the configured factory and shows which NFT specifications the connected wallet owns directly
 - `/referral`: simulates and submits commission and level-up USD reward claims for the connected referrer wallet
 
-Without a connected wallet, the header's **Create passkey wallet** button creates a [`@sugarcasino/passkey-wallet`](../packages/passkey-wallet) wallet and connects it. An existing passkey connects from **Connect Wallet**. It asks for the passkey once when the wallet has a play session on chain, in any browser, and twice otherwise: one passkey signature leaves several candidate addresses, and `findAddress` picks the one that opened a session.
+Without a connected wallet, the header's **Create passkey wallet** button creates a [`@sugarcasino/passkey-wallet`](../packages/passkey-wallet) wallet and connects it. An existing passkey connects from **Connect Wallet**. It asks for the passkey once when the wallet has a play session on chain, in any browser, and twice otherwise: one passkey signature leaves several candidate addresses, and `onConnect` picks the one that opened a session.
 
 ## Game controls
 
@@ -53,7 +53,7 @@ NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID=0x…
 NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS=coinflip=0x…
 ```
 
-`sui-fork` sends no CORS headers, so the browser needs a local proxy that adds them, here on port 9001 in front of the fork's 9000. Then start the playground with `pnpm turbo run dev --filter='./playground'`. Use the **Passkey** wallet: it executes through the playground's client, so through `NEXT_PUBLIC_SUI_GRPC_URL`. Extension wallets execute through their own RPC, which is the real testnet.
+`sui-fork` sends no CORS headers, so the browser needs a local proxy that adds them, here on port 9001 in front of the fork's 9000. Then start the playground with `pnpm turbo run dev --filter='./playground'`. Use the **Sign in with Passkey** wallet: it executes through the playground's client, so through `NEXT_PUBLIC_SUI_GRPC_URL`. Extension wallets execute through their own RPC, which is the real testnet.
 
 ## Transactions and events
 
@@ -78,7 +78,7 @@ pnpm turbo run dev --filter='./playground'
 
 Then open [http://localhost:3000](http://localhost:3000).
 
-The app resolves the workspace-local `@sugarcasino/sdk` package through `workspace:^`. Use the root Turbo command to build the SDK dependency graph with `build:ci` before starting the app command.
+The app resolves the workspace-local `@sugarcasino/sdk` package through `workspace:^`. Use the root Turbo command to build the SDK dependency graph with `build` before starting the app command.
 
 GitHub Pages deploys the static export from `main`. Manual runs on other branches validate the build, and the Turborepo workflow builds it on pull requests.
 

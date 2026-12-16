@@ -15,25 +15,18 @@ import {
 	type ToolTextResult,
 	type TransactionSummaryContext,
 } from '../../runtime/index.js';
+import { stringifyJson } from '../../utils/json.js';
 import { createExecutionBridge, resolveWebOrigin } from '../../wallet/index.js';
 import { loadPlaySessionSigners } from '../../wallet/play-session-keys.js';
 import { verifiedPlaySessionBytes } from '../../wallet/play-session-transaction.js';
 import { resolvePlaySessionOwner } from '../../wallet/play-session.js';
 import type { ReadConfigInput } from '../schemas/index.js';
 
-function json(value: unknown): string {
-	return JSON.stringify(
-		value,
-		(_key, item: unknown) => (typeof item === 'bigint' ? item.toString() : item),
-		2,
-	);
-}
-
 export function asTextResponse(
 	structuredContent: ToolTextResult['structuredContent'],
 ): ToolTextResult {
 	return {
-		content: [{ type: 'text', text: json(structuredContent) }],
+		content: [{ type: 'text', text: stringifyJson(structuredContent) }],
 		structuredContent,
 	};
 }

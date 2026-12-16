@@ -1,5 +1,27 @@
 # @sugarcasino/suifrens-display-system
 
+## 1.0.0-beta.8
+
+### Patch Changes
+
+- [#146](https://github.com/SugarCasino/ts-sdks/pull/146) [`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865) - Build from the committed generated assets and presets: the package build no longer regenerates them.
+
+## 1.0.0-beta.7
+
+### Major Changes
+
+- [#142](https://github.com/SugarCasino/ts-sdks/pull/142) [`19105bf`](https://github.com/SugarCasino/ts-sdks/commit/19105bf6cd878e6cb8cdaeae6c2d4e81b3166615) - `SuiFrenBattleSprite` takes its health bar as one optional `healthBar` prop, typed `MinecraftHealthBarProps`, in place of `health`, `maxHealth`, `label` and `healthBarProps`. Omit `healthBar` to render the sprite without a health bar.
+
+  `MinecraftHealthBar` treats a `maxHealth` below 0 as 0, and draws empty hearts when no health is left.
+
+### Minor Changes
+
+- [#141](https://github.com/SugarCasino/ts-sdks/pull/141) [`f2886ef`](https://github.com/SugarCasino/ts-sdks/commit/f2886efb25803c612d2e451311077f930db767b9) - Export `SUIFREN_GESTURES`, `BULLSHARK_FIN_STYLES` and the `SuiFrenGesture` type from `/attributes`, and `normalizePlayback`, `clamp`, `nowMs` and the `NormalizedPlayback` type from `/animation`.
+
+### Patch Changes
+
+- [#138](https://github.com/SugarCasino/ts-sdks/pull/138) [`dfc176e`](https://github.com/SugarCasino/ts-sdks/commit/dfc176e35b2becb3f902d9aa45674dafe8dccd36) - The README installs `@sugarcasino/suifrens-display-system@beta`, because npm `latest` has no usable release yet.
+
 ## 0.1.0-beta.6
 
 ### Patch Changes

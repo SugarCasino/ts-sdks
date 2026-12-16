@@ -83,6 +83,7 @@ import {
 	fromMoveI64,
 	isMoveFloat,
 	isMoveI64,
+	parseBetResultGame,
 	parseCoinType,
 	parseGameDetails,
 	parseSugarEvent,
@@ -121,7 +122,7 @@ import type {
 } from '@sugarcasino/sdk/games';
 ```
 
-The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`.
+The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`, `OpenPlaySessionOptions`, `EndPlaySessionOptions`, `PausePlaySessionOptions`, `ResumePlaySessionOptions`, `RevokePlaySessionOptions`, `PlaySessionAllowance`, `PlaySessionAllowanceStatus`, `PlaySessionAllowanceRef`, `PlaySessionBetOptions`, `PlaySessionCoinOptions`, `FoundPlaySession`.
 
 `COIN_SIDES` is the readonly list `['heads', 'tails']`; `CoinSide` is its element type. `PVP_COINFLIP_ACTIONS` lists `['create', 'join', 'cancel']` and defines `PvPCoinflipAction`. Reuse these lists for validation and selectors.
 
@@ -676,6 +677,8 @@ const transaction = client.sugar.tx.nftV1.mint({
 - `ReferrerClaimCommissionBalanceEvent`
 - `ReferrerClaimLevelUpUsdRewardsEvent`
 - `RedeemRequestCreatedEvent`
+- `NftV1Factory`
+- `NftV1`
 
 For the value parsers in `@sugarcasino/sdk/utils`, see [Public exports](#public-exports).
 
@@ -776,7 +779,7 @@ if (sugarEvent?.event.type === 'BetResultEvent') {
 
 `GameDetails<Game>` is a union of the supported games' detail shapes, so check a key with `in` before reading a field that not every game has. Calling `parseGameDetails` with a literal game such as `'coinflip'` returns that game's precise shape: `{ player_bet: string; coin_outcome: string }`.
 
-`parseGameEvent` needs only `eventType` and `module`. For a bet result reported by the core module, it resolves the game from the module of the game witness type argument, such as `coinflip::CoinFlip` in `core::BetResultEvent<0x…::coinflip::CoinFlip>`. `parseSugarEvent` accepts the same minimal envelope, with optional `bcs` bytes; it returns `null` when those bytes are missing.
+`parseGameEvent` needs only `eventType` and `module`. For a bet result reported by the core module, it resolves the game from the module of the game witness, the first type argument, such as `coinflip::CoinFlip` in `core::BetResultEvent<0x…::coinflip::CoinFlip>`. `parseSugarEvent` accepts the same minimal envelope, with optional `bcs` bytes; it returns `null` when those bytes are missing.
 
 Use `parseGameEvent(event)` when you need only the normalized game and raw Move event name. It returns:
 
@@ -785,6 +788,8 @@ Use `parseGameEvent(event)` when you need only the normalized game and raw Move 
 - `null` for unsupported event names, unresolved games, or events outside `options.packageIds`
 
 Both parsers identify Sugar events by module and event name. Any Move package can reuse those names, so when you parse events from transactions your application did not build, such as an event or transaction query, pass `{ packageIds }` with the Sugar package addresses that define them (the core package and each game package). Events from other packages then return `null`, and the game is read from the event type alone: for a core bet result, the module of the game witness type argument, whose package must also be listed; for a PvP event, the defining module. The reported `module` is ignored, because the calling transaction chooses it.
+
+`parseBetResultGame(eventType)` reads only the event type. For a `BetResultEvent` whose first type argument is a Sugar game's witness, it returns `{ game, packageId }`, where `packageId` is the normalized ID of the package that defines the witness; otherwise it returns `null`. Use it to tell the game of a bet result whose `module` you cannot trust and to check `packageId` against your Sugar package IDs.
 
 ### Parse SweetHouse redeem requests
 

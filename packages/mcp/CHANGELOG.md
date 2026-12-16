@@ -1,5 +1,54 @@
 # @sugarcasino/mcp
 
+## 1.0.0-beta.9
+
+### Patch Changes
+
+- [#146](https://github.com/SugarCasino/ts-sdks/pull/146) [`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865) - Publish the output of the single `build` script; the `build:ci` alias is removed.
+
+- [#149](https://github.com/SugarCasino/ts-sdks/pull/149) [`61837cf`](https://github.com/SugarCasino/ts-sdks/commit/61837cf73288c253ad988e647aea775a9f26f48b) - The packaged skill stubs follow their skills: `sugar-mcp` drops its paired-execution notes, which the full skill's wallet reference already covers, and the `passkey-wallet` description names saving the passkey's credential ID and keeping the wallet after a disconnect.
+- Updated dependencies [[`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865)]:
+  - @sugarcasino/sdk@1.0.0-beta.8
+
+## 1.0.0-beta.8
+
+### Major Changes
+
+- [#130](https://github.com/SugarCasino/ts-sdks/pull/130) [`3e2359c`](https://github.com/SugarCasino/ts-sdks/commit/3e2359c5d9d8eb9b5eefe7dde2043c523978b1c5) - Play session tools apply the security audit's limits.
+
+  - `open_play_session` defaults `durationHours` to 720 (30 days) and rejects more than 2160 (90 days), which `play_session` refuses.
+  - `get_play_session` reports `limit-reached` when every allowance of the session is used up, and the `status` of each allowance.
+  - `open_play_session` refuses to open while the paired wallet has a live or paused session for the local key, and no longer deletes the paused sessions of other devices: resume or close the session instead.
+  - `pause_play_session`, `resume_play_session` and `close_play_session` let the paired wallet pause, resume or close the session, in `build`, `dry-run` or `execute` with browser approval.
+  - `open_play_session` creates a key for each opening, kept per paired wallet and network, and rejects a `gasFloat` above 1 SUI, and `config` or `providerUrl` in every mode. Its summary shows the session address, the stake limit per coin, the expiry, the gas and the partner.
+  - `open_play_session`, `pause_play_session`, `resume_play_session` and `close_play_session` refuse `execute` while the approval site is the hosted one, which shows game transactions only.
+  - Standard game tools refuse `gasBudget` with `executionWallet: "play-session"`, and the server signs no session bet below the default gas budget.
+  - `get_play_session` reports `open` while one coin can still be staked and lists the wallet's other sessions in `otherSessions`. `close_play_session` takes their `openingDigest` to close them without the key.
+  - `resume_play_session` refuses a session address that another key may sign for.
+  - `end_play_session` also returns the gas left on the local keys whose session is closed.
+  - `end_play_session` pauses the session instead of ending it, and `get_play_session` reports `paused`. A session bet on a paused session is refused with a hint to resume it.
+
+- [#126](https://github.com/SugarCasino/ts-sdks/pull/126) [`95ef05e`](https://github.com/SugarCasino/ts-sdks/commit/95ef05e31540947743eedd929cffe3cd763731b6) - Add play sessions, which let the server place standard game bets for the paired wallet without a funded local wallet.
+
+  - `open_play_session` prepares the opening the paired wallet approves once: a stake limit per coin, an expiry and the gas of the local play session key. `get_play_session` reads the session, and `end_play_session` ends it and returns the gas.
+  - Standard game tools accept `executionWallet: "play-session"`: the play session key signs, the stake comes from the paired wallet through its allowance and the payout returns to it.
+  - `config` overrides accept `packageIds.playSession` and `objectIds.playSessionRegistry`. The SDK has defaults on testnet only.
+  - `get_execution_status` no longer accepts `network`. It already ignored it and used the network of the request, so remove the argument from your calls.
+
+### Patch Changes
+
+- [#131](https://github.com/SugarCasino/ts-sdks/pull/131) [`abb097e`](https://github.com/SugarCasino/ts-sdks/commit/abb097eddbc06eb198a20343389a0d0644c59120) - Update `@modelcontextprotocol/server` to `^2.5.0`, `@posthog/mcp` to `^1.15.0`, `posthog-node` to `^6.9.0`, `@noble/ciphers` to `^2.5.0` and `@scure/bip39` to `^2.5.0`.
+
+- [#128](https://github.com/SugarCasino/ts-sdks/pull/128) [`b876785`](https://github.com/SugarCasino/ts-sdks/commit/b87678537e6a08c9a0a95f61cc07984345c6522f) - Update the Mysten SDKs, `@posthog/mcp` to `^1.14.1` and `posthog-node` to `^6.8.2`.
+
+- [#132](https://github.com/SugarCasino/ts-sdks/pull/132) [`7669dad`](https://github.com/SugarCasino/ts-sdks/commit/7669dad2f9866a2b14b82bf954648fb338b9e874) - Standard game tools with `executionWallet: "play-session"` reject a `metadata` value above 64 encoded bytes before signing, which `play_session` refuses.
+
+- [#144](https://github.com/SugarCasino/ts-sdks/pull/144) [`ebfd1d8`](https://github.com/SugarCasino/ts-sdks/commit/ebfd1d899a339619767a08eb4c112258abbe20bd) - `owner` addresses are trimmed, and an empty `owner` is refused.
+
+- [#124](https://github.com/SugarCasino/ts-sdks/pull/124) [`4472316`](https://github.com/SugarCasino/ts-sdks/commit/4472316a80967d697f169caa106213563de9f12b) - Update dependencies.
+- Updated dependencies [[`b876785`](https://github.com/SugarCasino/ts-sdks/commit/b87678537e6a08c9a0a95f61cc07984345c6522f), [`dfc176e`](https://github.com/SugarCasino/ts-sdks/commit/dfc176e35b2becb3f902d9aa45674dafe8dccd36), [`fa9a903`](https://github.com/SugarCasino/ts-sdks/commit/fa9a9035925f0be1c6dc02c03d0a707e69911414), [`2298df2`](https://github.com/SugarCasino/ts-sdks/commit/2298df2570bee7a76482fa413c291cfe38ff8d26), [`3e2359c`](https://github.com/SugarCasino/ts-sdks/commit/3e2359c5d9d8eb9b5eefe7dde2043c523978b1c5), [`95ef05e`](https://github.com/SugarCasino/ts-sdks/commit/95ef05e31540947743eedd929cffe3cd763731b6), [`7669dad`](https://github.com/SugarCasino/ts-sdks/commit/7669dad2f9866a2b14b82bf954648fb338b9e874)]:
+  - @sugarcasino/sdk@1.0.0-beta.7
+
 ## 1.0.0-beta.7
 
 ### Patch Changes

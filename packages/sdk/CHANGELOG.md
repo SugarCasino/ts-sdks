@@ -1,5 +1,56 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.9
+
+### Patch Changes
+
+- [#150](https://github.com/SugarCasino/ts-sdks/pull/150) [`dabeff4`](https://github.com/SugarCasino/ts-sdks/commit/dabeff47bd26a2cb0f0a257e4e7e0231bcf8acc2) - The READMEs match the published packages: the SDK lists its play-session types and the `NftV1Factory` and `NftV1` decoders, and the codemod no longer waits for its beta.
+
+## 1.0.0-beta.8
+
+### Patch Changes
+
+- [#146](https://github.com/SugarCasino/ts-sdks/pull/146) [`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865) - Build from the committed contract bindings: the package build no longer regenerates them.
+
+## 1.0.0-beta.7
+
+### Major Changes
+
+- [#130](https://github.com/SugarCasino/ts-sdks/pull/130) [`3e2359c`](https://github.com/SugarCasino/ts-sdks/commit/3e2359c5d9d8eb9b5eefe7dde2043c523978b1c5) - Play sessions apply the security audit's limits on the client.
+
+  - `tx.playSession.open` defaults `expiresAtMs` to 30 days from now and throws `RangeError` for an expiry in the past or more than 90 days ahead, which `play_session` refuses.
+  - `tx.playSession.open` throws `RangeError` for more than eight pinned pairs, the partner included, or a pinned value above 64 bytes.
+  - `tx.playSession.open` throws `TypeError` for a pinned `metadata` key that is not 1 to 64 of `a-z`, `0-9` and `_`.
+  - `tx.playSession.open` throws `TypeError` for the pinned key `play_session`: every session bet now carries `play_session = "1"`, after the pinned pairs.
+  - `getPlaySessionAllowances` returns a `status` per allowance: `expired` (from one minute before the expiry), `limit-reached`, `paused` (spender `0x0`) or `active`, in that order. The `PlaySessionAllowance` type requires it.
+  - `getPlaySessionAllowances` and `getPlaySession` reject when an allowance cannot be read, instead of leaving it out: only a deleted or missing allowance is skipped.
+  - `tx.playSession.open` throws `RangeError` for a coin type outside the configured coins.
+  - `tx.playSession.open` takes `allowanceName` instead of `name`: `play_session` binds the terms to the allowances carrying it. It must start with the session address without `0x`; the default adds 32 random lowercase hex characters per opening. Another name or one above 128 bytes throws `RangeError`. Pass a different name to every opening of an owner.
+  - `tx.playSession.pause` and `tx.playSession.resume` let the owner pause a session and give the same session key its paused allowances back. `end` from the session key now pauses: it accepts only allowances the key still holds, and an empty `allowances` sends only the `refund`.
+  - `getPlaySession` also finds a paused session, and `FoundPlaySession.allowances` are full `PlaySessionAllowance` entries with their `status`.
+
+### Minor Changes
+
+- [#139](https://github.com/SugarCasino/ts-sdks/pull/139) [`fa9a903`](https://github.com/SugarCasino/ts-sdks/commit/fa9a9035925f0be1c6dc02c03d0a707e69911414) - Export `GAME_SETTINGS` from `@sugarcasino/sdk/games` and the `SugarPackage` type from the package root.
+
+- [#143](https://github.com/SugarCasino/ts-sdks/pull/143) [`2298df2`](https://github.com/SugarCasino/ts-sdks/commit/2298df2570bee7a76482fa413c291cfe38ff8d26) - Add `parseBetResultGame` to `@sugarcasino/sdk/utils`: it reads the game of a `BetResultEvent` and the ID of the package that defines it from the event type alone. `parseGameEvent` and `parseSugarEvent` now read the witness only from the first type argument and only when its module is a Sugar game.
+
+- [#126](https://github.com/SugarCasino/ts-sdks/pull/126) [`95ef05e`](https://github.com/SugarCasino/ts-sdks/commit/95ef05e31540947743eedd929cffe3cd763731b6) - Add play sessions, which let a session key place standard game bets without a wallet prompt.
+
+  - `client.sugar.tx.playSession.open` builds the owner's opening: it revokes earlier sessions, opens the session's terms and issues one native Sui allowance per coin to the session key, moving the owner's coin objects into the address balance that session stakes draw from (or the `deposit` amount) and optionally funding the session key's gas. A session expires after one day unless `expiresAtMs` says otherwise, and `name` labels it, for example with the device.
+  - `createGameBet({ ..., session })` builds a bet signed by the session key. `session` is the session key's address with what `getPlaySession` returned; the bet uses the allowance of its coin type. The stake comes from the owner's address balance through the allowance and the game pays the owner.
+  - `client.sugar.tx.playSession.end` and `revoke` stop a session from the session key or from the owner's wallet.
+  - `client.sugar.getPlaySessionAllowances` reads the owner's allowances. `getPlaySession({ owner, session })` finds a live session from the owner and the session key alone, right after the opening or after a reload.
+  - Play sessions have default ids on testnet. They are not published on mainnet.
+
+### Patch Changes
+
+- [#128](https://github.com/SugarCasino/ts-sdks/pull/128) [`b876785`](https://github.com/SugarCasino/ts-sdks/commit/b87678537e6a08c9a0a95f61cc07984345c6522f) - Raise the `@mysten/sui` peer dependency to `^3.1.2`.
+
+- [#138](https://github.com/SugarCasino/ts-sdks/pull/138) [`dfc176e`](https://github.com/SugarCasino/ts-sdks/commit/dfc176e35b2becb3f902d9aa45674dafe8dccd36) - The README installs `@sugarcasino/sdk@beta`, because npm `latest` has no usable release yet, and the bundled `sugar-sdk` skill points agents to the play sessions guide and no longer links a missing references folder.
+
+- [#132](https://github.com/SugarCasino/ts-sdks/pull/132) [`7669dad`](https://github.com/SugarCasino/ts-sdks/commit/7669dad2f9866a2b14b82bf954648fb338b9e874) - Play session bets throw `RangeError` for a `metadata` value above 64 encoded bytes, which `play_session` refuses.
+
 ## 1.0.0-beta.6
 
 ### Minor Changes

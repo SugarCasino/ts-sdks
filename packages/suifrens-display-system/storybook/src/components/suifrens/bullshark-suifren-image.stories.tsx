@@ -2,7 +2,10 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
-import type { BullsharkAttributes } from '@sugarcasino/suifrens-display-system/attributes';
+import {
+	BULLSHARK_FIN_STYLES,
+	type BullsharkAttributes,
+} from '@sugarcasino/suifrens-display-system/attributes';
 import preview from '../../../.storybook/preview.js';
 import { DEFAULT_BULLSHARK_ATTRIBUTES } from '../../utils/default-attributes.js';
 import { SuiLogo } from '../logos/SuiLogo.js';
@@ -19,7 +22,10 @@ type Args = CharacterArgs<BullsharkAttributes>;
 const meta = preview.type<{ args: Args }>().meta({
 	title: 'Suifrens/Characters/Bullshark',
 	render: (args) => <CharacterPreview {...args} />,
-	argTypes: { ...characterControls, finStyle: { control: 'select', options: ['classic'] } },
+	argTypes: {
+		...characterControls,
+		finStyle: { control: 'select', options: BULLSHARK_FIN_STYLES },
+	},
 	tags: ['0.0.1'],
 });
 

@@ -179,10 +179,23 @@ describe('Published SuiFrens package', () => {
 		expect(catalogue.VIP_CROWN_ACCESSORIES.length).toBeGreaterThan(0);
 		expect(palette.COLORS.ffffff).toBe('White');
 		expect(attributes.EAR_GENE_TO_EAR_SHAPE['ear1']).toBe('default');
+		expect(attributes.SUIFREN_GESTURES).toStrictEqual(['thumbs_up', 'thumbs_down', 'point']);
+		expect(attributes.BULLSHARK_FIN_STYLES).toStrictEqual(['classic']);
 		expect(catalogue).not.toHaveProperty('accessories');
 		expect(catalogue).not.toHaveProperty('vipCrownAccessories');
 		expect(palette).not.toHaveProperty('colors');
 		expect(attributes).not.toHaveProperty('earGeneToEarShape');
+	});
+
+	it('animation exposes playback and timing helpers', async () => {
+		const animation = await import('@sugarcasino/suifrens-display-system/animation');
+		expect(animation.normalizePlayback({ iterations: 'infinite', speed: 0 })).toStrictEqual({
+			iterations: Infinity,
+			alternate: false,
+			speed: 1,
+		});
+		expect(animation.clamp(5, 0, 3)).toBe(3);
+		expect(animation.nowMs()).toBeTypeOf('number');
 	});
 });
 

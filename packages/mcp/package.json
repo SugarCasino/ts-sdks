@@ -1,6 +1,6 @@
 {
 	"name": "@sugarcasino/mcp",
-	"version": "1.0.0-beta.7",
+	"version": "1.0.0-beta.9",
 	"description": "AI agent MCP server for Sugar provably fair on-chain Sui casino game, SweetHouse, NFT, and referral transactions.",
 	"keywords": [
 		"agent",
@@ -79,7 +79,6 @@
 	},
 	"scripts": {
 		"build": "pnpm run clean && tsdown && vite build",
-		"build:ci": "pnpm run build",
 		"clean": "rimraf dist",
 		"codegen:version": "node genversion.ts",
 		"test": "vitest run",

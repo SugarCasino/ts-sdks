@@ -3,7 +3,7 @@
 lockfile_version = 4
 
 [[tools."github:modelcontextprotocol/registry"]]
-version = "1.8.21"
+version = "1.8.30"
 backend = "github:modelcontextprotocol/registry"
 specifiers = ["1.8"]
 
@@ -11,13 +11,29 @@ specifiers = ["1.8"]
 matching = "mcp-publisher"
 
 [tools."github:modelcontextprotocol/registry"."platforms.linux-x64"]
-checksum = "sha256:ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59"
+checksum = "sha256:a0d546ee7d174b8c47465be5053df11992faf805cc13fb76720cb5c7b446247f"
 checksum_source = "mise-versions"
-url = "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/modelcontextprotocol/registry/releases/assets/802137459"
+url = "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.30/mcp-publisher_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/modelcontextprotocol/registry/releases/assets/876792650"
 
 [tools."github:modelcontextprotocol/registry"."platforms.macos-arm64"]
-checksum = "sha256:6b4b18b59c111931361c34bfb27722cd0d41863ca16ada13d4823f25adf65fb7"
+checksum = "sha256:85a072bf407e96e9205696c6f698600e080ed9ced035d0805291980743023a35"
 checksum_source = "mise-versions"
-url = "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/modelcontextprotocol/registry/releases/assets/802137461"
+url = "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.30/mcp-publisher_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/modelcontextprotocol/registry/releases/assets/876792693"
+
+[[tools.sui]]
+version = "mainnet-v1.85.3"
+backend = "github:MystenLabs/sui"
+specifiers = ["mainnet-v1"]
+
+[tools.sui."platforms.linux-x64"]
+checksum = "sha256:fd1d717f642cf8f5f1b19a5493d17546cc0d2efc911aff8584b1f5ce1353858d"
+checksum_source = "mise-versions"
+url = "https://github.com/MystenLabs/sui/releases/download/mainnet-v1.85.3/sui-mainnet-v1.85.3-ubuntu-x86_64.tgz"
+url_api = "https://api.github.com/repos/MystenLabs/sui/releases/assets/847856574"
+
+[tools.sui."platforms.macos-arm64"]
+checksum = "sha256:169e4144b0a4e0be110e5017e5f4959ed6704c798cb25bf07b155febd69e13de"
+url = "https://github.com/MystenLabs/sui/releases/download/mainnet-v1.85.3/sui-mainnet-v1.85.3-macos-arm64.tgz"
+url_api = "https://api.github.com/repos/MystenLabs/sui/releases/assets/847920566"

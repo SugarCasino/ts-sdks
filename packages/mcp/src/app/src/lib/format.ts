@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { stringifyJson } from '../../../utils/json.js';
 import { type AnyRecord, asRecord, isRecord } from '../../../utils/record.js';
 import type { DefinitionEntry } from './types.js';
 
@@ -13,14 +14,6 @@ const HIDDEN_DYNAMIC_ENTRY_KEYS = new Set<string>([
 	'adjusted_oracle_usd_coin_price',
 ]);
 
-export function stringify(value: unknown): string {
-	return JSON.stringify(
-		value,
-		(_key, item: unknown) => (typeof item === 'bigint' ? item.toString() : item),
-		2,
-	);
-}
-
 export function formatValue(value: unknown): unknown {
 	if (Array.isArray(value)) {
 		return value.length > 0 ? value.join(', ') : null;
@@ -32,7 +25,7 @@ export function formatValue(value: unknown): unknown {
 		if (typeof value['id'] === 'string') {
 			return value['id'];
 		}
-		return stringify(value);
+		return stringifyJson(value);
 	}
 	return value;
 }

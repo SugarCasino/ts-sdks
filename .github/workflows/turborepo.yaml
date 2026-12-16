@@ -18,6 +18,8 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'tsconfig.shared.json'
+      - 'mise.toml'
+      - 'mise.lock'
       - 'turbo.json'
   pull_request:
     paths:
@@ -33,6 +35,8 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'tsconfig.shared.json'
+      - 'mise.toml'
+      - 'mise.lock'
       - 'turbo.json'
 
 permissions:
@@ -86,9 +90,21 @@ jobs:
           git diff --exit-code -- packages/suifrens-display-system/src/generated
           test -z "$(git ls-files --others --exclude-standard -- packages/suifrens-display-system/src/generated)"
 
+      - name: Install the Sui CLI for SDK codegen
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          minimum_release_age: 48h
+          install_args: sui
+
+      - name: Verify generated SDK bindings
+        run: |
+          pnpm --dir packages/sdk run codegen
+          git diff --exit-code -- packages/sdk/src/contracts
+          test -z "$(git ls-files --others --exclude-standard -- packages/sdk/src/contracts)"
+
       - name: Build packages
         shell: bash
-        run: pnpm turbo run build:ci --filter='./packages/*'
+        run: pnpm turbo run build --filter='./packages/*'
 
       - name: Lint workspace sources and tests
         run: pnpm run lint

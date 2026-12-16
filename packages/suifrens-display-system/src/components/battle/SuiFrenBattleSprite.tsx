@@ -15,13 +15,10 @@ const HEALTH_BAR_OFFSET_RATIO = 0.12;
 export function SuiFrenBattleSprite({
 	attributes,
 	animation = null,
-	health,
-	maxHealth,
-	label,
 	facing = 'right',
 	size = DEFAULT_SPRITE_SIZE_PX,
 	shadow = true,
-	healthBarProps,
+	healthBar,
 	imageStyle,
 	hitFlashTrigger,
 	style,
@@ -97,22 +94,19 @@ export function SuiFrenBattleSprite({
 					</filter>
 				</defs>
 			</svg>
-			<div
-				style={{
-					position: 'absolute',
-					left: '50%',
-					top: -healthBarOffset,
-					transform: 'translateX(-50%)',
-					pointerEvents: 'none',
-				}}
-			>
-				<MinecraftHealthBar
-					health={health}
-					maxHealth={maxHealth}
-					label={label}
-					{...healthBarProps}
-				/>
-			</div>
+			{healthBar == null ? null : (
+				<div
+					style={{
+						position: 'absolute',
+						left: '50%',
+						top: -healthBarOffset,
+						transform: 'translateX(-50%)',
+						pointerEvents: 'none',
+					}}
+				>
+					<MinecraftHealthBar {...healthBar} />
+				</div>
+			)}
 
 			<div
 				style={{

@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	type AnimationConfig,
+	clamp,
 	getPresetDurationMs,
+	nowMs,
 } from '@sugarcasino/suifrens-display-system/animation';
 import type {
 	BullsharkAttributes,
@@ -19,7 +21,6 @@ import {
 } from '@sugarcasino/suifrens-display-system/battle';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
 import preview from '../../../.storybook/preview.js';
-import { clamp } from '../../utils/clamp.js';
 import { DEFAULT_BULLSHARK_ATTRIBUTES } from '../../utils/default-attributes.js';
 import {
 	buildGridPositions,
@@ -29,7 +30,6 @@ import {
 	findClosestPair,
 	getHitFlashTrigger,
 	mirrorScript,
-	nowMs,
 	pickWanderExpression,
 	pickWanderPreset,
 	randomBetween,
@@ -628,9 +628,6 @@ export const Duel = meta.story({
 					<div className="battle-field relative px-4 py-8">
 						<div ref={stageRef} className="relative" style={{ height: STAGE_HEIGHT }}>
 							<SuiFrenBattleSprite
-								label="Bullshark"
-								health={state.left.health}
-								maxHealth={state.left.maxHealth}
 								attributes={leftAttributes}
 								animation={mode === 'fight' ? state.left.animation : leftWanderAnimation}
 								hitFlashTrigger={leftHitFlashTrigger}
@@ -638,7 +635,10 @@ export const Duel = meta.story({
 								size={SPRITE_SIZE}
 								style={leftSpriteStyle}
 								imageStyle={leftImageStyle}
-								healthBarProps={{
+								healthBar={{
+									label: 'Bullshark',
+									health: state.left.health,
+									maxHealth: state.left.maxHealth,
 									style: { color: 'inherit' },
 									showNumbers: false,
 									size: DUEL_HEART_SIZE_PX,
@@ -646,9 +646,6 @@ export const Duel = meta.story({
 								}}
 							/>
 							<SuiFrenBattleSprite
-								label="Capy"
-								health={state.right.health}
-								maxHealth={state.right.maxHealth}
 								attributes={rightAttributes}
 								animation={mode === 'fight' ? state.right.animation : rightWanderAnimation}
 								hitFlashTrigger={rightHitFlashTrigger}
@@ -656,7 +653,10 @@ export const Duel = meta.story({
 								size={SPRITE_SIZE}
 								style={rightSpriteStyle}
 								imageStyle={rightImageStyle}
-								healthBarProps={{
+								healthBar={{
+									label: 'Capy',
+									health: state.right.health,
+									maxHealth: state.right.maxHealth,
 									style: { color: 'inherit' },
 									showNumbers: false,
 									size: DUEL_HEART_SIZE_PX,
@@ -1477,9 +1477,6 @@ export const Ring = meta.story({
 								return (
 									<SuiFrenBattleSprite
 										key={fighter.id}
-										label={label}
-										health={health}
-										maxHealth={fighter.maxHealth}
 										attributes={{ ...fighter.attributes, expression }}
 										animation={animation}
 										hitFlashTrigger={hitFlashTrigger}
@@ -1487,7 +1484,10 @@ export const Ring = meta.story({
 										size={SPRITE_SIZE}
 										style={style}
 										imageStyle={imageStyle}
-										healthBarProps={{
+										healthBar={{
+											label: label,
+											health: health,
+											maxHealth: fighter.maxHealth,
 											style: { color: 'inherit' },
 											showNumbers: false,
 											size: RING_HEART_SIZE_PX,

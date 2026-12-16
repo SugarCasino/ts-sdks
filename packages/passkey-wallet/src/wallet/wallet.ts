@@ -1,7 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { bcs } from '@mysten/sui/bcs';
 import type { ClientWithCoreApi, SuiClientTypes } from '@mysten/sui/client';
+import { messageWithIntent, type PublicKey } from '@mysten/sui/cryptography';
 import { findCommonPublicKey, PasskeyKeypair } from '@mysten/sui/keypairs/passkey';
 import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64, normalizeSuiAddress, toBase64 } from '@mysten/sui/utils';
@@ -32,16 +34,32 @@ import {
 	type WalletAccount,
 	type WalletIcon,
 } from '@mysten/wallet-standard';
+import { blake2b } from '@noble/hashes/blake2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { NAMESPACE } from '../constants.js';
-import { randomChallenge, type WebAuthnOptions, WebAuthnProvider } from '../provider.js';
+import {
+	randomChallenge,
+	replayFirstAssertion,
+	type WebAuthnOptions,
+	WebAuthnProvider,
+} from '../provider.js';
 import {
 	PasskeyWalletCreate,
 	type PasskeyWalletCreateFeature,
 	type PasskeyWalletCreateMethod,
 } from './features.js';
 import { toWalletState } from './state.js';
-import type { PasskeyWalletOptions, StoredState, WalletEventsMap, WalletState } from './types.js';
+import type {
+	PasskeyCandidate,
+	PasskeyConnectSignature,
+	PasskeyWalletOptions,
+	StoredState,
+	WalletEventsMap,
+	WalletState,
+} from './types.js';
+
+/** A candidate with the public key it was recovered as. */
+type SignedCandidate = PasskeyCandidate & { publicKey: PublicKey };
 
 const STORAGE_KEY_PREFIX = `${NAMESPACE}:`;
 
@@ -63,7 +81,8 @@ export class PasskeyWallet implements Wallet {
 	readonly #events: Emitter<WalletEventsMap> = mitt();
 	readonly #clients: Array<ClientWithCoreApi>;
 	readonly #webauthn: WebAuthnOptions;
-	readonly #findAddress: PasskeyWalletOptions['findAddress'];
+	readonly #onConnect: PasskeyWalletOptions['onConnect'];
+	readonly #rememberOnDisconnect: boolean;
 	readonly #name: string;
 	readonly #icon: WalletIcon;
 	readonly #storageKey: string;
@@ -75,7 +94,8 @@ export class PasskeyWallet implements Wallet {
 	constructor({
 		clients,
 		webauthn: { rpName, rpId = location.hostname, promptTimeoutMs = DEFAULT_PROMPT_TIMEOUT_MS },
-		findAddress,
+		onConnect,
+		rememberOnDisconnect = false,
 		wallet: { name = 'Sign in with Passkey', icon = ICON } = {},
 	}: PasskeyWalletOptions) {
 		if (clients.length === 0) {
@@ -88,7 +108,8 @@ export class PasskeyWallet implements Wallet {
 
 		this.#clients = clients;
 		this.#webauthn = { rpId, rpName, timeoutMs: promptTimeoutMs };
-		this.#findAddress = findAddress;
+		this.#onConnect = onConnect;
+		this.#rememberOnDisconnect = rememberOnDisconnect;
 		this.#name = name;
 		this.#icon = icon;
 		this.#storageKey = `${STORAGE_KEY_PREFIX}${rpId}`;
@@ -164,25 +185,31 @@ export class PasskeyWallet implements Wallet {
 		const provider = new WebAuthnProvider(this.#webauthn, { label });
 		const signer = await PasskeyKeypair.getPasskeyInstance(provider);
 		this.#setState(toWalletState(signer.getPublicKey().toRawBytes(), provider.credentialId!));
-		return { accounts: this.accounts };
+		return { accounts: this.accounts, credentialId: toBase64(provider.credentialId!) };
 	};
 
 	#connect: StandardConnectMethod = async (input) => {
 		// Opens the wallet of any passkey of the relying party, such as one synced from another
 		// device. Never create one implicitly: an unexpected new address would look like lost funds.
 		if (input?.silent !== true && this.#state == null) {
-			this.#setState(await this.#recover());
+			const remembered = this.#rememberOnDisconnect ? this.#readStoredState() : null;
+			this.#setState(remembered?.state ?? (await this.#recover()));
 		}
 
 		return { accounts: this.accounts };
 	};
 
 	// Forgets the wallet on this browser, so the next user of a shared browser cannot see
-	// which address was used.
+	// which address was used, unless `rememberOnDisconnect` keeps it for the next connect.
 	#disconnect: StandardDisconnectMethod = () => {
+		const state = this.#state;
 		this.#state = null;
 		try {
-			localStorage.removeItem(this.#storageKey);
+			if (this.#rememberOnDisconnect && state != null) {
+				this.#writeStoredState(state, { disconnected: true });
+			} else {
+				localStorage.removeItem(this.#storageKey);
+			}
 		} catch {
 			// Storage is blocked: nothing was saved.
 		}
@@ -303,15 +330,31 @@ export class PasskeyWallet implements Wallet {
 
 	/**
 	 * Finds the public key of a passkey the user picks. One signature leaves up to four candidate
-	 * keys: `findAddress` may pick the right one, otherwise a second signature with the same passkey
+	 * keys: `onConnect` may pick the right one, otherwise a second signature with the same passkey
 	 * identifies it.
 	 */
 	async #recover(): Promise<WalletState> {
 		const provider = new WebAuthnProvider(this.#webauthn);
-		const candidates = await PasskeyKeypair.signAndRecover(provider, randomChallenge());
-		const found = await this.#findAddress?.(
-			candidates.map((candidate) => candidate.toSuiAddress()),
-		);
+		// An object, so TypeScript sees the assignment made inside `sign`.
+		const prompt: { signing: Promise<Array<SignedCandidate>> | null } = { signing: null };
+		const sign = async (message: Uint8Array): Promise<PasskeyConnectSignature> => {
+			// Set before the prompt, so two calls at once cannot both prompt.
+			if (prompt.signing != null) {
+				throw new Error('onConnect can sign only once: each signature is a passkey prompt.');
+			}
+
+			prompt.signing = this.#signAndRecover(provider, message);
+			const signed = await prompt.signing;
+			return {
+				credentialId: toBase64(provider.credentialId!),
+				candidates: signed.map(({ address, signature }) => ({ address, signature })),
+			};
+		};
+		const found = await this.#onConnect?.(sign);
+		const signed = prompt.signing == null ? null : await prompt.signing;
+		const candidates: Array<PublicKey> =
+			signed?.map(({ publicKey }) => publicKey) ??
+			(await PasskeyKeypair.signAndRecover(provider, randomChallenge()));
 		const publicKey =
 			candidates.find(
 				(candidate) =>
@@ -323,6 +366,29 @@ export class PasskeyWallet implements Wallet {
 			);
 
 		return toWalletState(publicKey.toRawBytes(), provider.credentialId!);
+	}
+
+	/**
+	 * Signs `message` as a personal message with one passkey prompt, and serializes that signature
+	 * for each candidate public key it leaves.
+	 */
+	async #signAndRecover(
+		provider: WebAuthnProvider,
+		message: Uint8Array,
+	): Promise<Array<SignedCandidate>> {
+		const bytes = bcs.byteVector().serialize(message).toBytes();
+		const digest = blake2b(messageWithIntent('PersonalMessage', bytes), { dkLen: 32 });
+		const replay = replayFirstAssertion(provider);
+		const candidates = await PasskeyKeypair.signAndRecover(replay, digest);
+		return Promise.all(
+			candidates.map(async (publicKey) => ({
+				publicKey,
+				address: publicKey.toSuiAddress(),
+				signature: (
+					await new PasskeyKeypair(publicKey.toRawBytes(), replay).signPersonalMessage(message)
+				).signature,
+			})),
+		);
 	}
 
 	#setState(state: WalletState): void {
@@ -346,13 +412,15 @@ export class PasskeyWallet implements Wallet {
 		});
 	}
 
-	/** Loads the connected wallet from storage and returns its accounts. */
+	/** Loads the connected wallet from storage and returns its accounts. A disconnected one has none. */
 	#loadState(): Array<ReadonlyWalletAccount> {
-		this.#state = this.#readStoredState();
+		const stored = this.#readStoredState();
+		this.#state = stored?.disconnected === false ? stored.state : null;
 		return this.#state == null ? [] : [this.#createAccount(this.#state)];
 	}
 
-	#readStoredState(): WalletState | null {
+	/** The stored wallet, and whether a disconnect kept it for `rememberOnDisconnect`. */
+	#readStoredState(): { state: WalletState; disconnected: boolean } | null {
 		try {
 			const stored: unknown = JSON.parse(localStorage.getItem(this.#storageKey) ?? 'null');
 			if (
@@ -367,16 +435,23 @@ export class PasskeyWallet implements Wallet {
 			}
 
 			// Rejects malformed public keys before they are shown as an address.
-			return toWalletState(fromBase64(stored.publicKey), fromBase64(stored.credentialId));
+			return {
+				state: toWalletState(fromBase64(stored.publicKey), fromBase64(stored.credentialId)),
+				disconnected: 'disconnected' in stored && stored.disconnected === true,
+			};
 		} catch {
 			return null;
 		}
 	}
 
-	#writeStoredState({ publicKey, credentialId }: WalletState): void {
+	#writeStoredState(
+		{ publicKey, credentialId }: WalletState,
+		{ disconnected = false }: { disconnected?: boolean } = {},
+	): void {
 		const stored: StoredState = {
 			publicKey: publicKey.toBase64(),
 			credentialId: toBase64(credentialId),
+			...(disconnected && { disconnected: true }),
 		};
 
 		try {

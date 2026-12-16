@@ -29,7 +29,7 @@ jobs:
           cache: 'false'
 
       - name: Build publishable packages
-        run: pnpm exec turbo run build:ci --filter='./packages/*'
+        run: pnpm exec turbo run build --filter='./packages/*'
 
       - name: Upload package builds
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -85,7 +85,7 @@ jobs:
           commit-message: 'ci: version packages'
           pr-title: 'chore(release): version packages'
 
-  # Publishes the build output once the version PR is merged. Only this job can request an OIDC token.
+  # Publishes the build output once the version PR is merged. Only this job and the registry publish jobs after it can request an OIDC token.
   release:
     needs: [build, version]
     if: github.ref == 'refs/heads/main' && needs.version.outputs.has_changesets == 'false'

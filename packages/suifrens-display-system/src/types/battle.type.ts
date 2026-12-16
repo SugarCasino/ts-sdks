@@ -18,13 +18,11 @@ export type MinecraftHealthBarProps = {
 export type SuiFrenBattleSpriteProps = {
 	attributes: SuiFrenAttributes;
 	animation?: AnimationConfig | null;
-	health: number;
-	maxHealth: number;
-	label?: ReactNode;
 	facing?: DuelSide;
 	size?: number;
 	shadow?: boolean;
-	healthBarProps?: Omit<MinecraftHealthBarProps, 'health' | 'maxHealth' | 'label'>;
+	/** Health bar above the sprite. Omit it to render no health bar. */
+	healthBar?: MinecraftHealthBarProps;
 	imageStyle?: CSSProperties;
 	hitFlashTrigger?: string | number | null;
 	style?: CSSProperties;

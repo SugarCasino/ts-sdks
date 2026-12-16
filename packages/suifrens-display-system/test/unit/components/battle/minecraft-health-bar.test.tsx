@@ -31,4 +31,14 @@ describe('MinecraftHealthBar', () => {
 		expect(heartFills(18, 2.5)).toEqual([1, 0.5]);
 		expect(heartFills(20, 2.5)).toEqual([1, 1]);
 	});
+
+	it('a maxHealth of zero or below draws empty hearts and reads as zero', () => {
+		expect(heartFills(5, 3, 0)).toEqual([0, 0, 0]);
+		expect(heartFills(5, 3, -10)).toEqual([0, 0, 0]);
+		const container = document.createElement('div');
+		container.innerHTML = renderToStaticMarkup(
+			<MinecraftHealthBar health={5} maxHealth={-10} showNumbers />,
+		);
+		expect(container.textContent).toBe('0/0');
+	});
 });

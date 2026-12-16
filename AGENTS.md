@@ -175,8 +175,8 @@ Skills to use when building a product with this SDK:
 | Partner attribution and referral reward claims | `referrals` |
 | Suifrens rendering, accessories and SVG exports | `suifrens-display` |
 | Suifrens playback, sequences and duels | `suifrens-animation` |
-| Passkey wallet registration, sessions, prompts, relying party ID and errors | `passkey-wallet` |
-| Discover installable external skills for requested capabilities or workflows | `find-skills` |
+| Passkey wallet registration, connecting an existing passkey, prompts, relying party ID and errors | `passkey-wallet` |
+| Discover installable external skills for requested capabilities or workflows | `find-skills` (from `vercel-labs/skills`, not `SugarCasino/agent-skills`) |
 
 ## Pull requests
 

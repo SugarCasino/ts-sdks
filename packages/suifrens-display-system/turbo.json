@@ -2,10 +2,10 @@
 	"extends": ["//"],
 	"tasks": {
 		"typecheck": {
-			"dependsOn": ["build:ci"]
+			"dependsOn": ["build"]
 		},
 		"test": {
-			"dependsOn": ["build:ci"]
+			"dependsOn": ["build"]
 		}
 	}
 }

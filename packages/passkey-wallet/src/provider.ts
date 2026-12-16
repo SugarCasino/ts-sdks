@@ -122,3 +122,16 @@ async function requestCredential<T>(
 export function randomChallenge(): Uint8Array<ArrayBuffer> {
 	return randomBytes(32);
 }
+
+/**
+ * Prompts once through `provider`, then answers every later request with that same assertion: the
+ * signatures it serializes for each candidate key come from the one prompt.
+ */
+export function replayFirstAssertion(provider: WebAuthnProvider): PasskeyProvider {
+	let assertion: ReturnType<PasskeyProvider['get']> | null = null;
+	return {
+		// Opening a passkey must never create one: a new address would look like lost funds.
+		create: () => Promise.reject(new Error('A passkey cannot be created while opening one.')),
+		get: async (challenge) => (assertion ??= provider.get(challenge)),
+	};
+}

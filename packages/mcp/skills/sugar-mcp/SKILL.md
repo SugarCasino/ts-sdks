@@ -12,30 +12,22 @@ This npm package ships only a pointer. The full Sugar skills live in `SugarCasin
 Read the full skill completely before configuring or using the Sugar MCP server:
 
 ```
-https://raw.githubusercontent.com/SugarCasino/agent-skills/d29f2b0a39468c83418f67bd32b9fef32706225c/skills/sugar-mcp/SKILL.md
+https://raw.githubusercontent.com/SugarCasino/agent-skills/5bd39a6d1a3cc78b9fd49762c1ce4449d8f75a2e/skills/sugar-mcp/SKILL.md
 ```
 
 Its links to `references/*.md` are relative to that URL. Fetch them from:
 
 ```
-https://raw.githubusercontent.com/SugarCasino/agent-skills/d29f2b0a39468c83418f67bd32b9fef32706225c/skills/sugar-mcp/references/<file>.md
+https://raw.githubusercontent.com/SugarCasino/agent-skills/5bd39a6d1a3cc78b9fd49762c1ce4449d8f75a2e/skills/sugar-mcp/references/<file>.md
 ```
 
-Browse the skill: https://github.com/SugarCasino/agent-skills/tree/d29f2b0a39468c83418f67bd32b9fef32706225c/skills/sugar-mcp
+Browse the skill: https://github.com/SugarCasino/agent-skills/tree/5bd39a6d1a3cc78b9fd49762c1ce4449d8f75a2e/skills/sugar-mcp
 
 ## Pinned commit
 
 - Each package release pins these URLs to the `SugarCasino/agent-skills` commit that was current when the release was versioned.
 - Fetch skills, references and linked skills from the same commit as the URLs in this file.
 - Resolve links to other skills relative to the fetched document URL.
-
-## Paired execution
-
-- Pass the paired address on the transaction network as `owner`.
-- The server checks the final transaction sender before opening approval.
-- Poll `get_execution_status` with the returned request ID.
-- The request keeps its original network.
-- Polling an `unconfirmed` submission retries receipt lookup without submitting again.
 
 ## Related links
 

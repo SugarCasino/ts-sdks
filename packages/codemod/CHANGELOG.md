@@ -1,5 +1,29 @@
 # @sugarcasino/codemod
 
+## 0.1.0-beta.4
+
+### Patch Changes
+
+- [#150](https://github.com/SugarCasino/ts-sdks/pull/150) [`dabeff4`](https://github.com/SugarCasino/ts-sdks/commit/dabeff47bd26a2cb0f0a257e4e7e0231bcf8acc2) - The READMEs match the published packages: the SDK lists its play-session types and the `NftV1Factory` and `NftV1` decoders, and the codemod no longer waits for its beta.
+
+## 0.1.0-beta.3
+
+### Patch Changes
+
+- [#146](https://github.com/SugarCasino/ts-sdks/pull/146) [`bd9da24`](https://github.com/SugarCasino/ts-sdks/commit/bd9da24741f28c493e5674ae51e2f2d11326e865) - Publish the migrations to the Codemod registry: the `sui-1-to-2` and `sui-2-to-3` workflows now pass the registry's package checks.
+
+## 0.1.0-beta.2
+
+### Patch Changes
+
+- [#129](https://github.com/SugarCasino/ts-sdks/pull/129) [`ead1c08`](https://github.com/SugarCasino/ts-sdks/commit/ead1c08f5ac41f2aab46615c9520fc2484d9f2f9) - Run the migrations on Codemod 2.1.2, as TypeScript workflows.
+
+  - Single files and directories both run through the migration workflow. The engine prints the progress, `--print` source and diagnostics on stderr.
+  - A run ends with the total change counts, such as `Output: {"changes":{"transaction-commands":2}}`.
+  - Migration results and diagnostics are unchanged.
+
+- [#131](https://github.com/SugarCasino/ts-sdks/pull/131) [`abb097e`](https://github.com/SugarCasino/ts-sdks/commit/abb097eddbc06eb198a20343389a0d0644c59120) - Update the Codemod engine to 2.2.1. Running the workflows with the `codemod` CLI directly now requires `codemod` 2.2 or later.
+
 ## 0.1.0-beta.1
 
 ### Patch Changes

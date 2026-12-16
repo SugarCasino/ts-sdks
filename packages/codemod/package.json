@@ -1,6 +1,6 @@
 {
 	"name": "@sugarcasino/codemod",
-	"version": "0.1.0-beta.1",
+	"version": "0.1.0-beta.4",
 	"description": "Source migrations for the Sugar TypeScript SDK workspace and Sui.",
 	"keywords": [
 		"codemod",
@@ -35,7 +35,6 @@
 	},
 	"scripts": {
 		"build": "pnpm run clean && tsdown",
-		"build:ci": "pnpm run build",
 		"clean": "rimraf dist",
 		"codegen:version": "node genversion.ts",
 		"test": "codemod workflow validate -w . && vitest run",
