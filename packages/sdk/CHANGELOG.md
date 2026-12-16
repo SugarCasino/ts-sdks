@@ -1,5 +1,11 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.9
+
+### Patch Changes
+
+- [#150](https://github.com/SugarCasino/ts-sdks/pull/150) [`dabeff4`](https://github.com/SugarCasino/ts-sdks/commit/dabeff47bd26a2cb0f0a257e4e7e0231bcf8acc2) - The READMEs match the published packages: the SDK lists its play-session types and the `NftV1Factory` and `NftV1` decoders, and the codemod no longer waits for its beta.
+
 ## 1.0.0-beta.8
 
 ### Patch Changes
