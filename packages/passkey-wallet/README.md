@@ -149,7 +149,7 @@ pnpm install
 pnpm --dir packages/passkey-wallet/demo dev
 ```
 
-Get testnet SUI for gas from the [Sui faucet](https://faucet.sui.io/).
+Get testnet SUI for gas from the [Sugar faucet](https://faucet.sugar.win/?network=testnet).
 
 ## Documentation
 

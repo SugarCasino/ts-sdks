@@ -79,7 +79,7 @@ export function App() {
 					<p>
 						Need testnet SUI for gas?{' '}
 						<a
-							href={`https://faucet.sui.io/?address=${account.address}`}
+							href={`https://faucet.sugar.win/?network=testnet&recipient=${account.address}`}
 							target="_blank"
 							rel="noreferrer"
 						>
