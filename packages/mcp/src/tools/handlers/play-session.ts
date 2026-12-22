@@ -13,7 +13,6 @@ import {
 	type ToolTextResult,
 } from '../../runtime/index.js';
 import { formatCoinBalance, toBaseUnits } from '../../utils/index.js';
-import { assertHostedApprovalSupport } from '../../wallet/index.js';
 import { createPlaySessionSigner, loadPlaySessionSigners } from '../../wallet/play-session-keys.js';
 import {
 	findLocalPlaySession,
@@ -142,9 +141,6 @@ export async function openPlaySessionTool(input: OpenPlaySessionInput): Promise<
 	const { config, client } = bundle;
 	const owner = await resolvePlaySessionOwner({ bundle });
 	const { network } = config;
-	if (mode === 'execute') {
-		assertHostedApprovalSupport(network);
-	}
 	const coins = input.coins.map(({ coinType, stakeLimit }) => {
 		const coin = coinMetadataForAmount({ config, coinType });
 		return {
@@ -328,9 +324,6 @@ async function controlPlaySession(
 	const mode = input.mode ?? 'build';
 	assertTrustedExecutionConfig({ mode, input });
 	const bundle = createSugarClient(getConfigInput(input));
-	if (mode === 'execute') {
-		assertHostedApprovalSupport(bundle.config.network);
-	}
 	const owner = await resolvePlaySessionOwner({ bundle });
 	const { core, sugar } = bundle.client;
 	const { playSession } = sugar.tx;

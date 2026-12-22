@@ -179,7 +179,7 @@ function transactionDescription(
 ): string {
 	const pairedApproval =
 		execution === 'paired-only'
-			? 'Execute requires a compatible approval site. The hosted site only approves games.'
+			? 'Execute requires a compatible approval site. The hosted site only approves games and play sessions.'
 			: 'Execute opens browser approval for the paired wallet.';
 	const playSessionExecution =
 		execution === 'standard-game'

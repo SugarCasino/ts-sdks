@@ -3,7 +3,7 @@
 
 import { rm } from 'node:fs/promises';
 import { normalizeSuiAddress, SUI_TYPE_ARG } from '@mysten/sui/utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as runtime from '../../../src/runtime/index.js';
 import {
 	buildCoinflipTransactionTool,
@@ -15,6 +15,7 @@ import {
 	resumePlaySessionTool,
 } from '../../../src/tools/handlers/index.js';
 import * as credentials from '../../../src/wallet/credentials.js';
+import * as wallet from '../../../src/wallet/index.js';
 import {
 	createPlaySessionSigner,
 	loadPlaySessionSigners,
@@ -257,13 +258,26 @@ describe('play session tools', () => {
 		);
 	});
 
-	it('asks for no wallet approval the hosted site cannot show', async () => {
-		setup();
+	it('asks the hosted site to approve an opening and a closing', async () => {
+		const { bundle, sugar } = setup();
+		mockGas(bundle, '0');
+		const bridge = vi.spyOn(wallet, 'createExecutionBridge').mockResolvedValue({
+			requestId: 'play-session-test',
+			approvalUrl: 'https://mcp.testnet.sugar.win/approval',
+		});
+		const hosted = { network: 'testnet', webOrigin: 'https://mcp.testnet.sugar.win' };
 		const execute = { mode: 'execute', network: 'testnet' } as const;
-		await expect(openPlaySessionTool({ ...execute, coins: [{ stakeLimit: 1 }] })).rejects.toThrow(
-			/hosted approval site/u,
-		);
-		await expect(closePlaySessionTool(execute)).rejects.toThrow(/hosted approval site/u);
+
+		mockAllowances(sugar, []);
+		await openPlaySessionTool({ ...execute, coins: [{ stakeLimit: 1 }] });
+		expect(bridge).toHaveBeenLastCalledWith(expect.objectContaining(hosted));
+
+		const [signer] = await loadPlaySessionSigners(keyScope);
+		assert(signer);
+		mockAllowances(sugar, [allowance(signer.toSuiAddress(), '1')]);
+		await closePlaySessionTool(execute);
+		expect(bridge).toHaveBeenCalledTimes(2);
+		expect(bridge).toHaveBeenLastCalledWith(expect.objectContaining(hosted));
 	});
 
 	it.each([
