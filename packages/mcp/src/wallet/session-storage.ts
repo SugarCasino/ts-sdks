@@ -239,6 +239,7 @@ export function signerFromPrivateKey(privateKey: string): Keypair {
 		case 'MLDSA65':
 		case 'MultiSig':
 		case 'Passkey':
+		case 'Secp384r1':
 		case 'ZkLogin':
 			throw new RangeError(`Unsupported Sui private-key scheme: ${scheme}.`);
 	}

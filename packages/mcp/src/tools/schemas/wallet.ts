@@ -78,7 +78,7 @@ export const connectionInputSchema = networkInputSchema
 			.boolean()
 			.optional()
 			.refine((open) => open !== false, {
-				message:
+				error:
 					'open: false is not supported here because the tool never returns the bridge URL. Run "sugar login --no-open" in a terminal to get the URL instead.',
 			})
 			.describe('The login/logout bridge page always opens in the browser. Only true is accepted.'),

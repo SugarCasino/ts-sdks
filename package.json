@@ -31,17 +31,17 @@
 		"@manypkg/cli": "^0.25.1",
 		"@manypkg/get-packages": "^3.1.0",
 		"husky": "^9.1.7",
-		"lint-staged": "^17.7.0",
-		"oxfmt": "^0.82.0",
-		"oxlint": "^1.97.0",
-		"oxlint-tsgolint": "^7.0.2009",
+		"lint-staged": "^17.7.1",
+		"oxfmt": "^0.83.0",
+		"oxlint": "^1.98.0",
+		"oxlint-tsgolint": "^7.1.2000",
 		"rimraf": "^6.1.5",
-		"turbo": "^2.11.14"
+		"turbo": "^2.11.17"
 	},
 	"devEngines": {
 		"packageManager": {
 			"name": "pnpm",
-			"version": "12.29.0",
+			"version": "12.30.1",
 			"onFail": "warn"
 		},
 		"runtime": {
@@ -50,5 +50,5 @@
 			"onFail": "warn"
 		}
 	},
-	"packageManager": "pnpm@12.29.0"
+	"packageManager": "pnpm@12.30.1"
 }

@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { parseChangesetFile } from '@changesets/parse';
 import { getPackagesSync } from '@manypkg/get-packages';
 
+// Agent instructions are never published, and a generated changelog fix ships with the next release.
+const NO_RELEASE_FILES = ['AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md'];
+
 const isNote = (file) => /^\.changeset\/[^/]+\.md$/u.test(file) && file !== '.changeset/README.md';
 
 export function checkChangesets(base, cwd = process.cwd()) {
@@ -62,8 +65,7 @@ export function checkChangesets(base, cwd = process.cwd()) {
 	const noteFiles = [];
 	function markAffected(file, inventory) {
 		const workspace = inventory.find(({ prefix }) => file.startsWith(prefix));
-		// A generated changelog fix ships with the next release; it needs no release of its own.
-		if (workspace == null || file === `${workspace.prefix}CHANGELOG.md`) {
+		if (workspace == null || NO_RELEASE_FILES.includes(file.slice(workspace.prefix.length))) {
 			return;
 		}
 		const owner = workspace.packageJson;
