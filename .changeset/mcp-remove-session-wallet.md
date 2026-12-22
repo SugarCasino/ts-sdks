@@ -14,3 +14,4 @@ Remove the funded local session wallet and its recovery phrase: play sessions re
 - `sugar_login` and `sugar_logout` run the installed CLI with the current Node.js instead of `npx`, and at most 8 at once. The CLI ignores `node_modules/.bin` directories in `PATH`.
 - Requests to a custom `providerUrl` no longer follow redirects, which could reach a private address.
 - Tool errors about wallet files no longer include the path of the home directory.
+- Installing the server no longer downloads React, `clsx` and `tailwind-merge`: the bundled App already contains them.
