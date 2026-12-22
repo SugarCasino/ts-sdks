@@ -1,5 +1,13 @@
 # @sugarcasino/passkey-wallet
 
+## 0.1.0-beta.3
+
+### Patch Changes
+
+- [#154](https://github.com/SugarCasino/ts-sdks/pull/154) [`458e3bd`](https://github.com/SugarCasino/ts-sdks/commit/458e3bd937cb6c61769fd9629d13dad406cc6173) - Raise the `@mysten/sui` peer dependency to `^3.2.0`, and update `@mysten/wallet-standard` to `^0.23.0` and `@noble/hashes` to `^2.5.1`.
+
+- [#152](https://github.com/SugarCasino/ts-sdks/pull/152) [`f5d5fc8`](https://github.com/SugarCasino/ts-sdks/commit/f5d5fc8ed63211effd421d42f736fd96c10a8f30) - The package homepage and the skill's documentation link point to the passkey wallet guide at https://sugar.win/docs/passkey-wallet. The README and demo send users to the Sugar faucet for testnet SUI.
+
 ## 0.1.0-beta.2
 
 ### Minor Changes
