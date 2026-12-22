@@ -93,15 +93,15 @@
 		"lint:fix": "pnpm run oxlint:fix && pnpm run oxfmt:fix"
 	},
 	"dependencies": {
-		"@modelcontextprotocol/ext-apps": "^2.0.4",
-		"@modelcontextprotocol/server": "^2.5.0",
+		"@modelcontextprotocol/ext-apps": "^2.2.0",
+		"@modelcontextprotocol/server": "^2.6.0",
 		"@mysten/bcs": "catalog:mysten",
 		"@mysten/sui": "catalog:mysten",
-		"@posthog/mcp": "^1.15.0",
+		"@posthog/mcp": "^1.16.2",
 		"@sugarcasino/sdk": "workspace:^",
 		"clsx": "catalog:frontend",
 		"open": "^11.0.4",
-		"posthog-node": "^6.9.0",
+		"posthog-node": "^6.13.1",
 		"react": "catalog:frontend",
 		"react-dom": "catalog:frontend",
 		"tailwind-merge": "catalog:frontend",
@@ -109,7 +109,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@modelcontextprotocol/client": "^2.5.0",
+		"@modelcontextprotocol/client": "^2.6.0",
 		"@tailwindcss/vite": "catalog:tooling",
 		"@types/node": "catalog:typescript",
 		"@types/react": "catalog:typescript",

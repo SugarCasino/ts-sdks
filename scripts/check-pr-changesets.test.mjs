@@ -168,6 +168,13 @@ void describe('Per-package Changesets policy', () => {
 		assert.deepEqual(f.check(), [`Missing a newly introduced changeset for "${display}".`]);
 	});
 
+	void it('excludes package agent instructions', (t) => {
+		const f = fixture(t);
+		f.write('packages/sdk/AGENTS.md', '# SDK agent instructions\n');
+		f.write('packages/sdk/CLAUDE.md', '# SDK agent instructions\n');
+		assert.deepEqual(f.check(), []);
+	});
+
 	void it('excludes a deleted nested private workspace', (t) => {
 		const f = fixture(t);
 		f.git('rm', '-r', path.dirname(path.dirname(exampleSource)));

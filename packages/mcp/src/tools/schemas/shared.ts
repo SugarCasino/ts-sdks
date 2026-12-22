@@ -56,7 +56,7 @@ export const standardGameExecutionWalletSchema = z
 export const suiObjectIdSchema = z
 	.string()
 	.min(1)
-	.refine(isValidSuiObjectId, { message: 'Expected a valid Sui object id.' });
+	.refine(isValidSuiObjectId, { error: 'Expected a valid Sui object id.' });
 
 export function requireTransactionFields({
 	input,

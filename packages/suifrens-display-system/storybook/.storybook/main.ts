@@ -47,6 +47,4 @@ export default defineMain({
 			],
 		},
 	],
-	// shortcut: TypeScript 7.0 has no docgen API; drop this and @typescript/typescript6 once the catalog reaches TypeScript 7.1.
-	typescript: { docgenSpecifier: '@typescript/typescript6' },
 });

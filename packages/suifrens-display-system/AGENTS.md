@@ -101,7 +101,6 @@ Accessory codegen runs directly with Node and uses [SVGO](https://github.com/svg
 - Fixed demos: use `preview.meta` without a component.
 - Hide Controls for fixed demos and catalogue docs.
 - Unit tests render a story with `Story.Component`, which applies the preview decorators.
-- Storybook docgen reads `@typescript/typescript6` (`typescript.docgenSpecifier` in `.storybook/main.ts`) because TypeScript 7.0 has no docgen API. Remove both once the catalog uses TypeScript 7.1.
 
 Browser tests:
 
