@@ -38,17 +38,14 @@ const publicToolNames = [
 	'build_sweethouse_redeem_request_transaction',
 	'build_soccer_transaction',
 	'build_wheel_transaction',
-	'fund_session_wallet',
 	'get_referral_commission',
 	'get_referral_level_up_usd_rewards',
 	'get_wallet_balances',
 	'list_wallet_coins',
 	'get_execution_status',
-	'get_session_wallet',
 	'get_connection_status',
 	'sugar_login',
 	'sugar_logout',
-	'setup_session_wallet',
 	'open_play_session',
 	'get_play_session',
 	'end_play_session',
@@ -128,9 +125,8 @@ describe('MCP server registration', () => {
 				expect(tool.description?.includes('opens browser approval for the paired wallet')).toBe(
 					!requiresCompatibleSite,
 				);
-				const supportsSessionWallet = !/^build_(nft|referral)_/u.test(tool.name);
-				expect(tool.description?.includes('sign and submit immediately')).toBe(
-					supportsSessionWallet,
+				expect(tool.description?.includes('play session key')).toBe(
+					/^build_(coinflip|keno|limbo|plinko|range|soccer|wheel)_/u.test(tool.name),
 				);
 			}
 
@@ -151,14 +147,6 @@ describe('MCP server registration', () => {
 			});
 			expect(readGameMetadataTool?._meta).toMatchObject({
 				ui: { resourceUri: SUGAR_MCP_APP_RESOURCE_URI },
-			});
-			const getSessionWalletTool = result.tools.find((tool) => tool.name === 'get_session_wallet');
-			expect(getSessionWalletTool).toMatchObject({
-				title: 'Get Session Wallet',
-				_meta: {
-					ui: { resourceUri: SUGAR_MCP_APP_RESOURCE_URI },
-					'ui/resourceUri': SUGAR_MCP_APP_RESOURCE_URI,
-				},
 			});
 			const listNftsTool = result.tools.find((tool) => tool.name === 'list_nfts');
 			expect(listNftsTool).toMatchObject({

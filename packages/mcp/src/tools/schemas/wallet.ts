@@ -4,7 +4,7 @@
 import { z } from 'zod/v4';
 import { HEX_16_BYTE_PATTERN } from '../../utils/crypto.js';
 import { networkInputSchema, readInputSchema } from './config.js';
-import { coinTypeSchema, sessionWalletIdBaseSchema } from './shared.js';
+import { coinTypeSchema } from './shared.js';
 
 export const DEFAULT_WALLET_COIN_PAGE_SIZE = 50;
 const MAX_WALLET_COIN_PAGE_SIZE = 100;
@@ -17,18 +17,13 @@ const walletOwnerSchema = z
 	.optional()
 	.describe('Optional Sui address or SuiNS name. Defaults to the connected MCP wallet.');
 
-const sessionWalletIdSchema = sessionWalletIdBaseSchema.describe(
-	'Optional ID of the named local session wallet. Defaults to the first wallet when used by a session-wallet tool.',
-);
-
 export const getWalletBalancesInputSchema = readInputSchema
-	.extend({ owner: walletOwnerSchema, sessionWalletId: sessionWalletIdSchema })
+	.extend({ owner: walletOwnerSchema })
 	.strict();
 
 export const listWalletCoinsInputSchema = readInputSchema
 	.extend({
 		owner: walletOwnerSchema,
-		sessionWalletId: sessionWalletIdSchema,
 		coinType: coinTypeSchema,
 		cursor: z
 			.string()
@@ -85,22 +80,7 @@ export const connectionInputSchema = networkInputSchema
 	})
 	.strict();
 
-export const sessionWalletInputSchema = networkInputSchema
-	.extend({
-		sessionWalletId: sessionWalletIdSchema,
-	})
-	.strict();
-
-/** Unlike setup and funding, reading the session wallet fetches balances from the provider. */
-export const getSessionWalletInputSchema = readInputSchema
-	.extend({
-		sessionWalletId: sessionWalletIdSchema,
-	})
-	.strict();
-
 export type GetWalletBalancesInput = z.input<typeof getWalletBalancesInputSchema>;
 export type ListWalletCoinsInput = z.input<typeof listWalletCoinsInputSchema>;
 export type GetExecutionStatusInput = z.input<typeof getExecutionStatusInputSchema>;
 export type ConnectionInput = z.input<typeof connectionInputSchema>;
-export type SessionWalletInput = z.input<typeof sessionWalletInputSchema>;
-export type GetSessionWalletInput = z.input<typeof getSessionWalletInputSchema>;

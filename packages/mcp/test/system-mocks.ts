@@ -31,7 +31,7 @@ export const spawnCommand = vi.fn<
 		options: object,
 	) => {
 		pid: number;
-		on: () => void;
+		on: (event: string, listener: () => void) => void;
 		unref: () => void;
 	}
 >(() => {

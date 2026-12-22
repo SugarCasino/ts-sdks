@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -11,6 +12,7 @@ import {
 	registerSugarTools,
 	withToolErrors,
 } from '../../src/server/tool-registration.js';
+import { testHome } from '../system-mocks.js';
 
 const appToolMeta = {
 	ui: {
@@ -31,12 +33,9 @@ const registeredToolNames = [
 	'get_wallet_balances',
 	'list_wallet_coins',
 	'get_execution_status',
-	'get_session_wallet',
-	'fund_session_wallet',
 	'get_connection_status',
 	'sugar_login',
 	'sugar_logout',
-	'setup_session_wallet',
 	'get_referral_commission',
 	'get_referral_level_up_usd_rewards',
 	'build_referral_commission_claim_transaction',
@@ -65,7 +64,6 @@ const transactionToolAnnotations = {
 };
 
 const appToolNames = [
-	'get_session_wallet',
 	'get_execution_status',
 	'get_wallet_balances',
 	'list_wallet_coins',
@@ -99,8 +97,6 @@ const nonAppToolNames = [
 	'pause_play_session',
 	'resume_play_session',
 	'close_play_session',
-	'setup_session_wallet',
-	'fund_session_wallet',
 	'sugar_login',
 	'sugar_logout',
 	'get_connection_status',
@@ -203,5 +199,15 @@ describe('MCP tool registration', () => {
 				'Check required fields, network, coin type, and SDK config overrides.',
 			],
 		});
+	});
+
+	it('keeps the home directory out of wallet file errors', async () => {
+		const file = join(testHome, '.sugar-mcp', 'credentials.json');
+		const result = await withToolErrors(() =>
+			Promise.reject(new Error(`EACCES: permission denied, open '${file}'`)),
+		)({});
+
+		expect(JSON.stringify(result)).not.toContain(testHome);
+		expect(result.content[0]?.text).toContain('~/.sugar-mcp');
 	});
 });

@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod/v4';
-import { coinflipInputSchema } from '../../../src/tools/schemas/games.js';
 import {
 	buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema,
 	buildSweetHouseDepositTransactionInputSchema,
@@ -15,20 +13,17 @@ const owner = testAddress('a');
 const requestId = testAddress('b');
 
 describe('SweetHouse input schemas', () => {
-	it.each([
-		// Only standard games have a play session entry.
-		{ schema: coinflipInputSchema, wallets: ['connected', 'session', 'play-session'] },
-		{ schema: buildSweetHouseDepositTransactionInputSchema, wallets: ['connected', 'session'] },
-	])('publishes the shared execution wallet defaults and constraints', ({ schema, wallets }) => {
-		const properties = z.toJSONSchema(schema, { io: 'input' }).properties;
-		expect(properties).toMatchObject({
-			executionWallet: { enum: wallets, default: 'connected' },
-			sessionWalletId: { format: 'uuid' },
-		});
-		expect(schema.parse({ mode: 'read-only' }).executionWallet).toBe('connected');
-		expect(schema.safeParse({ mode: 'read-only', sessionWalletId: 'invalid' }).success).toBe(false);
-		expect(schema.safeParse({ mode: 'read-only', unknownKey: true }).success).toBe(false);
+	it('has no local wallet to execute with', () => {
+		expect(
+			buildSweetHouseDepositTransactionInputSchema.safeParse({
+				mode: 'read-only',
+				executionWallet: 'play-session',
+			}).error?.issues,
+		).toContainEqual(
+			expect.objectContaining({ code: 'unrecognized_keys', keys: ['executionWallet'] }),
+		);
 	});
+
 	it('requires deposit amount unless read-only planning is requested', () => {
 		expect(buildSweetHouseDepositTransactionInputSchema.parse({ mode: 'read-only' }).mode).toBe(
 			'read-only',

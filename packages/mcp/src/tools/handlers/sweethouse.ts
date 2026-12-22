@@ -76,11 +76,9 @@ function sweetHousePlan({
 }
 
 async function buildSweetHouseTransactionTool({
-	action,
 	input,
 	prepareTransaction,
 }: {
-	action: SweetHouseAction;
 	input: SweetHouseInput;
 	prepareTransaction: (bundle: SugarClientBundle) => Promise<{
 		transaction: Transaction;
@@ -94,27 +92,11 @@ async function buildSweetHouseTransactionTool({
 
 	assertTrustedExecutionConfig({ mode, input });
 	const bundle = createSugarClient(getConfigInput(input));
-	if (mode === 'execute' && input.executionWallet !== 'session') {
+	if (mode === 'execute') {
 		assertHostedApprovalSupport(bundle.config.network);
 	}
 	const { transaction, context } = await prepareTransaction(bundle);
-	return finishTransaction({
-		mode,
-		transaction,
-		bundle,
-		context,
-		session:
-			input.executionWallet === 'session'
-				? {
-						walletId: input.sessionWalletId,
-						packageName: getSugarPackageId({ config: bundle.config, pkg: 'core' }),
-						module: 'sweethouse',
-						functionName: SWEETHOUSE_FUNCTIONS[action],
-						houseArgument: 0,
-						transferResult: action === 'deposit',
-					}
-				: undefined,
-	});
+	return finishTransaction({ mode, transaction, bundle, context });
 }
 
 function buildSweetHouseAmountTransaction(
@@ -122,15 +104,10 @@ function buildSweetHouseAmountTransaction(
 	action: 'deposit' | 'redeem-request',
 ): Promise<ToolTextResult> {
 	return buildSweetHouseTransactionTool({
-		action,
 		input,
 		prepareTransaction: async (bundle) => {
 			const coin = coinMetadataForAmount({ config: bundle.config, coinType: input.coinType });
-			const owner = await resolveTransactionOwner({
-				input,
-				bundle,
-				operation: 'SweetHouse transactions',
-			});
+			const owner = await resolveTransactionOwner({ input, bundle });
 			const stakeDisplay = toCurrencyAmountText({ value: input.amount, fieldName: 'amount' });
 			const amount = toBaseUnits({
 				value: stakeDisplay,
@@ -204,16 +181,11 @@ export async function buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionT
 
 	const requestId = requireString({ value: input.requestId, fieldName: 'requestId' });
 	return buildSweetHouseTransactionTool({
-		action: 'claim-own-redeem-request-after-delay',
 		input,
 		prepareTransaction: async (bundle) => {
 			const coin = resolveCoinMetadata({ config: bundle.config, coinType: input.coinType });
 			const transaction = bundle.client.sugar.tx.sweetHouse.claimOwnRedeemRequestAfterDelay({
-				owner: await resolveTransactionOwner({
-					input,
-					bundle,
-					operation: 'SweetHouse transactions',
-				}),
+				owner: await resolveTransactionOwner({ input, bundle }),
 				coinType: coin.coinType,
 				requestId,
 				gasBudget: input.gasBudget,

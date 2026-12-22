@@ -19,7 +19,7 @@ export function assertHostedApprovalSupport(network: SugarNetwork): void {
 	const hostname = new URL(resolveWebOrigin({ network })).hostname.replace(/\.$/u, '');
 	if (HOSTED_WEB_HOSTNAMES.has(hostname)) {
 		throw new Error(
-			'The hosted approval site supports game transactions only. Use "build" or "dry-run" mode for this action, or configure a compatible approval site.',
+			'The hosted approval site supports game and play session transactions only. Use "build" or "dry-run" mode for this action, or configure a compatible approval site.',
 		);
 	}
 }

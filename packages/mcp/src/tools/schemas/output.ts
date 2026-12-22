@@ -33,7 +33,6 @@ export const toolOutputSchema = z.looseObject({
 	sweethouse: unknownJsonSchema.optional(),
 	wallet: unknownJsonSchema.optional(),
 	connection: unknownJsonSchema.optional(),
-	sessionWallet: unknownJsonSchema.optional(),
 	playSession: unknownJsonSchema.optional(),
 	execution: unknownJsonSchema.optional(),
 	errors: z.array(z.string()).optional(),

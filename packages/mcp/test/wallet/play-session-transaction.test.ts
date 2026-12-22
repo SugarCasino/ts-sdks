@@ -6,7 +6,7 @@ import { normalizeSuiAddress, toBase64 } from '@mysten/sui/utils';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_GAS_BUDGET_MIST } from '@sugarcasino/sdk/utils';
 import { createSugarClient } from '../../src/runtime/client.js';
-import { verifiedPlaySessionBytes } from '../../src/wallet/session-transaction.js';
+import { verifiedPlaySessionBytes } from '../../src/wallet/play-session-transaction.js';
 
 const sender = normalizeSuiAddress('0x7');
 const gamePackage = normalizeSuiAddress('0x42');

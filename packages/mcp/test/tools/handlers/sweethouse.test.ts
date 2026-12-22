@@ -23,13 +23,8 @@ beforeEach(() => {
 });
 
 describe('SweetHouse transaction tools', () => {
-	it.each([
-		{ executionWallet: 'session' as const, config: {} },
-		{ executionWallet: 'session' as const, providerUrl: 'https://example.test' },
-		{ executionWallet: 'connected' as const, config: {} },
-		{ executionWallet: 'connected' as const, providerUrl: 'https://example.test' },
-	])(
-		'rejects execute overrides for the $executionWallet wallet before wallet access or network activity',
+	it.each([{ config: {} }, { providerUrl: 'https://example.test' }])(
+		'rejects execute overrides before wallet access or network activity',
 		async (override) => {
 			await expect(
 				buildSweetHouseDepositTransactionTool({

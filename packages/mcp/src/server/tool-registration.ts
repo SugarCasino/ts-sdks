@@ -34,7 +34,6 @@ import {
 	configIdInputSchema,
 	connectionInputSchema,
 	endPlaySessionTool,
-	fundSessionWalletTool,
 	getConnectionStatusTool,
 	getExecutionStatusInputSchema,
 	getExecutionStatusTool,
@@ -43,8 +42,6 @@ import {
 	getReferralCommissionTool,
 	getReferralLevelUpUsdRewardsInputSchema,
 	getReferralLevelUpUsdRewardsTool,
-	getSessionWalletInputSchema,
-	getSessionWalletTool,
 	getWalletBalancesInputSchema,
 	getWalletBalancesTool,
 	kenoInputSchema,
@@ -67,8 +64,6 @@ import {
 	readGameMetadataTool,
 	readInputSchema,
 	resumePlaySessionTool,
-	sessionWalletInputSchema,
-	setupSessionWalletTool,
 	soccerInputSchema,
 	sugarLoginTool,
 	sugarLogoutTool,
@@ -76,6 +71,7 @@ import {
 } from '../tools/index.js';
 import { TOOL_NAMES } from '../tools/names.js';
 import { isNonArrayRecord } from '../utils/record.js';
+import { SUGAR_MCP_DATA_DIRECTORY, SUGAR_MCP_DATA_DIRECTORY_LABEL } from '../wallet/storage.js';
 
 export const readOnlyToolAnnotations = {
 	readOnlyHint: true,
@@ -97,11 +93,10 @@ const transactionToolAnnotations = {
 	openWorldHint: true,
 } satisfies ToolAnnotations;
 
+/** The error for a tool result, which never names the user's home directory. */
 function errorText(error: unknown): string {
-	if (error instanceof Error) {
-		return `${error.name}: ${error.message}`;
-	}
-	return String(error);
+	const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+	return text.replaceAll(SUGAR_MCP_DATA_DIRECTORY, SUGAR_MCP_DATA_DIRECTORY_LABEL);
 }
 
 type ToolErrorResult = {
@@ -180,54 +175,20 @@ function defineTool<TInput>(definition: ToolDefinition<TInput>) {
 
 function transactionDescription(
 	action: string,
-	execution: 'standard-game' | 'game' | 'sweethouse' | 'paired-only' = 'game',
+	execution: 'standard-game' | 'game' | 'paired-only' = 'game',
 ): string {
 	const pairedApproval =
-		execution === 'game' || execution === 'standard-game'
-			? 'Paired execute opens browser approval for the paired wallet.'
-			: 'Paired execute requires a compatible approval site. The hosted site only approves games.';
-	const sessionExecution =
 		execution === 'paired-only'
-			? ''
-			: ' In execute mode, set executionWallet to "session" to sign and submit immediately with the local session wallet.';
+			? 'Execute requires a compatible approval site. The hosted site only approves games and play sessions.'
+			: 'Execute opens browser approval for the paired wallet.';
 	const playSessionExecution =
 		execution === 'standard-game'
-			? ' Set it to "play-session" to sign with the local play session key, which stakes from the paired wallet within the limits approved with open_play_session.'
+			? ' Set executionWallet to "play-session" to sign immediately with the local play session key instead, which stakes from the paired wallet within the limits approved with open_play_session.'
 			: '';
-	return `Prepare the ${action} transaction. Build returns unsigned bytes, dry-run simulates, and read-only describes the inputs. ${pairedApproval}${sessionExecution}${playSessionExecution}`;
+	return `Prepare the ${action} transaction. Build returns unsigned bytes, dry-run simulates, and read-only describes the inputs. ${pairedApproval}${playSessionExecution}`;
 }
 
 const toolDefinitions = [
-	defineTool({
-		name: TOOL_NAMES.setupSessionWallet,
-		title: 'Set Up Session Wallet',
-		description:
-			'Open a local, user-only setup page to create or recover a persistent session wallet. Recovery phrases never pass through MCP.',
-		inputSchema: sessionWalletInputSchema,
-		annotations: { ...transactionToolAnnotations, destructiveHint: false },
-		handler: setupSessionWalletTool,
-		isAppTool: false,
-	}),
-	defineTool({
-		name: TOOL_NAMES.fundSessionWallet,
-		title: 'Fund Session Wallet',
-		description:
-			'Open a prefilled browser transfer form to fund the local session wallet from the paired wallet.',
-		inputSchema: sessionWalletInputSchema,
-		annotations: transactionToolAnnotations,
-		handler: fundSessionWalletTool,
-		isAppTool: false,
-	}),
-	defineTool({
-		name: TOOL_NAMES.getSessionWallet,
-		title: 'Get Session Wallet',
-		description:
-			'Read the persistent local session wallet address, balances, and a wallet-funding QR code without exposing its private key.',
-		inputSchema: getSessionWalletInputSchema,
-		annotations: networkReadToolAnnotations,
-		handler: getSessionWalletTool,
-		isAppTool: true,
-	}),
 	defineTool({
 		name: TOOL_NAMES.openPlaySession,
 		title: 'Open Play Session',
@@ -423,7 +384,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseDepositTransaction,
 		title: 'Build SweetHouse Deposit',
-		description: transactionDescription('SweetHouse public pool deposit', 'sweethouse'),
+		description: transactionDescription('SweetHouse public pool deposit', 'paired-only'),
 		inputSchema: buildSweetHouseDepositTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseDepositTransactionTool,
@@ -432,7 +393,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseRedeemRequestTransaction,
 		title: 'Build SweetHouse Redeem Request',
-		description: transactionDescription('SweetHouse redeem request', 'sweethouse'),
+		description: transactionDescription('SweetHouse redeem request', 'paired-only'),
 		inputSchema: buildSweetHouseRedeemRequestTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseRedeemRequestTransactionTool,
@@ -443,7 +404,7 @@ const toolDefinitions = [
 		title: 'Build SweetHouse Delayed Redeem Claim',
 		description: transactionDescription(
 			'SweetHouse delayed self-claim for a redeem request',
-			'sweethouse',
+			'paired-only',
 		),
 		inputSchema: buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema,
 		annotations: transactionToolAnnotations,

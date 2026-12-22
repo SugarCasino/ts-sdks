@@ -13,15 +13,15 @@ describe('MCP frontend origin', () => {
 		expect(() => {
 			assertHostedApprovalSupport('mainnet');
 		}).toThrow(
-			/^The hosted approval site supports game transactions only\. Use "build" or "dry-run" mode/u,
+			/^The hosted approval site supports game and play session transactions only\. Use "build" or "dry-run" mode/u,
 		);
 		expect(() => {
 			assertHostedApprovalSupport('testnet');
-		}).toThrow(/supports game transactions only/u);
+		}).toThrow(/supports game and play session transactions only/u);
 		vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', 'https://mcp.sugar.win/approval');
 		expect(() => {
 			assertHostedApprovalSupport('testnet');
-		}).toThrow(/supports game transactions only/u);
+		}).toThrow(/supports game and play session transactions only/u);
 		vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', 'https://wallet.example.test');
 		expect(() => {
 			assertHostedApprovalSupport('testnet');
@@ -34,7 +34,7 @@ describe('MCP frontend origin', () => {
 			vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', webUrl);
 			expect(() => {
 				assertHostedApprovalSupport('mainnet');
-			}).toThrow(/supports game transactions only/u);
+			}).toThrow(/supports game and play session transactions only/u);
 		},
 	);
 

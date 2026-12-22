@@ -1,74 +1,77 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { delimiter, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import packageJson from '../../package.json' with { type: 'json' };
-import { runSugarCommand } from '../../src/utils/command.js';
+import {
+	MAX_RUNNING_COMMANDS,
+	runSugarCommand,
+	withoutPackageBinaries,
+} from '../../src/utils/command.js';
 import { spawnCommand, testHome } from '../system-mocks.js';
 
+/** Mocks the next spawned command and returns a function that ends it. */
+function mockCommand(event: 'error' | 'exit' = 'exit') {
+	const listeners = new Map<string, () => void>();
+	const unref = vi.fn<() => void>();
+	spawnCommand.mockReturnValueOnce({
+		pid: 1234,
+		on: (name, listener) => {
+			listeners.set(name, listener);
+		},
+		unref,
+	});
+	return { unref, end: () => listeners.get(event)?.() };
+}
+
 describe('runSugarCommand', () => {
-	it('starts the current MCP package version with npx', () => {
-		const on = vi.fn<() => void>();
-		const unref = vi.fn<() => void>();
-		spawnCommand.mockReturnValueOnce({
-			pid: 1234,
-			on,
-			unref,
-		});
+	it('runs the installed CLI with the current Node.js, not a command found in PATH', () => {
+		const { unref, end } = mockCommand();
 
 		const result = runSugarCommand('login', '--network', 'testnet');
-		const packageSpec = `@sugarcasino/mcp@${packageJson.version}`;
+		end();
 
-		expect(spawnCommand).toHaveBeenCalledWith(
-			'npx',
-			['-y', packageSpec, 'login', '--network', 'testnet'],
-			expect.objectContaining({
-				detached: true,
-				stdio: 'ignore',
-			}),
+		expect(spawnCommand).toHaveBeenLastCalledWith(
+			process.execPath,
+			[expect.stringMatching(/[\\/]dist[\\/]bin\.mjs$/u), 'login', '--network', 'testnet'],
+			{ cwd: testHome, detached: true, stdio: 'ignore' },
 		);
-		expect(on).toHaveBeenCalledWith('error', expect.any(Function));
-		expect(unref).toHaveBeenCalled();
+		expect(unref).toHaveBeenCalledOnce();
 		expect(result).toEqual({
-			command: `npx -y ${packageSpec} login --network testnet`,
+			command: `npx -y @sugarcasino/mcp@${packageJson.version} login --network testnet`,
 			pid: 1234,
 		});
 	});
 
-	it('drops npm settings inherited from a parent npx', () => {
-		spawnCommand.mockReturnValueOnce({
-			pid: 1,
-			on: vi.fn<() => void>(),
-			unref: vi.fn<() => void>(),
-		});
-		vi.stubEnv('npm_config_registry', 'http://127.0.0.1:9/');
-		vi.stubEnv('NPM_CONFIG_USERCONFIG', '/tmp/project/.npmrc');
-		vi.stubEnv('SUGAR_MCP_TELEMETRY', '0');
-		try {
-			runSugarCommand('login');
-		} finally {
-			vi.unstubAllEnvs();
-		}
+	it.each(['exit', 'error'] as const)(
+		'refuses a command past the limit until one ends with %s',
+		(event) => {
+			const commands = Array.from({ length: MAX_RUNNING_COMMANDS }, () => {
+				const command = mockCommand(event);
+				runSugarCommand('login');
+				return command;
+			});
 
-		const options = spawnCommand.mock.lastCall?.[2];
-		expect(options).not.toHaveProperty(['env', 'npm_config_registry']);
-		expect(options).not.toHaveProperty(['env', 'NPM_CONFIG_USERCONFIG']);
-		expect(options).toHaveProperty(['env', 'SUGAR_MCP_TELEMETRY'], '0');
-	});
+			expect(() => runSugarCommand('login')).toThrow(/Too many Sugar login or logout requests/u);
+			commands[0]!.end();
+			commands.push(mockCommand(event));
+			expect(() => runSugarCommand('login')).not.toThrow();
 
-	it('runs npx from the home directory instead of the inherited working directory', () => {
-		spawnCommand.mockReturnValueOnce({
-			pid: 1,
-			on: vi.fn<() => void>(),
-			unref: vi.fn<() => void>(),
-		});
+			for (const { end } of commands) {
+				end();
+			}
+		},
+	);
+});
 
-		runSugarCommand('logout');
+describe('withoutPackageBinaries', () => {
+	it('drops only the node_modules/.bin directories', () => {
+		const kept = [join('/usr', 'bin'), join('/home', 'user', '.bin'), join('/opt', 'node_modules')];
+		const project = join('/project', 'node_modules', '.bin');
 
-		expect(spawnCommand).toHaveBeenCalledWith(
-			'npx',
-			expect.any(Array),
-			expect.objectContaining({ cwd: testHome }),
+		expect(withoutPackageBinaries([project, ...kept, project].join(delimiter))).toBe(
+			kept.join(delimiter),
 		);
 	});
 });
