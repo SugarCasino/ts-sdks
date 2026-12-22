@@ -8,8 +8,8 @@ packages:
 catalogs:
   cryptography:
     '@noble/ciphers': ^2.5.0
-    '@noble/curves': ^2.5.0
-    '@noble/hashes': ^2.5.0
+    '@noble/curves': ^2.5.1
+    '@noble/hashes': ^2.5.1
     '@scure/base': ^2.4.0
     '@scure/bip39': ^2.5.0
   frontend:
@@ -36,7 +36,7 @@ catalogs:
     'happy-dom': ^21.0.4
     'react-doctor': ^0.9.23
     'tailwindcss': ^4.3.5
-    'tsdown': ^0.23.10
+    'tsdown': ^0.23.11
     'vite': ^8.4.4
     'vitest': ^5.1.2
     'yargs': ^18.2.1
