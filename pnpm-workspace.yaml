@@ -9,7 +9,6 @@ catalogs:
   cryptography:
     '@noble/curves': ^2.5.1
     '@noble/hashes': ^2.5.1
-    '@scure/base': ^2.4.0
   frontend:
     'clsx': ^2.1.1
     'idb-keyval': ^6.3.0
