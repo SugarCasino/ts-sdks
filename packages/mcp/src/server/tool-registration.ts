@@ -71,6 +71,7 @@ import {
 } from '../tools/index.js';
 import { TOOL_NAMES } from '../tools/names.js';
 import { isNonArrayRecord } from '../utils/record.js';
+import { SUGAR_MCP_DATA_DIRECTORY } from '../wallet/storage.js';
 
 export const readOnlyToolAnnotations = {
 	readOnlyHint: true,
@@ -92,11 +93,10 @@ const transactionToolAnnotations = {
 	openWorldHint: true,
 } satisfies ToolAnnotations;
 
+/** The error for a tool result, which never names the user's home directory. */
 function errorText(error: unknown): string {
-	if (error instanceof Error) {
-		return `${error.name}: ${error.message}`;
-	}
-	return String(error);
+	const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+	return text.replaceAll(SUGAR_MCP_DATA_DIRECTORY, '~/.sugar-mcp');
 }
 
 type ToolErrorResult = {

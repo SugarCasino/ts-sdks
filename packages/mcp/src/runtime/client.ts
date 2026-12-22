@@ -72,6 +72,8 @@ export function createSugarClient(input: SugarMcpConfigInput = {}): SugarClientB
 	const baseClient = new SuiGrpcClient({
 		baseUrl: providerUrl,
 		network,
+		// A public provider could otherwise redirect requests to a private address.
+		fetchInit: { redirect: 'error' },
 	});
 	const client = baseClient.$extend(
 		sugar({

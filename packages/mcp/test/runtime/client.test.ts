@@ -353,3 +353,24 @@ describe('session execution', () => {
 		});
 	});
 });
+
+describe('provider redirects', () => {
+	it('does not follow a redirect from the provider', async () => {
+		const fetchMock = vi
+			.spyOn(globalThis, 'fetch')
+			.mockRejectedValue(new TypeError('unexpected redirect'));
+		try {
+			const { client } = createSugarClient({
+				network: 'testnet',
+				providerUrl: 'https://rpc.example.com',
+			});
+			await expect(client.core.getBalance({ owner })).rejects.toThrow(/redirect/u);
+			expect(fetchMock).toHaveBeenCalledWith(
+				expect.stringContaining('https://rpc.example.com'),
+				expect.objectContaining({ redirect: 'error' }),
+			);
+		} finally {
+			fetchMock.mockRestore();
+		}
+	});
+});

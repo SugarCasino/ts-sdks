@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -11,6 +12,7 @@ import {
 	registerSugarTools,
 	withToolErrors,
 } from '../../src/server/tool-registration.js';
+import { testHome } from '../system-mocks.js';
 
 const appToolMeta = {
 	ui: {
@@ -197,5 +199,15 @@ describe('MCP tool registration', () => {
 				'Check required fields, network, coin type, and SDK config overrides.',
 			],
 		});
+	});
+
+	it('keeps the home directory out of wallet file errors', async () => {
+		const file = join(testHome, '.sugar-mcp', 'credentials.json');
+		const result = await withToolErrors(() =>
+			Promise.reject(new Error(`EACCES: permission denied, open '${file}'`)),
+		)({});
+
+		expect(JSON.stringify(result)).not.toContain(testHome);
+		expect(result.content[0]?.text).toContain('~/.sugar-mcp');
 	});
 });
