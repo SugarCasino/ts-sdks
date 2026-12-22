@@ -8,7 +8,12 @@ import { dirname, join } from 'node:path';
 import { randomUuid } from '../utils/crypto.js';
 import { isMissingFileError } from '../utils/fs.js';
 
-export const SUGAR_MCP_DATA_DIRECTORY: string = join(homedir(), '.sugar-mcp');
+const DATA_DIRECTORY_NAME = '.sugar-mcp';
+
+export const SUGAR_MCP_DATA_DIRECTORY: string = join(homedir(), DATA_DIRECTORY_NAME);
+
+/** How messages name the directory: tool results never carry the user's home path. */
+export const SUGAR_MCP_DATA_DIRECTORY_LABEL: string = `~/${DATA_DIRECTORY_NAME}`;
 
 export async function ensureSugarMcpDataDirectory(): Promise<string> {
 	await mkdir(SUGAR_MCP_DATA_DIRECTORY, { recursive: true, mode: 0o700 });

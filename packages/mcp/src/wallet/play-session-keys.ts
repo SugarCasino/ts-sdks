@@ -11,14 +11,16 @@ import {
 	ensureSugarMcpDataDirectory,
 	readWalletJson,
 	SUGAR_MCP_DATA_DIRECTORY,
+	SUGAR_MCP_DATA_DIRECTORY_LABEL,
 	writeWalletJson,
 } from './storage.js';
 
-/** Owner-only file, like the other files of the data directory. */
-const PLAY_SESSION_KEYS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'play-session-keys.json');
+const PLAY_SESSION_KEYS_FILE_NAME = 'play-session-keys.json';
 
-/** How messages name the file: tool results never carry the user's home path. */
-const PLAY_SESSION_KEYS_LABEL = '~/.sugar-mcp/play-session-keys.json';
+/** Owner-only file, like the other files of the data directory. */
+const PLAY_SESSION_KEYS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, PLAY_SESSION_KEYS_FILE_NAME);
+
+const PLAY_SESSION_KEYS_LABEL = `${SUGAR_MCP_DATA_DIRECTORY_LABEL}/${PLAY_SESSION_KEYS_FILE_NAME}`;
 
 /** Removing the file would lose keys that still hold gas, so recovery is a restore. */
 const INVALID_KEYS_MESSAGE = `Invalid play session keys in ${PLAY_SESSION_KEYS_LABEL}. Restore the file before retrying.`;

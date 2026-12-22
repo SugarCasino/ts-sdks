@@ -16,7 +16,8 @@ import {
 	writeWalletJson,
 } from './storage.js';
 
-const CREDENTIALS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, 'credentials.json');
+const CREDENTIALS_FILE_NAME = 'credentials.json';
+const CREDENTIALS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, CREDENTIALS_FILE_NAME);
 
 const credentialsMutex = new FileMutex(join(SUGAR_MCP_DATA_DIRECTORY, 'credentials-lock.sqlite'));
 
@@ -99,7 +100,7 @@ async function readCredentials({ forUpdate = false } = {}): Promise<StoredCreden
 	if (!isRecognizedCredentials(stored)) {
 		if (forUpdate) {
 			throw new Error(
-				'Invalid connected wallet metadata. Restore credentials.json before retrying.',
+				`Invalid connected wallet metadata. Restore ${CREDENTIALS_FILE_NAME} before retrying.`,
 			);
 		}
 		return emptyCredentials();
