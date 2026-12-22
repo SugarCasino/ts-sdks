@@ -1,5 +1,13 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.10
+
+### Patch Changes
+
+- [#154](https://github.com/SugarCasino/ts-sdks/pull/154) [`458e3bd`](https://github.com/SugarCasino/ts-sdks/commit/458e3bd937cb6c61769fd9629d13dad406cc6173) - Raise the `@mysten/sui` peer dependency to `^3.2.0` and update `@noble/hashes` to `^2.5.1`.
+
+- [#155](https://github.com/SugarCasino/ts-sdks/pull/155) [`30b548c`](https://github.com/SugarCasino/ts-sdks/commit/30b548ce3b34ec87c0a6e68070dab37c609b524c) - Use the upgraded Pyth SUI and USDC price objects on mainnet, as the mainnet contracts require.
+
 ## 1.0.0-beta.9
 
 ### Patch Changes
