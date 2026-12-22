@@ -1,8 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { fromHex } from '@mysten/sui/utils';
+import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
 
 export const EXECUTION_REQUEST_ID_BYTES = 16;
 export const WALLET_STATE_TOKEN_BYTES = 32;
@@ -35,7 +36,7 @@ export function sameState(left: string, right: string): boolean {
 }
 
 export function randomHex(byteLength: number): string {
-	return randomBytes(byteLength).toString('hex');
+	return bytesToHex(randomBytes(byteLength));
 }
 
 export function randomUuid(): string {

@@ -97,6 +97,7 @@
 		"@modelcontextprotocol/server": "^2.6.0",
 		"@mysten/bcs": "catalog:mysten",
 		"@mysten/sui": "catalog:mysten",
+		"@noble/hashes": "catalog:cryptography",
 		"@posthog/mcp": "^1.16.2",
 		"@sugarcasino/sdk": "workspace:^",
 		"clsx": "catalog:frontend",
