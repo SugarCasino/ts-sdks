@@ -21,8 +21,6 @@ import type {
 } from '../types/index.js';
 import { DEFAULT_GAS_BUDGET_MIST } from '../utils/constants.js';
 
-const MAX_U64 = 2n ** 64n - 1n;
-
 /** Generated `play_v2` helper: shared bet arguments, then the game's own arguments. */
 type StandardGamePlay<TGameArgs extends ReadonlyArray<unknown>> = (options: {
 	package?: string;
@@ -56,6 +54,17 @@ type StandardGamePlayWithSession<TGameArgs extends ReadonlyArray<unknown>> = (op
 	];
 	typeArguments: [string];
 }) => (tx: Transaction) => TransactionResult;
+
+/** A standard game's bet options with its generated calls and its own Move arguments. */
+type StandardGameBet<TGameArgs extends ReadonlyArray<unknown>> = {
+	options: WithConfig<WithPartner<SharedBetTransactionOptions>>;
+	play: StandardGamePlay<TGameArgs>;
+	playWithSession: StandardGamePlayWithSession<TGameArgs>;
+	packageId: string | undefined;
+	gameArgs: TGameArgs;
+};
+
+const MAX_U64 = 2n ** 64n - 1n;
 
 /** Convert a transaction amount in base units without rounding JavaScript numbers. */
 export function transactionAmount(value: number | bigint): bigint {
@@ -107,49 +116,63 @@ export function createBaseTransaction({ owner, gasBudget }: TransactionSenderOpt
 	return tx;
 }
 
+/** Creates the transaction `sender` signs and resolves the coin type and stakes of the bet. */
+function prepareStandardGameBet({
+	options: { coinType, stake, cashStake, gasBudget },
+	sender,
+}: {
+	options: SharedBetTransactionOptions;
+	sender: string;
+}): { tx: Transaction; coinType: string; stake: bigint; cashStake: bigint } {
+	const tx = createBaseTransaction({ owner: sender, gasBudget });
+	const normalizedCoinType = normalizeStructTag(coinType);
+	const resolvedStake = transactionAmount(stake);
+	return {
+		tx,
+		coinType: normalizedCoinType,
+		stake: resolvedStake,
+		cashStake: cashStake == null ? resolvedStake : transactionAmount(cashStake),
+	};
+}
+
+/** Signed by the owner: the stake is a coin of theirs and the payout is transferred to them. */
 export function buildSharedStandardGameBetTransaction<
 	const TGameArgs extends ReadonlyArray<unknown>,
->(
-	options: WithConfig<WithPartner<SharedBetTransactionOptions>>,
-	play: StandardGamePlay<TGameArgs>,
-	playWithSession: StandardGamePlayWithSession<TGameArgs>,
-	packageId: string | undefined,
-	gameArgs: TGameArgs,
-): Transaction {
-	if (options.session != null) {
-		return buildPlaySessionGameBetTransaction(
+>({
+	options,
+	play,
+	playWithSession,
+	packageId,
+	gameArgs,
+}: StandardGameBet<TGameArgs>): Transaction {
+	const { config, owner, session, useGasCoin } = options;
+	if (session != null) {
+		return buildPlaySessionGameBetTransaction({
 			options,
-			options.session,
+			session,
 			playWithSession,
 			packageId,
 			gameArgs,
-		);
+		});
 	}
-	const { config, owner, coinType, stake, cashStake, betCount, useGasCoin } = options;
-	const tx = createBaseTransaction(options);
-	const normalizedCoinType = normalizeStructTag(coinType);
-	const resolvedStake = transactionAmount(stake);
-	const resolvedCashStake = cashStake == null ? resolvedStake : transactionAmount(cashStake);
-	const resolvedBetCount = transactionAmount(betCount ?? 1);
+	const { tx, coinType, stake, cashStake } = prepareStandardGameBet({ options, sender: owner });
+	const betCount = transactionAmount(options.betCount ?? 1);
 	const encodedMetadata = encodeBetMetadata(options);
-	const priceInfoObjectId = resolvePriceInfoObjectId({
-		config,
-		coinType: normalizedCoinType,
-	});
+	const priceInfoObjectId = resolvePriceInfoObjectId({ config, coinType });
 
 	const rewardCoin = tx.add(
 		play({
 			...optionalOptions({ package: packageId }),
-			typeArguments: [normalizedCoinType],
+			typeArguments: [coinType],
 			arguments: [
 				config.objectIds.sweetHouse,
-				resolvedStake,
+				stake,
 				tx.coin({
-					type: normalizedCoinType,
-					balance: resolvedCashStake,
+					type: coinType,
+					balance: cashStake,
 					...optionalOptions({ useGasCoin }),
 				}),
-				resolvedBetCount,
+				betCount,
 				...gameArgs,
 				encodedMetadata.keys,
 				encodedMetadata.values,
@@ -166,44 +189,44 @@ export function buildSharedStandardGameBetTransaction<
  * The game's `play_with_session`, signed by the session key: the stake comes from `owner`'s address
  * balance through the allowance and the game pays `owner` itself.
  */
-function buildPlaySessionGameBetTransaction<const TGameArgs extends ReadonlyArray<unknown>>(
-	options: WithConfig<SharedBetTransactionOptions>,
-	session: PlaySessionBetOptions,
-	playWithSession: StandardGamePlayWithSession<TGameArgs>,
-	packageId: string | undefined,
-	gameArgs: TGameArgs,
-): Transaction {
-	const { config, owner, coinType, stake, cashStake, betCount, gasBudget } = options;
+function buildPlaySessionGameBetTransaction<const TGameArgs extends ReadonlyArray<unknown>>({
+	options,
+	session,
+	playWithSession,
+	packageId,
+	gameArgs,
+}: Omit<StandardGameBet<TGameArgs>, 'play'> & { session: PlaySessionBetOptions }): Transaction {
+	const { config, owner, betCount, metadata } = options;
 	const playSession = resolvePlaySessionConfig(config);
-	const tx = createBaseTransaction({ owner: session.address, gasBudget });
-	const normalizedCoinType = normalizeStructTag(coinType);
-	const resolvedStake = transactionAmount(stake);
-	const resolvedCashStake = cashStake == null ? resolvedStake : transactionAmount(cashStake);
-	if (resolvedCashStake > resolvedStake) {
+	const { tx, coinType, stake, cashStake } = prepareStandardGameBet({
+		options,
+		sender: session.address,
+	});
+	if (cashStake > stake) {
 		// `play_with_session` aborts instead of refunding the excess.
 		throw new RangeError('A play session bet cannot withdraw more than its stake.');
 	}
 	// The registry accepts only its own metadata keys; the partner was pinned when the session opened.
-	const encodedMetadata = encodeSessionBetMetadata(options.metadata);
-	const priceInfoObjectId = resolvePriceInfoObjectId({ config, coinType: normalizedCoinType });
+	const encodedMetadata = encodeSessionBetMetadata(metadata);
+	const priceInfoObjectId = resolvePriceInfoObjectId({ config, coinType });
 
 	const sessionStake = addPlaySessionStake(tx, {
 		playSession,
 		session,
 		owner,
-		coinType: normalizedCoinType,
-		amount: resolvedCashStake,
+		coinType,
+		amount: cashStake,
 	});
 	tx.add(
 		playWithSession({
 			...optionalOptions({ package: packageId }),
-			typeArguments: [normalizedCoinType],
+			typeArguments: [coinType],
 			arguments: [
 				config.objectIds.sweetHouse,
 				playSession.registryId,
 				session.termsId,
 				sessionStake,
-				resolvedStake,
+				stake,
 				transactionAmount(betCount ?? 1),
 				...gameArgs,
 				encodedMetadata.keys,

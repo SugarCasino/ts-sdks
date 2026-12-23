@@ -22,6 +22,13 @@ import type {
 } from '../types/index.js';
 import { optionalOptions } from './options.js';
 
+export type ResolvedPlaySessionConfig = {
+	packageId: string;
+	registryId: string;
+	appType: string;
+	termsType: string;
+};
+
 // Without its type parameter, to list the caps of every coin.
 const ALLOWANCE_CAP_TYPE = normalizeStructTag(AllowanceCap.name.replace(/<.*>$/u, ''));
 const ZERO_ADDRESS = normalizeSuiAddress('0x0');
@@ -33,13 +40,6 @@ const TEXT_ENCODER: TextEncoder = new TextEncoder();
 
 /** Largest u256, the lifetime cap of an allowance without a stake limit: the cap is required. */
 export const U256_MAX = (1n << 256n) - 1n;
-
-export type ResolvedPlaySessionConfig = {
-	packageId: string;
-	registryId: string;
-	appType: string;
-	termsType: string;
-};
 
 export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessionConfig {
 	const packageId = config.packageIds.playSession;

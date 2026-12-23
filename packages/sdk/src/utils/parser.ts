@@ -26,9 +26,6 @@ import type {
 } from '../types/index.js';
 import { fromMoveFloat, isMoveFloat } from './numeric.js';
 
-const textDecoder = new TextDecoder();
-const MOVE_VECTOR_PREFIX = 'vector<';
-
 export type SugarEventParseOptions = {
 	/**
 	 * Sugar package addresses that may define the event and its game type argument. Without this
@@ -45,6 +42,9 @@ export type BetResultGame = {
 	/** Normalized ID of the package that defines the game witness. */
 	packageId: string;
 };
+
+const textDecoder = new TextDecoder();
+const MOVE_VECTOR_PREFIX = 'vector<';
 
 /**
  * A `BetResultEvent` names its game through its first type argument, the game package's witness
