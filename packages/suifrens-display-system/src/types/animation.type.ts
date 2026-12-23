@@ -7,7 +7,7 @@ export type AnimationRegistration = {
 	element: SVGGraphicsElement;
 	baseTransform: string | undefined;
 	/** Held objects follow the arm but never turn over with the palm. */
-	heldObject: boolean;
+	isHandheld: boolean;
 	lastTransform?: string;
 };
 
@@ -102,7 +102,7 @@ export type AnimationConfig =
 
 export type AnimationTarget = Pick<
 	AnimationRegistration,
-	'element' | 'baseTransform' | 'heldObject'
+	'element' | 'baseTransform' | 'isHandheld'
 > & {
 	part: AnimationPart;
 };

@@ -370,8 +370,8 @@ describe('accessory playback lifecycle', () => {
 		const store = register.mock.contexts[0];
 		expect.assert(store instanceof AnimationStore);
 		const leftArmTargets = store.getAnimationTargets().filter(({ part }) => part === 'leftArm');
-		const held = leftArmTargets.find(({ heldObject }) => heldObject);
-		const arm = leftArmTargets.find(({ heldObject }) => !heldObject);
+		const held = leftArmTargets.find(({ isHandheld }) => isHandheld);
+		const arm = leftArmTargets.find(({ isHandheld }) => !isHandheld);
 		expect.assert(held != null);
 		expect.assert(arm != null);
 		expect(held.element.querySelector(markup)).not.toBeNull();

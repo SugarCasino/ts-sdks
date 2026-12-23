@@ -17,7 +17,7 @@ import { useAnimationStore } from './AnimationContext.js';
 type AnimatedAccessoryProps = {
 	children: ReactElement;
 	fallbackPart?: AnimationPart | undefined;
-	heldObject?: boolean | undefined;
+	isHandheld?: boolean | undefined;
 };
 
 const REACT_FORWARD_REF_TYPE = Symbol.for('react.forward_ref');
@@ -58,7 +58,7 @@ function getElementRef(element: ReactElement): Ref<SVGElement> | undefined {
 	return elementRef && 'value' in elementRef ? elementRef.value : undefined;
 }
 
-export function AnimatedAccessory({ children, fallbackPart, heldObject }: AnimatedAccessoryProps) {
+export function AnimatedAccessory({ children, fallbackPart, isHandheld }: AnimatedAccessoryProps) {
 	const store = useAnimationStore();
 	const localRef = useRef<SVGGraphicsElement | null>(null);
 	const childRef =
@@ -91,13 +91,13 @@ export function AnimatedAccessory({ children, fallbackPart, heldObject }: Animat
 					isAnimationPart(part) &&
 					target.parentElement?.closest(`[${ANIMATION_PART_ATTRIBUTE}]`) === svgElement
 				) {
-					registrations.push(store.registerElement({ part, element: target, heldObject }));
+					registrations.push(store.registerElement({ part, element: target, isHandheld }));
 				}
 			}
 
 			if (registrations.length === 0 && fallbackPart) {
 				registrations.push(
-					store.registerElement({ part: fallbackPart, element: svgElement, heldObject }),
+					store.registerElement({ part: fallbackPart, element: svgElement, isHandheld }),
 				);
 			}
 
@@ -107,7 +107,7 @@ export function AnimatedAccessory({ children, fallbackPart, heldObject }: Animat
 				});
 			};
 		},
-		[store, fallbackPart, heldObject],
+		[store, fallbackPart, isHandheld],
 	);
 
 	if (!isValidElement<Record<string, unknown>>(children)) {

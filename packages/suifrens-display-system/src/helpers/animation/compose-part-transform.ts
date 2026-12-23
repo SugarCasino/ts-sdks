@@ -17,7 +17,7 @@ type PartTransform = {
 	part: AnimationPart;
 	baseTransform: string | undefined;
 	poses: ReadonlyMap<AnimationPart, PartPose>;
-	heldObject?: boolean;
+	isHandheld?: boolean;
 };
 
 // Center of the grip, in local arm units.
@@ -64,14 +64,14 @@ export function composePartTransform({
 	part,
 	baseTransform,
 	poses,
-	heldObject = false,
+	isHandheld = false,
 }: PartTransform): string {
 	let composed = parseMatrix(baseTransform) ?? IDENTITY_MATRIX;
 	for (const current of [part, ...partAncestors(part)]) {
 		const pose = poses.get(current);
 		if (pose) {
 			const armRoll = ARM_ROLL_TRANSFORMS[current];
-			if (!heldObject && pose.armRoll === true && armRoll) {
+			if (!isHandheld && pose.armRoll === true && armRoll) {
 				composed = multiplyMatrix(armRoll, composed);
 			}
 			composed = applyPose(composed, pose, ANIMATION_PART_PIVOTS[current]);

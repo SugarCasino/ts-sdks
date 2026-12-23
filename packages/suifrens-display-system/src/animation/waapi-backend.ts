@@ -100,7 +100,7 @@ function buildOffsets({ duration, tracks }: AnimationSequence): Array<number> {
 }
 
 function buildTargetKeyframes(
-	{ part, baseTransform, heldObject }: AnimationTarget,
+	{ part, baseTransform, isHandheld }: AnimationTarget,
 	sequence: AnimationSequence,
 	offsets: Array<number>,
 ): Array<Keyframe> {
@@ -112,11 +112,11 @@ function buildTargetKeyframes(
 		const offset = time / duration;
 		const addFrame = () => {
 			const transform = parseMatrix(
-				composePartTransform({ part, baseTransform, poses, heldObject }),
+				composePartTransform({ part, baseTransform, poses, isHandheld }),
 			)!;
 			frames.push({ offset, transform: matrixToAnimationTransform(transform), easing: 'linear' });
 		};
-		if (!heldObject && (part === 'leftArm' || part === 'rightArm')) {
+		if (!isHandheld && (part === 'leftArm' || part === 'rightArm')) {
 			const pose = poses.get(part);
 			const armRoll = pose?.armRoll === true;
 			if (previousArmRoll != null && previousArmRoll !== armRoll) {
@@ -147,8 +147,8 @@ function getTargetKeyframes(
 		cache = new Map();
 		SEQUENCE_KEYFRAME_CACHE.set(sequence, cache);
 	}
-	const { part, baseTransform, heldObject } = target;
-	const key = `${part}|${baseTransform ?? ''}|${heldObject}`;
+	const { part, baseTransform, isHandheld } = target;
+	const key = `${part}|${baseTransform ?? ''}|${isHandheld}`;
 	const cached = cache.get(key);
 	if (cached) {
 		return cached;

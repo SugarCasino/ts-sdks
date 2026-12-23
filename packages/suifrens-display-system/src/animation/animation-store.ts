@@ -20,7 +20,7 @@ type ElementRegistration = {
 };
 
 type ElementTarget = Pick<AnimationTarget, 'part' | 'element'> & {
-	heldObject?: boolean | undefined;
+	isHandheld?: boolean | undefined;
 };
 
 type TargetListener = (target: AnimationTarget, change: 'add' | 'remove') => void;
@@ -61,7 +61,7 @@ export class AnimationStore {
 		}
 	}
 
-	registerElement({ part, element, heldObject = false }: ElementTarget): () => void {
+	registerElement({ part, element, isHandheld = false }: ElementTarget): () => void {
 		let partRegistrations = this.elementRegistrations.get(element);
 		if (!partRegistrations) {
 			partRegistrations = new Map();
@@ -70,8 +70,8 @@ export class AnimationStore {
 		let registration = partRegistrations.get(part);
 		if (!registration) {
 			const baseTransform = element.getAttribute('transform') ?? undefined;
-			const unregister = this.register(part, { element, baseTransform, heldObject });
-			const target = { part, element, baseTransform, heldObject };
+			const unregister = this.register(part, { element, baseTransform, isHandheld });
+			const target = { part, element, baseTransform, isHandheld };
 			for (const listener of this.targetListeners) {
 				listener(target, 'add');
 			}
@@ -152,11 +152,11 @@ export class AnimationStore {
 
 	getAnimationTargets(): Array<AnimationTarget> {
 		return Array.from(this.registrations.entries()).flatMap(([part, registrations]) =>
-			Array.from(registrations, ({ element, baseTransform, heldObject }) => ({
+			Array.from(registrations, ({ element, baseTransform, isHandheld }) => ({
 				part,
 				element,
 				baseTransform,
-				heldObject,
+				isHandheld,
 			})),
 		);
 	}
@@ -209,7 +209,7 @@ export class AnimationStore {
 			part,
 			baseTransform: registration.baseTransform,
 			poses,
-			heldObject: registration.heldObject,
+			isHandheld: registration.isHandheld,
 		});
 	}
 }
