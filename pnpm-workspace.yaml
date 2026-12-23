@@ -34,7 +34,7 @@ catalogs:
     'react-doctor': ^0.9.23
     'tailwindcss': ^4.3.5
     'tsdown': ^0.23.11
-    'vite': ^8.4.4
+    'vite': ^8.4.5
     'vitest': ^5.1.2
     'yargs': ^18.2.1
   typescript:
