@@ -53,7 +53,7 @@ const MOTION_VARIANTS = [
 			earShape: 'quiet',
 			expression: 'laughing',
 		} as const,
-		animation: { preset: 'celebrate', playback: { ...LOOP, alternate: true } },
+		animation: { preset: 'celebrate', playback: LOOP },
 	},
 	{
 		label: 'Bullshark · Walk',
@@ -64,7 +64,7 @@ const MOTION_VARIANTS = [
 			finStyle: 'classic',
 			expression: 'wink',
 		} as const,
-		animation: { preset: 'walk', playback: { ...LOOP, alternate: true } },
+		animation: { preset: 'walk', playback: LOOP },
 	},
 ] as const;
 

@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { ReactNode } from 'react';
 import type { SuiFrenImageProps } from '@sugarcasino/suifrens-display-system';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
@@ -16,11 +17,18 @@ const species = [
 
 type Props = Pick<SuiFrenImageProps, 'accessories' | 'animation'> & {
 	title: string;
+	children?: ReactNode;
 	subtitle?: string;
 	expression?: SuiFrenExpression;
 };
 
-export function CataloguePreview({ title, subtitle, expression = 'happy', ...props }: Props) {
+export function CataloguePreview({
+	title,
+	subtitle,
+	children,
+	expression = 'happy',
+	...props
+}: Props) {
 	return (
 		<div className="story-panel">
 			<div className="flex items-baseline justify-between gap-2">
@@ -48,6 +56,7 @@ export function CataloguePreview({ title, subtitle, expression = 'happy', ...pro
 					</figure>
 				))}
 			</div>
+			{children}
 		</div>
 	);
 }

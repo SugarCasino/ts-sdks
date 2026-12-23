@@ -13,7 +13,6 @@ import type {
 } from '../types/animation.type.js';
 import { clamp } from '../utils/clamp.js';
 import { smoothstep } from '../utils/easing.js';
-import { nowMs } from '../utils/now.js';
 import type { AnimationStore } from './animation-store.js';
 import { SequencePlayer } from './sequence-player.js';
 
@@ -31,10 +30,11 @@ export class AnimationController {
 	private playbackSignature: string | null = null;
 	private currentDirection: 1 | -1 = 1;
 	private currentPlayState: PlayState = 'idle';
+	private lastStartAt: 'start' | 'end' = 'start';
 	private lastTrigger: string | number | undefined;
 	private holdOnComplete = false;
 	private transitionFrom: Map<AnimationPart, PartPose> | null = null;
-	private transitionStartedAt = 0;
+	private transitionElapsed = 0;
 	private transitionDurationMs = DEFAULT_TRANSITION_MS;
 	private lastPoses = new Map<AnimationPart, PartPose>();
 	private completionSettled = true;
@@ -43,8 +43,8 @@ export class AnimationController {
 		this.store = store;
 	}
 
-	applyConfig(config: AnimationConfig | null): void {
-		if (!config?.sequence) {
+	applyConfig(config: AnimationConfig | null, allowTransition = true): void {
+		if (!config?.sequence || config.playState === 'idle' || config.playState === 'stopped') {
 			this.stop();
 			return;
 		}
@@ -55,7 +55,7 @@ export class AnimationController {
 		const incomingSignature = playbackSignature(config.playback);
 		const sequenceChanged = this.sequence !== sequence;
 		const playbackChanged = this.playbackSignature !== incomingSignature;
-		const triggerChanged = config.trigger != null && config.trigger !== this.lastTrigger;
+		const triggerChanged = config.trigger !== this.lastTrigger;
 		const directionChanged = direction !== this.currentDirection;
 		const transitionMs =
 			typeof config.transitionMs === 'number' && config.transitionMs >= 0
@@ -63,35 +63,23 @@ export class AnimationController {
 				: DEFAULT_TRANSITION_MS;
 		this.transitionDurationMs = transitionMs;
 		const playState = config.playState ?? 'running';
-		const shouldTransition =
-			transitionMs > 0 &&
-			playState !== 'idle' &&
-			playState !== 'stopped' &&
-			(sequenceChanged || triggerChanged || directionChanged) &&
-			this.lastPoses.size > 0;
-
-		if (shouldTransition) {
-			this.transitionFrom = new Map(this.lastPoses);
-			this.transitionStartedAt = nowMs();
+		const restart =
+			sequenceChanged || triggerChanged || directionChanged || startAt !== this.lastStartAt;
+		if (restart) {
+			this.transitionFrom =
+				allowTransition && transitionMs > 0 && playState === 'running' && this.lastPoses.size > 0
+					? this.lastPoses
+					: null;
+			this.transitionElapsed = 0;
 		} else if (transitionMs === 0) {
 			this.transitionFrom = null;
 		}
 
-		if (sequenceChanged) {
+		if (restart) {
 			this.player.load(sequence, config.playback, { direction, startAt });
-		} else {
-			if (playbackChanged) {
-				this.player.setPlayback(config.playback);
-			}
-			if (directionChanged) {
-				this.player.setDirection(direction, true, startAt);
-			}
-		}
-
-		if (triggerChanged) {
-			this.player.restart(startAt);
 			this.syncCurrentPoses();
-		} else if (sequenceChanged || playbackChanged || directionChanged) {
+		} else if (playbackChanged) {
+			this.player.setPlayback(config.playback);
 			this.syncCurrentPoses();
 		}
 
@@ -100,6 +88,7 @@ export class AnimationController {
 		this.currentDirection = direction;
 		this.holdOnComplete = Boolean(config.holdOnComplete);
 		this.lastTrigger = config.trigger;
+		this.lastStartAt = startAt;
 
 		this.currentPlayState = playState;
 
@@ -115,14 +104,6 @@ export class AnimationController {
 			case 'paused':
 				this.player.pause();
 				this.syncCurrentPoses();
-				this.completionSettled = true;
-				break;
-			default:
-				this.player.stop(true);
-				this.player.setDirection(direction, true, startAt);
-				this.store.clear();
-				this.transitionFrom = null;
-				this.lastPoses.clear();
 				this.completionSettled = true;
 				break;
 		}
@@ -146,8 +127,29 @@ export class AnimationController {
 		return this.currentPlayState === 'running' && this.player.isPlaying();
 	}
 
+	isTransitioning(): boolean {
+		return this.transitionFrom != null;
+	}
+
+	getElapsed(): number {
+		return this.player.getElapsed();
+	}
+
+	sampleNativeTime(elapsed: number): void {
+		this.player.seek(elapsed);
+		if (this.player.isComplete() && !this.holdOnComplete) {
+			this.lastPoses.clear();
+			return;
+		}
+		this.lastPoses = new Map(this.player.getCurrentPoses());
+	}
+
 	update(deltaMs: number): boolean {
 		if (this.player.update(deltaMs)) {
+			this.transitionElapsed += Math.max(0, deltaMs);
+			if (!this.player.isPlaying()) {
+				this.transitionFrom = null;
+			}
 			this.syncCurrentPoses();
 		}
 
@@ -185,7 +187,7 @@ export class AnimationController {
 
 		let progress = 1;
 		if (this.transitionFrom && this.transitionDurationMs > 0) {
-			const elapsed = nowMs() - this.transitionStartedAt;
+			const elapsed = this.transitionElapsed;
 			if (elapsed >= this.transitionDurationMs) {
 				this.transitionFrom = null;
 			} else {
@@ -196,9 +198,11 @@ export class AnimationController {
 		const eased = smoothstep(progress);
 		for (const part of parts) {
 			const targetPose = poses.get(part);
+			// Flip a reflected grip during the fastest part of a crossfade.
+			// Authored keyframe timing remains discrete within each sequence.
 			const blendedPose =
 				this.transitionFrom && progress < 1
-					? interpolatePartPose(this.transitionFrom.get(part), targetPose, eased)
+					? interpolatePartPose(this.transitionFrom.get(part), targetPose, eased, progress >= 0.5)
 					: targetPose;
 			if (blendedPose) {
 				nextPoses.set(part, blendedPose);

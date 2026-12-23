@@ -2,6 +2,8 @@
 
 Preview capys and bullsharks with different accessories and outfits. Use the story controls to try a gesture or play an animation.
 
+In **Suifrens → Animations → Presets**, drag the Sprint speed slider to change the pace of both characters mid-stride. One-shot previews hold their final pose. Select **Replay** to watch them again.
+
 ## Setup
 
 Run these commands from the repository root with the Node.js version in `.node-version` and the pnpm version in the root `package.json`:

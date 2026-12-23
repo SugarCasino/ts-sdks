@@ -14,7 +14,7 @@ import { SvgArtwork } from './SvgArtwork.js';
 
 export function EmbeddedAccessory(props: AccessoryRendererProps) {
 	const { accessory, species, layer } = props;
-	const { name, category, renderOptions } = accessory;
+	const { name, category, renderOptions, type } = accessory;
 	const layers = Object.hasOwn(EMBEDDED_ACCESSORY_LAYERS, name)
 		? EMBEDDED_ACCESSORY_LAYERS[name]
 		: undefined;
@@ -39,11 +39,12 @@ export function EmbeddedAccessory(props: AccessoryRendererProps) {
 				viewport={renderOptions.viewport}
 				placement={renderOptions.placement?.[species]}
 				fallbackPart={fallbackPart}
+				skipArmRoll={type === 'object'}
 			/>
 		);
 	}
 	return (
-		<AnimatedAccessory fallbackPart={fallbackPart}>
+		<AnimatedAccessory fallbackPart={fallbackPart} skipArmRoll={type === 'object'}>
 			<SvgAccessory
 				assetSrc={assetSrc}
 				viewport={getAccessoryViewport(accessory)}

@@ -24,10 +24,12 @@ import type { AnimationStore } from './animation-store.js';
 
 type BackendPreference = 'auto' | 'waapi' | 'fallback';
 
-type WaapiStartResult =
+export type WaapiStartResult =
 	| {
 			handled: true;
 			cleanup: () => void;
+			elapsed?: () => number;
+			update?: (config: AnimationConfig | null) => boolean;
 			pause: () => void;
 			play: () => void;
 	  }
@@ -91,20 +93,39 @@ function buildOffsets({ duration, tracks }: AnimationSequence): Array<number> {
 }
 
 function buildTargetKeyframes(
-	{ part, baseTransform }: AnimationTarget,
+	{ part, baseTransform, skipArmRoll }: AnimationTarget,
 	sequence: AnimationSequence,
 	offsets: Array<number>,
 ): Array<Keyframe> {
 	const duration = Math.max(sequence.duration, 1);
-	return offsets.map((time) => ({
-		offset: time / duration,
-		transform: matrixToAnimationTransform(
-			parseMatrix(
-				composePartTransform(part, baseTransform, interpolateSequencePoses(sequence, time)),
-			)!,
-		),
-		easing: 'linear',
-	}));
+	const frames: Array<Keyframe> = [];
+	let previousArmRoll: boolean | undefined;
+	for (const time of offsets) {
+		const poses = interpolateSequencePoses(sequence, time);
+		const offset = time / duration;
+		const addFrame = () => {
+			const transform = parseMatrix(composePartTransform(part, baseTransform, poses, skipArmRoll))!;
+			frames.push({ offset, transform: matrixToAnimationTransform(transform), easing: 'linear' });
+		};
+		if (!skipArmRoll && (part === 'leftArm' || part === 'rightArm')) {
+			const pose = poses.get(part);
+			const armRoll = pose?.armRoll === true;
+			if (previousArmRoll != null && previousArmRoll !== armRoll) {
+				// Both orientations share the same joint position. Duplicate the offset
+				// so CSS never interpolates between opposing scale signs.
+				poses.set(part, { ...pose, armRoll: previousArmRoll });
+				addFrame();
+				if (pose) {
+					poses.set(part, pose);
+				} else {
+					poses.delete(part);
+				}
+			}
+			previousArmRoll = armRoll;
+		}
+		addFrame();
+	}
+	return frames;
 }
 
 function getTargetKeyframes(
@@ -117,8 +138,8 @@ function getTargetKeyframes(
 		cache = new Map();
 		SEQUENCE_KEYFRAME_CACHE.set(sequence, cache);
 	}
-	const { part, baseTransform } = target;
-	const key = `${part}|${baseTransform ?? ''}`;
+	const { part, baseTransform, skipArmRoll } = target;
+	const key = `${part}|${baseTransform ?? ''}|${skipArmRoll}`;
 	const cached = cache.get(key);
 	if (cached) {
 		return cached;
@@ -137,6 +158,7 @@ export function startWaapiAnimation(
 	store: AnimationStore,
 	config: AnimationConfig | null,
 	root: SVGGElement | null,
+	elapsed = 0,
 ): WaapiStartResult {
 	const preference = resolveBackendPreference();
 	if (preference === 'fallback') {
@@ -156,7 +178,7 @@ export function startWaapiAnimation(
 		return preference === 'waapi' ? INACTIVE_WAAPI : { handled: false };
 	}
 
-	const playState = config.playState ?? 'running';
+	let playState = config.playState ?? 'running';
 	const sequence = config.sequence;
 	const parts = new Set(sequence.tracks.map(({ part }) => part));
 	const targets = store.getAnimationTargets().filter((target) => matchesTrack(target, parts));
@@ -181,7 +203,7 @@ export function startWaapiAnimation(
 
 	const offsets = buildOffsets(sequence);
 	const { speed, iterations, alternate } = normalizePlayback(config.playback);
-	const duration = sequence.duration / speed;
+	const duration = sequence.duration;
 	const direction = playbackDirection(config.direction, alternate);
 	const timing = {
 		duration,
@@ -193,8 +215,10 @@ export function startWaapiAnimation(
 	// Keep time on the provider even when the last animated accessory is removed.
 	const clock = root.animate([], timing);
 	let paused = playState === 'paused';
-	if (config.startAt === 'end') {
-		clock.currentTime = duration;
+	let rate = speed;
+	clock.playbackRate = rate;
+	if (elapsed > 0) {
+		clock.currentTime = elapsed;
 	}
 	if (paused) {
 		clock.pause();
@@ -204,6 +228,7 @@ export function startWaapiAnimation(
 	function attach(element: SVGGraphicsElement, frames: Array<Keyframe>): void {
 		const animation = element.animate(frames, timing);
 		animations.set(element, animation);
+		animation.playbackRate = rate;
 		if (!paused && clock.startTime != null) {
 			animation.startTime = clock.startTime;
 		} else {
@@ -255,6 +280,34 @@ export function startWaapiAnimation(
 	});
 	return {
 		handled: true,
+		elapsed: () => Number(clock.currentTime ?? 0),
+		update: (next) => {
+			if (
+				!next ||
+				next.sequence !== sequence ||
+				next.playState === 'stopped' ||
+				next.playState === 'idle' ||
+				next.direction !== config.direction ||
+				next.startAt !== config.startAt ||
+				next.trigger !== config.trigger ||
+				next.holdOnComplete !== config.holdOnComplete
+			) {
+				return false;
+			}
+			const playback = normalizePlayback(next.playback);
+			if (playback.iterations !== iterations || playback.alternate !== alternate) {
+				return false;
+			}
+			playState = next.playState ?? 'running';
+			if (rate !== playback.speed) {
+				rate = playback.speed;
+				clock.playbackRate = rate;
+				for (const animation of animations.values()) {
+					animation.playbackRate = rate;
+				}
+			}
+			return true;
+		},
 		pause: () => {
 			if (paused || clock.playState === 'finished') {
 				return;
@@ -266,7 +319,7 @@ export function startWaapiAnimation(
 			}
 		},
 		play: () => {
-			if (!paused || playState !== 'running') {
+			if (playState !== 'running' || !paused || clock.playState === 'finished') {
 				return;
 			}
 			paused = false;

@@ -29,4 +29,23 @@ export const PRESET_LOADERS = [
 				(module) => module.BATTLE_ROYALE_PRESETS,
 			),
 	},
+	{
+		names: [
+			'wave',
+			'waveRight',
+			'waveRightHeld',
+			'doubleWave',
+			'doubleWaveHeld',
+			'fistPump',
+			'shimmy',
+			'salute',
+			'bow',
+			'idleCurious',
+			'idleNod',
+			'idleFidget',
+			'idleGreeting',
+			'idlePeek',
+		],
+		load: () => import('../../animation/presets/social.js').then((module) => module.SOCIAL_PRESETS),
+	},
 ];

@@ -76,7 +76,7 @@ export function AssetAccessory(props: AccessoryRendererProps) {
 	const fallbackPart = resolveAccessoryAnimationPart(props);
 
 	return (
-		<AnimatedAccessory fallbackPart={fallbackPart}>
+		<AnimatedAccessory fallbackPart={fallbackPart} skipArmRoll={type === 'object'}>
 			<SvgAccessory
 				assetSrc={assetSrc}
 				symbolId={symbolId}

@@ -3,6 +3,7 @@
 
 import { useMemo } from 'react';
 import { AnimatedAccessory } from '../../animation/AnimatedAccessory.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../../constants/data-attributes.js';
 import { buildPlacementTransform } from '../../helpers/accessories/placement-transform.js';
 import type { AccessoryPlacement, AccessoryViewport } from '../../types/accessory.type.js';
 import type { AnimationPart } from '../../types/animation.type.js';
@@ -42,11 +43,19 @@ export function SvgArtwork({
 	viewport,
 	placement,
 	fallbackPart,
+	skipArmRoll,
 }: ArtworkProps & {
 	fallbackPart?: AnimationPart | undefined;
+	skipArmRoll?: boolean | undefined;
 }) {
+	// A named limb already carries its own pivot. Naming its wrapper as well
+	// makes SVG consumers apply the pose in the outer canvas coordinates.
+	const wrapperPart =
+		fallbackPart && source.includes(`${ANIMATION_PART_ATTRIBUTE}="${fallbackPart}"`)
+			? undefined
+			: fallbackPart;
 	return (
-		<AnimatedAccessory key={source} fallbackPart={fallbackPart}>
+		<AnimatedAccessory key={source} fallbackPart={wrapperPart} skipArmRoll={skipArmRoll}>
 			<ArtworkElement source={source} viewport={viewport} placement={placement} />
 		</AnimatedAccessory>
 	);

@@ -114,6 +114,13 @@ export function CapyImage({
 		</>
 	);
 
+	const leftSleeves = (
+		<>
+			<AccessorySlot accessory={accessoriesByType['torso']} species="capy" layer="right" />
+			<AccessorySlot accessory={accessoriesByType['body']} species="capy" layer="right" />
+		</>
+	);
+
 	return (
 		<>
 			<AccessorySlot accessory={layers.wings} species="capy" layer="left" />
@@ -145,11 +152,12 @@ export function CapyImage({
 				<AccessorySlot accessory={accessoriesByType['object']} species="capy" />
 			)}
 
-			{!renderMicrophoneArmInForeground && !freeHandGesture && leftArm}
-
-			<AccessorySlot accessory={accessoriesByType['torso']} species="capy" layer="right" />
-
-			<AccessorySlot accessory={accessoriesByType['body']} species="capy" layer="right" />
+			{!renderMicrophoneArmInForeground && !freeHandGesture && (
+				<>
+					{leftArm}
+					{leftSleeves}
+				</>
+			)}
 
 			{head}
 
@@ -158,6 +166,7 @@ export function CapyImage({
 					gesture={freeHandGesture}
 					armColor={colorTheme.arms}
 					handColor={colorTheme.appendages}
+					sleeves={leftSleeves}
 				/>
 			)}
 
@@ -167,6 +176,7 @@ export function CapyImage({
 					<AnimatedAccessory fallbackPart="leftArm">
 						<g>{leftArm}</g>
 					</AnimatedAccessory>
+					{leftSleeves}
 				</>
 			)}
 		</>
