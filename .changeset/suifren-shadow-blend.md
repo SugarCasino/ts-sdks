@@ -1,5 +1,5 @@
 ---
-'@sugarcasino/suifrens-display-system': major
+'@sugarcasino/suifrens-display-system': minor
 ---
 
 Fix the ground shadow during blends and the hand gestures under the wizard robe.
