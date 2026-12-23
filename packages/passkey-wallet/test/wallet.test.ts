@@ -78,6 +78,147 @@ beforeEach(() => {
 	client = new SuiGrpcClient({ network: 'testnet', baseUrl: 'http://127.0.0.1:1' });
 });
 
+function createWallet({
+	webauthn,
+	...options
+}: Omit<Partial<PasskeyWalletOptions>, 'webauthn'> & {
+	webauthn?: Partial<PasskeyWalletOptions['webauthn']>;
+} = {}) {
+	return new PasskeyWallet({
+		clients: [client],
+		...options,
+		webauthn: { rpName: 'Example', rpId: RP_ID, ...webauthn },
+	});
+}
+
+async function connect(wallet: PasskeyWallet, input?: StandardConnectInput) {
+	return wallet.features[StandardConnect].connect(input);
+}
+
+async function signMessage(wallet: PasskeyWallet, account: WalletAccount | undefined) {
+	const { signature } = await wallet.features[SuiSignPersonalMessage].signPersonalMessage({
+		message: new Uint8Array([1]),
+		account: account!,
+		chain: CHAIN,
+	});
+	return signature;
+}
+
+function dispatchStorageEvent(key: string) {
+	window.dispatchEvent(Object.assign(new Event('storage'), { key }));
+}
+
+function memoryStorage() {
+	const items = new Map<string, string>();
+	return {
+		getItem: (key: string) => items.get(key) ?? null,
+		setItem: (key: string, value: string) => items.set(key, value),
+		removeItem: (key: string) => items.delete(key),
+	};
+}
+
+/** A fully resolved transaction, so building it needs no network call. */
+function resolvedTransaction(sender: string) {
+	const transaction = new Transaction();
+	transaction.setSender(sender);
+	transaction.setGasPrice(1000);
+	transaction.setGasBudget(10_000_000);
+	transaction.setGasPayment([
+		{ objectId: `0x${'1'.repeat(64)}`, version: '1', digest: GAS_COIN_DIGEST },
+	]);
+	const [coin] = transaction.splitCoins(transaction.gas, [1]);
+	transaction.transferObjects([coin], RECIPIENT);
+	return { toJSON: async () => transaction.toJSON() };
+}
+
+/** Software WebAuthn authenticator with one synced P-256 passkey that signs like a browser. */
+function stubAuthenticator() {
+	const credentialId = Uint8Array.from([7, 8, 9]);
+	const secretKey = p256.utils.randomSecretKey();
+	const publicKey = p256.getPublicKey(secretKey, false);
+	const create = vi.fn<(options: CreateRequest) => Promise<unknown>>(() =>
+		Promise.resolve({
+			rawId: credentialId.slice().buffer,
+			response: { getPublicKey: () => new Uint8Array([...SPKI_HEADER, ...publicKey]).buffer },
+		}),
+	);
+	const get = vi.fn<(options: GetRequest) => Promise<unknown>>(({ publicKey: request }) =>
+		Promise.resolve(assertion(request)),
+	);
+	// Signs the challenge like a browser: over authenticatorData and the hash of clientDataJSON.
+	const assertion = (request: GetRequest['publicKey']) => {
+		// rpIdHash, flags (user present and verified), then a zero signature counter.
+		const authenticatorData = new Uint8Array([
+			...sha256(new TextEncoder().encode(request.rpId)),
+			0x05,
+			0,
+			0,
+			0,
+			0,
+		]);
+		const clientDataJSON = new TextEncoder().encode(
+			JSON.stringify({
+				type: 'webauthn.get',
+				challenge: toBase64(request.challenge)
+					.replaceAll('+', '-')
+					.replaceAll('/', '_')
+					.replace(/=+$/u, ''),
+				origin: `https://${request.rpId}`,
+			}),
+		);
+		const signature = p256.sign(
+			new Uint8Array([...authenticatorData, ...sha256(clientDataJSON)]),
+			secretKey,
+			{ format: 'der' },
+		);
+		return {
+			rawId: credentialId.slice().buffer,
+			response: {
+				authenticatorData: authenticatorData.buffer,
+				clientDataJSON: clientDataJSON.buffer,
+				signature: signature.slice().buffer,
+			},
+		};
+	};
+	vi.stubGlobal('navigator', { credentials: { create, get } });
+
+	return {
+		create,
+		get,
+		credentialId,
+		/** Address of the passkey: blake2b of the passkey flag and the compressed public key. */
+		address: new PasskeyPublicKey(p256.Point.fromBytes(publicKey).toBytes(true)).toSuiAddress(),
+	};
+}
+
+function isCancelled(result: PromiseSettledResult<unknown>) {
+	return result.status === 'rejected' && result.reason instanceof PasskeyCancelledError;
+}
+
+/** Keeps each passkey prompt open for a moment to expose overlaps, and refuses the first ones. */
+function holdPrompts({ refused = 0 }: { refused?: number } = {}) {
+	const prompts = { open: 0, maxOpen: 0 };
+	let left = refused;
+	const hold =
+		<Options>(answer: (options: Options) => Promise<unknown>) =>
+		async (options: Options) => {
+			const refuse = left-- > 0;
+			prompts.maxOpen = Math.max(prompts.maxOpen, ++prompts.open);
+			await new Promise<void>((resolve) => {
+				setTimeout(resolve, 1);
+			});
+			prompts.open--;
+			if (refuse) {
+				throw new DOMException('Not allowed', 'NotAllowedError');
+			}
+
+			return answer(options);
+		};
+	authenticator.create.mockImplementation(hold(authenticator.create.getMockImplementation()!));
+	authenticator.get.mockImplementation(hold(authenticator.get.getMockImplementation()!));
+	return prompts;
+}
+
 describe('createPasskeyWallet', () => {
 	it('connects a new wallet with one passkey prompt and stores only public data', async () => {
 		const { accounts, credentialId } = await createPasskeyWallet(createWallet());
@@ -315,27 +456,7 @@ describe('prompts', () => {
 	it('queues concurrent signatures, one prompt each', async () => {
 		const wallet = createWallet();
 		const [account] = (await createPasskeyWallet(wallet)).accounts;
-		const answer = authenticator.get.getMockImplementation()!;
-		const refused = new DOMException('Not allowed', 'NotAllowedError');
-		let open = 0;
-		let maxOpen = 0;
-		// Each prompt stays open for a moment to expose overlaps. The first one is refused.
-		const holdOpen = async () => {
-			maxOpen = Math.max(maxOpen, ++open);
-			await new Promise<void>((resolve) => {
-				setTimeout(resolve, 1);
-			});
-			open--;
-		};
-		authenticator.get
-			.mockImplementationOnce(async () => {
-				await holdOpen();
-				throw refused;
-			})
-			.mockImplementation(async (options) => {
-				await holdOpen();
-				return answer(options);
-			});
+		const prompts = holdPrompts({ refused: 1 });
 
 		const results = await Promise.allSettled([
 			signMessage(wallet, account),
@@ -344,7 +465,164 @@ describe('prompts', () => {
 
 		expect(results.map(({ status }) => status)).toEqual(['rejected', 'fulfilled']);
 		expect(authenticator.get).toHaveBeenCalledTimes(2);
-		expect(maxOpen).toBe(1);
+		expect(prompts.maxOpen).toBe(1);
+	});
+
+	it('shares one prompt and one onConnect call between overlapping connects', async () => {
+		const onConnect = vi.fn<NonNullable<PasskeyWalletOptions['onConnect']>>(async (sign) => {
+			await sign(new Uint8Array([1]));
+			return authenticator.address;
+		});
+		const wallet = createWallet({ onConnect });
+		holdPrompts();
+
+		const outputs = await Promise.all([connect(wallet), connect(wallet)]);
+
+		expect(outputs.map(({ accounts }) => accounts[0]?.address)).toEqual([
+			authenticator.address,
+			authenticator.address,
+		]);
+		expect(onConnect).toHaveBeenCalledTimes(1);
+		expect(authenticator.get).toHaveBeenCalledTimes(1);
+	});
+
+	it('rejects overlapping connects together when the prompt is refused, then asks again', async () => {
+		const wallet = createWallet();
+		holdPrompts({ refused: 1 });
+
+		const results = await Promise.allSettled([connect(wallet), connect(wallet)]);
+
+		expect(results.map((result) => isCancelled(result))).toEqual([true, true]);
+		expect(authenticator.get).toHaveBeenCalledTimes(1);
+		expect((await connect(wallet)).accounts).toHaveLength(1);
+	});
+
+	it('creates one passkey for overlapping creations', async () => {
+		const wallet = createWallet();
+		holdPrompts();
+
+		const [first, second] = await Promise.all([
+			createPasskeyWallet(wallet),
+			createPasskeyWallet(wallet),
+		]);
+
+		expect(authenticator.create).toHaveBeenCalledTimes(1);
+		expect(second).toEqual(first);
+	});
+
+	it('rejects overlapping creations together when the prompt is refused, then asks again', async () => {
+		const wallet = createWallet();
+		holdPrompts({ refused: 1 });
+
+		const results = await Promise.allSettled([
+			createPasskeyWallet(wallet),
+			createPasskeyWallet(wallet),
+		]);
+
+		expect(results.map((result) => isCancelled(result))).toEqual([true, true]);
+		expect(authenticator.create).toHaveBeenCalledTimes(1);
+		expect((await createPasskeyWallet(wallet)).accounts).toHaveLength(1);
+	});
+
+	it.each([
+		{ refused: 0, signature: 'fulfilled' },
+		{ refused: 1, signature: 'rejected' },
+	])('queues a creation after a $signature signature', async ({ refused, signature }) => {
+		const wallet = createWallet();
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const prompts = holdPrompts({ refused });
+
+		const results = await Promise.allSettled([
+			signMessage(wallet, account),
+			createPasskeyWallet(wallet),
+		]);
+
+		expect(results.map(({ status }) => status)).toEqual([signature, 'fulfilled']);
+		expect(prompts.maxOpen).toBe(1);
+	});
+
+	it('skips the prompt of a queued signature when a creation replaced its account', async () => {
+		const wallet = createWallet();
+		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		// Another passkey, so the creation gives another address.
+		authenticator = stubAuthenticator();
+		holdPrompts();
+
+		await Promise.all([
+			createPasskeyWallet(wallet),
+			expect(signMessage(wallet, account)).rejects.toThrow('is not connected'),
+		]);
+
+		expect(authenticator.get).not.toHaveBeenCalled();
+	});
+
+	it('connects the created wallet without a prompt when connecting during a creation', async () => {
+		const wallet = createWallet();
+		holdPrompts();
+
+		const [, { accounts }] = await Promise.all([createPasskeyWallet(wallet), connect(wallet)]);
+
+		expect(accounts[0]?.address).toBe(authenticator.address);
+		expect(authenticator.get).not.toHaveBeenCalled();
+	});
+
+	it('connects the created wallet when a creation starts before the connect prompts', async () => {
+		const wallet = createWallet();
+		holdPrompts();
+
+		const [{ accounts }] = await Promise.all([connect(wallet), createPasskeyWallet(wallet)]);
+
+		expect(accounts[0]?.address).toBe(authenticator.address);
+		expect(authenticator.get).not.toHaveBeenCalled();
+	});
+
+	it('asks for an existing passkey when the creation it waited for is refused', async () => {
+		const wallet = createWallet();
+		const prompts = holdPrompts({ refused: 1 });
+
+		const [created, connected] = await Promise.allSettled([
+			createPasskeyWallet(wallet),
+			connect(wallet),
+		]);
+
+		expect(created.status).toBe('rejected');
+		expect(connected.status).toBe('fulfilled');
+		expect(authenticator.get).toHaveBeenCalledTimes(2);
+		expect(prompts.maxOpen).toBe(1);
+	});
+
+	it('queues a creation after both prompts of a connect', async () => {
+		const wallet = createWallet();
+		const prompts = holdPrompts();
+
+		const answer = authenticator.get.getMockImplementation()!;
+		const creations: Array<Promise<unknown>> = [];
+		// The creation starts while the first prompt of the connect is open.
+		authenticator.get.mockImplementationOnce(async (options) => {
+			creations.push(createPasskeyWallet(wallet));
+			return answer(options);
+		});
+
+		await connect(wallet);
+		await Promise.all(creations);
+
+		expect(prompts.maxOpen).toBe(1);
+		expect(authenticator.get).toHaveBeenCalledTimes(2);
+		expect(authenticator.create.mock.invocationCallOrder[0]).toBeGreaterThan(
+			authenticator.get.mock.invocationCallOrder[1]!,
+		);
+	});
+
+	it('lets onConnect create a wallet and sign with it', async () => {
+		const wallet = createWallet({
+			onConnect: async () => {
+				const [account] = (await createPasskeyWallet(wallet)).accounts;
+				await signMessage(wallet, account);
+				return account!.address;
+			},
+		});
+
+		expect((await connect(wallet)).accounts[0]?.address).toBe(authenticator.address);
 	});
 
 	it('skips the prompt of a queued signature aborted while it waits', async () => {
@@ -567,116 +845,3 @@ describe('dApp Kit integration', () => {
 		await expect(createPasskeyWallet(other)).rejects.toThrow('Other is not a passkey wallet.');
 	});
 });
-
-function createWallet({
-	webauthn,
-	...options
-}: Omit<Partial<PasskeyWalletOptions>, 'webauthn'> & {
-	webauthn?: Partial<PasskeyWalletOptions['webauthn']>;
-} = {}) {
-	return new PasskeyWallet({
-		clients: [client],
-		...options,
-		webauthn: { rpName: 'Example', rpId: RP_ID, ...webauthn },
-	});
-}
-
-async function connect(wallet: PasskeyWallet, input?: StandardConnectInput) {
-	return wallet.features[StandardConnect].connect(input);
-}
-
-async function signMessage(wallet: PasskeyWallet, account: WalletAccount | undefined) {
-	const { signature } = await wallet.features[SuiSignPersonalMessage].signPersonalMessage({
-		message: new Uint8Array([1]),
-		account: account!,
-		chain: CHAIN,
-	});
-	return signature;
-}
-
-function dispatchStorageEvent(key: string) {
-	window.dispatchEvent(Object.assign(new Event('storage'), { key }));
-}
-
-function memoryStorage() {
-	const items = new Map<string, string>();
-	return {
-		getItem: (key: string) => items.get(key) ?? null,
-		setItem: (key: string, value: string) => items.set(key, value),
-		removeItem: (key: string) => items.delete(key),
-	};
-}
-
-/** A fully resolved transaction, so building it needs no network call. */
-function resolvedTransaction(sender: string) {
-	const transaction = new Transaction();
-	transaction.setSender(sender);
-	transaction.setGasPrice(1000);
-	transaction.setGasBudget(10_000_000);
-	transaction.setGasPayment([
-		{ objectId: `0x${'1'.repeat(64)}`, version: '1', digest: GAS_COIN_DIGEST },
-	]);
-	const [coin] = transaction.splitCoins(transaction.gas, [1]);
-	transaction.transferObjects([coin], RECIPIENT);
-	return { toJSON: async () => transaction.toJSON() };
-}
-
-/** Software WebAuthn authenticator with one synced P-256 passkey that signs like a browser. */
-function stubAuthenticator() {
-	const credentialId = Uint8Array.from([7, 8, 9]);
-	const secretKey = p256.utils.randomSecretKey();
-	const publicKey = p256.getPublicKey(secretKey, false);
-	const create = vi.fn<(options: CreateRequest) => Promise<unknown>>(() =>
-		Promise.resolve({
-			rawId: credentialId.slice().buffer,
-			response: { getPublicKey: () => new Uint8Array([...SPKI_HEADER, ...publicKey]).buffer },
-		}),
-	);
-	const get = vi.fn<(options: GetRequest) => Promise<unknown>>(({ publicKey: request }) =>
-		Promise.resolve(assertion(request)),
-	);
-	// Signs the challenge like a browser: over authenticatorData and the hash of clientDataJSON.
-	const assertion = (request: GetRequest['publicKey']) => {
-		// rpIdHash, flags (user present and verified), then a zero signature counter.
-		const authenticatorData = new Uint8Array([
-			...sha256(new TextEncoder().encode(request.rpId)),
-			0x05,
-			0,
-			0,
-			0,
-			0,
-		]);
-		const clientDataJSON = new TextEncoder().encode(
-			JSON.stringify({
-				type: 'webauthn.get',
-				challenge: toBase64(request.challenge)
-					.replaceAll('+', '-')
-					.replaceAll('/', '_')
-					.replace(/=+$/u, ''),
-				origin: `https://${request.rpId}`,
-			}),
-		);
-		const signature = p256.sign(
-			new Uint8Array([...authenticatorData, ...sha256(clientDataJSON)]),
-			secretKey,
-			{ format: 'der' },
-		);
-		return {
-			rawId: credentialId.slice().buffer,
-			response: {
-				authenticatorData: authenticatorData.buffer,
-				clientDataJSON: clientDataJSON.buffer,
-				signature: signature.slice().buffer,
-			},
-		};
-	};
-	vi.stubGlobal('navigator', { credentials: { create, get } });
-
-	return {
-		create,
-		get,
-		credentialId,
-		/** Address of the passkey: blake2b of the passkey flag and the compressed public key. */
-		address: new PasskeyPublicKey(p256.Point.fromBytes(publicKey).toBytes(true)).toSuiAddress(),
-	};
-}

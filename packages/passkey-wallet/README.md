@@ -57,6 +57,8 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 | Reload the page | dApp Kit auto-connect | 0 |
 | Sign | Any signing feature | 1 per signature |
 
+Passkey prompts never overlap: each one waits for the earlier ones, and a refused prompt fails only its own action. Calling `createPasskeyWallet()` again while a creation is pending returns that same creation, so a double click creates one passkey. Overlapping connects share their prompts and one `onConnect` call. A connect that waited for a creation opens the created wallet without a prompt.
+
 `createPasskeyWallet()` returns the accounts and the new passkey's `credentialId`, public like the address. A server that saves it with the address finds the user's candidate when `onConnect` opens this passkey on another device.
 
 `label` names the passkey in the password manager, such as the user's email, so a user with several wallets can tell them apart. It defaults to `webauthn.rpName`.

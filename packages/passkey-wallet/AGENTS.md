@@ -42,7 +42,9 @@ pnpm --dir packages/passkey-wallet/demo dev
 
 - Every WebAuthn request requires user verification (`userVerification: 'required'`) and passes `rpId`. A passkey only works for its relying party ID, and changing it after launch locks users out of their funds.
 - `standard:connect` never creates a passkey. With no connected wallet it opens the wallet of the passkey the user picks: one signature gives candidate keys, `onConnect` may sign its message with it and pick one, otherwise a second signature limited to the same credential identifies it. `onConnect` signs at most once. Only `passkey-wallet:create` makes a new address, so do not add a separate recover action. A silent connect never prompts.
-- Every signature asks for the passkey of the connected credential. Signatures queue, so each gets its own prompt and one prompt never approves two of them. A queued signature checks its abort signal and the connection before it prompts.
+- Every signature asks for the passkey of the connected credential. One prompt never approves two signatures. A queued signature checks its abort signal and the connection before it prompts.
+- Run every prompt through `#queuePrompt()`: signatures, creations and connects share one queue. Never hold it while app code such as `onConnect` runs, because a prompt requested there would wait for itself.
+- Overlapping `create()` calls share one promise, and so do overlapping interactive connects. All callers get the same result or the same error.
 
 ## Errors
 
