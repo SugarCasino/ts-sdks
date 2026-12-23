@@ -93,17 +93,20 @@ function buildOffsets({ duration, tracks }: AnimationSequence): Array<number> {
 	}
 	for (const track of tracks) {
 		for (const frame of track.keyframes) {
-			offsets.add(clamp(frame.at, 0, duration));
+			offsets.add(clamp({ value: frame.at, min: 0, max: duration }));
 		}
 	}
 	return Array.from(offsets).toSorted((a, b) => a - b);
 }
 
-function buildTargetKeyframes(
-	{ part, baseTransform, isHandheld }: AnimationTarget,
-	sequence: AnimationSequence,
-	offsets: Array<number>,
-): Array<Keyframe> {
+type TargetKeyframes = {
+	target: AnimationTarget;
+	sequence: AnimationSequence;
+	offsets: Array<number>;
+};
+
+function buildTargetKeyframes({ target, sequence, offsets }: TargetKeyframes): Array<Keyframe> {
+	const { part, baseTransform, isHandheld } = target;
 	const duration = Math.max(sequence.duration, 1);
 	const frames: Array<Keyframe> = [];
 	let previousArmRoll: boolean | undefined;
@@ -137,11 +140,7 @@ function buildTargetKeyframes(
 	return frames;
 }
 
-function getTargetKeyframes(
-	target: AnimationTarget,
-	sequence: AnimationSequence,
-	offsets: Array<number>,
-): Array<Keyframe> {
+function getTargetKeyframes({ target, sequence, offsets }: TargetKeyframes): Array<Keyframe> {
 	let cache = SEQUENCE_KEYFRAME_CACHE.get(sequence);
 	if (!cache) {
 		cache = new Map();
@@ -153,7 +152,7 @@ function getTargetKeyframes(
 	if (cached) {
 		return cached;
 	}
-	const keyframes = buildTargetKeyframes(target, sequence, offsets);
+	const keyframes = buildTargetKeyframes({ target, sequence, offsets });
 	cache.set(key, keyframes);
 	return keyframes;
 }
@@ -258,7 +257,7 @@ export function startWaapiAnimation({
 
 	function addTarget(target: AnimationTarget): void {
 		setBaseTransform(target);
-		attach(target.element, getTargetKeyframes(target, sequence, offsets));
+		attach(target.element, getTargetKeyframes({ target, sequence, offsets }));
 	}
 
 	for (const target of targets) {

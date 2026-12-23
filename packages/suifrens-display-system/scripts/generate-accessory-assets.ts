@@ -28,7 +28,17 @@ const KIT_IMPORTS: Array<string> = [];
 const LAYER_ENTRIES: Array<string> = [];
 const KIT_ENTRIES: Array<string> = [];
 
-function renderSymbol(markup: string, prefix: string, part: string, role?: string) {
+function renderSymbol({
+	markup,
+	prefix,
+	part,
+	role,
+}: {
+	markup: string;
+	prefix: string;
+	part: string;
+	role?: string;
+}) {
 	const roles = new Set<string>();
 	let selectedGroup: XastElement | undefined;
 	const { data } = optimize(markup, {
@@ -104,11 +114,15 @@ function renderSymbol(markup: string, prefix: string, part: string, role?: strin
 await rm(SVG_DIR, { recursive: true, force: true });
 await mkdir(SVG_DIR, { recursive: true });
 
-async function readLayers(
-	source: string,
-	imports: Array<string>,
-	entries: Array<string>,
-): Promise<Record<string, string>> {
+async function readLayers({
+	source,
+	imports,
+	entries,
+}: {
+	source: string;
+	imports: Array<string>;
+	entries: Array<string>;
+}): Promise<Record<string, string>> {
 	const fields: Array<string> = [];
 	const singleFile = SVG_EXTENSION_PATTERN.test(source);
 	const files = singleFile ? [source] : (await readdir(join(SOURCE_DIR, source))).toSorted();
@@ -182,18 +196,22 @@ ${urlEntries.join(',\n')}
 		// oxlint-disable-next-line no-await-in-loop -- Discover pattern folders before assigning their ordered import IDs.
 		for (const pattern of (await readdir(join(SOURCE_DIR, dir))).toSorted()) {
 			// oxlint-disable-next-line no-await-in-loop -- Shared accumulators assign import IDs in pattern order.
-			await readLayers('patterns/' + pattern, KIT_IMPORTS, KIT_ENTRIES);
+			await readLayers({
+				source: 'patterns/' + pattern,
+				imports: KIT_IMPORTS,
+				entries: KIT_ENTRIES,
+			});
 		}
 		continue;
 	}
 	const name = dir.replaceAll('-', ' ');
 	if (dir.startsWith('runner-') || dir.startsWith('soccer-team-')) {
 		// oxlint-disable-next-line no-await-in-loop -- Shared accumulators assign import IDs in source order.
-		await readLayers(source, KIT_IMPORTS, KIT_ENTRIES);
+		await readLayers({ source, imports: KIT_IMPORTS, entries: KIT_ENTRIES });
 		continue;
 	}
 	// oxlint-disable-next-line no-await-in-loop -- Shared accumulators assign import IDs in source order.
-	const layers = await readLayers(source, LAYER_IMPORTS, LAYER_ENTRIES);
+	const layers = await readLayers({ source, imports: LAYER_IMPORTS, entries: LAYER_ENTRIES });
 	const symbols: Array<string> = [];
 	const baseLayer = layers['default'];
 	if (baseLayer == null || baseLayer === '') {
@@ -202,7 +220,7 @@ ${urlEntries.join(',\n')}
 	const notice = Object.values(layers).some((layer) => layer.includes(ARTWORK_NOTICE))
 		? ARTWORK_NOTICE
 		: '';
-	const base = renderSymbol(baseLayer, dir, 'default');
+	const base = renderSymbol({ markup: baseLayer, prefix: dir, part: 'default' });
 	const canSplitLegs =
 		base.roles.has('body') && base.roles.has('backleg') && base.roles.has('frontleg');
 	const canSplitFeet =
@@ -221,12 +239,14 @@ ${urlEntries.join(',\n')}
 					['leftLeg', 'frontleg'],
 				] as const);
 		for (const [part, role] of parts) {
-			symbols.push(renderSymbol(baseLayer, dir, part, role).svg);
+			symbols.push(renderSymbol({ markup: baseLayer, prefix: dir, part, role }).svg);
 		}
 	} else {
 		for (const key of ['default', 'body', 'left', 'right']) {
 			symbols.push(
-				key === 'default' ? base.svg : renderSymbol(layers[key] ?? baseLayer, dir, key).svg,
+				key === 'default'
+					? base.svg
+					: renderSymbol({ markup: layers[key] ?? baseLayer, prefix: dir, part: key }).svg,
 			);
 		}
 	}

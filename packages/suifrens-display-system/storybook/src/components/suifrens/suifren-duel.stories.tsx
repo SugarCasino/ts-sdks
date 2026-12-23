@@ -441,8 +441,8 @@ export const Duel = meta.story({
 				const bullsharkOnLeft = left <= right;
 				const leftTarget = bullsharkOnLeft ? midpoint - gap / 2 : midpoint + gap / 2;
 				const rightTarget = bullsharkOnLeft ? midpoint + gap / 2 : midpoint - gap / 2;
-				const snappedLeft = clamp(leftTarget, minX, maxX);
-				const snappedRight = clamp(rightTarget, minX, maxX);
+				const snappedLeft = clamp({ value: leftTarget, min: minX, max: maxX });
+				const snappedRight = clamp({ value: rightTarget, min: minX, max: maxX });
 				positionsRef.current = { left: snappedLeft, right: snappedRight };
 				setPositions({ left: snappedLeft, right: snappedRight });
 				setMode('fight');
@@ -836,12 +836,12 @@ export const Ring = meta.story({
 					let bounced = false;
 
 					if (x <= minX || x >= maxX) {
-						x = clamp(x, minX, maxX);
+						x = clamp({ value: x, min: minX, max: maxX });
 						velocity = { ...velocity, x: -velocity.x };
 						bounced = true;
 					}
 					if (y <= minY || y >= maxY) {
-						y = clamp(y, minY, maxY);
+						y = clamp({ value: y, min: minY, max: maxY });
 						velocity = { ...velocity, y: -velocity.y };
 						bounced = true;
 					}
@@ -894,12 +894,12 @@ export const Ring = meta.story({
 					const midpointY = (leftFighter.position.y + rightFighter.position.y) / 2;
 					const gap = Math.min(RING_FIGHT_GAP, maxX - minX);
 					const leftPos = {
-						x: clamp(midpointX - gap / 2, minX, maxX),
-						y: clamp(midpointY, minY, maxY),
+						x: clamp({ value: midpointX - gap / 2, min: minX, max: maxX }),
+						y: clamp({ value: midpointY, min: minY, max: maxY }),
 					};
 					const rightPos = {
-						x: clamp(midpointX + gap / 2, minX, maxX),
-						y: clamp(midpointY, minY, maxY),
+						x: clamp({ value: midpointX + gap / 2, min: minX, max: maxX }),
+						y: clamp({ value: midpointY, min: minY, max: maxY }),
 					};
 
 					next = next.map((fighter): FighterState => {

@@ -193,7 +193,7 @@ export class AnimationController {
 			if (elapsed >= this.transitionDurationMs) {
 				this.transitionFrom = null;
 			} else {
-				progress = clamp(elapsed / this.transitionDurationMs, 0, 1);
+				progress = clamp({ value: elapsed / this.transitionDurationMs, min: 0, max: 1 });
 			}
 		}
 

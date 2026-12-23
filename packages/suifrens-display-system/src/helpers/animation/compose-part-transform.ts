@@ -40,20 +40,31 @@ const ARM_ROLL_TRANSFORMS: Partial<Record<AnimationPart, Matrix>> = {
 	rightArm: armRollTransform('rightArm'),
 };
 
-function applyPose(matrix: Matrix, pose: PartPose, pivot: { x: number; y: number }): Matrix {
+function applyPose({
+	matrix,
+	pose,
+	pivot,
+}: {
+	matrix: Matrix;
+	pose: PartPose;
+	pivot: { x: number; y: number };
+}): Matrix {
 	let composed = matrix;
 	if (pose.scale) {
 		composed = multiplyMatrix(
-			scaleMatrix(pose.scale.x ?? 1, pose.scale.y ?? 1, pivot.x, pivot.y),
+			scaleMatrix({ x: pose.scale.x ?? 1, y: pose.scale.y ?? 1, pivot }),
 			composed,
 		);
 	}
 	if (pose.rotate != null) {
-		composed = multiplyMatrix(rotateMatrix(pose.rotate, pivot.x, pivot.y), composed);
+		composed = multiplyMatrix(rotateMatrix({ degrees: pose.rotate, pivot }), composed);
 	}
 	if (pose.translate) {
 		composed = multiplyMatrix(
-			translateMatrix(pose.translate.x * TRANSLATE_SCALE, pose.translate.y * TRANSLATE_SCALE),
+			translateMatrix({
+				x: pose.translate.x * TRANSLATE_SCALE,
+				y: pose.translate.y * TRANSLATE_SCALE,
+			}),
 			composed,
 		);
 	}
@@ -74,7 +85,11 @@ export function composePartTransform({
 			if (!isHandheld && pose.armRoll === true && armRoll) {
 				composed = multiplyMatrix(armRoll, composed);
 			}
-			composed = applyPose(composed, pose, ANIMATION_PART_PIVOTS[current]);
+			composed = applyPose({
+				matrix: composed,
+				pose,
+				pivot: ANIMATION_PART_PIVOTS[current],
+			});
 		}
 	}
 	return matrixToString(composed);

@@ -227,7 +227,10 @@ export const buildGridPositions = (
 
 		for (let col = 0; col < rowCount; col += 1) {
 			const x = columns === 1 ? (minX + maxX) / 2 : minX + rowOffset + col * xStep;
-			positions.push({ x: clamp(x, minX, maxX), y: clamp(y, minY, maxY) });
+			positions.push({
+				x: clamp({ value: x, min: minX, max: maxX }),
+				y: clamp({ value: y, min: minY, max: maxY }),
+			});
 		}
 	}
 

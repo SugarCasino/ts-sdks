@@ -120,6 +120,6 @@ export class SequencePlayer {
 		}
 
 		this.currentPoses.clear();
-		writeSequencePoses(this.sequence, time, this.currentPoses);
+		writeSequencePoses({ sequence: this.sequence, time, target: this.currentPoses });
 	}
 }

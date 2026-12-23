@@ -313,8 +313,8 @@ export function useSuiFrenActor<TExpression extends string = string>(
 				const maxX = config.bounds.width - config.padding;
 				const minY = config.padding;
 				const maxY = config.bounds.height - config.padding;
-				nextX = clamp(nextX, minX, maxX);
-				nextY = clamp(nextY, minY, maxY);
+				nextX = clamp({ value: nextX, min: minX, max: maxX });
+				nextY = clamp({ value: nextY, min: minY, max: maxY });
 				if (nextX === minX || nextX === maxX) {
 					nextPlanarVelocity.x = 0;
 				}
@@ -435,8 +435,8 @@ export function useSuiFrenActor<TExpression extends string = string>(
 	}, [config]);
 
 	const setDirection = useCallback((x: number, y: number) => {
-		controlsRef.current.x = clamp(x, -1, 1);
-		controlsRef.current.y = clamp(y, -1, 1);
+		controlsRef.current.x = clamp({ value: x, min: -1, max: 1 });
+		controlsRef.current.y = clamp({ value: y, min: -1, max: 1 });
 	}, []);
 
 	const setRun = useCallback((run: boolean) => {

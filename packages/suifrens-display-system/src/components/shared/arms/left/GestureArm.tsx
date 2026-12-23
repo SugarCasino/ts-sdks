@@ -31,17 +31,17 @@ type GestureArmProps = {
 const SHOULDER = ANIMATION_PART_PIVOTS.leftArm;
 const NATIVE_ARM: Matrix = parseMatrix(PART_BASE_TRANSFORMS.leftArm)!;
 // Slides the arm along its shoulder-to-grip axis so the hand clears a long cuff.
-const EXTENDED_ARM = multiplyMatrix(NATIVE_ARM, translateMatrix(-6, 17));
+const EXTENDED_ARM = multiplyMatrix(NATIVE_ARM, translateMatrix({ x: -6, y: 17 }));
 const THUMBS_UP_OFFSET = { x: -35, y: 35 };
 const THUMBS_UP_ROTATION_DEG = 105;
 const POINT_ROTATION_DEG = -94;
 
 const THUMBS_UP = multiplyMatrix(
 	multiplyMatrix(
-		translateMatrix(THUMBS_UP_OFFSET.x, THUMBS_UP_OFFSET.y),
-		rotateMatrix(THUMBS_UP_ROTATION_DEG, SHOULDER.x, SHOULDER.y),
+		translateMatrix(THUMBS_UP_OFFSET),
+		rotateMatrix({ degrees: THUMBS_UP_ROTATION_DEG, pivot: SHOULDER }),
 	),
-	scaleMatrix(-1, 1, SHOULDER.x, SHOULDER.y),
+	scaleMatrix({ x: -1, y: 1, pivot: SHOULDER }),
 );
 
 const ARM_OUTER = 'M49.7 0 C33.7 10.8 22.4 25.3 15.6 43.5 C9.6 59.5 5.6 75.8 3.5 92.6 L1.6 108.7';
@@ -52,11 +52,14 @@ const POINTING_HAND = `C0 122 3 136 12 141 Q19 147 31 146 L32 156C32 169 48 171 
 const POSES = {
 	thumbs_up: { transform: THUMBS_UP, palm: THUMB },
 	thumbs_down: {
-		transform: multiplyMatrix(scaleMatrix(1, -1, 0, SHOULDER.y + THUMBS_UP_OFFSET.y), THUMBS_UP),
+		transform: multiplyMatrix(
+			scaleMatrix({ x: 1, y: -1, pivot: { x: 0, y: SHOULDER.y + THUMBS_UP_OFFSET.y } }),
+			THUMBS_UP,
+		),
 		palm: THUMB,
 	},
 	point: {
-		transform: rotateMatrix(POINT_ROTATION_DEG, SHOULDER.x, SHOULDER.y),
+		transform: rotateMatrix({ degrees: POINT_ROTATION_DEG, pivot: SHOULDER }),
 		palm: POINTING_HAND,
 	},
 } satisfies Record<SuiFrenGesture, { transform: Matrix; palm: string }>;

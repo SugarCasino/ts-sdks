@@ -15,7 +15,7 @@ describe('SVG matrix serialization', () => {
 		'preserves mirrored artwork at %s degrees with a positive-determinant interpolation matrix',
 		(angle) => {
 			const original = multiplyMatrix(
-				rotateMatrix(angle, 1225.87489, 1759.11174),
+				rotateMatrix({ degrees: angle, pivot: { x: 1225.87489, y: 1759.11174 } }),
 				[-2.91661, 0, 0, 2.91661, 1300, 1982],
 			);
 			const transform = matrixToAnimationTransform(original);
