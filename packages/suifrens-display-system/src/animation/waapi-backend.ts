@@ -10,7 +10,7 @@ import { normalizePlayback } from '../helpers/animation/normalize-playback.js';
 import { partAncestors } from '../helpers/animation/parts.js';
 import {
 	interpolatePose,
-	interpolateSequencePoses,
+	sampleAnimationSequence,
 } from '../helpers/animation/pose-interpolation.js';
 import type {
 	AnimationConfig,
@@ -111,7 +111,7 @@ function buildTargetKeyframes({ target, sequence, offsets }: TargetKeyframes): A
 	const frames: Array<Keyframe> = [];
 	let previousArmRoll: boolean | undefined;
 	for (const time of offsets) {
-		const poses = interpolateSequencePoses({ sequence, time });
+		const poses = sampleAnimationSequence({ sequence, time });
 		const offset = time / duration;
 		const addFrame = () => {
 			const transform = parseMatrix(
@@ -191,7 +191,7 @@ export function startWaapiAnimation({
 	const parts = new Set(sequence.tracks.map(({ part }) => part));
 	const targets = store.getAnimationTargets().filter((target) => matchesTrack(target, parts));
 
-	if (playState === 'idle' || playState === 'stopped') {
+	if (playState === 'idle') {
 		store.clear();
 		for (const target of targets) {
 			setBaseTransform(target);
@@ -293,7 +293,6 @@ export function startWaapiAnimation({
 			if (
 				!next ||
 				next.sequence !== sequence ||
-				next.playState === 'stopped' ||
 				next.playState === 'idle' ||
 				next.direction !== config.direction ||
 				next.startAt !== config.startAt ||

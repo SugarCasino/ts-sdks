@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SVGProps } from 'react';
+import type { CAPY_EAR_SHAPES } from '../constants/ear-shapes.js';
 import type { SuiFrenAppearance } from './appearance.type.js';
 
-export type CapyEarShape = 'default' | 'quiet' | 'wild' | 'mischievous';
+export type CapyEarShape = (typeof CAPY_EAR_SHAPES)[number];
 
 export type CapyAttributes = SuiFrenAppearance & {
 	earShape: CapyEarShape;

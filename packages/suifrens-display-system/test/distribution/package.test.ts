@@ -181,6 +181,7 @@ describe('Published SuiFrens package', () => {
 		expect(catalogue.VIP_CROWN_ACCESSORIES.length).toBeGreaterThan(0);
 		expect(palette.COLORS.ffffff).toBe('White');
 		expect(attributes.EAR_GENE_TO_EAR_SHAPE['ear1']).toBe('default');
+		expect(attributes.CAPY_EAR_SHAPES).toContain('wild');
 		expect(attributes.SUIFREN_GESTURES).toStrictEqual(['thumbs_up', 'thumbs_down', 'point']);
 		expect(attributes.BULLSHARK_FIN_STYLES).toStrictEqual(['classic']);
 		expect(catalogue).not.toHaveProperty('accessories');

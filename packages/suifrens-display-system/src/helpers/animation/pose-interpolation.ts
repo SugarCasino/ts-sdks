@@ -138,7 +138,7 @@ export function interpolatePose({ keyframes }: AnimationTrack, time: number): Pa
 	);
 }
 
-export function interpolateSequencePoses({
+export function sampleAnimationSequence({
 	sequence,
 	time,
 }: {

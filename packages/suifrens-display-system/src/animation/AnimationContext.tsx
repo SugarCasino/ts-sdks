@@ -83,8 +83,7 @@ function useResolvedAnimationConfig(
 			!immediateSequence &&
 			deferred?.preset !== preset &&
 			isDeferredPreset(preset) &&
-			rest.playState !== 'idle' &&
-			rest.playState !== 'stopped'
+			rest.playState !== 'idle'
 		) {
 			return;
 		}
@@ -226,7 +225,6 @@ function createPlayback(store: AnimationStore, onSettle: (shadow: AnimationShado
 		} else if (
 			config &&
 			config.playState !== 'idle' &&
-			config.playState !== 'stopped' &&
 			(native || controller.needsAnimationFrame())
 		) {
 			disconnect = observePlaybackVisibility({ root, play, pause });

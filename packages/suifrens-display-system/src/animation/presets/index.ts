@@ -21,10 +21,13 @@ export function getPresetSequence(name: AnimationPresetName): AnimationSequence 
 }
 
 /** Total playback time, or null when the preset repeats forever. */
-export function getPresetDurationMs(
-	preset: AnimationPresetName,
-	playback?: PlaybackOptions,
-): number | null {
+export function getPresetDurationMs({
+	preset,
+	playback,
+}: {
+	preset: AnimationPresetName;
+	playback?: PlaybackOptions;
+}): number | null {
 	const { iterations, speed } = normalizePlayback(playback);
 	if (!Number.isFinite(iterations)) {
 		return null;

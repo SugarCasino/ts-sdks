@@ -60,8 +60,8 @@ describe('runDuelScript', () => {
 		await vi.advanceTimersByTimeAsync(40);
 		expect(calls.slice(2)).toEqual(['play right hit', 'damage right 3']);
 		const animationsLeft = Math.max(
-			getPresetDurationMs('punch')! - 40,
-			getPresetDurationMs('hit')!,
+			getPresetDurationMs({ preset: 'punch' })! - 40,
+			getPresetDurationMs({ preset: 'hit' })!,
 		);
 		await vi.advanceTimersByTimeAsync(animationsLeft + 9);
 		expect(calls).toHaveLength(4);

@@ -9,13 +9,13 @@ import {
 } from '../../../src/animation/presets/index.js';
 import { composePartTransform } from '../../../src/helpers/animation/compose-part-transform.js';
 import { PART_BASE_TRANSFORMS } from '../../../src/helpers/animation/parts.js';
-import { interpolateSequencePoses } from '../../../src/helpers/animation/pose-interpolation.js';
+import { sampleAnimationSequence } from '../../../src/helpers/animation/pose-interpolation.js';
 import type { LegPart } from '../../../src/types/animation.type.js';
 import { parseMatrix } from '../../../src/utils/matrix.js';
 
 function step(name: AnimationPresetName, part: LegPart, phase: number) {
 	const sequence = getPresetSequence(name);
-	const pose = interpolateSequencePoses({ sequence, time: sequence.duration * phase });
+	const pose = sampleAnimationSequence({ sequence, time: sequence.duration * phase });
 	const base = PART_BASE_TRANSFORMS[part];
 	const [a, b, c, d, e, f] = parseMatrix(
 		composePartTransform({ part, baseTransform: base, poses: pose }),
@@ -68,7 +68,9 @@ describe('shared gait presets', () => {
 			expect.arrayContaining(['body', 'head', 'leftLeg', 'rightLeg', 'leftArm', 'rightArm']),
 		);
 		for (const rate of [0.25, 0.5, 1, 1.5, 2, 3]) {
-			expect(getPresetDurationMs('sprint', { speed: rate })).toBeCloseTo(sprint.duration / rate);
+			expect(getPresetDurationMs({ preset: 'sprint', playback: { speed: rate } })).toBeCloseTo(
+				sprint.duration / rate,
+			);
 		}
 		for (const leg of ['leftLeg', 'rightLeg'] as const) {
 			expect(step('sprint', leg, 0.375).y).toBeLessThan(2650);

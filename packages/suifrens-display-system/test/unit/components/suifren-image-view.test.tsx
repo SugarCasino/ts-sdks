@@ -93,7 +93,7 @@ describe('SuiFren image view', () => {
 				type: 'head',
 				category: 'hats',
 				renderOptions: { assetSrc: '/custom.svg' },
-			};
+			} as const;
 			view = createTestRoot();
 			await view.render(<Renderer attributes={capy} accessories={[hat]} />);
 			expect(view.container.querySelector('image')?.getAttribute('href')).toBe('/custom.svg');

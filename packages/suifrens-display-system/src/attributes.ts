@@ -2,7 +2,7 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
-export { EAR_GENE_TO_EAR_SHAPE } from './constants/ear-shapes.js';
+export { CAPY_EAR_SHAPES, EAR_GENE_TO_EAR_SHAPE } from './constants/ear-shapes.js';
 export { BULLSHARK_FIN_STYLES } from './constants/fin-styles.js';
 export { SUIFREN_GESTURES } from './constants/gestures.js';
 export { SUIFREN_SKINS } from './constants/skins.js';

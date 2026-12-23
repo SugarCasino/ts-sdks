@@ -74,7 +74,7 @@ export type PlaybackSign = 1 | -1;
 
 export type SequenceBoundary = 'start' | 'end';
 
-export type PlayState = 'idle' | 'running' | 'paused' | 'stopped';
+export type PlayState = 'idle' | 'running' | 'paused';
 
 type AnimationBaseConfig = {
 	playback?: PlaybackOptions;

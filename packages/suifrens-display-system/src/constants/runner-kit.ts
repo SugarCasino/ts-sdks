@@ -1,7 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-export const RUNNER_ACCESSORY_TYPES = new Map([
+import type { AccessoryType } from '../types/accessory.type.js';
+
+export const RUNNER_ACCESSORY_TYPES = new Map<string, AccessoryType>([
 	['runner singlet', 'torso'],
 	['runner shorts', 'legs'],
 	['runner headband', 'head'],

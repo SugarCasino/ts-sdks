@@ -23,7 +23,7 @@ export type DuelScriptActions<TExpression extends string> = {
 	markDead: (side: DuelSide) => void;
 };
 
-type DuelScript<TExpression extends string> = {
+type DuelScriptRun<TExpression extends string> = {
 	steps: ReadonlyArray<DuelStep<TExpression>>;
 	actions: DuelScriptActions<TExpression>;
 	signal: AbortSignal;
@@ -52,7 +52,7 @@ export async function runDuelScript<TExpression extends string>({
 	steps,
 	actions: { getState, setPhase, setExpression, playPreset, idle, applyDamage, markDead },
 	signal,
-}: DuelScript<TExpression>): Promise<void> {
+}: DuelScriptRun<TExpression>): Promise<void> {
 	const isDead = (side: DuelSide) => getState()[side].status === 'dead';
 
 	const express = (side: DuelSide, expression: TExpression | undefined) => {
@@ -77,12 +77,7 @@ export async function runDuelScript<TExpression extends string>({
 			break;
 		}
 
-		const label =
-			step.type === 'wait'
-				? (step.label ?? 'Wait')
-				: 'label' in step && step.label
-					? step.label
-					: step.type;
+		const label = step.label ?? (step.type === 'wait' ? 'Wait' : step.type);
 
 		setPhase(label);
 
@@ -116,7 +111,7 @@ export async function runDuelScript<TExpression extends string>({
 					break;
 				}
 				const hitPreset = target.preset ?? 'hit';
-				const attackDuration = getPresetDurationMs(attacker.preset) ?? 0;
+				const attackDuration = getPresetDurationMs({ preset: attacker.preset }) ?? 0;
 				const hitDelayMs =
 					target.delayMs ??
 					(MIDPOINT_CONTACT_PRESETS.has(attacker.preset)
@@ -140,7 +135,7 @@ export async function runDuelScript<TExpression extends string>({
 					applyDamage(targetSide, target.damage);
 				}
 
-				const reactionDuration = getPresetDurationMs(hitPreset) ?? 0;
+				const reactionDuration = getPresetDurationMs({ preset: hitPreset }) ?? 0;
 				// oxlint-disable-next-line no-await-in-loop -- Wait for attack and reaction animations before returning to idle.
 				await pause(Math.max(attackDuration - hitDelayMs, reactionDuration));
 				// oxlint-disable-next-line no-await-in-loop -- Preserve the pause between consecutive attacks.
@@ -163,7 +158,7 @@ export async function runDuelScript<TExpression extends string>({
 				playPreset({ side, preset, playback: PLAY_ONCE, holdOnComplete: true });
 				markDead(side);
 				// oxlint-disable-next-line no-await-in-loop -- Complete the death animation before the next step.
-				await pause(getPresetDurationMs(preset));
+				await pause(getPresetDurationMs({ preset }));
 				// oxlint-disable-next-line no-await-in-loop -- Preserve the scripted pause after death.
 				await pause(step.afterMs);
 				break;
@@ -177,7 +172,7 @@ export async function runDuelScript<TExpression extends string>({
 				express(side, step.expression);
 				playPreset({ side, preset, playback });
 				// oxlint-disable-next-line no-await-in-loop -- Complete the victory animation before the next step.
-				await pause(getPresetDurationMs(preset, playback));
+				await pause(getPresetDurationMs({ preset, playback }));
 				// oxlint-disable-next-line no-await-in-loop -- Preserve the scripted pause after victory.
 				await pause(step.afterMs);
 

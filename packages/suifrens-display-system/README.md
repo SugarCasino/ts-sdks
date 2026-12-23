@@ -101,12 +101,12 @@ Omit `animation` or pass `null` for a static image. Animations play once at thei
 | --- | --- |
 | `@sugarcasino/suifrens-display-system` | External SVG image renderer and image props |
 | `@sugarcasino/suifrens-display-system/embed` | `SuiFrenImage` for embedded SVG accessories |
-| `@sugarcasino/suifrens-display-system/accessories` | Accessory catalogue, slot lookup and VIP crowns |
+| `@sugarcasino/suifrens-display-system/accessories` | Accessory catalogue, types, slot lookup and VIP crowns |
 | `@sugarcasino/suifrens-display-system/animation` | Preset lookup, pose sampling, duration, playback normalization, part pivots, `clamp`, `nowMs` and animation types |
 | `@sugarcasino/suifrens-display-system/battle` | Battle sprite, health bar and duel script hook |
 | `@sugarcasino/suifrens-display-system/kits` | Runner and football outfit helpers |
 | `@sugarcasino/suifrens-display-system/colors` | Color palette |
-| `@sugarcasino/suifrens-display-system/attributes` | Ear gene mappings and skin, gesture and fin style values |
+| `@sugarcasino/suifrens-display-system/attributes` | Ear gene mappings and skin, ear shape, gesture and fin style values |
 | `@sugarcasino/suifrens-display-system/expressions` | Shared expression lists |
 
 In the `/battle` duel script hook, disabling a duel or turning off automatic playback during an automatic run stops playback and clears the running flag. Unmounting the hook cancels pending duel timers, including timers started by a manual restart.

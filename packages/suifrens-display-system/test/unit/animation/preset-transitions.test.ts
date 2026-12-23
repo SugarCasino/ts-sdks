@@ -9,7 +9,7 @@ import { CORE_PRESET_SEQUENCES } from '../../../src/animation/presets/core.js';
 import { SOCIAL_PRESETS } from '../../../src/animation/presets/social.js';
 import { composePartTransform } from '../../../src/helpers/animation/compose-part-transform.js';
 import { PART_BASE_TRANSFORMS } from '../../../src/helpers/animation/parts.js';
-import { interpolateSequencePoses } from '../../../src/helpers/animation/pose-interpolation.js';
+import { sampleAnimationSequence } from '../../../src/helpers/animation/pose-interpolation.js';
 import type { AnimationPart, PartPose } from '../../../src/types/animation.type.js';
 
 const presets = { ...CORE_PRESET_SEQUENCES, ...SOCIAL_PRESETS, ...BATTLE_ROYALE_PRESETS };
@@ -67,8 +67,8 @@ describe('preset transitions', () => {
 			expect(keyframes.at(-1)!.at).toBe(sequence.duration);
 			expect(keyframes.slice(1).every(({ at }, i) => at > keyframes[i]!.at)).toBe(true);
 		}
-		const first = transforms(interpolateSequencePoses({ sequence, time: 0 }));
-		const last = transforms(interpolateSequencePoses({ sequence, time: sequence.duration }));
+		const first = transforms(sampleAnimationSequence({ sequence, time: 0 }));
+		const last = transforms(sampleAnimationSequence({ sequence, time: sequence.duration }));
 		expect(last.some((matrix, i) => matrix !== first[i])).toBe(oneShots.has(name));
 	});
 	it.each([
@@ -80,8 +80,8 @@ describe('preset transitions', () => {
 	] as const)('matches all joints from %s to %s', (from, to) => {
 		const source = presets[from];
 		expect(
-			transforms(interpolateSequencePoses({ sequence: source, time: source.duration })),
-		).toEqual(transforms(interpolateSequencePoses({ sequence: presets[to], time: 0 })));
+			transforms(sampleAnimationSequence({ sequence: source, time: source.duration })),
+		).toEqual(transforms(sampleAnimationSequence({ sequence: presets[to], time: 0 })));
 	});
 	it.each(transitions)(
 		'blends out of $name into every other preset without a reset or residual pose',
@@ -97,7 +97,7 @@ describe('preset transitions', () => {
 				expect(transforms(store.current)).toEqual(before);
 				player.update(100);
 				expect(transforms(store.current)).toEqual(
-					transforms(interpolateSequencePoses({ sequence, time: 100 })),
+					transforms(sampleAnimationSequence({ sequence, time: 100 })),
 				);
 			}
 		},

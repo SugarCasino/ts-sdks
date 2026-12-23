@@ -2,11 +2,15 @@
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AccessorySlots, SuiFrenAccessory } from '../types/accessory.type.js';
+import type {
+	AccessorySlotKey,
+	AccessorySlots,
+	SuiFrenAccessory,
+} from '../types/accessory.type.js';
 
 export const EMPTY_ACCESSORY_SLOTS: Readonly<AccessorySlots> = Object.freeze({});
 
-function getAccessorySlotKey({ type, renderOptions }: SuiFrenAccessory): string {
+function getAccessorySlotKey({ type, renderOptions }: SuiFrenAccessory): AccessorySlotKey {
 	if (type === 'feet') {
 		const { animationPart } = renderOptions;
 		if (animationPart === 'leftLeg') {

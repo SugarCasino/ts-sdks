@@ -129,7 +129,7 @@ describe('VIP crown assets', () => {
 					category: 'crowns',
 					name,
 					renderOptions: { assetSrc, ...options },
-				};
+				} as const;
 				const container = document.createElement('div');
 				container.innerHTML = renderToStaticMarkup(
 					<Renderer attributes={species[0]} accessories={[accessory]} />,

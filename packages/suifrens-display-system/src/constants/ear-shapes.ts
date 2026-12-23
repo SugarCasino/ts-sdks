@@ -4,6 +4,8 @@
 
 import type { CapyEarShape } from '../types/capy.type.js';
 
+export const CAPY_EAR_SHAPES = ['default', 'quiet', 'wild', 'mischievous'] as const;
+
 export const EAR_GENE_TO_EAR_SHAPE: Record<string, CapyEarShape> = {
 	ear1: 'default',
 	ear2: 'wild',

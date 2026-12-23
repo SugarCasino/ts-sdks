@@ -1156,7 +1156,10 @@ export const Ring = meta.story({
 					setFighters(updatedFighters);
 
 					const celebrateDuration =
-						getPresetDurationMs(FINAL_VICTORY_PRESET, celebratePlayback) ?? 0;
+						getPresetDurationMs({
+							preset: FINAL_VICTORY_PRESET,
+							playback: celebratePlayback,
+						}) ?? 0;
 					if (celebrateDuration > 0) {
 						ringWinnerTimeoutRef.current = window.setTimeout(() => {
 							const current = fightersRef.current;

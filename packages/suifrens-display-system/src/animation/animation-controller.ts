@@ -46,7 +46,7 @@ export class AnimationController {
 	}
 
 	applyConfig(config: AnimationConfig | null, allowTransition = true): void {
-		if (!config?.sequence || config.playState === 'idle' || config.playState === 'stopped') {
+		if (!config?.sequence || config.playState === 'idle') {
 			this.stop();
 			return;
 		}

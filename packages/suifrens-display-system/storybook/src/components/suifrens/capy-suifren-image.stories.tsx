@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+	CAPY_EAR_SHAPES,
 	type CapyAttributes,
-	EAR_GENE_TO_EAR_SHAPE,
 } from '@sugarcasino/suifrens-display-system/attributes';
 import preview from '../../../.storybook/preview.js';
 import { DEFAULT_CAPY_ATTRIBUTES } from '../../utils/default-attributes.js';
@@ -24,7 +24,7 @@ const meta = preview.type<{ args: Args }>().meta({
 	render: (args) => <CharacterPreview {...args} />,
 	argTypes: {
 		...characterControls,
-		earShape: { control: 'select', options: Object.values(EAR_GENE_TO_EAR_SHAPE) },
+		earShape: { control: 'select', options: CAPY_EAR_SHAPES },
 	},
 	tags: ['0.0.1'],
 });

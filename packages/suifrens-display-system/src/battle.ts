@@ -8,6 +8,7 @@ export type {
 	DuelAttackStep,
 	DuelDeathStep,
 	DuelFighterState,
+	DuelHealth,
 	DuelPoseStep,
 	DuelScript,
 	DuelSide,
@@ -18,4 +19,5 @@ export type {
 	MinecraftHealthBarProps,
 	SuiFrenBattleSpriteProps,
 	UseDuelScriptOptions,
+	UseDuelScriptResult,
 } from './types/battle.type.js';

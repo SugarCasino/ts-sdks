@@ -57,7 +57,7 @@ export type DuelWaitStep = {
 
 export type DuelPoseStep<TExpression extends string = string> = {
 	type: 'pose';
-	label: string;
+	label?: string;
 	side: DuelSide;
 	preset: AnimationPresetName;
 	playback?: PlaybackOptions;
@@ -69,7 +69,7 @@ export type DuelPoseStep<TExpression extends string = string> = {
 
 export type DuelAttackStep<TExpression extends string = string> = {
 	type: 'attack';
-	label: string;
+	label?: string;
 	attacker: { side: DuelSide; preset: AnimationPresetName; expression?: TExpression };
 	target: {
 		damage: number;
@@ -82,7 +82,7 @@ export type DuelAttackStep<TExpression extends string = string> = {
 
 export type DuelDeathStep<TExpression extends string = string> = {
 	type: 'death';
-	label: string;
+	label?: string;
 	side: DuelSide;
 	preset: AnimationPresetName;
 	expression?: TExpression;
@@ -91,7 +91,7 @@ export type DuelDeathStep<TExpression extends string = string> = {
 
 export type DuelVictoryStep<TExpression extends string = string> = {
 	type: 'victory';
-	label: string;
+	label?: string;
 	side: DuelSide;
 	preset?: AnimationPresetName;
 	iterations?: number;
