@@ -32,13 +32,16 @@ export async function createPasskeyWallet(
 	wallet: Wallet | UiWallet,
 	options?: CreatePasskeyWalletOptions,
 ): Promise<PasskeyWalletCreateOutput> {
-	return getFeature(wallet, PasskeyWalletCreate).create(options);
+	return getFeature({ wallet, name: PasskeyWalletCreate }).create(options);
 }
 
-function getFeature<TName extends keyof PasskeyWalletFeatures>(
-	wallet: Wallet | UiWallet,
-	name: TName,
-): PasskeyWalletFeatures[TName] {
+function getFeature<TName extends keyof PasskeyWalletFeatures>({
+	wallet,
+	name,
+}: {
+	wallet: Wallet | UiWallet;
+	name: TName;
+}): PasskeyWalletFeatures[TName] {
 	if (!isWalletHandle(wallet)) {
 		if (isPasskeyWallet(wallet)) {
 			return wallet.features[name];

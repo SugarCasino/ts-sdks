@@ -22,13 +22,15 @@ export class WebAuthnProvider implements PasskeyProvider {
 	readonly #label: string;
 	#credentialId: Uint8Array<ArrayBuffer> | undefined;
 
-	constructor(
-		options: WebAuthnOptions,
-		{
-			label = options.rpName,
-			credentialId,
-		}: { label?: string | undefined; credentialId?: Uint8Array<ArrayBuffer> | undefined } = {},
-	) {
+	constructor({
+		options,
+		label = options.rpName,
+		credentialId,
+	}: {
+		options: WebAuthnOptions;
+		label?: string | undefined;
+		credentialId?: Uint8Array<ArrayBuffer> | undefined;
+	}) {
 		this.#options = options;
 		this.#label = label;
 		this.#credentialId = credentialId;
@@ -45,8 +47,8 @@ export class WebAuthnProvider implements PasskeyProvider {
 
 	async create(): Promise<RegistrationCredential> {
 		const { rpId, rpName, timeoutMs } = this.#options;
-		const credential = await requestCredential<RegistrationCredential>(
-			async () =>
+		const credential = await requestCredential<RegistrationCredential>({
+			request: async () =>
 				navigator.credentials.create({
 					publicKey: {
 						rp: { id: rpId, name: rpName },
@@ -67,8 +69,8 @@ export class WebAuthnProvider implements PasskeyProvider {
 						timeout: timeoutMs,
 					},
 				}),
-			'Passkey creation was cancelled. Try again to create your wallet.',
-		);
+			cancelledMessage: 'Passkey creation was cancelled. Try again to create your wallet.',
+		});
 		this.#credentialId = new Uint8Array(credential.rawId);
 		return credential;
 	}
@@ -78,8 +80,8 @@ export class WebAuthnProvider implements PasskeyProvider {
 		credentialId: Uint8Array | undefined = this.#credentialId,
 	): Promise<AuthenticationCredential> {
 		const { rpId, timeoutMs } = this.#options;
-		const credential = await requestCredential<AuthenticationCredential>(
-			async () =>
+		const credential = await requestCredential<AuthenticationCredential>({
+			request: async () =>
 				navigator.credentials.get({
 					publicKey: {
 						rpId,
@@ -91,17 +93,20 @@ export class WebAuthnProvider implements PasskeyProvider {
 						}),
 					},
 				}),
-			'The passkey prompt was closed. Try again.',
-		);
+			cancelledMessage: 'The passkey prompt was closed. Try again.',
+		});
 		this.#credentialId ??= new Uint8Array(credential.rawId);
 		return credential;
 	}
 }
 
-async function requestCredential<T>(
-	request: () => Promise<Credential | null>,
-	cancelledMessage: string,
-): Promise<T> {
+async function requestCredential<T>({
+	request,
+	cancelledMessage,
+}: {
+	request: () => Promise<Credential | null>;
+	cancelledMessage: string;
+}): Promise<T> {
 	let credential: Credential | null;
 	try {
 		credential = await request();

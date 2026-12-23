@@ -574,7 +574,9 @@ describe('dApp Kit integration', () => {
 
 describe('WebAuthnProvider', () => {
 	it('gives the credential ID only once a passkey was picked', async () => {
-		const provider = new WebAuthnProvider({ rpId: RP_ID, rpName: 'Example', timeoutMs: 1000 });
+		const provider = new WebAuthnProvider({
+			options: { rpId: RP_ID, rpName: 'Example', timeoutMs: 1000 },
+		});
 		expect(() => provider.credentialId).toThrow('No passkey was created or picked yet.');
 
 		await provider.get(new Uint8Array(32));
