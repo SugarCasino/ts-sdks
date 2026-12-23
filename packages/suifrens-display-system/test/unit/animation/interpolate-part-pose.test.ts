@@ -5,6 +5,7 @@ import {
 	interpolatePartPose,
 	interpolatePose,
 } from '../../../src/helpers/animation/pose-interpolation.js';
+import type { AnimationTrack } from '../../../src/types/animation.type.js';
 
 describe('interpolatePartPose', () => {
 	it('missing transforms interpolate from neutral values', () => {
@@ -22,6 +23,21 @@ describe('interpolatePartPose', () => {
 		const to = { scale: { x: 1, y: 3 } };
 		expect(interpolatePartPose(from, to, 0.25)?.scale).toEqual({ x: -1, y: 1.5 });
 		expect(interpolatePartPose(from, to, 0.5)?.scale).toEqual({ x: 1, y: 2 });
+	});
+
+	it('turns the arm at the authored keyframe while interpolating rotation around it', () => {
+		const track: AnimationTrack = {
+			part: 'leftArm',
+			keyframes: [
+				{ at: 0, pose: { rotate: 0 } },
+				{ at: 80, pose: { rotate: 90, armRoll: true } },
+				{ at: 160, pose: { rotate: 0 } },
+			],
+		};
+		expect(interpolatePose(track, 79)?.armRoll).toBeUndefined();
+		expect(interpolatePose(track, 80)).toEqual({ rotate: 90, armRoll: true });
+		expect(interpolatePose(track, 120)).toEqual({ rotate: 45, armRoll: true });
+		expect(interpolatePose(track, 160)).toEqual({ rotate: 0 });
 	});
 
 	it('transitions omit empty poses while an empty authored pose remains on its track', () => {

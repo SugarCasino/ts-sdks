@@ -49,6 +49,8 @@ import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 
 Both renderers accept the same props. Set `detail="head"` for a portrait and pass catalogue entries or custom `SuiFrenAccessory` objects through `accessories`. The `gesture` prop accepts `thumbs_up`, `thumbs_down` or `point`, listed in `SUIFREN_GESTURES` from `/attributes`. Held objects take precedence over gestures, and gestures don't affect portraits.
 
+Use `buildRunnerAccessories` from `/kits` to dress either species in a runner kit. The shirt’s color and bib come from the kit options, and each sleeve follows its own arm during animation. Sleeves also follow the foreground arm for `point`, `thumbs_up` and `thumbs_down`.
+
 The object returned by `resolveSoccerTeamKit('GLOBAL')` can be reused as a soccer kit. Custom team codes use one to four uppercase letters or digits, and kit objects need valid colors and a supported pattern.
 
 `renderOptions.placement` positions an accessory per species in either renderer. For example, `{ bullshark: { x: 40, y: -20 } }` shifts the artwork only on bullsharks. Placement also supports rotation in degrees and uniform scale around `originX` and `originY`, which default to the center of the character canvas.
@@ -69,17 +71,29 @@ This capy walks on a loop:
 />
 ```
 
+Use `wave` or `waveRight` for one arm and `doubleWave` for both. The `waveRightHeld` and `doubleWaveHeld` variants end with the arms raised. Set `holdOnComplete: true` to keep that pose after playback. Other social presets include `fistPump`, `shimmy`, `salute` and `bow`. The `idleCurious`, `idleNod`, `idleFidget`, `idleGreeting` and `idlePeek` accents play once and return to rest. Use `sitRelaxed` for a sit, pause and stand. Use `walkLite` for the walking head and leg tracks.
+
+Use `playback.speed` to change the pace of a full sprint. For example, `animation={{ preset: 'sprint', playback: { iterations: 'infinite', speed: 1.5 } }}` runs at 1.5×. Update the multiplier without changing `trigger` to keep the current stride. The walking, running and sprinting cycles already alternate feet. Leave `alternate` off so the steps continue forward.
+
+For a pose change, play `sit`, `slide` or `knockdown` once with `holdOnComplete: true`, then switch to `stand`, `crouch` or `revive` respectively. The matching joints meet at the same position. The three death variants also finish in a held pose when this flag is enabled.
+
+In scripted duels, `punch`, `kick` and `melee` trigger the hit at the midpoint of the strike. Set `target.delayMs` when the scene supplies its own timing.
+
+On a `leftArm` or `rightArm` track, set `armRoll: true` on a pose to turn the native hand and arm artwork along the shoulder-to-grip axis. The turn takes effect at that keyframe and keeps both attachment points in place. Sleeves follow the turn. Held objects keep their orientation relative to the arm’s swing.
+
+Use `sampleAnimationSequence(sequence, timeMs)` from `/animation` to recover each part's pose at an authored time, including interpolation between keyframes. Editing a sampled pose leaves the sequence unchanged.
+
 The image's `shadow` prop shows a ground shadow. The optional `shadow` field of an `AnimationSequence` sets its behavior:
 
 | Sequence `shadow` | Behavior |
 | --- | --- |
 | `'static'` (default) | The shadow stays fixed. |
 | `'projected'` | The shadow projects the body's transformations onto the ground, following horizontal motion and rotation. Used by the three death presets. |
-| `'airborne'` | The shadow stays on the ground and shrinks and fades as the body moves above its resting height (negative body translation on the y-axis). Used by `jump` and `walkJumpSit`. |
+| `'airborne'` | The shadow stays on the ground and shrinks and fades as the body moves above its resting height (negative body translation on the y-axis). Used by `jump`, `walkJumpSit`, `celebrate` and `jackpot`. |
 
 Each animated group in the rendered SVG is named with `data-suifren-animation-part` (`body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`, `tail` or `fin`). `ANIMATION_PART_PIVOTS` from `/animation` gives the point each part rotates around, in SVG units of the full-detail canvas. Equipping or replacing an accessory during playback synchronizes its limbs with the current pose. Switching between head and full detail or replacing the microphone arm also preserves playback time. When the last animation registration for a part is removed, its SVG element returns to its original transform. If React Strict Mode reattaches the same element, playback applies the current pose from that original transform.
 
-Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Frame-based playback resumes from its paused position. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
+Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Both browser and frame-based playback resume from the paused position. Switching sequences during playback blends from the visible pose over 140 ms by default. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
 
 ## Public exports
 
@@ -88,7 +102,7 @@ Omit `animation` or pass `null` for a static image. Animations play once at thei
 | `@sugarcasino/suifrens-display-system` | External SVG image renderer and image props |
 | `@sugarcasino/suifrens-display-system/embed` | `SuiFrenImage` for embedded SVG accessories |
 | `@sugarcasino/suifrens-display-system/accessories` | Accessory catalogue, slot lookup and VIP crowns |
-| `@sugarcasino/suifrens-display-system/animation` | Preset lookup, duration, playback normalization, part pivots, `clamp`, `nowMs` and animation types |
+| `@sugarcasino/suifrens-display-system/animation` | Preset lookup, pose sampling, duration, playback normalization, part pivots, `clamp`, `nowMs` and animation types |
 | `@sugarcasino/suifrens-display-system/battle` | Battle sprite, health bar and duel script hook |
 | `@sugarcasino/suifrens-display-system/kits` | Runner and football outfit helpers |
 | `@sugarcasino/suifrens-display-system/colors` | Color palette |

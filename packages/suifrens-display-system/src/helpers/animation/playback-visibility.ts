@@ -3,15 +3,19 @@
 
 const VIEWPORT_MARGIN = 100;
 
+export function reducedMotionQuery(): MediaQueryList | undefined {
+	return window.matchMedia?.('(prefers-reduced-motion: reduce)');
+}
+
 export function observePlaybackVisibility(
 	root: SVGGElement | null,
 	play: () => void,
 	pause: () => void,
 ): () => void {
-	const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const media = reducedMotionQuery();
 	let intersects = true;
 	const sync = (): void => {
-		if (intersects && document.visibilityState !== 'hidden' && !media.matches) {
+		if (intersects && document.visibilityState !== 'hidden' && media?.matches !== true) {
 			play();
 		} else {
 			pause();
@@ -35,11 +39,11 @@ export function observePlaybackVisibility(
 		observer.observe(root);
 	}
 	document.addEventListener('visibilitychange', sync);
-	media.addEventListener?.('change', sync);
+	media?.addEventListener?.('change', sync);
 	sync();
 	return () => {
 		observer?.disconnect();
 		document.removeEventListener('visibilitychange', sync);
-		media.removeEventListener?.('change', sync);
+		media?.removeEventListener?.('change', sync);
 	};
 }

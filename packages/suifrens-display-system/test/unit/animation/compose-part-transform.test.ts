@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ANIMATION_PART_PIVOTS } from '../../../src/animation/index.js';
 import { composePartTransform } from '../../../src/helpers/animation/compose-part-transform.js';
 import type { AnimationPart, PartPose } from '../../../src/types/animation.type.js';
-import { parseMatrix } from '../../../src/utils/matrix.js';
+import { matrixToString, parseMatrix } from '../../../src/utils/matrix.js';
 
 // Native capy and bullshark arms share these shoulder seams and mirrored bases.
 describe('composePartTransform', () => {
@@ -35,6 +35,40 @@ describe('composePartTransform', () => {
 			expect(b * pivot.x + d * pivot.y + f).toBeCloseTo(pivot.y, 3);
 		},
 	);
+
+	it.each([
+		['leftArm', 2.9166107177734375, 1002.9],
+		['rightArm', -2.9166107177734375, 1880.95],
+	] as const)('%s rolls around both the shoulder and the accessory grip', (part, scaleX, x) => {
+		const scaleY = Math.abs(scaleX);
+		const y = 1719.3;
+		const arm = matrixToString([scaleX, 0, 0, scaleY, x, y]);
+		const grip = { x: 33.7, y: 133.5 };
+		const accessory = matrixToString([1, 0, 0, 1, x + scaleX * grip.x, y + scaleY * grip.y]);
+		const facing = (base: string, armRoll: boolean) =>
+			parseMatrix(
+				composePartTransform(
+					part,
+					base,
+					new Map<AnimationPart, PartPose>([
+						[part, { rotate: 71, armRoll }],
+						['body', { rotate: 4, translate: { x: 2, y: -3 } }],
+					]),
+				),
+			)!;
+		const unrolled = facing(arm, false);
+		const rolled = facing(arm, true);
+		const [a, b, c, d, e, f] = unrolled;
+		const [ra, rb, rc, rd, re, rf] = rolled;
+		expect(ra * rd - rb * rc).toBeCloseTo(-(a * d - b * c), 4);
+		for (const point of [{ x: 76.45, y: 13.65 }, grip]) {
+			expect(ra * point.x + rc * point.y + re).toBeCloseTo(a * point.x + c * point.y + e, 3);
+			expect(rb * point.x + rd * point.y + rf).toBeCloseTo(b * point.x + d * point.y + f, 3);
+		}
+		const accessoryRoll = facing(accessory, true);
+		expect(accessoryRoll[4]).toBeCloseTo(ra * grip.x + rc * grip.y + re, 3);
+		expect(accessoryRoll[5]).toBeCloseTo(rb * grip.x + rd * grip.y + rf, 3);
+	});
 
 	it('the fin rotates around its attachment point while inheriting head movement', () => {
 		const result = parseMatrix(

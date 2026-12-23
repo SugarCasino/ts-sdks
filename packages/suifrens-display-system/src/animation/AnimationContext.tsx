@@ -10,14 +10,18 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { observePlaybackVisibility } from '../helpers/animation/playback-visibility.js';
+import { ANIMATION_PART_ATTRIBUTE } from '../constants/data-attributes.js';
+import {
+	observePlaybackVisibility,
+	reducedMotionQuery,
+} from '../helpers/animation/playback-visibility.js';
 import type { AnimationConfig, AnimationShadow } from '../types/animation.type.js';
 import { nowMs } from '../utils/now.js';
 import { AnimationController } from './animation-controller.js';
 import { AnimationStore } from './animation-store.js';
 import { getCorePresetSequence } from './presets/core-lookup.js';
 import { isDeferredPreset, loadDeferredPresetSequence } from './presets/resolver.js';
-import { startWaapiAnimation } from './waapi-backend.js';
+import { startWaapiAnimation, type WaapiStartResult } from './waapi-backend.js';
 
 type AnimationContextValue = {
 	shadow: AnimationShadow;
@@ -31,7 +35,9 @@ type AnimationProviderProps = {
 
 const AnimationContext = createContext<AnimationContextValue | null>(null);
 
-function useResolvedAnimationConfig(animation: AnimationConfig | null): AnimationConfig | null {
+function useResolvedAnimationConfig(
+	animation: AnimationConfig | null,
+): AnimationConfig | null | undefined {
 	const presetName = animation && 'preset' in animation ? animation.preset : undefined;
 	const immediateSequence =
 		presetName != null && presetName !== '' ? getCorePresetSequence(presetName) : undefined;
@@ -69,7 +75,7 @@ function useResolvedAnimationConfig(animation: AnimationConfig | null): Animatio
 		};
 	}, [immediateSequence, presetName]);
 
-	return useMemo<AnimationConfig | null>(() => {
+	return useMemo<AnimationConfig | null | undefined>(() => {
 		if (!animation) {
 			return null;
 		}
@@ -79,6 +85,15 @@ function useResolvedAnimationConfig(animation: AnimationConfig | null): Animatio
 		}
 
 		const { preset, ...rest } = animation;
+		if (
+			!immediateSequence &&
+			deferred?.preset !== preset &&
+			isDeferredPreset(preset) &&
+			rest.playState !== 'idle' &&
+			rest.playState !== 'stopped'
+		) {
+			return;
+		}
 		const resolvedSequence =
 			immediateSequence ?? (deferred && deferred.preset === preset ? deferred.sequence : null);
 		if (!resolvedSequence) {
@@ -92,66 +107,136 @@ function useResolvedAnimationConfig(animation: AnimationConfig | null): Animatio
 	}, [animation, deferred, immediateSequence]);
 }
 
-export function AnimationProvider({ animation = null, children }: AnimationProviderProps) {
-	const resolvedAnimation = useResolvedAnimationConfig(animation);
-	const store = useMemo(() => new AnimationStore(), []);
-	const controller = useMemo(() => new AnimationController(store), [store]);
-	const rootRef = useRef<SVGGElement | null>(null);
+function resolvePausedEndpoint(config: AnimationConfig | null | undefined) {
+	// Pin the opposite endpoint to one filled pass. An infinite loop would wrap to
+	// the next pass at that exact instant and an unfilled one-shot would disappear.
+	if (
+		config?.playState === 'paused' &&
+		config.startAt === (config.direction === 'reverse' ? 'start' : 'end')
+	) {
+		return { ...config, holdOnComplete: true, playback: { ...config.playback, iterations: 1 } };
+	}
+	return config;
+}
 
-	useEffect(
-		() => () => {
-			controller.stop();
-		},
-		[controller],
-	);
+function createPlayback(store: AnimationStore) {
+	const controller = new AnimationController(store);
+	let native: Extract<WaapiStartResult, { handled: true }> | null = null;
+	let raf: number | null = null;
+	let last: number | null = null;
+	let currentConfig: AnimationConfig | null = null;
+	let disconnect: (() => void) | undefined;
 
-	useEffect(() => {
-		const root = rootRef.current;
-		const waapi = startWaapiAnimation(store, resolvedAnimation, root);
-		if (waapi.handled) {
-			controller.stop();
-			const disconnect = observePlaybackVisibility(root, waapi.play, waapi.pause);
-			return () => {
-				disconnect();
-				waapi.cleanup();
-			};
+	function pause() {
+		native?.pause();
+		last = null;
+		if (raf != null) {
+			cancelAnimationFrame(raf);
+			raf = null;
 		}
+	}
 
-		controller.applyConfig(resolvedAnimation);
-		if (!controller.needsAnimationFrame()) {
+	function dispose() {
+		disconnect?.();
+		disconnect = undefined;
+		pause();
+		native?.cleanup();
+		native = null;
+		controller.stop();
+	}
+
+	function apply(root: SVGGElement | null, config: AnimationConfig | null | undefined) {
+		const reused = config !== undefined && native?.update?.(config) === true;
+		if (reused && disconnect && config?.playState !== 'paused') {
+			return;
+		}
+		disconnect?.();
+		disconnect = undefined;
+		if (config === undefined) {
+			// Freeze the visible pose while a deferred catalogue loads.
+			pause();
 			return;
 		}
 
-		let raf: number | null = null;
-		let last = nowMs();
+		currentConfig = config;
+		function startNative() {
+			const result = startWaapiAnimation(store, currentConfig, root, controller.getElapsed());
+			native = result.handled ? result : null;
+		}
 
-		const tick = (time: number): void => {
+		if (raf == null) {
+			last = null;
+		}
+		if (!reused) {
+			if (native?.elapsed) {
+				controller.sampleNativeTime(native.elapsed());
+			}
+			native?.cleanup();
+			native = null;
+			controller.applyConfig(config, reducedMotionQuery()?.matches !== true);
+			if (!controller.isTransitioning()) {
+				startNative();
+			}
+		}
+
+		// A parent can update speed on every frame before our callback runs.
+		// Replacing a pending tick each time would prevent playback from advancing.
+		if (raf != null && (native || !controller.needsAnimationFrame())) {
+			cancelAnimationFrame(raf);
 			raf = null;
-			const delta = time - last;
-			last = time;
-			if (controller.update(delta)) {
-				raf = requestAnimationFrame(tick);
-			}
-		};
+		}
 
-		const play = (): void => {
-			if (raf == null && controller.needsAnimationFrame()) {
-				last = nowMs();
+		function tick(time: number) {
+			raf = null;
+			const delta = time - (last ?? time);
+			last = time;
+			const blending = controller.isTransitioning();
+			if (!controller.update(delta)) {
+				return;
+			}
+			// Blend only once, then let the compositor continue at the same phase.
+			if (blending && !controller.isTransitioning()) {
+				startNative();
+			}
+			if (!native) {
 				raf = requestAnimationFrame(tick);
 			}
-		};
-		const pause = (): void => {
-			if (raf != null) {
-				cancelAnimationFrame(raf);
-				raf = null;
+		}
+
+		function play() {
+			if (native) {
+				native.play();
+			} else if (raf == null && controller.needsAnimationFrame()) {
+				last ??= nowMs();
+				raf = requestAnimationFrame(tick);
 			}
-		};
-		const disconnect = observePlaybackVisibility(root, play, pause);
-		return () => {
-			disconnect();
+		}
+
+		if (config?.playState === 'paused') {
 			pause();
-		};
-	}, [controller, resolvedAnimation, store]);
+		} else if (
+			config &&
+			config.playState !== 'idle' &&
+			config.playState !== 'stopped' &&
+			(native || controller.needsAnimationFrame())
+		) {
+			disconnect = observePlaybackVisibility(root, play, pause);
+		}
+	}
+
+	return { apply, dispose };
+}
+
+export function AnimationProvider({ animation = null, children }: AnimationProviderProps) {
+	const resolvedAnimation = useResolvedAnimationConfig(animation);
+	const store = useMemo(() => new AnimationStore(), []);
+	const playback = useMemo(() => createPlayback(store), [store]);
+	const rootRef = useRef<SVGGElement | null>(null);
+	useEffect(() => playback.dispose, [playback]);
+
+	useEffect(() => {
+		playback.apply(rootRef.current, resolvePausedEndpoint(resolvedAnimation));
+	}, [playback, resolvedAnimation]);
 
 	const shadow = resolvedAnimation?.sequence?.shadow ?? 'static';
 	const value = useMemo<AnimationContextValue>(() => ({ store, shadow }), [store, shadow]);
@@ -159,6 +244,25 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 	return (
 		<AnimationContext.Provider value={value}>
 			<g ref={rootRef}>{children}</g>
+		</AnimationContext.Provider>
+	);
+}
+
+// The parent moves this artwork as a unit. Keep its inner limb markers out of
+// the parent's DOM scan and prevent them from registering a second time.
+export function AttachedArtwork({
+	transform,
+	children,
+}: {
+	transform: string;
+	children: ReactNode;
+}) {
+	const boundary = { [ANIMATION_PART_ATTRIBUTE]: '' };
+	return (
+		<AnimationContext.Provider value={null}>
+			<g {...boundary} transform={transform}>
+				{children}
+			</g>
 		</AnimationContext.Provider>
 	);
 }

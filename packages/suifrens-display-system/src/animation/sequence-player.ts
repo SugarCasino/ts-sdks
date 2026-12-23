@@ -11,50 +11,40 @@ import type {
 	PlaybackOptions,
 } from '../types/animation.type.js';
 
-const EPSILON = 0.0001;
-
 export class SequencePlayer {
 	private sequence: AnimationSequence | null = null;
 	private playback: NormalizedPlayback = normalizePlayback();
-	private time = 0;
 	private direction: 1 | -1 = 1;
-	private completedIterations = 0;
 	private playing = false;
 	private currentPoses = new Map<AnimationPart, PartPose>();
+	private elapsed = 0;
 
 	load(
 		sequence: AnimationSequence,
-		playback?: PlaybackOptions,
-		options?: { direction?: 1 | -1; startAt?: 'start' | 'end' },
+		playback: PlaybackOptions | undefined,
+		options: { direction: 1 | -1; startAt: 'start' | 'end' },
 	): void {
 		this.sequence = sequence;
 		this.playback = normalizePlayback(playback);
-		this.direction = options?.direction ?? 1;
-		this.time =
-			options?.startAt === 'end' || (this.direction === -1 && options?.startAt !== 'start')
-				? sequence.duration
-				: 0;
-		this.completedIterations = 0;
+		this.direction = options.direction;
+		const origin = this.direction === 1 ? 'start' : 'end';
+		this.elapsed = options.startAt === origin ? 0 : sequence.duration;
 		this.playing = false;
-		this.currentPoses.clear();
 		this.recalculate();
 	}
 
 	play(): void {
-		this.playing = this.getDuration() > 0;
+		this.playing = !this.isComplete();
 	}
 
 	pause(): void {
 		this.playing = false;
 	}
 
-	stop(resetTime = true): void {
+	stop(): void {
 		this.playing = false;
-		if (resetTime && this.sequence) {
-			this.time = this.direction === -1 ? this.sequence.duration : 0;
-		}
-		this.direction = 1;
-		this.completedIterations = 0;
+		this.sequence = null;
+		this.elapsed = 0;
 		this.currentPoses.clear();
 	}
 
@@ -64,38 +54,20 @@ export class SequencePlayer {
 
 	setPlayback(playback?: PlaybackOptions): void {
 		this.playback = normalizePlayback(playback);
-		this.completedIterations = 0;
 		this.recalculate();
 	}
 
-	setDirection(
-		direction: 1 | -1,
-		resetTime = false,
-		position: 'start' | 'end' = direction === -1 ? 'end' : 'start',
-	): void {
-		if (!this.sequence) {
-			return;
-		}
-		this.direction = direction;
-		if (resetTime) {
-			this.time = position === 'end' ? this.sequence.duration : 0;
-			this.completedIterations = 0;
-			this.recalculate();
-		}
+	getElapsed(): number {
+		return this.elapsed;
 	}
 
-	restart(position: 'start' | 'end' = this.direction === -1 ? 'end' : 'start'): void {
-		if (!this.sequence) {
-			return;
-		}
-		this.completedIterations = 0;
-		this.time = position === 'end' ? this.sequence.duration : 0;
-		this.currentPoses.clear();
-		this.recalculate();
+	isComplete(): boolean {
+		return this.elapsed >= this.endTime();
 	}
 
-	getDuration(): number {
-		return this.sequence?.duration ?? 0;
+	private endTime(): number {
+		const duration = this.sequence?.duration ?? 0;
+		return duration > 0 ? duration * this.playback.iterations : 0;
 	}
 
 	hasActivePose(): boolean {
@@ -103,54 +75,24 @@ export class SequencePlayer {
 	}
 
 	update(deltaMs: number): boolean {
-		if (!this.sequence || !this.playing) {
+		if (!this.playing) {
 			return false;
 		}
 
-		const duration = this.sequence.duration;
-		if (duration <= 0) {
-			return false;
-		}
-
-		const advanceBy = deltaMs * this.playback.speed;
-
-		if (this.direction === 1) {
-			this.time += advanceBy;
-			if (this.time >= duration - EPSILON) {
-				this.time = duration;
-				this.handleIterationEnd();
-			}
-		} else {
-			this.time -= advanceBy;
-			if (this.time <= EPSILON) {
-				this.time = 0;
-				this.handleIterationEnd();
-			}
-		}
-
-		this.recalculate();
+		this.seek(this.elapsed + Math.max(0, deltaMs) * this.playback.speed);
 		return true;
+	}
+
+	seek(elapsed: number): void {
+		this.elapsed = Math.min(elapsed, this.endTime());
+		if (this.isComplete()) {
+			this.playing = false;
+		}
+		this.recalculate();
 	}
 
 	getCurrentPoses(): Map<AnimationPart, PartPose> {
 		return this.currentPoses;
-	}
-
-	private handleIterationEnd(): void {
-		this.completedIterations += 1;
-
-		if (this.completedIterations >= this.playback.iterations) {
-			this.playing = false;
-			return;
-		}
-
-		if (this.playback.alternate) {
-			this.direction = this.direction === 1 ? -1 : 1;
-		} else if (this.sequence) {
-			this.time = this.direction === 1 ? 0 : this.sequence.duration;
-		} else {
-			this.time = 0;
-		}
 	}
 
 	private recalculate(): void {
@@ -158,12 +100,21 @@ export class SequencePlayer {
 			return;
 		}
 
-		const effectiveTime =
-			this.playback.alternate && this.direction === -1
-				? this.sequence.duration - this.time
-				: this.time;
+		// Keep the full timeline in authored milliseconds, just like WAAPI currentTime.
+		// A frame can cross several boundaries. Only the final pass includes its endpoint.
+		const { duration } = this.sequence;
+		let time = 0;
+		if (duration > 0) {
+			const pass = Math.min(
+				Math.floor(this.elapsed / duration),
+				Math.ceil(this.playback.iterations) - 1,
+			);
+			const reverse = (this.direction === -1) !== (this.playback.alternate && pass % 2 === 1);
+			const local = this.elapsed - pass * duration;
+			time = reverse ? duration - local : local;
+		}
 
 		this.currentPoses.clear();
-		writeSequencePoses(this.sequence, effectiveTime, this.currentPoses);
+		writeSequencePoses(this.sequence, time, this.currentPoses);
 	}
 }

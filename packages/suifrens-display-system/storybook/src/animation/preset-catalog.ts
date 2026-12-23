@@ -1,11 +1,14 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AnimationConfig } from '@sugarcasino/suifrens-display-system/animation';
+import type {
+	AnimationConfig,
+	AnimationPresetName,
+} from '@sugarcasino/suifrens-display-system/animation';
 
 export type PresetCatalogEntry = {
 	label: string;
-	name: string;
+	name: AnimationPresetName;
 	config: AnimationConfig;
 };
 
@@ -16,133 +19,86 @@ export type PresetCatalogGroup = {
 
 export const LOOP = { iterations: 'infinite' as const };
 
+function loop(name: AnimationPresetName, label: string): PresetCatalogEntry {
+	return { name, label, config: { preset: name, playback: LOOP } };
+}
+
+function once(name: AnimationPresetName, label: string): PresetCatalogEntry {
+	return { name, label, config: { preset: name, holdOnComplete: true } };
+}
+
 export const PRESET_CATALOG: Array<PresetCatalogGroup> = [
 	{
 		title: 'Base',
 		presets: [
-			{ label: 'Idle', name: 'idle', config: { preset: 'idle', playback: LOOP } },
-			{
-				label: 'Walk',
-				name: 'walk',
-				config: { preset: 'walk', playback: { ...LOOP, alternate: true } },
-			},
-			{
-				label: 'Goalkeeper Crab',
-				name: 'goalkeeperCrab',
-				config: { preset: 'goalkeeperCrab', playback: LOOP },
-			},
-			{ label: 'Sit', name: 'sit', config: { preset: 'sit', playback: LOOP } },
-			{ label: 'Stand', name: 'stand', config: { preset: 'stand', playback: LOOP } },
-			{ label: 'Run', name: 'run', config: { preset: 'run', playback: LOOP } },
-			{ label: 'Sprint', name: 'sprint', config: { preset: 'sprint', playback: LOOP } },
-			{
-				label: 'Jump',
-				name: 'jump',
-				config: { preset: 'jump', playback: { ...LOOP, alternate: true } },
-			},
-			{
-				label: 'Walk → Jump → Sit',
-				name: 'walkJumpSit',
-				config: {
-					preset: 'walkJumpSit',
-					playback: { iterations: 1 as const },
-					holdOnComplete: true,
-				},
-			},
+			loop('idle', 'Idle'),
+			loop('walk', 'Walk'),
+			loop('goalkeeperCrab', 'Goalkeeper Crab'),
+			loop('walkLite', 'Walk (Lite)'),
+			once('sit', 'Sit'),
+			loop('sitRelaxed', 'Sit and Stand'),
+			once('stand', 'Stand'),
+			loop('run', 'Run'),
+			loop('sprint', 'Sprint'),
+			loop('jump', 'Jump'),
+			loop('walkJumpSit', 'Walk → Jump → Sit → Stand'),
 		],
 	},
 	{
 		title: 'Casino',
 		presets: [
-			{
-				label: 'Celebrate',
-				name: 'celebrate',
-				config: { preset: 'celebrate', playback: { ...LOOP, alternate: true } },
-			},
-			{ label: 'Jackpot', name: 'jackpot', config: { preset: 'jackpot', playback: LOOP } },
-			{ label: 'Slot Pull', name: 'slotPull', config: { preset: 'slotPull', playback: LOOP } },
-			{ label: 'Suspense', name: 'suspense', config: { preset: 'suspense', playback: LOOP } },
-			{
-				label: 'Talk Mic',
-				name: 'talkMicrophone',
-				config: { preset: 'talkMicrophone', playback: LOOP },
-			},
+			loop('celebrate', 'Celebrate'),
+			loop('jackpot', 'Jackpot'),
+			loop('slotPull', 'Slot Pull'),
+			loop('suspense', 'Suspense'),
+			loop('talkMicrophone', 'Talk Mic'),
 		],
 	},
 	{
 		title: 'Battle Royale · Locomotion',
-		presets: [
-			{ label: 'Crouch', name: 'crouch', config: { preset: 'crouch', playback: LOOP } },
-			{
-				label: 'Crouch Walk',
-				name: 'crouchWalk',
-				config: { preset: 'crouchWalk', playback: LOOP },
-			},
-			{
-				label: 'Slide',
-				name: 'slide',
-				config: { preset: 'slide', playback: { ...LOOP, alternate: true } },
-			},
-		],
+		presets: [loop('crouch', 'Crouch'), loop('crouchWalk', 'Crouch Walk'), once('slide', 'Slide')],
 	},
 	{
 		title: 'Gestures',
 		presets: [
-			{
-				label: 'Ourah',
-				name: 'ourah',
-				config: { preset: 'ourah', playback: { ...LOOP, alternate: true } },
-			},
-			{
-				label: 'Showing',
-				name: 'showing',
-				config: { preset: 'showing', playback: { ...LOOP, alternate: true } },
-			},
+			loop('wave', 'Wave'),
+			loop('waveRight', 'Right Wave'),
+			once('waveRightHeld', 'Right Wave (Held)'),
+			loop('doubleWave', 'Double Wave'),
+			once('doubleWaveHeld', 'Double Wave (Held)'),
+			loop('fistPump', 'Fist Pump'),
+			loop('shimmy', 'Shimmy'),
+			loop('salute', 'Salute'),
+			loop('bow', 'Bow'),
+			loop('ourah', 'Ourah'),
+			loop('showing', 'Showing'),
+		],
+	},
+	{
+		title: 'Idle Accents',
+		presets: [
+			loop('idleCurious', 'Curious'),
+			loop('idleNod', 'Nod'),
+			loop('idleFidget', 'Fidget'),
+			loop('idleGreeting', 'Greeting'),
+			loop('idlePeek', 'Peek'),
 		],
 	},
 	{
 		title: 'Battle Royale · Combat',
-		presets: [
-			{ label: 'Punch', name: 'punch', config: { preset: 'punch', playback: LOOP } },
-			{ label: 'Kick', name: 'kick', config: { preset: 'kick', playback: LOOP } },
-			{ label: 'Melee', name: 'melee', config: { preset: 'melee', playback: LOOP } },
-		],
+		presets: [loop('punch', 'Punch'), loop('kick', 'Kick'), loop('melee', 'Melee')],
 	},
 	{
 		title: 'Battle Royale · Damage',
 		presets: [
-			{ label: 'Hit Reaction', name: 'hit', config: { preset: 'hit', playback: LOOP } },
-			{
-				label: 'Knockdown / Get Up',
-				name: 'knockdown',
-				config: { preset: 'knockdown', playback: { ...LOOP, alternate: true } },
-			},
-			{
-				label: 'Revive',
-				name: 'revive',
-				config: { preset: 'revive', playback: { ...LOOP, alternate: true } },
-			},
-			{
-				label: 'Death (Alt 1) (Loop)',
-				name: 'death',
-				config: { preset: 'death', playback: LOOP },
-			},
-			{
-				label: 'Death (Alt 2) (Loop)',
-				name: 'death2',
-				config: { preset: 'death2', playback: LOOP },
-			},
-			{
-				label: 'Death (Alt 3) (Loop)',
-				name: 'death3',
-				config: { preset: 'death3', playback: LOOP },
-			},
-			{
-				label: 'Victory',
-				name: 'victory',
-				config: { preset: 'victory', playback: { ...LOOP, alternate: true } },
-			},
-			{ label: 'Floss (Victory Alt)', name: 'floss', config: { preset: 'floss', playback: LOOP } },
+			loop('hit', 'Hit Reaction'),
+			once('knockdown', 'Knockdown'),
+			once('revive', 'Revive'),
+			once('death', 'Death (Alt 1)'),
+			once('death2', 'Death (Alt 2)'),
+			once('death3', 'Death (Alt 3)'),
+			loop('victory', 'Victory'),
+			loop('floss', 'Floss (Victory Alt)'),
 		],
 	},
 ];

@@ -70,6 +70,36 @@ describe('runDuelScript', () => {
 		]);
 	});
 
+	it.each([
+		['punch', 210],
+		['kick', 280],
+		['melee', 260],
+	] as const)(
+		'synchronizes %s damage with the strike unless the scene specifies its own delay',
+		async (preset, impact) => {
+			vi.useFakeTimers();
+			const { calls, actions } = createActions();
+			const run = runDuelScript(
+				[
+					{
+						type: 'attack',
+						label: 'Strike',
+						attacker: { side: 'left', preset },
+						target: { damage: 2 },
+					},
+				],
+				actions,
+				new AbortController().signal,
+			);
+			await vi.advanceTimersByTimeAsync(impact - 1);
+			expect(calls).not.toContain('damage right 2');
+			await vi.advanceTimersByTimeAsync(1);
+			expect(calls).toContain('damage right 2');
+			await vi.runAllTimersAsync();
+			await run;
+		},
+	);
+
 	it('rejects with an AbortError and skips later steps when aborted', async () => {
 		vi.useFakeTimers();
 		const { calls, actions } = createActions();

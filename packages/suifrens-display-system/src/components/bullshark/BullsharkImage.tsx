@@ -116,6 +116,13 @@ export function BullsharkImage({
 		</>
 	);
 
+	const leftSleeves = (
+		<>
+			<AccessorySlot accessory={accessoriesByType['torso']} species="bullshark" layer="right" />
+			<AccessorySlot accessory={accessoriesByType['body']} species="bullshark" layer="right" />
+		</>
+	);
+
 	return (
 		<>
 			<AccessorySlot accessory={layers.wings} species="bullshark" layer="left" />
@@ -144,17 +151,23 @@ export function BullsharkImage({
 			{!renderMicrophoneArmInForeground && (
 				<AccessorySlot accessory={accessoriesByType['object']} species="bullshark" />
 			)}
-			{!renderMicrophoneArmInForeground && !freeHandGesture && leftArm}
-			<AccessorySlot accessory={accessoriesByType['torso']} species="bullshark" layer="right" />
-			<AccessorySlot accessory={accessoriesByType['body']} species="bullshark" layer="right" />
+			{!renderMicrophoneArmInForeground && !freeHandGesture && (
+				<>
+					{leftArm}
+					{leftSleeves}
+				</>
+			)}
 			{head}
-			{freeHandGesture && <GestureArm gesture={freeHandGesture} armColor={colorTheme.hands} />}
+			{freeHandGesture && (
+				<GestureArm gesture={freeHandGesture} armColor={colorTheme.hands} sleeves={leftSleeves} />
+			)}
 			{renderMicrophoneArmInForeground && (
 				<>
 					<AccessorySlot accessory={accessoriesByType['object']} species="bullshark" />
 					<AnimatedAccessory fallbackPart="leftArm">
 						<g>{leftArm}</g>
 					</AnimatedAccessory>
+					{leftSleeves}
 				</>
 			)}
 		</>

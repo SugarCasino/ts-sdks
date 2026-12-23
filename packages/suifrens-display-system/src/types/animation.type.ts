@@ -4,6 +4,7 @@
 export type AnimationRegistration = {
 	element: SVGGraphicsElement;
 	baseTransform: string | undefined;
+	skipArmRoll: boolean;
 	lastTransform?: string;
 };
 
@@ -31,6 +32,8 @@ export type PartPose = {
 	rotate?: number;
 	translate?: { x: number; y: number };
 	scale?: { x?: number; y?: number };
+	/** Turns an arm over along its shoulder-to-grip axis at the authored keyframe. */
+	armRoll?: boolean;
 };
 
 export type EasingName = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut';
@@ -95,6 +98,9 @@ export type AnimationConfig =
 			sequence?: never;
 	  });
 
-export type AnimationTarget = Pick<AnimationRegistration, 'element' | 'baseTransform'> & {
+export type AnimationTarget = Pick<
+	AnimationRegistration,
+	'element' | 'baseTransform' | 'skipArmRoll'
+> & {
 	part: AnimationPart;
 };

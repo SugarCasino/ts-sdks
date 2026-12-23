@@ -21,16 +21,22 @@ export function interpolatePartPose(
 	from: PartPose | undefined,
 	to: PartPose | undefined,
 	eased: number,
+	atDestination = eased >= 1,
 ): PartPose | undefined {
 	const hasRotate = from?.rotate != null || to?.rotate != null;
 	const hasTranslate = Boolean(from?.translate ?? to?.translate);
 	const hasScale = Boolean(from?.scale ?? to?.scale);
+	const armRoll = (atDestination ? to : from)?.armRoll;
 
-	if (!hasRotate && !hasTranslate && !hasScale) {
+	if (!hasRotate && !hasTranslate && !hasScale && armRoll == null) {
 		return undefined;
 	}
 
 	const pose: PartPose = {};
+
+	if (armRoll != null) {
+		pose.armRoll = armRoll;
+	}
 
 	if (hasRotate) {
 		const start = from?.rotate ?? 0;
@@ -63,6 +69,19 @@ export function interpolatePartPose(
 	return pose;
 }
 
+// Exact keyframes must be as safe to edit as interpolated samples. Some
+// presets reuse a neutral pose across tracks and even across sequences.
+function copyPose(pose: PartPose): PartPose {
+	const copy = { ...pose };
+	if (pose.translate) {
+		copy.translate = { ...pose.translate };
+	}
+	if (pose.scale) {
+		copy.scale = { ...pose.scale };
+	}
+	return copy;
+}
+
 export function interpolatePose({ keyframes }: AnimationTrack, time: number): PartPose | undefined {
 	if (keyframes.length === 0) {
 		return undefined;
@@ -70,7 +89,7 @@ export function interpolatePose({ keyframes }: AnimationTrack, time: number): Pa
 
 	const lastFrame = keyframes.at(-1);
 	if ((lastFrame?.at ?? 0) <= 0) {
-		return lastFrame?.pose;
+		return lastFrame && copyPose(lastFrame.pose);
 	}
 
 	let previous = keyframes[0];
@@ -91,14 +110,15 @@ export function interpolatePose({ keyframes }: AnimationTrack, time: number): Pa
 	}
 
 	if (next.at === previous.at) {
-		return next.pose;
+		return copyPose(next.pose);
 	}
 
 	const localProgress = (time - previous.at) / (next.at - previous.at);
 	const easing = getEasing(next.ease ?? previous.ease);
 	const eased = easing(clamp(localProgress, 0, 1));
 
-	return interpolatePartPose(previous.pose, next.pose, eased) ?? {};
+	// Exact keyframe times return their own pose above. Easing only moves the joints between them.
+	return interpolatePartPose(previous.pose, next.pose, eased, false) ?? {};
 }
 
 export function interpolateSequencePoses(

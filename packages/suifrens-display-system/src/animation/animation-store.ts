@@ -57,7 +57,11 @@ export class AnimationStore {
 		}
 	}
 
-	registerElement(part: AnimationPart, element: SVGGraphicsElement): () => void {
+	registerElement(
+		part: AnimationPart,
+		element: SVGGraphicsElement,
+		skipArmRoll = false,
+	): () => void {
 		let partRegistrations = this.elementRegistrations.get(element);
 		if (!partRegistrations) {
 			partRegistrations = new Map();
@@ -66,8 +70,8 @@ export class AnimationStore {
 		let registration = partRegistrations.get(part);
 		if (!registration) {
 			const baseTransform = element.getAttribute('transform') ?? undefined;
-			const unregister = this.register(part, { element, baseTransform });
-			const target = { part, element, baseTransform };
+			const unregister = this.register(part, { element, baseTransform, skipArmRoll });
+			const target = { part, element, baseTransform, skipArmRoll };
 			for (const listener of this.targetListeners) {
 				listener(target, 'add');
 			}
@@ -116,7 +120,7 @@ export class AnimationStore {
 	}
 
 	setPose(part: AnimationPart, pose: PartPose | undefined): void {
-		if (!pose || (pose.rotate == null && !pose.translate && !pose.scale)) {
+		if (!pose || (pose.rotate == null && !pose.translate && !pose.scale && pose.armRoll !== true)) {
 			this.poses.delete(part);
 		} else {
 			this.poses.set(part, pose);
@@ -148,7 +152,12 @@ export class AnimationStore {
 
 	getAnimationTargets(): Array<AnimationTarget> {
 		return Array.from(this.registrations.entries()).flatMap(([part, registrations]) =>
-			Array.from(registrations, ({ element, baseTransform }) => ({ part, element, baseTransform })),
+			Array.from(registrations, ({ element, baseTransform, skipArmRoll }) => ({
+				part,
+				element,
+				baseTransform,
+				skipArmRoll,
+			})),
 		);
 	}
 
@@ -196,6 +205,6 @@ export class AnimationStore {
 		pose: PartPose,
 	): string {
 		const poses = new Map(this.poses).set(part, pose);
-		return composePartTransform(part, registration.baseTransform, poses);
+		return composePartTransform(part, registration.baseTransform, poses, registration.skipArmRoll);
 	}
 }

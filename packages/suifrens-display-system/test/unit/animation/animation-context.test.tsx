@@ -58,6 +58,11 @@ function bodyX() {
 	return parseMatrix(transform)![4];
 }
 
+const stillBody = (x: number): AnimationSequence => ({
+	duration: 1000,
+	tracks: [{ part: 'body', keyframes: [{ at: 0, pose: { translate: { x, y: 0 } } }] }],
+});
+
 describe('Animation context', () => {
 	it.each([
 		[false, 0],
@@ -107,7 +112,10 @@ describe('Animation context', () => {
 		frame.mock.lastCall![0](5100);
 		expect(bodyX()).toBe(140);
 		clock.mockReturnValue(5100);
+		const pendingFrames = frame.mock.calls.length;
+		await renderBody({ ...config, playback: { speed: 1.5 } });
 		await renderBody({ ...config, playback: { speed: 2 } });
+		expect(frame).toHaveBeenCalledTimes(pendingFrames);
 		expect(bodyX()).toBe(140);
 		frame.mock.lastCall![0](5200);
 		expect(bodyX()).toBe(220);
@@ -118,6 +126,25 @@ describe('Animation context', () => {
 		frame.mock.lastCall![0](6200);
 		expect(bodyX()).toBe(400);
 		expect(frame).toHaveBeenCalledTimes(requests);
+	});
+
+	it('keeps the previous pose while loading, then applies the new pose directly under reduced motion', async () => {
+		const pending = pendingSequence();
+		load.mockReturnValue(pending.promise);
+		const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+		vi.spyOn(window, 'matchMedia').mockReturnValue(media);
+		vi.spyOn(media, 'matches', 'get').mockReturnValue(true);
+		const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0);
+		await renderBody({ sequence: stillBody(10) });
+		expect(bodyX()).toBe(40);
+		await renderBody({ preset: 'hit' });
+		expect(bodyX()).toBe(40);
+		await act(async () => {
+			pending.resolve(stillBody(15));
+			await pending.promise;
+		});
+		expect(bodyX()).toBe(60);
+		expect(frame).not.toHaveBeenCalled();
 	});
 
 	it('switching deferred presets never plays the previous sequence and ignores obsolete loads', async () => {
