@@ -7,7 +7,13 @@ import type { BullsharkTheme } from '../../types/bullshark.type.js';
 import type { CapyTheme } from '../../types/capy.type.js';
 import { assertUnreachable } from '../../utils/assert-unreachable.js';
 
-function getSkinColors(skin: SuiFrenSkin, mainColor: string, secondaryColor: string) {
+type SkinColors = {
+	skin: SuiFrenSkin;
+	mainColor: string;
+	secondaryColor: string;
+};
+
+function getSkinColors({ skin, mainColor, secondaryColor }: SkinColors) {
 	switch (skin) {
 		case 'basic':
 		case 'cheetah':
@@ -24,15 +30,15 @@ function getSkinColors(skin: SuiFrenSkin, mainColor: string, secondaryColor: str
 	}
 }
 
-export function getCapyTheme(
-	skin: SuiFrenSkin,
-	mainColor: string,
-	secondaryColor: string,
-	incognito: boolean,
-): CapyTheme {
+export function getCapyTheme({
+	skin,
+	mainColor,
+	secondaryColor,
+	incognito,
+}: SkinColors & { incognito: boolean }): CapyTheme {
 	const extremityColor = incognito ? '#ffffff' : '#4e4943';
 	return {
-		...getSkinColors(skin, mainColor, secondaryColor),
+		...getSkinColors({ skin, mainColor, secondaryColor }),
 		legs: mainColor,
 		arms: mainColor,
 		outerEars: mainColor,
@@ -42,13 +48,9 @@ export function getCapyTheme(
 	};
 }
 
-export function getBullsharkTheme(
-	skin: SuiFrenSkin,
-	mainColor: string,
-	secondaryColor: string,
-): BullsharkTheme {
+export function getBullsharkTheme({ skin, mainColor, secondaryColor }: SkinColors): BullsharkTheme {
 	return {
-		...getSkinColors(skin, mainColor, secondaryColor),
+		...getSkinColors({ skin, mainColor, secondaryColor }),
 		legs: mainColor,
 		hands: mainColor,
 		fin: mainColor,

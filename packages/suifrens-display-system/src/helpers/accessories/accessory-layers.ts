@@ -4,6 +4,9 @@
 import type { AccessorySlots, SuiFrenAccessory } from '../../types/accessory.type.js';
 import type { AnimationConfig } from '../../types/animation.type.js';
 
+// Outfits whose cuff reaches past the wrist and would cover a gesturing hand.
+const LONG_CUFF_OUTFITS = new Set(['wizard robe']);
+
 // Wings straddle the body. Individual shoes take precedence over a paired accessory.
 export function getAccessoryLayers(
 	accessories: AccessorySlots,
@@ -37,4 +40,8 @@ export function shouldRenderMicrophoneArmInForeground(
 	}
 
 	return animation.sequence.name === 'talkMicrophone';
+}
+
+export function hasLongCuff({ torso, body }: AccessorySlots): boolean {
+	return [torso, body].some((outfit) => outfit != null && LONG_CUFF_OUTFITS.has(outfit.name));
 }

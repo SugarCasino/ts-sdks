@@ -10,6 +10,8 @@ import type {
 	SoccerTeamSide,
 } from '../../types/soccer-kit.type.js';
 
+type SoccerTeamSelection = { team?: unknown; side?: unknown };
+
 function isSoccerCountryCode(value: string): value is SoccerTeamCountryCode {
 	return Object.hasOwn(SOCCER_TEAM_KITS, value);
 }
@@ -46,10 +48,8 @@ function resolveSoccerTeamSide(side?: unknown): SoccerTeamSide {
 	return SOCCER_TEAM_SIDES.find((candidate) => candidate === side) ?? 'home';
 }
 
-export function resolveSoccerTeamKit(country?: unknown, side?: unknown): SoccerTeamKit {
-	const kit = isSoccerTeamKit(country)
-		? country
-		: SOCCER_TEAM_KITS[resolveSoccerCountryCode(country)];
+export function resolveSoccerTeamKit({ team, side }: SoccerTeamSelection): SoccerTeamKit {
+	const kit = isSoccerTeamKit(team) ? team : SOCCER_TEAM_KITS[resolveSoccerCountryCode(team)];
 	const away = resolveSoccerTeamSide(side) === 'away';
 	return {
 		code: kit.code,

@@ -10,6 +10,8 @@ import { KIT_TEMPLATES } from '../../generated/accessory-assets/kit-templates.js
 import type { SoccerTeamKit } from '../../types/soccer-kit.type.js';
 import { contrastColor } from '../../utils/color.js';
 
+type SoccerArtwork = { source: string; kit: SoccerTeamKit; id: string };
+
 const SOCCER_KIT_LABEL_SCALE = 1.24;
 const SOCCER_KIT_SHORT_LABEL_MAX_LENGTH = 2;
 const SOCCER_KIT_LABEL_BASE_WIDTH = 56;
@@ -22,19 +24,19 @@ export function applyValues(source: string, values: Record<string, string | numb
 	return source.replaceAll(TEMPLATE_VARIABLE_PATTERN, (_, key: string) => String(values[key]));
 }
 
-export function renderSoccerArtwork(source: string, kit: SoccerTeamKit, id: string): string {
+export function renderSoccerArtwork({ source, kit, id }: SoccerArtwork): string {
 	const code = kit.code === 'GLOBAL' ? 'GLO' : kit.code;
 	const labelStyle =
 		code.length > SOCCER_KIT_SHORT_LABEL_MAX_LENGTH ? LONG_SOCCER_LABEL : SHORT_SOCCER_LABEL;
 	const patterns = KIT_TEMPLATES['patterns/' + kit.pattern];
-	source = source.replaceAll(PATTERN_SLOT_PATTERN, (_, slot: string) => {
+	const artwork = source.replaceAll(PATTERN_SLOT_PATTERN, (_, slot: string) => {
 		const pattern = patterns?.[slot];
 		if (pattern == null || pattern === '') {
 			throw new Error(`Missing SVG pattern ${kit.pattern}/${slot}`);
 		}
 		return pattern.trim().replace(SVG_WRAPPER_PATTERN, '');
 	});
-	return applyValues(source, {
+	return applyValues(artwork, {
 		id,
 		code: kit.code,
 		primary: kit.primary,

@@ -43,10 +43,10 @@ export function SvgArtwork({
 	viewport,
 	placement,
 	fallbackPart,
-	skipArmRoll,
+	isHandheld,
 }: ArtworkProps & {
 	fallbackPart?: AnimationPart | undefined;
-	skipArmRoll?: boolean | undefined;
+	isHandheld?: boolean | undefined;
 }) {
 	// A named limb already carries its own pivot. Naming its wrapper as well
 	// makes SVG consumers apply the pose in the outer canvas coordinates.
@@ -55,7 +55,7 @@ export function SvgArtwork({
 			? undefined
 			: fallbackPart;
 	return (
-		<AnimatedAccessory key={source} fallbackPart={wrapperPart} skipArmRoll={skipArmRoll}>
+		<AnimatedAccessory key={source} fallbackPart={wrapperPart} isHandheld={isHandheld}>
 			<ArtworkElement source={source} viewport={viewport} placement={placement} />
 		</AnimatedAccessory>
 	);

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { AnimatedAccessory } from '../../animation/AnimatedAccessory.js';
-import { getAccessoryLayers } from '../../helpers/accessories/accessory-layers.js';
+import { getAccessoryLayers, hasLongCuff } from '../../helpers/accessories/accessory-layers.js';
 import { getCapyTheme } from '../../helpers/appearance/skin-theme.js';
 import type { CapyAttributes } from '../../types/capy.type.js';
 import type { SpeciesImageProps } from '../../types/suifren.type.js';
@@ -90,7 +90,12 @@ export function CapyImage({
 	renderMicrophoneArmInForeground = false,
 }: CapyImageProps) {
 	const { mainColor, secondaryColor, skin } = attributes;
-	const colorTheme = getCapyTheme(skin, `#${mainColor}`, `#${secondaryColor}`, incognito);
+	const colorTheme = getCapyTheme({
+		skin,
+		mainColor: `#${mainColor}`,
+		secondaryColor: `#${secondaryColor}`,
+		incognito,
+	});
 	const layers = getAccessoryLayers(accessoriesByType);
 
 	// Held objects retain their native grip and take precedence over a free-hand gesture.
@@ -167,6 +172,7 @@ export function CapyImage({
 					armColor={colorTheme.arms}
 					handColor={colorTheme.appendages}
 					sleeves={leftSleeves}
+					longCuff={hasLongCuff(accessoriesByType)}
 				/>
 			)}
 

@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // @vitest-environment happy-dom
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ACCESSORIES } from '../../../src/accessories/index.js';
 import { AnimatedAccessory } from '../../../src/animation/AnimatedAccessory.js';
 import { AnimationController } from '../../../src/animation/animation-controller.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
 import { AnimationProvider } from '../../../src/animation/AnimationContext.js';
+import { AnimatedGroundShadow } from '../../../src/components/GroundShadow.js';
 import { ANIMATION_PART_ATTRIBUTE } from '../../../src/constants/data-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../src/embed.js';
 import { PART_BASE_TRANSFORMS } from '../../../src/helpers/animation/parts.js';
@@ -186,6 +188,48 @@ describe('accessory playback lifecycle', () => {
 		expect(x()).toBe(65);
 	});
 
+	it.each(['auto', 'fallback'] as const)(
+		'keeps an airborne shadow under the body until the blend lands (%s)',
+		async (backend) => {
+			mockElementAnimations();
+			view = createTestRoot();
+			vi.stubGlobal('__SUIFREN_ANIMATION_BACKEND__', backend);
+			const frames = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+			vi.spyOn(performance, 'now').mockReturnValue(0);
+			const midAir = {
+				duration: 1000,
+				shadow: 'airborne',
+				tracks: [{ part: 'body', keyframes: [{ at: 0, pose: { translate: { x: 0, y: -50 } } }] }],
+			} satisfies AnimationSequence;
+			const renderShadow = (config: AnimationConfig) =>
+				view.render(
+					<svg>
+						<AnimationProvider animation={config}>
+							<AnimatedGroundShadow visible />
+						</AnimationProvider>
+					</svg>,
+				);
+			const scale = () =>
+				view.container.querySelector('ellipse')!.parentElement!.getAttribute('transform');
+
+			await renderShadow({ sequence: midAir });
+			await renderShadow({ sequence: travel, transitionMs: 100 });
+			expect(scale()).toBe('scale(0.5)');
+			act(() => {
+				frames.mock.lastCall![0](50);
+			});
+			expect(scale()).toBe('scale(0.75)');
+			act(() => {
+				frames.mock.lastCall![0](100);
+			});
+			expect(scale()).toBeNull();
+
+			await renderShadow({ sequence: midAir, transitionMs: 0 });
+			await renderShadow({ sequence: { ...travel }, transitionMs: 0 });
+			expect(scale()).toBeNull();
+		},
+	);
+
 	it.each([
 		['forward', false, 100, 400],
 		['forward', true, 300, 400],
@@ -326,8 +370,8 @@ describe('accessory playback lifecycle', () => {
 		const store = register.mock.contexts[0];
 		expect.assert(store instanceof AnimationStore);
 		const leftArmTargets = store.getAnimationTargets().filter(({ part }) => part === 'leftArm');
-		const held = leftArmTargets.find(({ skipArmRoll }) => skipArmRoll);
-		const arm = leftArmTargets.find(({ skipArmRoll }) => !skipArmRoll);
+		const held = leftArmTargets.find(({ isHandheld }) => isHandheld);
+		const arm = leftArmTargets.find(({ isHandheld }) => !isHandheld);
 		expect.assert(held != null);
 		expect.assert(arm != null);
 		expect(held.element.querySelector(markup)).not.toBeNull();
@@ -434,7 +478,7 @@ describe('accessory playback lifecycle', () => {
 		expect(register).toHaveBeenCalledTimes(2);
 		expect(store.getAnimationTargets()).toHaveLength(2);
 
-		const duplicate = store.registerElement('fin', limb);
+		const duplicate = store.registerElement({ part: 'fin', element: limb });
 		expect(effects.get(limb)).toBe(first);
 		duplicate();
 		expect(first.cancel).not.toHaveBeenCalled();
@@ -471,10 +515,10 @@ describe('accessory playback lifecycle', () => {
 		expect(bodyEffect.cancel).toHaveBeenCalledOnce();
 		expect(store.getAnimationTargets()).toHaveLength(0);
 		const calls = animate.mock.calls.length;
-		const release = store.registerElement(
-			'body',
-			document.createElementNS('http://www.w3.org/2000/svg', 'g'),
-		);
+		const release = store.registerElement({
+			part: 'body',
+			element: document.createElementNS('http://www.w3.org/2000/svg', 'g'),
+		});
 		expect(animate).toHaveBeenCalledTimes(calls);
 		release();
 	});
@@ -492,8 +536,8 @@ describe('shared animation targets', () => {
 		});
 		const element = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 		const owners = [
-			store.registerElement('body', element),
-			store.registerElement('body', element),
+			store.registerElement({ part: 'body', element }),
+			store.registerElement({ part: 'body', element }),
 		] as const;
 		owners[first]();
 		expect(store.getAnimationTargets()).toHaveLength(1);
@@ -527,14 +571,14 @@ describe('AnimationController transitions', () => {
 });
 
 describe('AnimationController reset', () => {
-	it.each([null, { preset: 'unresolved' }])(
+	it.each([null, { preset: 'wave' as const }])(
 		'clears active poses and settles playback for %j',
 		(config) => {
 			const store = new AnimationStore();
 			const controller = new AnimationController(store);
 			const element = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 			element.setAttribute('transform', bodyTransform);
-			store.registerElement('body', element);
+			store.registerElement({ part: 'body', element });
 			const base = element.getAttribute('transform');
 			controller.applyConfig(animation);
 			expect(controller.update(500)).toBe(true);

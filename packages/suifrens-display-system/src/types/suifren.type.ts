@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { CSSProperties, ReactNode } from 'react';
-import type { AccessoryMetadata, AccessorySlots, SuiFrenAccessory } from './accessory.type.js';
+import type { AccessorySlots, SuiFrenAccessory } from './accessory.type.js';
 import type { AnimationConfig } from './animation.type.js';
 import type { BullsharkAttributes } from './bullshark.type.js';
 import type { CapyAttributes } from './capy.type.js';
@@ -20,7 +20,7 @@ export type SuiFrenRenderSize =
 
 export type SuiFrenImageProps = SuiFrenGestureProps & {
 	attributes: SuiFrenAttributes;
-	accessories?: ReadonlyArray<SuiFrenAccessory | AccessoryMetadata>;
+	accessories?: ReadonlyArray<SuiFrenAccessory>;
 	detail?: 'full' | 'head';
 	renderSize?: SuiFrenRenderSize;
 	incognito?: boolean;

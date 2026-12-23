@@ -178,7 +178,7 @@ describe('AnimatedAccessory', () => {
 			);
 			const element = view.container.querySelector<SVGGraphicsElement>('[data-fallback]')!;
 			store.setPose('head', { translate: { x: 5, y: 0 } });
-			const cleanup = store.registerElement('head', element);
+			const cleanup = store.registerElement({ part: 'head', element });
 			expect(store.getAnimationTargets()).toHaveLength(1);
 			store.clear();
 			expect(element.getAttribute('transform')).toBe('matrix(1, 0, 0, 1, 10, 20)');

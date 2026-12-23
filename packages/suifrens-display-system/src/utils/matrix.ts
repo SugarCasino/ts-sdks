@@ -3,6 +3,8 @@
 
 import type { Matrix } from '../types/animation.type.js';
 
+type Point = { x: number; y: number };
+
 const TRAILING_DECIMAL_ZEROS_PATTERN: RegExp = /\.?0+$/u;
 const PRECISION = 6;
 
@@ -64,30 +66,25 @@ export function matrixToAnimationTransform(matrix: Matrix): string {
 	return `${matrixToString(rotation)} scale(${sign}, 1)`;
 }
 
-export function translateMatrix(x: number, y: number): Matrix {
+export function translateMatrix({ x, y }: Point): Matrix {
 	return [1, 0, 0, 1, x, y];
 }
 
-/** Applies `transform` around (`pivotX`, `pivotY`) instead of the origin. */
-function aroundPivot(transform: Matrix, pivotX: number, pivotY: number): Matrix {
+/** Applies `transform` around `pivot` instead of the origin. */
+function aroundPivot({ transform, pivot }: { transform: Matrix; pivot: Point }): Matrix {
 	return multiplyMatrix(
-		translateMatrix(pivotX, pivotY),
-		multiplyMatrix(transform, translateMatrix(-pivotX, -pivotY)),
+		translateMatrix(pivot),
+		multiplyMatrix(transform, translateMatrix({ x: -pivot.x, y: -pivot.y })),
 	);
 }
 
-export function rotateMatrix(angleDeg: number, pivotX: number, pivotY: number): Matrix {
-	const angle = (angleDeg * Math.PI) / 180;
+export function rotateMatrix({ degrees, pivot }: { degrees: number; pivot: Point }): Matrix {
+	const angle = (degrees * Math.PI) / 180;
 	const cos = Math.cos(angle);
 	const sin = Math.sin(angle);
-	return aroundPivot([cos, sin, -sin, cos, 0, 0], pivotX, pivotY);
+	return aroundPivot({ transform: [cos, sin, -sin, cos, 0, 0], pivot });
 }
 
-export function scaleMatrix(
-	scaleX: number,
-	scaleY: number,
-	pivotX: number,
-	pivotY: number,
-): Matrix {
-	return aroundPivot([scaleX, 0, 0, scaleY, 0, 0], pivotX, pivotY);
+export function scaleMatrix({ x, y, pivot }: Point & { pivot: Point }): Matrix {
+	return aroundPivot({ transform: [x, 0, 0, y, 0, 0], pivot });
 }

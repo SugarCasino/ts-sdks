@@ -7,7 +7,7 @@ import {
 	DEFAULT_RUNNER_COLOR,
 	MAX_BIB_NUMBER,
 	MIN_BIB_NUMBER,
-	RUNNER_ACCESSORY_NAMES,
+	RUNNER_ACCESSORY_TYPES,
 } from '../../constants/runner-kit.js';
 import type { AccessoryMetadata } from '../../types/accessory.type.js';
 import type { RunnerKitOptions } from '../../types/runner-kit.type.js';
@@ -34,16 +34,9 @@ export function resolveRunnerKit(value: unknown): Required<RunnerKitOptions> {
 
 export function buildRunnerAccessories(options: RunnerKitOptions = {}): Array<AccessoryMetadata> {
 	const kit = { type: 'runner', ...resolveRunnerKit(options) } as const;
-	return [...RUNNER_ACCESSORY_NAMES].map((name) => ({
+	return Array.from(RUNNER_ACCESSORY_TYPES, ([name, type]) => ({
 		name,
-		type:
-			name === 'runner singlet'
-				? 'torso'
-				: name === 'runner shorts'
-					? 'legs'
-					: name === 'runner headband'
-						? 'head'
-						: 'feet',
+		type,
 		category: 'runner',
 		collection: 'runner',
 		description: 'Athletics kit with native animated limb registration.',

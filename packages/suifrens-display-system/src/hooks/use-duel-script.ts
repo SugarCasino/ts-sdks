@@ -5,9 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	asSideMap,
 	DEFAULT_DUEL_MAX_HEALTH,
+	type PlayPresetOptions,
 	runDuelScript,
 } from '../helpers/battle/duel-script.js';
-import type { AnimationConfig, PlaybackOptions } from '../types/animation.type.js';
+import type { AnimationConfig } from '../types/animation.type.js';
 import type {
 	DuelHealth,
 	DuelSide,
@@ -123,7 +124,7 @@ export function useDuelScript<TExpression extends string = string>({
 	);
 
 	const playPreset = useCallback(
-		(side: DuelSide, preset: string, playback?: PlaybackOptions, holdOnComplete?: boolean) => {
+		({ side, preset, playback, holdOnComplete }: PlayPresetOptions) => {
 			triggerRef.current[side] += 1;
 			const trigger = triggerRef.current[side];
 			const config: AnimationConfig = {
@@ -142,7 +143,7 @@ export function useDuelScript<TExpression extends string = string>({
 
 	const idle = useCallback(
 		(side: DuelSide) => {
-			playPreset(side, idlePreset, { iterations: 'infinite' as const });
+			playPreset({ side, preset: idlePreset, playback: { iterations: 'infinite' } });
 		},
 		[idlePreset, playPreset],
 	);
@@ -179,9 +180,9 @@ export function useDuelScript<TExpression extends string = string>({
 		commit((prev) => ({ ...prev, running: true }));
 
 		try {
-			await runDuelScript(
+			await runDuelScript({
 				steps,
-				{
+				actions: {
 					getState: () => stateRef.current,
 					setPhase,
 					setExpression,
@@ -191,7 +192,7 @@ export function useDuelScript<TExpression extends string = string>({
 					markDead,
 				},
 				signal,
-			);
+			});
 		} catch (error) {
 			if (!(error instanceof Error && error.name === 'AbortError')) {
 				setPhase('Error');

@@ -3,12 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { JSX } from 'react';
-import type { AnimationPart } from './animation.type.js';
+import type { ACCESSORY_TYPES } from '../constants/accessory-types.js';
+import type { AnimationPart, LegPart } from './animation.type.js';
 import type { RunnerKitOptions } from './runner-kit.type.js';
 import type { SoccerTeamCountryCode, SoccerTeamKit, SoccerTeamSide } from './soccer-kit.type.js';
 import type { SuiFrenSpecies } from './suifren.type.js';
 
-export type AccessoryAssetVariant = 'default' | 'body' | 'left' | 'right' | 'leftLeg' | 'rightLeg';
+export type AccessoryType = (typeof ACCESSORY_TYPES)[number];
+
+export type AccessoryAssetVariant = 'default' | 'body' | 'left' | 'right' | LegPart;
 
 export type AccessoryPlacement = {
 	x?: number;
@@ -41,7 +44,7 @@ export type AccessoryRenderOptions = {
 };
 
 export type SuiFrenAccessory = {
-	type: string;
+	type: AccessoryType;
 	category: string;
 	renderOptions: AccessoryRenderOptions;
 	name: string;
@@ -54,8 +57,12 @@ export type AccessoryMetadata = SuiFrenAccessory & {
 	collection: string;
 };
 
-export type AccessorySlots<T extends SuiFrenAccessory = SuiFrenAccessory | AccessoryMetadata> =
-	Partial<Record<string, T>>;
+/** Shoes authored for one leg use their own slot, so a pair can be worn together. */
+export type AccessorySlotKey = AccessoryType | 'leftFeet' | 'rightFeet';
+
+export type AccessorySlots<T extends SuiFrenAccessory = SuiFrenAccessory> = Partial<
+	Record<AccessorySlotKey, T>
+>;
 
 type BodyAccessoryProps = {
 	layer?: Extract<AccessoryAssetVariant, 'body' | 'left' | 'right'>;

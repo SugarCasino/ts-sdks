@@ -17,7 +17,7 @@ export function SvgAccessory({
 	const resolvedPlacement = placement?.[species];
 	const transform = buildPlacementTransform(resolvedPlacement);
 	const embeddedSymbolSrc = useMemo(
-		() => (symbolId ? resolveEmbeddedSvgSymbolSource(assetSrc, symbolId) : undefined),
+		() => (symbolId ? resolveEmbeddedSvgSymbolSource({ assetSrc, symbolId }) : undefined),
 		[assetSrc, symbolId],
 	);
 	const imageSrc = embeddedSymbolSrc ?? (symbolId ? '' : assetSrc);

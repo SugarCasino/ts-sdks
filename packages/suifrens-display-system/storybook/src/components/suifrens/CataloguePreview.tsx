@@ -10,17 +10,17 @@ import {
 	DEFAULT_CAPY_ATTRIBUTES,
 } from '../../utils/default-attributes.js';
 
-const species = [
-	{ label: 'Bullshark', attributes: DEFAULT_BULLSHARK_ATTRIBUTES },
-	{ label: 'Capy', attributes: DEFAULT_CAPY_ATTRIBUTES },
-] as const;
-
 type Props = Pick<SuiFrenImageProps, 'accessories' | 'animation'> & {
 	title: string;
 	children?: ReactNode;
 	subtitle?: string;
 	expression?: SuiFrenExpression;
 };
+
+const species = [
+	{ label: 'Bullshark', attributes: DEFAULT_BULLSHARK_ATTRIBUTES },
+	{ label: 'Capy', attributes: DEFAULT_CAPY_ATTRIBUTES },
+] as const;
 
 export function CataloguePreview({
 	title,

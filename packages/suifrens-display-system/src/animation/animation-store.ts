@@ -19,6 +19,10 @@ type ElementRegistration = {
 	unregister: () => void;
 };
 
+type ElementTarget = Pick<AnimationTarget, 'part' | 'element'> & {
+	isHandheld?: boolean | undefined;
+};
+
 type TargetListener = (target: AnimationTarget, change: 'add' | 'remove') => void;
 
 const ZERO_POSE: PartPose = {};
@@ -57,11 +61,7 @@ export class AnimationStore {
 		}
 	}
 
-	registerElement(
-		part: AnimationPart,
-		element: SVGGraphicsElement,
-		skipArmRoll = false,
-	): () => void {
+	registerElement({ part, element, isHandheld = false }: ElementTarget): () => void {
 		let partRegistrations = this.elementRegistrations.get(element);
 		if (!partRegistrations) {
 			partRegistrations = new Map();
@@ -70,8 +70,8 @@ export class AnimationStore {
 		let registration = partRegistrations.get(part);
 		if (!registration) {
 			const baseTransform = element.getAttribute('transform') ?? undefined;
-			const unregister = this.register(part, { element, baseTransform, skipArmRoll });
-			const target = { part, element, baseTransform, skipArmRoll };
+			const unregister = this.register(part, { element, baseTransform, isHandheld });
+			const target = { part, element, baseTransform, isHandheld };
 			for (const listener of this.targetListeners) {
 				listener(target, 'add');
 			}
@@ -152,11 +152,11 @@ export class AnimationStore {
 
 	getAnimationTargets(): Array<AnimationTarget> {
 		return Array.from(this.registrations.entries()).flatMap(([part, registrations]) =>
-			Array.from(registrations, ({ element, baseTransform, skipArmRoll }) => ({
+			Array.from(registrations, ({ element, baseTransform, isHandheld }) => ({
 				part,
 				element,
 				baseTransform,
-				skipArmRoll,
+				isHandheld,
 			})),
 		);
 	}
@@ -205,6 +205,11 @@ export class AnimationStore {
 		pose: PartPose,
 	): string {
 		const poses = new Map(this.poses).set(part, pose);
-		return composePartTransform(part, registration.baseTransform, poses, registration.skipArmRoll);
+		return composePartTransform({
+			part,
+			baseTransform: registration.baseTransform,
+			poses,
+			isHandheld: registration.isHandheld,
+		});
 	}
 }

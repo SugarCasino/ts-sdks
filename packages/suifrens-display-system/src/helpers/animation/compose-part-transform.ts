@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AnimationPart, Matrix, PartPose } from '../../types/animation.type.js';
+import type { AnimationPart, ArmPart, Matrix, PartPose } from '../../types/animation.type.js';
 import {
 	IDENTITY_MATRIX,
 	matrixToString,
@@ -11,12 +11,23 @@ import {
 	scaleMatrix,
 	translateMatrix,
 } from '../../utils/matrix.js';
-import { getPartDefinition, partAncestors, TRANSLATE_SCALE } from './parts.js';
+import { ANIMATION_PART_PIVOTS, ARM_SHOULDER, partAncestors, TRANSLATE_SCALE } from './parts.js';
 
-function armRollTransform({ x, y }: { x: number; y: number }, side: 1 | -1): Matrix {
-	// Native artwork coordinates: from the center of the shoulder seam to the grip.
-	const dx = (33.7 - 76.45) * side;
-	const dy = 133.5 - 13.65;
+type PartTransform = {
+	part: AnimationPart;
+	baseTransform: string | undefined;
+	poses: ReadonlyMap<AnimationPart, PartPose>;
+	isHandheld?: boolean;
+};
+
+// Center of the grip, in local arm units.
+const ARM_GRIP = { x: 33.7, y: 133.5 };
+
+// Reflects an arm across its shoulder-to-grip axis.
+function armRollTransform(part: ArmPart): Matrix {
+	const { x, y } = ANIMATION_PART_PIVOTS[part];
+	const dx = (ARM_GRIP.x - ARM_SHOULDER.x) * (part === 'leftArm' ? 1 : -1);
+	const dy = ARM_GRIP.y - ARM_SHOULDER.y;
 	const lengthSquared = dx * dx + dy * dy;
 	const a = (2 * dx * dx) / lengthSquared - 1;
 	const b = (2 * dx * dy) / lengthSquared;
@@ -25,45 +36,60 @@ function armRollTransform({ x, y }: { x: number; y: number }, side: 1 | -1): Mat
 }
 
 const ARM_ROLL_TRANSFORMS: Partial<Record<AnimationPart, Matrix>> = {
-	leftArm: armRollTransform(getPartDefinition('leftArm').pivot, 1),
-	rightArm: armRollTransform(getPartDefinition('rightArm').pivot, -1),
+	leftArm: armRollTransform('leftArm'),
+	rightArm: armRollTransform('rightArm'),
 };
 
-function applyPose(matrix: Matrix, pose: PartPose, pivot: { x: number; y: number }): Matrix {
+function applyPose({
+	matrix,
+	pose,
+	pivot,
+}: {
+	matrix: Matrix;
+	pose: PartPose;
+	pivot: { x: number; y: number };
+}): Matrix {
 	let composed = matrix;
 	if (pose.scale) {
 		composed = multiplyMatrix(
-			scaleMatrix(pose.scale.x ?? 1, pose.scale.y ?? 1, pivot.x, pivot.y),
+			scaleMatrix({ x: pose.scale.x ?? 1, y: pose.scale.y ?? 1, pivot }),
 			composed,
 		);
 	}
 	if (pose.rotate != null) {
-		composed = multiplyMatrix(rotateMatrix(pose.rotate, pivot.x, pivot.y), composed);
+		composed = multiplyMatrix(rotateMatrix({ degrees: pose.rotate, pivot }), composed);
 	}
 	if (pose.translate) {
 		composed = multiplyMatrix(
-			translateMatrix(pose.translate.x * TRANSLATE_SCALE, pose.translate.y * TRANSLATE_SCALE),
+			translateMatrix({
+				x: pose.translate.x * TRANSLATE_SCALE,
+				y: pose.translate.y * TRANSLATE_SCALE,
+			}),
 			composed,
 		);
 	}
 	return composed;
 }
 
-export function composePartTransform(
-	part: AnimationPart,
-	baseTransform: string | undefined,
-	poses: ReadonlyMap<AnimationPart, PartPose>,
-	skipArmRoll = false,
-): string {
+export function composePartTransform({
+	part,
+	baseTransform,
+	poses,
+	isHandheld = false,
+}: PartTransform): string {
 	let composed = parseMatrix(baseTransform) ?? IDENTITY_MATRIX;
 	for (const current of [part, ...partAncestors(part)]) {
 		const pose = poses.get(current);
 		if (pose) {
 			const armRoll = ARM_ROLL_TRANSFORMS[current];
-			if (!skipArmRoll && pose.armRoll === true && armRoll) {
+			if (!isHandheld && pose.armRoll === true && armRoll) {
 				composed = multiplyMatrix(armRoll, composed);
 			}
-			composed = applyPose(composed, pose, getPartDefinition(current).pivot);
+			composed = applyPose({
+				matrix: composed,
+				pose,
+				pivot: ANIMATION_PART_PIVOTS[current],
+			});
 		}
 	}
 	return matrixToString(composed);

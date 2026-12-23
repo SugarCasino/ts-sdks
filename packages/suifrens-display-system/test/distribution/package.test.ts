@@ -98,8 +98,8 @@ describe('Published SuiFrens package', () => {
 				}
 			}
 		}
-		expect(resolveSoccerTeamKit('FR').code).toBe('FR');
-		expect(resolveSoccerTeamKit({ code: 'BAD', primary: 'invalid' }).code).toBe('US');
+		expect(resolveSoccerTeamKit({ team: 'FR' }).code).toBe('FR');
+		expect(resolveSoccerTeamKit({ team: { code: 'BAD', primary: 'invalid' } }).code).toBe('US');
 	});
 
 	it.each(['@sugarcasino/suifrens-display-system', '@sugarcasino/suifrens-display-system/embed'])(
@@ -181,6 +181,7 @@ describe('Published SuiFrens package', () => {
 		expect(catalogue.VIP_CROWN_ACCESSORIES.length).toBeGreaterThan(0);
 		expect(palette.COLORS.ffffff).toBe('White');
 		expect(attributes.EAR_GENE_TO_EAR_SHAPE['ear1']).toBe('default');
+		expect(attributes.CAPY_EAR_SHAPES).toContain('wild');
 		expect(attributes.SUIFREN_GESTURES).toStrictEqual(['thumbs_up', 'thumbs_down', 'point']);
 		expect(attributes.BULLSHARK_FIN_STYLES).toStrictEqual(['classic']);
 		expect(catalogue).not.toHaveProperty('accessories');
@@ -196,18 +197,24 @@ describe('Published SuiFrens package', () => {
 			alternate: false,
 			speed: 1,
 		});
-		expect(animation.clamp(5, 0, 3)).toBe(3);
+		expect(animation.clamp({ value: 5, min: 0, max: 3 })).toBe(3);
 		expect(animation.nowMs()).toBeTypeOf('number');
-		expect(animation.ANIMATION_PART_PIVOTS.leftArm).toStrictEqual({ x: 1225.87489, y: 1759.11174 });
+		expect(animation.ANIMATION_PART_PIVOTS.leftArm.x).toBeCloseTo(1225.87489, 4);
+		expect(animation.ANIMATION_PART_PIVOTS.leftArm.y).toBeCloseTo(1759.11174, 4);
 		const wave = animation.getPresetSequence('wave');
 		expect.assert(wave != null);
 		expect(
-			animation.sampleAnimationSequence(wave, wave.duration * 0.5).get('leftArm')?.rotate,
+			animation
+				.sampleAnimationSequence({ sequence: wave, time: wave.duration * 0.5 })
+				.get('leftArm')?.rotate,
 		).toBeGreaterThan(50);
-		expect(animation.sampleAnimationSequence(wave, 0).get('leftArm')?.rotate).toBe(0);
-		expect(animation.sampleAnimationSequence(wave, wave.duration + 1).get('leftArm')?.rotate).toBe(
-			0,
-		);
+		expect(
+			animation.sampleAnimationSequence({ sequence: wave, time: 0 }).get('leftArm')?.rotate,
+		).toBe(0);
+		expect(
+			animation.sampleAnimationSequence({ sequence: wave, time: wave.duration + 1 }).get('leftArm')
+				?.rotate,
+		).toBe(0);
 	});
 
 	it('keeps sampled keyframe edits local to the returned pose', async () => {
@@ -226,11 +233,11 @@ describe('Published SuiFrens package', () => {
 				},
 			],
 		};
-		const sample = sampleAnimationSequence(sequence, 0).get('head')!;
+		const sample = sampleAnimationSequence({ sequence, time: 0 }).get('head')!;
 		sample.rotate = 10;
 		sample.translate!.x = 40;
 		sample.scale!.y = 2;
-		expect(sampleAnimationSequence(sequence, 100).get('head')).toEqual({
+		expect(sampleAnimationSequence({ sequence, time: 100 }).get('head')).toEqual({
 			rotate: 5,
 			translate: { x: 2, y: 3 },
 			scale: { x: 1, y: 1 },

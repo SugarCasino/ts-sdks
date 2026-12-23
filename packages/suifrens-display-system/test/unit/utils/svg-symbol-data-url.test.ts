@@ -26,7 +26,10 @@ const parseResolvedSvg = (source: string) => {
 
 describe('resolveEmbeddedSvgSymbolSource', () => {
 	it('extracts only the requested symbol into a standalone SVG image', () => {
-		const resolved = resolveEmbeddedSvgSymbolSource(toEncodedDataUrl(SPRITE_MARKUP), 'leftLeg');
+		const resolved = resolveEmbeddedSvgSymbolSource({
+			assetSrc: toEncodedDataUrl(SPRITE_MARKUP),
+			symbolId: 'leftLeg',
+		});
 
 		expect(resolved).toMatch(/^data:image\/svg\+xml,/u);
 		const document = parseResolvedSvg(resolved!);
@@ -40,17 +43,32 @@ describe('resolveEmbeddedSvgSymbolSource', () => {
 
 	it('supports base64-encoded SVG sprites', () => {
 		const base64Source = `data:image/svg+xml;base64,${btoa(SPRITE_MARKUP)}`;
-		const resolved = resolveEmbeddedSvgSymbolSource(base64Source, 'rightLeg');
+		const resolved = resolveEmbeddedSvgSymbolSource({
+			assetSrc: base64Source,
+			symbolId: 'rightLeg',
+		});
 
 		expect(parseResolvedSvg(resolved!).querySelector('[data-symbol="right"]')).not.toBeNull();
 	});
 
 	it('keeps normal file URLs on the existing fragment path', () => {
-		expect(resolveEmbeddedSvgSymbolSource('/assets/dress-shoes.svg', 'rightLeg')).toBeUndefined();
+		expect(
+			resolveEmbeddedSvgSymbolSource({ assetSrc: '/assets/dress-shoes.svg', symbolId: 'rightLeg' }),
+		).toBeUndefined();
 	});
 
 	it('fails closed for malformed sprites and missing symbols', () => {
-		expect(resolveEmbeddedSvgSymbolSource('data:image/svg+xml,not-svg', 'rightLeg')).toBeNull();
-		expect(resolveEmbeddedSvgSymbolSource(toEncodedDataUrl(SPRITE_MARKUP), 'missing')).toBeNull();
+		expect(
+			resolveEmbeddedSvgSymbolSource({
+				assetSrc: 'data:image/svg+xml,not-svg',
+				symbolId: 'rightLeg',
+			}),
+		).toBeNull();
+		expect(
+			resolveEmbeddedSvgSymbolSource({
+				assetSrc: toEncodedDataUrl(SPRITE_MARKUP),
+				symbolId: 'missing',
+			}),
+		).toBeNull();
 	});
 });

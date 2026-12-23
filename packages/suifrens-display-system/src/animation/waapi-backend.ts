@@ -10,7 +10,7 @@ import { normalizePlayback } from '../helpers/animation/normalize-playback.js';
 import { partAncestors } from '../helpers/animation/parts.js';
 import {
 	interpolatePose,
-	interpolateSequencePoses,
+	sampleAnimationSequence,
 } from '../helpers/animation/pose-interpolation.js';
 import type {
 	AnimationConfig,
@@ -36,6 +36,13 @@ export type WaapiStartResult =
 	| {
 			handled: false;
 	  };
+
+type WaapiStart = {
+	store: AnimationStore;
+	config: AnimationConfig | null;
+	root: SVGGElement | null;
+	elapsed: number;
+};
 
 declare global {
 	var __SUIFREN_ANIMATION_BACKEND__: BackendPreference | undefined;
@@ -86,28 +93,33 @@ function buildOffsets({ duration, tracks }: AnimationSequence): Array<number> {
 	}
 	for (const track of tracks) {
 		for (const frame of track.keyframes) {
-			offsets.add(clamp(frame.at, 0, duration));
+			offsets.add(clamp({ value: frame.at, min: 0, max: duration }));
 		}
 	}
 	return Array.from(offsets).toSorted((a, b) => a - b);
 }
 
-function buildTargetKeyframes(
-	{ part, baseTransform, skipArmRoll }: AnimationTarget,
-	sequence: AnimationSequence,
-	offsets: Array<number>,
-): Array<Keyframe> {
+type TargetKeyframes = {
+	target: AnimationTarget;
+	sequence: AnimationSequence;
+	offsets: Array<number>;
+};
+
+function buildTargetKeyframes({ target, sequence, offsets }: TargetKeyframes): Array<Keyframe> {
+	const { part, baseTransform, isHandheld } = target;
 	const duration = Math.max(sequence.duration, 1);
 	const frames: Array<Keyframe> = [];
 	let previousArmRoll: boolean | undefined;
 	for (const time of offsets) {
-		const poses = interpolateSequencePoses(sequence, time);
+		const poses = sampleAnimationSequence({ sequence, time });
 		const offset = time / duration;
 		const addFrame = () => {
-			const transform = parseMatrix(composePartTransform(part, baseTransform, poses, skipArmRoll))!;
+			const transform = parseMatrix(
+				composePartTransform({ part, baseTransform, poses, isHandheld }),
+			)!;
 			frames.push({ offset, transform: matrixToAnimationTransform(transform), easing: 'linear' });
 		};
-		if (!skipArmRoll && (part === 'leftArm' || part === 'rightArm')) {
+		if (!isHandheld && (part === 'leftArm' || part === 'rightArm')) {
 			const pose = poses.get(part);
 			const armRoll = pose?.armRoll === true;
 			if (previousArmRoll != null && previousArmRoll !== armRoll) {
@@ -128,23 +140,19 @@ function buildTargetKeyframes(
 	return frames;
 }
 
-function getTargetKeyframes(
-	target: AnimationTarget,
-	sequence: AnimationSequence,
-	offsets: Array<number>,
-): Array<Keyframe> {
+function getTargetKeyframes({ target, sequence, offsets }: TargetKeyframes): Array<Keyframe> {
 	let cache = SEQUENCE_KEYFRAME_CACHE.get(sequence);
 	if (!cache) {
 		cache = new Map();
 		SEQUENCE_KEYFRAME_CACHE.set(sequence, cache);
 	}
-	const { part, baseTransform, skipArmRoll } = target;
-	const key = `${part}|${baseTransform ?? ''}|${skipArmRoll}`;
+	const { part, baseTransform, isHandheld } = target;
+	const key = `${part}|${baseTransform ?? ''}|${isHandheld}`;
 	const cached = cache.get(key);
 	if (cached) {
 		return cached;
 	}
-	const keyframes = buildTargetKeyframes(target, sequence, offsets);
+	const keyframes = buildTargetKeyframes({ target, sequence, offsets });
 	cache.set(key, keyframes);
 	return keyframes;
 }
@@ -154,12 +162,12 @@ function setBaseTransform({ element, baseTransform }: AnimationTarget): void {
 	setTransformAttribute(element, baseTransform === '' ? undefined : baseTransform);
 }
 
-export function startWaapiAnimation(
-	store: AnimationStore,
-	config: AnimationConfig | null,
-	root: SVGGElement | null,
-	elapsed = 0,
-): WaapiStartResult {
+export function startWaapiAnimation({
+	store,
+	config,
+	root,
+	elapsed,
+}: WaapiStart): WaapiStartResult {
 	const preference = resolveBackendPreference();
 	if (preference === 'fallback') {
 		return { handled: false };
@@ -183,7 +191,7 @@ export function startWaapiAnimation(
 	const parts = new Set(sequence.tracks.map(({ part }) => part));
 	const targets = store.getAnimationTargets().filter((target) => matchesTrack(target, parts));
 
-	if (playState === 'idle' || playState === 'stopped') {
+	if (playState === 'idle') {
 		store.clear();
 		for (const target of targets) {
 			setBaseTransform(target);
@@ -249,7 +257,7 @@ export function startWaapiAnimation(
 
 	function addTarget(target: AnimationTarget): void {
 		setBaseTransform(target);
-		attach(target.element, getTargetKeyframes(target, sequence, offsets));
+		attach(target.element, getTargetKeyframes({ target, sequence, offsets }));
 	}
 
 	for (const target of targets) {
@@ -285,7 +293,6 @@ export function startWaapiAnimation(
 			if (
 				!next ||
 				next.sequence !== sequence ||
-				next.playState === 'stopped' ||
 				next.playState === 'idle' ||
 				next.direction !== config.direction ||
 				next.startAt !== config.startAt ||

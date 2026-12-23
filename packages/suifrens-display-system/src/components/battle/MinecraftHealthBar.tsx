@@ -51,7 +51,7 @@ export function MinecraftHealthBar({
 	style,
 }: MinecraftHealthBarProps) {
 	const resolvedMaxHealth = Math.max(0, maxHealth);
-	const clampedHealth = clamp(health, 0, resolvedMaxHealth);
+	const clampedHealth = clamp({ value: health, min: 0, max: resolvedMaxHealth });
 	// Only whole hearts are drawn, so the health math uses the same whole count.
 	const resolvedHearts = Math.max(0, Math.floor(hearts));
 	const perHeart = resolvedHearts > 0 ? resolvedMaxHealth / resolvedHearts : 0;

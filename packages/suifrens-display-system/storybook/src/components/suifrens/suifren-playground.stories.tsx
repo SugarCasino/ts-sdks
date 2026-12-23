@@ -25,6 +25,25 @@ import {
 	useSuiFrenActor,
 } from '../../utils/use-suifren-actor.js';
 
+type DirectionKey = 'up' | 'down' | 'left' | 'right';
+
+type ControlButtonProps = {
+	label: string;
+	icon?: LucideIcon;
+	ariaLabel?: string;
+	active?: boolean;
+	onPress: () => void;
+	onRelease?: () => void;
+	className?: string;
+};
+
+type StageProps = {
+	state: SuiFrenActorSnapshot<SuiFrenExpression>;
+	spriteRef: RefObject<HTMLDivElement | null>;
+	title?: string;
+	note?: string;
+};
+
 const PLAYGROUND_WIDTH = 960;
 const PLAYGROUND_HEIGHT = 540;
 const SPRITE_SIZE = 240;
@@ -40,18 +59,6 @@ const meta = preview.meta({
 	parameters: { controls: { disable: true } },
 	tags: ['0.0.1'],
 });
-
-type DirectionKey = 'up' | 'down' | 'left' | 'right';
-
-type ControlButtonProps = {
-	label: string;
-	icon?: LucideIcon;
-	ariaLabel?: string;
-	active?: boolean;
-	onPress: () => void;
-	onRelease?: () => void;
-	className?: string;
-};
 
 function ControlButton({
 	label,
@@ -103,13 +110,6 @@ function ControlButton({
 		</button>
 	);
 }
-
-type StageProps = {
-	state: SuiFrenActorSnapshot<SuiFrenExpression>;
-	spriteRef: RefObject<HTMLDivElement | null>;
-	title?: string;
-	note?: string;
-};
 
 function updateSprite(el: HTMLDivElement | null, pose: SuiFrenActorPose) {
 	if (!el) {

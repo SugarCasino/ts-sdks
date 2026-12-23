@@ -1,6 +1,8 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+export type VipCrownAccessoryName = (typeof VIP_CROWN_ACCESSORY_NAMES)[number];
+
 export const VIP_CROWN_ACCESSORY_NAMES = [
 	'bronze-1',
 	'bronze-2',
@@ -21,5 +23,3 @@ export const VIP_CROWN_ACCESSORY_NAMES = [
 	'master-2',
 	'legend',
 ] as const;
-
-export type VipCrownAccessoryName = (typeof VIP_CROWN_ACCESSORY_NAMES)[number];

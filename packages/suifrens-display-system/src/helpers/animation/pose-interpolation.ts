@@ -10,19 +10,34 @@ import type {
 import { clamp } from '../../utils/clamp.js';
 import { getEasing } from '../../utils/easing.js';
 
-function blendScaleAxis(start: number, end: number, eased: number): number {
+type PoseBlend = {
+	from: PartPose | undefined;
+	to: PartPose | undefined;
+	eased: number;
+	atDestination: boolean;
+};
+
+function blendScaleAxis({
+	start,
+	end,
+	eased,
+}: {
+	start: number;
+	end: number;
+	eased: number;
+}): number {
 	if (start * end < 0) {
 		return eased < 0.5 ? start : end;
 	}
 	return start + (end - start) * eased;
 }
 
-export function interpolatePartPose(
-	from: PartPose | undefined,
-	to: PartPose | undefined,
-	eased: number,
-	atDestination = eased >= 1,
-): PartPose | undefined {
+export function interpolatePartPose({
+	from,
+	to,
+	eased,
+	atDestination,
+}: PoseBlend): PartPose | undefined {
 	const hasRotate = from?.rotate != null || to?.rotate != null;
 	const hasTranslate = Boolean(from?.translate ?? to?.translate);
 	const hasScale = Boolean(from?.scale ?? to?.scale);
@@ -61,8 +76,8 @@ export function interpolatePartPose(
 		const endX = end.x ?? 1;
 		const endY = end.y ?? 1;
 		pose.scale = {
-			x: blendScaleAxis(startX, endX, eased),
-			y: blendScaleAxis(startY, endY, eased),
+			x: blendScaleAxis({ start: startX, end: endX, eased }),
+			y: blendScaleAxis({ start: startY, end: endY, eased }),
 		};
 	}
 
@@ -115,29 +130,38 @@ export function interpolatePose({ keyframes }: AnimationTrack, time: number): Pa
 
 	const localProgress = (time - previous.at) / (next.at - previous.at);
 	const easing = getEasing(next.ease ?? previous.ease);
-	const eased = easing(clamp(localProgress, 0, 1));
+	const eased = easing(clamp({ value: localProgress, min: 0, max: 1 }));
 
 	// Exact keyframe times return their own pose above. Easing only moves the joints between them.
-	return interpolatePartPose(previous.pose, next.pose, eased, false) ?? {};
-}
-
-export function interpolateSequencePoses(
-	sequence: AnimationSequence,
-	time: number,
-): Map<AnimationPart, PartPose> {
-	return writeSequencePoses(
-		sequence,
-		clamp(time, 0, sequence.duration),
-		new Map<AnimationPart, PartPose>(),
+	return (
+		interpolatePartPose({ from: previous.pose, to: next.pose, eased, atDestination: false }) ?? {}
 	);
 }
 
+export function sampleAnimationSequence({
+	sequence,
+	time,
+}: {
+	sequence: AnimationSequence;
+	time: number;
+}): Map<AnimationPart, PartPose> {
+	return writeSequencePoses({
+		sequence,
+		time: clamp({ value: time, min: 0, max: sequence.duration }),
+		target: new Map<AnimationPart, PartPose>(),
+	});
+}
+
 /** Writes each track's pose at `time` (unclamped) into `target` and returns it. */
-export function writeSequencePoses(
-	sequence: AnimationSequence,
-	time: number,
-	target: Map<AnimationPart, PartPose>,
-): Map<AnimationPart, PartPose> {
+export function writeSequencePoses({
+	sequence,
+	time,
+	target,
+}: {
+	sequence: AnimationSequence;
+	time: number;
+	target: Map<AnimationPart, PartPose>;
+}): Map<AnimationPart, PartPose> {
 	for (const track of sequence.tracks) {
 		const pose = interpolatePose(track, time);
 		if (pose) {

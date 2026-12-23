@@ -39,20 +39,14 @@ function useResolvedAnimationConfig(
 	animation: AnimationConfig | null,
 ): AnimationConfig | null | undefined {
 	const presetName = animation && 'preset' in animation ? animation.preset : undefined;
-	const immediateSequence =
-		presetName != null && presetName !== '' ? getCorePresetSequence(presetName) : undefined;
+	const immediateSequence = presetName == null ? undefined : getCorePresetSequence(presetName);
 	const [deferred, setDeferred] = useState<{
 		preset: string;
 		sequence: ReturnType<typeof getCorePresetSequence> | null;
 	} | null>(null);
 
 	useEffect(() => {
-		if (
-			presetName == null ||
-			presetName === '' ||
-			immediateSequence ||
-			!isDeferredPreset(presetName)
-		) {
+		if (presetName == null || immediateSequence || !isDeferredPreset(presetName)) {
 			return;
 		}
 
@@ -89,8 +83,7 @@ function useResolvedAnimationConfig(
 			!immediateSequence &&
 			deferred?.preset !== preset &&
 			isDeferredPreset(preset) &&
-			rest.playState !== 'idle' &&
-			rest.playState !== 'stopped'
+			rest.playState !== 'idle'
 		) {
 			return;
 		}
@@ -119,7 +112,11 @@ function resolvePausedEndpoint(config: AnimationConfig | null | undefined) {
 	return config;
 }
 
-function createPlayback(store: AnimationStore) {
+function sequenceShadow(config: AnimationConfig | null | undefined): AnimationShadow {
+	return config?.sequence?.shadow ?? 'static';
+}
+
+function createPlayback(store: AnimationStore, onSettle: (shadow: AnimationShadow) => void) {
 	const controller = new AnimationController(store);
 	let native: Extract<WaapiStartResult, { handled: true }> | null = null;
 	let raf: number | null = null;
@@ -160,7 +157,12 @@ function createPlayback(store: AnimationStore) {
 
 		currentConfig = config;
 		function startNative() {
-			const result = startWaapiAnimation(store, currentConfig, root, controller.getElapsed());
+			const result = startWaapiAnimation({
+				store,
+				config: currentConfig,
+				root,
+				elapsed: controller.getElapsed(),
+			});
 			native = result.handled ? result : null;
 		}
 
@@ -176,6 +178,7 @@ function createPlayback(store: AnimationStore) {
 			controller.applyConfig(config, reducedMotionQuery()?.matches !== true);
 			if (!controller.isTransitioning()) {
 				startNative();
+				onSettle(sequenceShadow(config));
 			}
 		}
 
@@ -191,11 +194,16 @@ function createPlayback(store: AnimationStore) {
 			const delta = time - (last ?? time);
 			last = time;
 			const blending = controller.isTransitioning();
-			if (!controller.update(delta)) {
+			const running = controller.update(delta);
+			const settled = blending && !controller.isTransitioning();
+			if (settled) {
+				onSettle(sequenceShadow(currentConfig));
+			}
+			if (!running) {
 				return;
 			}
 			// Blend only once, then let the compositor continue at the same phase.
-			if (blending && !controller.isTransitioning()) {
+			if (settled) {
 				startNative();
 			}
 			if (!native) {
@@ -217,10 +225,9 @@ function createPlayback(store: AnimationStore) {
 		} else if (
 			config &&
 			config.playState !== 'idle' &&
-			config.playState !== 'stopped' &&
 			(native || controller.needsAnimationFrame())
 		) {
-			disconnect = observePlaybackVisibility(root, play, pause);
+			disconnect = observePlaybackVisibility({ root, play, pause });
 		}
 	}
 
@@ -230,7 +237,9 @@ function createPlayback(store: AnimationStore) {
 export function AnimationProvider({ animation = null, children }: AnimationProviderProps) {
 	const resolvedAnimation = useResolvedAnimationConfig(animation);
 	const store = useMemo(() => new AnimationStore(), []);
-	const playback = useMemo(() => createPlayback(store), [store]);
+	const nextShadow = sequenceShadow(resolvedAnimation);
+	const [settledShadow, setSettledShadow] = useState(nextShadow);
+	const playback = useMemo(() => createPlayback(store, setSettledShadow), [store]);
 	const rootRef = useRef<SVGGElement | null>(null);
 	useEffect(() => playback.dispose, [playback]);
 
@@ -238,7 +247,10 @@ export function AnimationProvider({ animation = null, children }: AnimationProvi
 		playback.apply(rootRef.current, resolvePausedEndpoint(resolvedAnimation));
 	}, [playback, resolvedAnimation]);
 
-	const shadow = resolvedAnimation?.sequence?.shadow ?? 'static';
+	// Keep the outgoing shadow until the pose finishes blending. Every shadow matches the
+	// static one at rest. An airborne shadow must mount before native playback starts.
+	const shadow =
+		nextShadow === 'airborne' || settledShadow === 'static' ? nextShadow : settledShadow;
 	const value = useMemo<AnimationContextValue>(() => ({ store, shadow }), [store, shadow]);
 
 	return (

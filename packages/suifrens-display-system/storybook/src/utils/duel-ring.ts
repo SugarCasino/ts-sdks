@@ -9,13 +9,10 @@ import type {
 import type { DuelScript, DuelSide } from '@sugarcasino/suifrens-display-system/battle';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
 
-export const WANDER_MIN_SPEED = 22;
-export const WANDER_MAX_SPEED = 80;
-const RUN_SPEED_THRESHOLD = 42;
-const SPRINT_SPEED_THRESHOLD = 68;
-
 export type WanderPreset = 'walk' | 'run' | 'sprint';
+
 type FighterKind = 'bullshark' | 'capy';
+
 type FighterStatus = 'roam' | 'fight' | 'dead' | 'victory';
 
 export type FighterSeed = {
@@ -38,6 +35,11 @@ export type FighterState = FighterSeed & {
 	animationOverride?: AnimationConfig | null | undefined;
 	expressionOverride?: SuiFrenExpression | undefined;
 };
+
+export const WANDER_MIN_SPEED = 22;
+export const WANDER_MAX_SPEED = 80;
+const RUN_SPEED_THRESHOLD = 42;
+const SPRINT_SPEED_THRESHOLD = 68;
 
 export const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
 
@@ -225,7 +227,10 @@ export const buildGridPositions = (
 
 		for (let col = 0; col < rowCount; col += 1) {
 			const x = columns === 1 ? (minX + maxX) / 2 : minX + rowOffset + col * xStep;
-			positions.push({ x: clamp(x, minX, maxX), y: clamp(y, minY, maxY) });
+			positions.push({
+				x: clamp({ value: x, min: minX, max: maxX }),
+				y: clamp({ value: y, min: minY, max: maxY }),
+			});
 		}
 	}
 

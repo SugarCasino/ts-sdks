@@ -9,7 +9,9 @@ import type {
 	AnimationSequence,
 	PartPose,
 	PlaybackOptions,
+	PlaybackSign,
 	PlayState,
+	SequenceBoundary,
 } from '../types/animation.type.js';
 import { clamp } from '../utils/clamp.js';
 import { smoothstep } from '../utils/easing.js';
@@ -28,9 +30,9 @@ export class AnimationController {
 	private readonly player = new SequencePlayer();
 	private sequence: AnimationSequence | null = null;
 	private playbackSignature: string | null = null;
-	private currentDirection: 1 | -1 = 1;
+	private currentDirection: PlaybackSign = 1;
 	private currentPlayState: PlayState = 'idle';
-	private lastStartAt: 'start' | 'end' = 'start';
+	private lastStartAt: SequenceBoundary = 'start';
 	private lastTrigger: string | number | undefined;
 	private holdOnComplete = false;
 	private transitionFrom: Map<AnimationPart, PartPose> | null = null;
@@ -44,13 +46,13 @@ export class AnimationController {
 	}
 
 	applyConfig(config: AnimationConfig | null, allowTransition = true): void {
-		if (!config?.sequence || config.playState === 'idle' || config.playState === 'stopped') {
+		if (!config?.sequence || config.playState === 'idle') {
 			this.stop();
 			return;
 		}
 
 		const { sequence } = config;
-		const direction: 1 | -1 = config.direction === 'reverse' ? -1 : 1;
+		const direction: PlaybackSign = config.direction === 'reverse' ? -1 : 1;
 		const startAt = config.startAt ?? (direction === -1 ? 'end' : 'start');
 		const incomingSignature = playbackSignature(config.playback);
 		const sequenceChanged = this.sequence !== sequence;
@@ -71,16 +73,16 @@ export class AnimationController {
 					? this.lastPoses
 					: null;
 			this.transitionElapsed = 0;
-		} else if (transitionMs === 0) {
-			this.transitionFrom = null;
-		}
-
-		if (restart) {
-			this.player.load(sequence, config.playback, { direction, startAt });
+			this.player.load({ sequence, playback: config.playback, direction, startAt });
 			this.syncCurrentPoses();
-		} else if (playbackChanged) {
-			this.player.setPlayback(config.playback);
-			this.syncCurrentPoses();
+		} else {
+			if (transitionMs === 0) {
+				this.transitionFrom = null;
+			}
+			if (playbackChanged) {
+				this.player.setPlayback(config.playback);
+				this.syncCurrentPoses();
+			}
 		}
 
 		this.sequence = sequence;
@@ -191,7 +193,7 @@ export class AnimationController {
 			if (elapsed >= this.transitionDurationMs) {
 				this.transitionFrom = null;
 			} else {
-				progress = clamp(elapsed / this.transitionDurationMs, 0, 1);
+				progress = clamp({ value: elapsed / this.transitionDurationMs, min: 0, max: 1 });
 			}
 		}
 
@@ -202,7 +204,12 @@ export class AnimationController {
 			// Authored keyframe timing remains discrete within each sequence.
 			const blendedPose =
 				this.transitionFrom && progress < 1
-					? interpolatePartPose(this.transitionFrom.get(part), targetPose, eased, progress >= 0.5)
+					? interpolatePartPose({
+							from: this.transitionFrom.get(part),
+							to: targetPose,
+							eased,
+							atDestination: progress >= 0.5,
+						})
 					: targetPose;
 			if (blendedPose) {
 				nextPoses.set(part, blendedPose);

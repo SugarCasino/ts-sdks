@@ -6,5 +6,4 @@ export {
 	NEGATIVE_EXPRESSIONS,
 	POSITIVE_EXPRESSIONS,
 } from './constants/expressions.js';
-export type { ExpressionMood } from './types/expression.type.js';
 export type { SuiFrenExpression } from './types/appearance.type.js';

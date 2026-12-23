@@ -9,26 +9,31 @@ import type {
 	NormalizedPlayback,
 	PartPose,
 	PlaybackOptions,
+	PlaybackSign,
+	SequenceBoundary,
 } from '../types/animation.type.js';
+
+type SequenceLoad = {
+	sequence: AnimationSequence;
+	playback: PlaybackOptions | undefined;
+	direction: PlaybackSign;
+	startAt: SequenceBoundary;
+};
 
 export class SequencePlayer {
 	private sequence: AnimationSequence | null = null;
 	private playback: NormalizedPlayback = normalizePlayback();
-	private direction: 1 | -1 = 1;
+	private direction: PlaybackSign = 1;
 	private playing = false;
 	private currentPoses = new Map<AnimationPart, PartPose>();
 	private elapsed = 0;
 
-	load(
-		sequence: AnimationSequence,
-		playback: PlaybackOptions | undefined,
-		options: { direction: 1 | -1; startAt: 'start' | 'end' },
-	): void {
+	load({ sequence, playback, direction, startAt }: SequenceLoad): void {
 		this.sequence = sequence;
 		this.playback = normalizePlayback(playback);
-		this.direction = options.direction;
-		const origin = this.direction === 1 ? 'start' : 'end';
-		this.elapsed = options.startAt === origin ? 0 : sequence.duration;
+		this.direction = direction;
+		const origin = direction === 1 ? 'start' : 'end';
+		this.elapsed = startAt === origin ? 0 : sequence.duration;
 		this.playing = false;
 		this.recalculate();
 	}
@@ -115,6 +120,6 @@ export class SequencePlayer {
 		}
 
 		this.currentPoses.clear();
-		writeSequencePoses(this.sequence, time, this.currentPoses);
+		writeSequencePoses({ sequence: this.sequence, time, target: this.currentPoses });
 	}
 }

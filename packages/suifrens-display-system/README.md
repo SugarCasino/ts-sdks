@@ -51,7 +51,7 @@ Both renderers accept the same props. Set `detail="head"` for a portrait and pas
 
 Use `buildRunnerAccessories` from `/kits` to dress either species in a runner kit. The shirt’s color and bib come from the kit options, and each sleeve follows its own arm during animation. Sleeves also follow the foreground arm for `point`, `thumbs_up` and `thumbs_down`.
 
-The object returned by `resolveSoccerTeamKit('GLOBAL')` can be reused as a soccer kit. Custom team codes use one to four uppercase letters or digits, and kit objects need valid colors and a supported pattern.
+The object returned by `resolveSoccerTeamKit({ team: 'GLOBAL' })` can be reused as a soccer kit. Custom team codes use one to four uppercase letters or digits, and kit objects need valid colors and a supported pattern.
 
 `renderOptions.placement` positions an accessory per species in either renderer. For example, `{ bullshark: { x: 40, y: -20 } }` shifts the artwork only on bullsharks. Placement also supports rotation in degrees and uniform scale around `originX` and `originY`, which default to the center of the character canvas.
 
@@ -59,7 +59,7 @@ For ordinary accessories, set `renderOptions.assetSrc` to replace the catalogue 
 
 To adjust the framing in either renderer, set `renderOptions.viewport` in the character's SVG coordinates, for example `{ x: -100, y: 0, width: 3200, height: 3000 }`. Leave it unset to use the accessory's default framing. For a crown in the `crowns` category with a VIP catalogue name, the default framing includes the padding around the artwork, even with your own `assetSrc`.
 
-Pass either a built-in `preset` or your own `sequence`. Core presets play immediately; other catalogues load the first time you use one of their presets. To check a preset name in TypeScript, import `AnimationPresetName` from `/animation` and write `const preset = 'walk' satisfies AnimationPresetName`. The type and the synchronous helpers in `/animation` cover the full catalogue.
+Pass either a built-in `preset` or your own `sequence`. Core presets play immediately; other catalogues load the first time you use one of their presets. TypeScript checks preset names. Use the `AnimationPresetName` type from `/animation` for names kept in your own variables. The type and the synchronous helpers in `/animation` cover the full catalogue.
 
 This capy walks on a loop:
 
@@ -81,7 +81,7 @@ In scripted duels, `punch`, `kick` and `melee` trigger the hit at the midpoint o
 
 On a `leftArm` or `rightArm` track, set `armRoll: true` on a pose to turn the native hand and arm artwork along the shoulder-to-grip axis. The turn takes effect at that keyframe and keeps both attachment points in place. Sleeves follow the turn. Held objects keep their orientation relative to the arm’s swing.
 
-Use `sampleAnimationSequence(sequence, timeMs)` from `/animation` to recover each part's pose at an authored time, including interpolation between keyframes. Editing a sampled pose leaves the sequence unchanged.
+Use `sampleAnimationSequence({ sequence, time })` from `/animation` to recover each part's pose at an authored time in milliseconds, including interpolation between keyframes. Editing a sampled pose leaves the sequence unchanged.
 
 The image's `shadow` prop shows a ground shadow. The optional `shadow` field of an `AnimationSequence` sets its behavior:
 
@@ -93,7 +93,7 @@ The image's `shadow` prop shows a ground shadow. The optional `shadow` field of 
 
 Each animated group in the rendered SVG is named with `data-suifren-animation-part` (`body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`, `tail` or `fin`). `ANIMATION_PART_PIVOTS` from `/animation` gives the point each part rotates around, in SVG units of the full-detail canvas. Equipping or replacing an accessory during playback synchronizes its limbs with the current pose. Switching between head and full detail or replacing the microphone arm also preserves playback time. When the last animation registration for a part is removed, its SVG element returns to its original transform. If React Strict Mode reattaches the same element, playback applies the current pose from that original transform.
 
-Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Both browser and frame-based playback resume from the paused position. Switching sequences during playback blends from the visible pose over 140 ms by default. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
+Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Both browser and frame-based playback resume from the paused position. Switching sequences during playback blends from the visible pose over 140 ms by default. The ground shadow follows the body until the blend ends. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
 
 ## Public exports
 
@@ -101,12 +101,12 @@ Omit `animation` or pass `null` for a static image. Animations play once at thei
 | --- | --- |
 | `@sugarcasino/suifrens-display-system` | External SVG image renderer and image props |
 | `@sugarcasino/suifrens-display-system/embed` | `SuiFrenImage` for embedded SVG accessories |
-| `@sugarcasino/suifrens-display-system/accessories` | Accessory catalogue, slot lookup and VIP crowns |
+| `@sugarcasino/suifrens-display-system/accessories` | Accessory catalogue, types, slot lookup and VIP crowns |
 | `@sugarcasino/suifrens-display-system/animation` | Preset lookup, pose sampling, duration, playback normalization, part pivots, `clamp`, `nowMs` and animation types |
 | `@sugarcasino/suifrens-display-system/battle` | Battle sprite, health bar and duel script hook |
 | `@sugarcasino/suifrens-display-system/kits` | Runner and football outfit helpers |
 | `@sugarcasino/suifrens-display-system/colors` | Color palette |
-| `@sugarcasino/suifrens-display-system/attributes` | Ear gene mappings and skin, gesture and fin style values |
+| `@sugarcasino/suifrens-display-system/attributes` | Ear gene mappings and skin, ear shape, gesture and fin style values |
 | `@sugarcasino/suifrens-display-system/expressions` | Shared expression lists |
 
 In the `/battle` duel script hook, disabling a duel or turning off automatic playback during an automatic run stops playback and clears the running flag. Unmounting the hook cancels pending duel timers, including timers started by a manual restart.

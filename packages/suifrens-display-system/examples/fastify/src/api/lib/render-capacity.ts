@@ -3,6 +3,8 @@
 
 import type { FastifyReply } from 'fastify';
 
+export type RenderRouteOptions = { renderCapacity: ReturnType<typeof createRenderCapacity> };
+
 const MAX_ACTIVE_RENDERS = 4;
 
 export function createRenderCapacity() {
@@ -19,8 +21,6 @@ export function createRenderCapacity() {
 		},
 	};
 }
-
-export type RenderRouteOptions = { renderCapacity: ReturnType<typeof createRenderCapacity> };
 
 export function sendRenderBusy(reply: FastifyReply) {
 	return reply.header('Retry-After', '1').status(503).send({ message: 'Image renderer is busy.' });

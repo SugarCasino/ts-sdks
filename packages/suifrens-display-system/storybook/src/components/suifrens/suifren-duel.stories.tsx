@@ -45,6 +45,25 @@ import {
 import { isDocsView } from '../../utils/is-docs-view.js';
 import { useElementWidth } from '../../utils/use-element-width.js';
 
+type MotionMode = 'roam' | 'fight';
+
+type WanderMotion = { preset: WanderPreset; facing: 'left' | 'right' };
+
+type ActiveFight = {
+	id: number;
+	leftId: string;
+	rightId: string;
+	winnerId: string;
+	script: DuelScript<SuiFrenExpression>;
+	slot: number;
+};
+
+type FightLookupEntry = {
+	fight: ActiveFight;
+	side: DuelSide;
+	duelState: DuelState<SuiFrenExpression>;
+};
+
 const SPRITE_SIZE = 240;
 const STAGE_PADDING_X = 0;
 const STAGE_HEIGHT = SPRITE_SIZE + 80;
@@ -91,24 +110,6 @@ const DUEL_ACTIVE_FIGHTER_Z_INDEX = 5;
 const RING_ACTIVE_FIGHTER_Z_INDEX_OFFSET = 5;
 const DUEL_HEART_SIZE_PX = 18;
 const RING_HEART_SIZE_PX = 14;
-
-type MotionMode = 'roam' | 'fight';
-type WanderMotion = { preset: WanderPreset; facing: 'left' | 'right' };
-
-type ActiveFight = {
-	id: number;
-	leftId: string;
-	rightId: string;
-	winnerId: string;
-	script: DuelScript<SuiFrenExpression>;
-	slot: number;
-};
-
-type FightLookupEntry = {
-	fight: ActiveFight;
-	side: DuelSide;
-	duelState: DuelState<SuiFrenExpression>;
-};
 
 const leftWinScript: DuelScript<SuiFrenExpression> = {
 	name: 'Preset Fight',
@@ -440,8 +441,8 @@ export const Duel = meta.story({
 				const bullsharkOnLeft = left <= right;
 				const leftTarget = bullsharkOnLeft ? midpoint - gap / 2 : midpoint + gap / 2;
 				const rightTarget = bullsharkOnLeft ? midpoint + gap / 2 : midpoint - gap / 2;
-				const snappedLeft = clamp(leftTarget, minX, maxX);
-				const snappedRight = clamp(rightTarget, minX, maxX);
+				const snappedLeft = clamp({ value: leftTarget, min: minX, max: maxX });
+				const snappedRight = clamp({ value: rightTarget, min: minX, max: maxX });
 				positionsRef.current = { left: snappedLeft, right: snappedRight };
 				setPositions({ left: snappedLeft, right: snappedRight });
 				setMode('fight');
@@ -835,12 +836,12 @@ export const Ring = meta.story({
 					let bounced = false;
 
 					if (x <= minX || x >= maxX) {
-						x = clamp(x, minX, maxX);
+						x = clamp({ value: x, min: minX, max: maxX });
 						velocity = { ...velocity, x: -velocity.x };
 						bounced = true;
 					}
 					if (y <= minY || y >= maxY) {
-						y = clamp(y, minY, maxY);
+						y = clamp({ value: y, min: minY, max: maxY });
 						velocity = { ...velocity, y: -velocity.y };
 						bounced = true;
 					}
@@ -893,12 +894,12 @@ export const Ring = meta.story({
 					const midpointY = (leftFighter.position.y + rightFighter.position.y) / 2;
 					const gap = Math.min(RING_FIGHT_GAP, maxX - minX);
 					const leftPos = {
-						x: clamp(midpointX - gap / 2, minX, maxX),
-						y: clamp(midpointY, minY, maxY),
+						x: clamp({ value: midpointX - gap / 2, min: minX, max: maxX }),
+						y: clamp({ value: midpointY, min: minY, max: maxY }),
 					};
 					const rightPos = {
-						x: clamp(midpointX + gap / 2, minX, maxX),
-						y: clamp(midpointY, minY, maxY),
+						x: clamp({ value: midpointX + gap / 2, min: minX, max: maxX }),
+						y: clamp({ value: midpointY, min: minY, max: maxY }),
 					};
 
 					next = next.map((fighter): FighterState => {
@@ -1155,7 +1156,10 @@ export const Ring = meta.story({
 					setFighters(updatedFighters);
 
 					const celebrateDuration =
-						getPresetDurationMs(FINAL_VICTORY_PRESET, celebratePlayback) ?? 0;
+						getPresetDurationMs({
+							preset: FINAL_VICTORY_PRESET,
+							playback: celebratePlayback,
+						}) ?? 0;
 					if (celebrateDuration > 0) {
 						ringWinnerTimeoutRef.current = window.setTimeout(() => {
 							const current = fightersRef.current;

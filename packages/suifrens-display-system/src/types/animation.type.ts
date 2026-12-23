@@ -1,10 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { AnimationPresetName } from '../animation/presets/index.js';
+
 export type AnimationRegistration = {
 	element: SVGGraphicsElement;
 	baseTransform: string | undefined;
-	skipArmRoll: boolean;
+	/** Held objects follow the arm but never turn over with the palm. */
+	isHandheld: boolean;
 	lastTransform?: string;
 };
 
@@ -18,15 +21,9 @@ export type EasingFunction = (t: number) => number;
 
 export type Matrix = [number, number, number, number, number, number];
 
-export type AnimationPart =
-	| 'body'
-	| 'head'
-	| 'leftArm'
-	| 'rightArm'
-	| 'leftLeg'
-	| 'rightLeg'
-	| 'tail'
-	| 'fin';
+export type ArmPart = 'leftArm' | 'rightArm';
+export type LegPart = 'leftLeg' | 'rightLeg';
+export type AnimationPart = 'body' | 'head' | ArmPart | LegPart | 'tail' | 'fin';
 
 export type PartPose = {
 	rotate?: number;
@@ -72,7 +69,12 @@ export type PlaybackOptions = {
 
 export type AnimationDirection = 'forward' | 'reverse';
 
-export type PlayState = 'idle' | 'running' | 'paused' | 'stopped';
+/** Forward (1) or backward (-1) through a sequence. */
+export type PlaybackSign = 1 | -1;
+
+export type SequenceBoundary = 'start' | 'end';
+
+export type PlayState = 'idle' | 'running' | 'paused';
 
 type AnimationBaseConfig = {
 	playback?: PlaybackOptions;
@@ -81,7 +83,7 @@ type AnimationBaseConfig = {
 	/** Changing the trigger value restarts the animation timeline. */
 	trigger?: string | number;
 	/** Defines the resting start position when resetting or restarting. */
-	startAt?: 'start' | 'end';
+	startAt?: SequenceBoundary;
 	/** Keeps the final pose instead of clearing once iterations end. */
 	holdOnComplete?: boolean;
 	/** Time in ms to blend from the previous pose into this animation. Use 0 to disable blending. */
@@ -94,13 +96,13 @@ export type AnimationConfig =
 			preset?: never;
 	  })
 	| (AnimationBaseConfig & {
-			preset: string;
+			preset: AnimationPresetName;
 			sequence?: never;
 	  });
 
 export type AnimationTarget = Pick<
 	AnimationRegistration,
-	'element' | 'baseTransform' | 'skipArmRoll'
+	'element' | 'baseTransform' | 'isHandheld'
 > & {
 	part: AnimationPart;
 };

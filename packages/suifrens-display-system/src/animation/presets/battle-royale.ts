@@ -6,12 +6,29 @@ import type {
 	AnimationSequence,
 	AnimationTrack,
 	EasingName,
+	LegPart,
 	PartPose,
 } from '../../types/animation.type.js';
 import { defineStride, footPose, pivotFoot, relativeFoot } from './gait.ts';
-import { offset, palm, track } from './track.ts';
+import { armTrack, palm, shift, track } from './track.ts';
 
-const RUN_SEQUENCE = defineStride('run', 900, {
+type Stance = [at: number, torso: PartPose, rear?: PartPose, lead?: PartPose, ease?: EasingName];
+
+type KickBeat = [
+	at: number,
+	hipX: number,
+	hipY: number,
+	swing: number,
+	lift: number,
+	support: PartPose,
+	ease?: EasingName,
+];
+
+const DEATH_DURATION = 1150;
+
+const RUN_SEQUENCE = defineStride({
+	name: 'run',
+	duration: 900,
 	steps: [
 		[-12, 0],
 		[-8, 0],
@@ -27,7 +44,9 @@ const RUN_SEQUENCE = defineStride('run', 900, {
 	bob: 4,
 });
 
-const SPRINT_SEQUENCE = defineStride('sprint', 700, {
+const SPRINT_SEQUENCE = defineStride({
+	name: 'sprint',
+	duration: 700,
 	// Release the trailing foot before the next contact for a short flight phase.
 	steps: [
 		[-16, 0],
@@ -44,7 +63,9 @@ const SPRINT_SEQUENCE = defineStride('sprint', 700, {
 	bob: 6,
 });
 
-const CROUCH_WALK_SEQUENCE = defineStride('crouchWalk', 1200, {
+const CROUCH_WALK_SEQUENCE = defineStride({
+	name: 'crouchWalk',
+	duration: 1200,
 	steps: [
 		[-8, 0],
 		[-5, 0],
@@ -61,23 +82,17 @@ const CROUCH_WALK_SEQUENCE = defineStride('crouchWalk', 1200, {
 	depth: 20,
 });
 
-type Leg = 'leftLeg' | 'rightLeg';
-type Stance = [at: number, torso: PartPose, rear?: PartPose, lead?: PartPose, ease?: EasingName];
-const REST: PartPose = { rotate: 0, ...offset(0) };
-
-function lean(rotate: number, x: number, y: number): PartPose {
-	return { rotate, ...offset(y, x) };
-}
+const REST: PartPose = shift({ rotate: 0 });
 
 // Support feet are authored relative to the stage. Each track uses the same
 // timing so the legs counter the torso's dip and roll through contact.
 function stance(...beats: Array<Stance>): Array<AnimationTrack> {
-	const leg = (part: Leg) =>
+	const leg = (part: LegPart) =>
 		track(
 			part,
 			...beats.map(
 				([at, body, rear = REST, lead = REST, ease]) =>
-					[at, relativeFoot(part, body, part === 'leftLeg' ? rear : lead), ease] as const,
+					[at, relativeFoot({ part, body, foot: part === 'leftLeg' ? rear : lead }), ease] as const,
 			),
 		);
 	return [
@@ -87,12 +102,12 @@ function stance(...beats: Array<Stance>): Array<AnimationTrack> {
 	];
 }
 
-const LOW = lean(4, 5, 20);
+const LOW = shift({ rotate: 4, x: 5, y: 20 });
 const CROUCH_SEQUENCE: AnimationSequence = {
 	name: 'crouch',
 	duration: 1000,
 	tracks: [
-		...stance([0, LOW], [520, lean(5, 6, 23)], [1000, LOW]),
+		...stance([0, LOW], [520, shift({ rotate: 5, x: 6, y: 23 })], [1000, LOW]),
 		track('head', [0, -2], [560, -1], [1000, -2]),
 		track('leftArm', [0, 18], [520, 20], [1000, 18]),
 		track('rightArm', [0, -12], [520, -16], [1000, -12]),
@@ -108,9 +123,20 @@ const SLIDE_SEQUENCE: AnimationSequence = {
 	tracks: [
 		...stance(
 			[0, REST],
-			[95, lean(5, -3, 10)],
-			[250, lean(-10, 23, 34), footPose(-6, 0), footPose(-29, 2), 'easeOut'],
-			[425, lean(-6, 28, 31), footPose(-5, 0), footPose(-24, 0)],
+			[95, shift({ rotate: 5, x: -3, y: 10 })],
+			[
+				250,
+				shift({ rotate: -10, x: 23, y: 34 }),
+				footPose({ rotate: -6, lift: 0 }),
+				footPose({ rotate: -29, lift: 2 }),
+				'easeOut',
+			],
+			[
+				425,
+				shift({ rotate: -6, x: 28, y: 31 }),
+				footPose({ rotate: -5, lift: 0 }),
+				footPose({ rotate: -24, lift: 0 }),
+			],
 			[650, LOW],
 		),
 		track('head', [0, 0], [95, -2], [260, 8], [440, 6], [650, -2]),
@@ -127,34 +153,30 @@ const OURAH_SEQUENCE: AnimationSequence = {
 	tracks: [
 		...stance(
 			[0, REST],
-			[135, lean(3, -4, 9)],
-			[330, lean(-3, 3, -7)],
-			[530, lean(1, 1, 2)],
-			[680, lean(-1, 2, -3)],
+			[135, shift({ rotate: 3, x: -4, y: 9 })],
+			[330, shift({ rotate: -3, x: 3, y: -7 })],
+			[530, shift({ rotate: 1, x: 1, y: 2 })],
+			[680, shift({ rotate: -1, x: 2, y: -3 })],
 			[900, REST],
 		),
 		track('head', [0, 0], [145, 3], [345, -6], [560, 2], [720, -3], [900, 0]),
-		track(
+		armTrack(
 			'leftArm',
 			[0, 0],
 			[135, -18],
-			[230, palm(22), 'easeIn'],
-			[325, palm(62), 'easeOut'],
+			[325, palm(62)],
 			[520, palm(40)],
 			[665, palm(56)],
-			[780, 28, 'easeIn'],
-			[900, 0, 'easeOut'],
+			[900, 0],
 		),
-		track(
+		armTrack(
 			'rightArm',
 			[0, 0],
 			[135, 12],
-			[230, palm(-20), 'easeIn'],
-			[325, palm(-52), 'easeOut'],
+			[325, palm(-52)],
 			[520, palm(-33)],
 			[665, palm(-44)],
-			[780, -22, 'easeIn'],
-			[900, 0, 'easeOut'],
+			[900, 0],
 		),
 		track('tail', [0, 0], [365, 6], [550, -3], [900, 0]),
 		track('fin', [0, 0], [365, -3], [550, 2], [900, 0]),
@@ -167,22 +189,20 @@ const SHOWING_SEQUENCE: AnimationSequence = {
 	tracks: [
 		...stance(
 			[0, REST],
-			[125, lean(-1, -5, 2)],
-			[340, lean(2, 12, -2), pivotFoot(6, 'toe')],
-			[625, lean(1, 9, 0), pivotFoot(4, 'toe')],
+			[125, shift({ rotate: -1, x: -5, y: 2 })],
+			[340, shift({ rotate: 2, x: 12, y: -2 }), pivotFoot({ rotate: 6, anchor: 'toe' })],
+			[625, shift({ rotate: 1, x: 9, y: 0 }), pivotFoot({ rotate: 4, anchor: 'toe' })],
 			[950, REST],
 		),
 		track('head', [0, 0], [190, -4], [360, 3], [620, 1], [950, 0]),
-		track(
+		armTrack(
 			'rightArm',
 			[0, 0],
 			[110, 7],
-			[220, palm(-29), 'easeIn'],
-			[330, palm(-65), 'easeOut'],
+			[330, palm(-65)],
 			[490, palm(-57)],
 			[650, palm(-61)],
-			[800, -30, 'easeIn'],
-			[950, 0, 'easeOut'],
+			[950, 0],
 		),
 		track('leftArm', [0, 0], [150, -10], [350, 12], [650, 9], [950, 0]),
 		track('tail', [0, 0], [350, 5], [950, 0]),
@@ -196,34 +216,30 @@ const VICTORY_SEQUENCE: AnimationSequence = {
 	tracks: [
 		...stance(
 			[0, REST],
-			[120, lean(1, -2, 7)],
-			[310, lean(-3, 0, -8)],
-			[570, lean(2, 3, -5)],
-			[765, lean(-1, 1, 3)],
+			[120, shift({ rotate: 1, x: -2, y: 7 })],
+			[310, shift({ rotate: -3, x: 0, y: -8 })],
+			[570, shift({ rotate: 2, x: 3, y: -5 })],
+			[765, shift({ rotate: -1, x: 1, y: 3 })],
 			[900, REST],
 		),
 		track('head', [0, 0], [125, 3], [350, -6], [590, 3], [900, 0]),
-		track(
+		armTrack(
 			'leftArm',
 			[0, 0],
 			[110, -7],
-			[220, palm(36), 'easeIn'],
-			[330, palm(79), 'easeOut'],
+			[330, palm(79)],
 			[555, palm(67)],
 			[675, palm(73)],
-			[790, 36, 'easeIn'],
-			[900, 0, 'easeOut'],
+			[900, 0],
 		),
-		track(
+		armTrack(
 			'rightArm',
 			[0, 0],
 			[140, 3],
-			[250, palm(-30), 'easeIn'],
-			[360, palm(-63), 'easeOut'],
+			[360, palm(-63)],
 			[560, palm(-56)],
 			[670, palm(-60)],
-			[785, -30, 'easeIn'],
-			[900, 0, 'easeOut'],
+			[900, 0],
 		),
 		track('tail', [0, 0], [340, 7], [620, -3], [900, 0]),
 		track('fin', [0, 0], [340, -3], [620, 2], [900, 0]),
@@ -236,15 +252,15 @@ const FLOSS_SEQUENCE: AnimationSequence = {
 	duration: 1200,
 	tracks: [
 		...stance(
-			[0, lean(2, 9, 2)],
-			[150, lean(-1, 0, 6)],
-			[300, lean(-2, -9, 2)],
-			[450, lean(1, 0, 6)],
-			[600, lean(2, 9, 2)],
-			[750, lean(-1, 0, 6)],
-			[900, lean(-2, -9, 2)],
-			[1050, lean(1, 0, 6)],
-			[1200, lean(2, 9, 2)],
+			[0, shift({ rotate: 2, x: 9, y: 2 })],
+			[150, shift({ rotate: -1, x: 0, y: 6 })],
+			[300, shift({ rotate: -2, x: -9, y: 2 })],
+			[450, shift({ rotate: 1, x: 0, y: 6 })],
+			[600, shift({ rotate: 2, x: 9, y: 2 })],
+			[750, shift({ rotate: -1, x: 0, y: 6 })],
+			[900, shift({ rotate: -2, x: -9, y: 2 })],
+			[1050, shift({ rotate: 1, x: 0, y: 6 })],
+			[1200, shift({ rotate: 2, x: 9, y: 2 })],
 		),
 		track('leftArm', [0, 45], [310, -62], [600, 27], [910, -76], [1200, 45]),
 		track('rightArm', [0, 34], [310, -41], [600, 46], [910, -30], [1200, 34]),
@@ -260,24 +276,45 @@ const PUNCH_SEQUENCE: AnimationSequence = {
 	tracks: [
 		...stance(
 			[0, REST],
-			[105, lean(-2, -9, 5), pivotFoot(-4, 'heel')],
-			[145, lean(-2, -6, 4), REST, pivotFoot(-2, 'heel', 3, -4)],
-			[210, lean(2, 34, -3), pivotFoot(15, 'toe'), offset(0, 10), 'easeOut'],
-			[250, lean(2, 31, -3), pivotFoot(14, 'toe'), offset(0, 10)],
-			[335, lean(1, 11, 2), pivotFoot(4, 'toe'), offset(-5, 5)],
+			[105, shift({ rotate: -2, x: -9, y: 5 }), pivotFoot({ rotate: -4, anchor: 'heel' })],
+			[
+				145,
+				shift({ rotate: -2, x: -6, y: 4 }),
+				REST,
+				pivotFoot({ rotate: -2, anchor: 'heel', dx: 3, dy: -4 }),
+			],
+			[
+				210,
+				shift({ rotate: 2, x: 34, y: -3 }),
+				pivotFoot({ rotate: 15, anchor: 'toe' }),
+				shift({ x: 10, y: 0 }),
+				'easeOut',
+			],
+			[
+				250,
+				shift({ rotate: 2, x: 31, y: -3 }),
+				pivotFoot({ rotate: 14, anchor: 'toe' }),
+				shift({ x: 10, y: 0 }),
+			],
+			[
+				335,
+				shift({ rotate: 1, x: 11, y: 2 }),
+				pivotFoot({ rotate: 4, anchor: 'toe' }),
+				shift({ x: 5, y: -5 }),
+			],
 			[420, REST],
 		),
 		track('head', [0, 0], [105, -2], [210, 2, 'easeOut'], [420, 0]),
 		track(
 			'rightArm',
 			[0, REST],
-			[65, lean(-24, -4, 0), 'easeIn'],
-			[105, { ...palm(-50), ...offset(1, -8) }, 'easeOut'],
-			[145, { ...palm(-54), ...offset(0, -6) }],
-			[210, { ...palm(-60), ...offset(0, 8) }, 'easeOut'],
-			[235, { ...palm(-61), ...offset(0, 7) }],
-			[308, { ...palm(-33), ...offset(1, 1) }, 'easeIn'],
-			[366, lean(-12, 0, 1), 'linear'],
+			[65, shift({ rotate: -24, x: -4, y: 0 }), 'easeIn'],
+			[105, { ...palm(-50), ...shift({ x: -8, y: 1 }) }, 'easeOut'],
+			[145, { ...palm(-54), ...shift({ x: -6, y: 0 }) }],
+			[210, { ...palm(-60), ...shift({ x: 8, y: 0 }) }, 'easeOut'],
+			[235, { ...palm(-61), ...shift({ x: 7, y: 0 }) }],
+			[308, { ...palm(-33), ...shift({ x: 1, y: 1 }) }, 'easeIn'],
+			[366, shift({ rotate: -12, x: 0, y: 1 }), 'linear'],
 			[420, REST, 'easeOut'],
 		),
 		track('leftArm', [0, 0], [105, 15], [210, -10], [420, 0]),
@@ -286,29 +323,20 @@ const PUNCH_SEQUENCE: AnimationSequence = {
 	],
 };
 
-type KickBeat = [
-	at: number,
-	hipX: number,
-	hipY: number,
-	swing: number,
-	lift: number,
-	support: PartPose,
-	ease?: EasingName,
-];
 // Load onto the heel, push through the toe, then take a small recovery step.
 // The striking foot clears the floor as the hips sink into the wind-up.
 const KICK_BEATS: ReadonlyArray<KickBeat> = [
 	[0, 0, 0, 0, 0, REST],
-	[100, -6, 6, 7, 12, pivotFoot(-3, 'heel')],
-	[150, -12, 9, 12, 22, pivotFoot(-6, 'heel')],
-	[185, -8, 7, 7, 18, pivotFoot(-3, 'heel'), 'easeIn'],
-	[220, 5, 3, -9, 10, pivotFoot(4, 'toe'), 'linear'],
-	[250, 18, -1, -28, 4, pivotFoot(12, 'toe'), 'linear'],
-	[280, 30, -5, -44, 0, pivotFoot(19, 'toe'), 'linear'],
-	[310, 34, -5, -43, 0, pivotFoot(22, 'toe'), 'easeOut'],
-	[345, 32, -1, -34, 1, pivotFoot(19, 'toe', 5, -3), 'easeIn'],
-	[400, 23, 3, -18, 6, pivotFoot(11, 'toe', 10, -7), 'linear'],
-	[455, 10, 2, -7, 4, pivotFoot(3, 'toe', 4, -2), 'linear'],
+	[100, -6, 6, 7, 12, pivotFoot({ rotate: -3, anchor: 'heel' })],
+	[150, -12, 9, 12, 22, pivotFoot({ rotate: -6, anchor: 'heel' })],
+	[185, -8, 7, 7, 18, pivotFoot({ rotate: -3, anchor: 'heel' }), 'easeIn'],
+	[220, 5, 3, -9, 10, pivotFoot({ rotate: 4, anchor: 'toe' }), 'linear'],
+	[250, 18, -1, -28, 4, pivotFoot({ rotate: 12, anchor: 'toe' }), 'linear'],
+	[280, 30, -5, -44, 0, pivotFoot({ rotate: 19, anchor: 'toe' }), 'linear'],
+	[310, 34, -5, -43, 0, pivotFoot({ rotate: 22, anchor: 'toe' }), 'easeOut'],
+	[345, 32, -1, -34, 1, pivotFoot({ rotate: 19, anchor: 'toe', dx: 5, dy: -3 }), 'easeIn'],
+	[400, 23, 3, -18, 6, pivotFoot({ rotate: 11, anchor: 'toe', dx: 10, dy: -7 }), 'linear'],
+	[455, 10, 2, -7, 4, pivotFoot({ rotate: 3, anchor: 'toe', dx: 4, dy: -2 }), 'linear'],
 	[515, 2, 0, 0, 0, REST, 'easeOut'],
 	[560, 0, 0, 0, 0, REST],
 ];
@@ -316,18 +344,26 @@ const KICK_SEQUENCE: AnimationSequence = {
 	name: 'kick',
 	duration: 560,
 	tracks: [
-		track('body', ...KICK_BEATS.map(([at, x, y, , , , ease]) => [at, offset(y, x), ease] as const)),
+		track(
+			'body',
+			...KICK_BEATS.map(([at, x, y, , , , ease]) => [at, shift({ x, y }), ease] as const),
+		),
 		track(
 			'rightLeg',
 			...KICK_BEATS.map(
-				([at, , , angle, lift, , ease]) => [at, pivotFoot(angle, 'hip', 0, -lift), ease] as const,
+				([at, , , angle, lift, , ease]) =>
+					[at, pivotFoot({ rotate: angle, anchor: 'hip', dy: -lift }), ease] as const,
 			),
 		),
 		track(
 			'leftLeg',
 			...KICK_BEATS.map(
 				([at, x, y, , , support, ease]) =>
-					[at, relativeFoot('leftLeg', offset(y, x), support), ease] as const,
+					[
+						at,
+						relativeFoot({ part: 'leftLeg', body: shift({ x, y }), foot: support }),
+						ease,
+					] as const,
 			),
 		),
 		track('head', [0, 0], [150, -4], [280, 4, 'easeOut'], [400, 2], [560, 0]),
@@ -346,9 +382,20 @@ const MELEE_SEQUENCE: AnimationSequence = {
 	tracks: [
 		...stance(
 			[0, REST],
-			[145, lean(-5, -10, 5), pivotFoot(-5, 'heel')],
-			[260, lean(5, 25, -2), pivotFoot(14, 'toe'), offset(0, 6), 'easeOut'],
-			[315, lean(6, 23, 3), pivotFoot(11, 'toe'), offset(0, 6)],
+			[145, shift({ rotate: -5, x: -10, y: 5 }), pivotFoot({ rotate: -5, anchor: 'heel' })],
+			[
+				260,
+				shift({ rotate: 5, x: 25, y: -2 }),
+				pivotFoot({ rotate: 14, anchor: 'toe' }),
+				shift({ x: 6, y: 0 }),
+				'easeOut',
+			],
+			[
+				315,
+				shift({ rotate: 6, x: 23, y: 3 }),
+				pivotFoot({ rotate: 11, anchor: 'toe' }),
+				shift({ x: 6, y: 0 }),
+			],
 			[520, REST],
 		),
 		track('head', [0, 0], [145, -4], [270, 5], [520, 0]),
@@ -361,15 +408,7 @@ const MELEE_SEQUENCE: AnimationSequence = {
 			[310, -92],
 			[520, 0],
 		),
-		track(
-			'rightArm',
-			[0, 0],
-			[120, 12],
-			[190, palm(-22), 'easeIn'],
-			[260, palm(-56), 'easeOut'],
-			[345, -28, 'easeIn'],
-			[520, 0, 'easeOut'],
-		),
+		armTrack('rightArm', [0, 0], [120, 12], [260, palm(-56)], [520, 0]),
 		track('tail', [0, 0], [150, 6], [300, -5], [520, 0]),
 		track('fin', [0, 0], [150, -3], [300, 3], [520, 0]),
 	],
@@ -381,8 +420,14 @@ const HIT_SEQUENCE: AnimationSequence = {
 	tracks: [
 		...stance(
 			[0, REST],
-			[90, lean(-7, -16, 5), pivotFoot(-7, 'heel'), pivotFoot(-4, 'heel'), 'easeOut'],
-			[205, lean(2, 3, 3)],
+			[
+				90,
+				shift({ rotate: -7, x: -16, y: 5 }),
+				pivotFoot({ rotate: -7, anchor: 'heel' }),
+				pivotFoot({ rotate: -4, anchor: 'heel' }),
+				'easeOut',
+			],
+			[205, shift({ rotate: 2, x: 3, y: 3 })],
 			[320, REST],
 		),
 		track('head', [0, 0], [115, -4, 'easeOut'], [225, 2], [320, 0]),
@@ -393,19 +438,30 @@ const HIT_SEQUENCE: AnimationSequence = {
 	],
 };
 
-const DOWN = lean(9, -12, 41);
-const DOWN_REAR = footPose(-25, 0);
-const DOWN_LEAD = footPose(-32, 0);
+const DOWN = shift({ rotate: 9, x: -12, y: 41 });
+const DOWN_REAR = footPose({ rotate: -25, lift: 0 });
+const DOWN_LEAD = footPose({ rotate: -32, lift: 0 });
 const KNOCKDOWN_SEQUENCE: AnimationSequence = {
 	name: 'knockdown',
 	duration: 980,
 	tracks: [
 		...stance(
 			[0, REST],
-			[160, lean(-9, -12, 6), pivotFoot(-6, 'heel'), pivotFoot(-5, 'heel'), 'easeOut'],
-			[395, lean(-11, -18, -11), footPose(-15, 15), footPose(-22, 22)],
-			[690, lean(11, -12, 44), DOWN_REAR, DOWN_LEAD, 'easeIn'],
-			[805, lean(7, -12, 36), DOWN_REAR, DOWN_LEAD, 'easeOut'],
+			[
+				160,
+				shift({ rotate: -9, x: -12, y: 6 }),
+				pivotFoot({ rotate: -6, anchor: 'heel' }),
+				pivotFoot({ rotate: -5, anchor: 'heel' }),
+				'easeOut',
+			],
+			[
+				395,
+				shift({ rotate: -11, x: -18, y: -11 }),
+				footPose({ rotate: -15, lift: 15 }),
+				footPose({ rotate: -22, lift: 22 }),
+			],
+			[690, shift({ rotate: 11, x: -12, y: 44 }), DOWN_REAR, DOWN_LEAD, 'easeIn'],
+			[805, shift({ rotate: 7, x: -12, y: 36 }), DOWN_REAR, DOWN_LEAD, 'easeOut'],
 			[980, DOWN, DOWN_REAR, DOWN_LEAD],
 		),
 		track('head', [0, 0], [200, -5], [475, -3], [730, 10], [980, 6]),
@@ -422,9 +478,9 @@ const REVIVE_SEQUENCE: AnimationSequence = {
 	tracks: [
 		...stance(
 			[0, DOWN, DOWN_REAR, DOWN_LEAD],
-			[230, lean(12, -5, 44), DOWN_REAR, DOWN_LEAD],
+			[230, shift({ rotate: 12, x: -5, y: 44 }), DOWN_REAR, DOWN_LEAD],
 			[500, LOW],
-			[840, lean(-2, 1, -4)],
+			[840, shift({ rotate: -2, x: 1, y: -4 })],
 			[1200, REST],
 		),
 		track('head', [0, 6], [235, 8], [520, -2], [865, -4], [1200, 0]),
@@ -435,8 +491,6 @@ const REVIVE_SEQUENCE: AnimationSequence = {
 	],
 };
 
-const DEATH_DURATION = 1150;
-
 // Pitch forward and rebound slightly on contact before settling.
 const DEATH_SEQUENCE: AnimationSequence = {
 	name: 'death',
@@ -446,37 +500,42 @@ const DEATH_SEQUENCE: AnimationSequence = {
 		track(
 			'body',
 			[0, REST],
-			[205, lean(8, 2, -6)],
-			[630, lean(48, 16, -52), 'easeIn'],
-			[850, lean(68, 20, -42), 'linear'],
-			[985, lean(62, 18, -48), 'easeOut'],
-			[DEATH_DURATION, lean(64, 18, -34)],
+			[205, shift({ rotate: 8, x: 2, y: -6 })],
+			[630, shift({ rotate: 48, x: 16, y: -52 }), 'easeIn'],
+			[850, shift({ rotate: 68, x: 20, y: -42 }), 'linear'],
+			[985, shift({ rotate: 62, x: 18, y: -48 }), 'easeOut'],
+			[DEATH_DURATION, shift({ rotate: 64, x: 18, y: -34 })],
 		),
 		track(
 			'head',
 			[0, REST],
-			[205, lean(-3, 0, 3)],
-			[630, lean(4, 0, 6)],
-			[850, lean(7, 0, 8)],
-			[DEATH_DURATION, lean(6, 0, 7)],
+			[205, shift({ rotate: -3, x: 0, y: 3 })],
+			[630, shift({ rotate: 4, x: 0, y: 6 })],
+			[850, shift({ rotate: 7, x: 0, y: 8 })],
+			[DEATH_DURATION, shift({ rotate: 6, x: 0, y: 7 })],
 		),
 		track(
 			'leftLeg',
 			[0, REST],
-			[515, lean(-18, -5, 6)],
-			[850, lean(-42, -10, 10)],
-			[DEATH_DURATION, lean(-38, -9, 10)],
+			[515, shift({ rotate: -18, x: -5, y: 6 })],
+			[850, shift({ rotate: -42, x: -10, y: 10 })],
+			[DEATH_DURATION, shift({ rotate: -38, x: -9, y: 10 })],
 		),
 		track(
 			'rightLeg',
 			[0, REST],
-			[515, lean(-18, -23, 15)],
-			[850, lean(-42, -43, 45)],
-			[DEATH_DURATION, lean(-38, -41, 39)],
+			[515, shift({ rotate: -18, x: -23, y: 15 })],
+			[850, shift({ rotate: -42, x: -43, y: 45 })],
+			[DEATH_DURATION, shift({ rotate: -38, x: -41, y: 39 })],
 		),
 		track('leftArm', [0, 0], [400, 24], [745, 58], [DEATH_DURATION, 50]),
 		track('rightArm', [0, 0], [400, -24], [745, -58], [DEATH_DURATION, -50]),
-		track('tail', [0, 0], [690, lean(8, 8, 0)], [DEATH_DURATION, lean(6, 8, 0)]),
+		track(
+			'tail',
+			[0, 0],
+			[690, shift({ rotate: 8, x: 8, y: 0 })],
+			[DEATH_DURATION, shift({ rotate: 6, x: 8, y: 0 })],
+		),
 		track('fin', [0, 0], [690, -4], [DEATH_DURATION, -3]),
 	],
 };
@@ -491,30 +550,30 @@ const DEATH2_SEQUENCE: AnimationSequence = {
 		track(
 			'body',
 			[0, REST],
-			[180, lean(-9, -7, 4), 'easeOut'],
-			[425, lean(-38, -6, 38), 'easeIn'],
-			[705, lean(-89, 44, 155), 'easeIn'],
-			[830, lean(-79, 39, 133), 'easeOut'],
-			[985, lean(-86, 42, 152), 'easeIn'],
-			[DEATH_DURATION, lean(-85, 42, 152)],
+			[180, shift({ rotate: -9, x: -7, y: 4 }), 'easeOut'],
+			[425, shift({ rotate: -38, x: -6, y: 38 }), 'easeIn'],
+			[705, shift({ rotate: -89, x: 44, y: 155 }), 'easeIn'],
+			[830, shift({ rotate: -79, x: 39, y: 133 }), 'easeOut'],
+			[985, shift({ rotate: -86, x: 42, y: 152 }), 'easeIn'],
+			[DEATH_DURATION, shift({ rotate: -85, x: 42, y: 152 })],
 		),
 		track('head', [0, 0], [205, 5], [480, 7], [750, -7], [900, 3], [DEATH_DURATION, -2]),
 		track(
 			'leftLeg',
 			[0, REST],
-			[185, pivotFoot(7, 'hip')],
-			[470, pivotFoot(12, 'hip')],
-			[725, pivotFoot(-20, 'hip')],
-			[890, pivotFoot(-9, 'hip')],
-			[DEATH_DURATION, pivotFoot(1, 'hip')],
+			[185, pivotFoot({ rotate: 7, anchor: 'hip' })],
+			[470, pivotFoot({ rotate: 12, anchor: 'hip' })],
+			[725, pivotFoot({ rotate: -20, anchor: 'hip' })],
+			[890, pivotFoot({ rotate: -9, anchor: 'hip' })],
+			[DEATH_DURATION, pivotFoot({ rotate: 1, anchor: 'hip' })],
 		),
 		track(
 			'rightLeg',
 			[0, REST],
-			[210, pivotFoot(-12, 'hip')],
-			[660, pivotFoot(-26, 'hip')],
-			[865, pivotFoot(-13, 'hip')],
-			[DEATH_DURATION, pivotFoot(9, 'hip')],
+			[210, pivotFoot({ rotate: -12, anchor: 'hip' })],
+			[660, pivotFoot({ rotate: -26, anchor: 'hip' })],
+			[865, pivotFoot({ rotate: -13, anchor: 'hip' })],
+			[DEATH_DURATION, pivotFoot({ rotate: 9, anchor: 'hip' })],
 		),
 		track('leftArm', [0, 0], [375, 35], [640, 12], [800, -24], [DEATH_DURATION, -12]),
 		track('rightArm', [0, 0], [360, -46], [695, -24], [900, -15], [DEATH_DURATION, -9]),
@@ -531,12 +590,22 @@ const DEATH3_SEQUENCE: AnimationSequence = {
 	tracks: [
 		...stance(
 			[0, REST],
-			[160, lean(-5, -6, 7), pivotFoot(-3, 'heel'), pivotFoot(-4, 'heel')],
-			[350, lean(-8, -9, -5), footPose(-9, 9), footPose(-16, 14)],
-			[615, lean(7, -12, 45), DOWN_REAR, DOWN_LEAD, 'easeIn'],
-			[745, lean(4, -12, 39), DOWN_REAR, DOWN_LEAD, 'easeOut'],
-			[965, lean(14, -12, 44), DOWN_REAR, DOWN_LEAD],
-			[DEATH_DURATION, lean(13, -12, 43), DOWN_REAR, DOWN_LEAD],
+			[
+				160,
+				shift({ rotate: -5, x: -6, y: 7 }),
+				pivotFoot({ rotate: -3, anchor: 'heel' }),
+				pivotFoot({ rotate: -4, anchor: 'heel' }),
+			],
+			[
+				350,
+				shift({ rotate: -8, x: -9, y: -5 }),
+				footPose({ rotate: -9, lift: 9 }),
+				footPose({ rotate: -16, lift: 14 }),
+			],
+			[615, shift({ rotate: 7, x: -12, y: 45 }), DOWN_REAR, DOWN_LEAD, 'easeIn'],
+			[745, shift({ rotate: 4, x: -12, y: 39 }), DOWN_REAR, DOWN_LEAD, 'easeOut'],
+			[965, shift({ rotate: 14, x: -12, y: 44 }), DOWN_REAR, DOWN_LEAD],
+			[DEATH_DURATION, shift({ rotate: 13, x: -12, y: 43 }), DOWN_REAR, DOWN_LEAD],
 		),
 		track(
 			'head',
@@ -545,8 +614,8 @@ const DEATH3_SEQUENCE: AnimationSequence = {
 			[470, -8],
 			[650, 8],
 			[780, 2],
-			[1020, lean(20, 1, 6)],
-			[DEATH_DURATION, lean(18, 1, 5)],
+			[1020, shift({ rotate: 20, x: 1, y: 6 })],
+			[DEATH_DURATION, shift({ rotate: 18, x: 1, y: 5 })],
 		),
 		track('leftArm', [0, 0], [330, 56], [670, 33], [820, 12], [DEATH_DURATION, 5]),
 		track('rightArm', [0, 0], [365, -47], [660, -28], [840, -11], [DEATH_DURATION, -3]),

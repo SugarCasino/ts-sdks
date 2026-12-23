@@ -9,27 +9,8 @@ import {
 	type PlaybackOptions,
 } from '@sugarcasino/suifrens-display-system/animation';
 
-const ACTOR_DEFAULTS = {
-	moveSpeed: 280,
-	runMultiplier: 1.6,
-	crouchMultiplier: 0.6,
-	acceleration: 2200,
-	deceleration: 1800,
-	jumpStrength: 780,
-	gravity: 2400,
-	padding: 32,
-	reactSyncIntervalMs: 80,
-	emoteDurationMs: 1500,
-};
-
-const MIN_CROUCH_ANIMATION_SPEED = 0.5;
-const TARGET_VELOCITY_EPSILON = 0.0001;
-const STOP_SPEED_THRESHOLD = 2;
-const FACING_INPUT_THRESHOLD = 0.1;
-const MOVEMENT_INPUT_THRESHOLD = 0.05;
-const WALK_ANIMATION_SPEED_THRESHOLD = 8;
-
 export type LocomotionState = 'idle' | 'walk' | 'run' | 'jump' | 'crouch' | 'crouchWalk';
+
 export type FacingDirection = 'left' | 'right';
 
 type ControlState = {
@@ -107,6 +88,26 @@ type DerivedConfig<TExpression extends string> = {
 };
 
 type EmoteState<TExpression extends string> = { expression: TExpression; until: number } | null;
+
+const ACTOR_DEFAULTS = {
+	moveSpeed: 280,
+	runMultiplier: 1.6,
+	crouchMultiplier: 0.6,
+	acceleration: 2200,
+	deceleration: 1800,
+	jumpStrength: 780,
+	gravity: 2400,
+	padding: 32,
+	reactSyncIntervalMs: 80,
+	emoteDurationMs: 1500,
+};
+
+const MIN_CROUCH_ANIMATION_SPEED = 0.5;
+const TARGET_VELOCITY_EPSILON = 0.0001;
+const STOP_SPEED_THRESHOLD = 2;
+const FACING_INPUT_THRESHOLD = 0.1;
+const MOVEMENT_INPUT_THRESHOLD = 0.05;
+const WALK_ANIMATION_SPEED_THRESHOLD = 8;
 
 // Compares normalized playback so `{}` and `{ iterations: 1 }` match.
 function playbackSignature(playback?: PlaybackOptions) {
@@ -312,8 +313,8 @@ export function useSuiFrenActor<TExpression extends string = string>(
 				const maxX = config.bounds.width - config.padding;
 				const minY = config.padding;
 				const maxY = config.bounds.height - config.padding;
-				nextX = clamp(nextX, minX, maxX);
-				nextY = clamp(nextY, minY, maxY);
+				nextX = clamp({ value: nextX, min: minX, max: maxX });
+				nextY = clamp({ value: nextY, min: minY, max: maxY });
 				if (nextX === minX || nextX === maxX) {
 					nextPlanarVelocity.x = 0;
 				}
@@ -434,8 +435,8 @@ export function useSuiFrenActor<TExpression extends string = string>(
 	}, [config]);
 
 	const setDirection = useCallback((x: number, y: number) => {
-		controlsRef.current.x = clamp(x, -1, 1);
-		controlsRef.current.y = clamp(y, -1, 1);
+		controlsRef.current.x = clamp({ value: x, min: -1, max: 1 });
+		controlsRef.current.y = clamp({ value: y, min: -1, max: 1 });
 	}, []);
 
 	const setRun = useCallback((run: boolean) => {

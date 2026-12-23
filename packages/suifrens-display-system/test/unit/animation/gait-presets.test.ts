@@ -2,17 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { getPresetDurationMs, getPresetSequence } from '../../../src/animation/presets/index.js';
+import {
+	type AnimationPresetName,
+	getPresetDurationMs,
+	getPresetSequence,
+} from '../../../src/animation/presets/index.js';
 import { composePartTransform } from '../../../src/helpers/animation/compose-part-transform.js';
 import { PART_BASE_TRANSFORMS } from '../../../src/helpers/animation/parts.js';
-import { interpolateSequencePoses } from '../../../src/helpers/animation/pose-interpolation.js';
+import { sampleAnimationSequence } from '../../../src/helpers/animation/pose-interpolation.js';
+import type { LegPart } from '../../../src/types/animation.type.js';
 import { parseMatrix } from '../../../src/utils/matrix.js';
 
-function step(name: string, part: 'leftLeg' | 'rightLeg', phase: number) {
-	const sequence = getPresetSequence(name)!;
-	const pose = interpolateSequencePoses(sequence, sequence.duration * phase);
+function step(name: AnimationPresetName, part: LegPart, phase: number) {
+	const sequence = getPresetSequence(name);
+	const pose = sampleAnimationSequence({ sequence, time: sequence.duration * phase });
 	const base = PART_BASE_TRANSFORMS[part];
-	const [a, b, c, d, e, f] = parseMatrix(composePartTransform(part, base, pose))!;
+	const [a, b, c, d, e, f] = parseMatrix(
+		composePartTransform({ part, baseTransform: base, poses: pose }),
+	)!;
 	const origin = parseMatrix(base)!;
 	// Compare actual heel and toe positions after the parent body's lean and bounce.
 	return {
@@ -43,7 +50,7 @@ describe('shared gait presets', () => {
 		},
 	);
 	it('uses the walking contacts with a stationary torso in the reduced walk', () => {
-		expect(getPresetSequence('walkLite')!.tracks.map(({ part }) => part)).toEqual([
+		expect(getPresetSequence('walkLite').tracks.map(({ part }) => part)).toEqual([
 			'leftLeg',
 			'rightLeg',
 			'head',
@@ -56,12 +63,14 @@ describe('shared gait presets', () => {
 		}
 	});
 	it('changes the cadence of the entire sprint and clears the floor between strides', () => {
-		const sprint = getPresetSequence('sprint')!;
+		const sprint = getPresetSequence('sprint');
 		expect(sprint.tracks.map(({ part }) => part)).toEqual(
 			expect.arrayContaining(['body', 'head', 'leftLeg', 'rightLeg', 'leftArm', 'rightArm']),
 		);
 		for (const rate of [0.25, 0.5, 1, 1.5, 2, 3]) {
-			expect(getPresetDurationMs('sprint', { speed: rate })).toBeCloseTo(sprint.duration / rate);
+			expect(getPresetDurationMs({ preset: 'sprint', playback: { speed: rate } })).toBeCloseTo(
+				sprint.duration / rate,
+			);
 		}
 		for (const leg of ['leftLeg', 'rightLeg'] as const) {
 			expect(step('sprint', leg, 0.375).y).toBeLessThan(2650);

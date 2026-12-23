@@ -5,7 +5,10 @@ import type { ReactNode } from 'react';
 import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
 import { AttachedArtwork } from '../../../../animation/AnimationContext.js';
 import { GESTURE_ATTRIBUTE } from '../../../../constants/data-attributes.js';
-import { getPartDefinition, PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
+import {
+	ANIMATION_PART_PIVOTS,
+	PART_BASE_TRANSFORMS,
+} from '../../../../helpers/animation/parts.js';
 import type { Matrix } from '../../../../types/animation.type.js';
 import type { SuiFrenGesture } from '../../../../types/gesture.type.js';
 import {
@@ -22,20 +25,23 @@ type GestureArmProps = {
 	armColor: string;
 	handColor?: string;
 	sleeves: ReactNode;
+	longCuff: boolean;
 };
 
-const SHOULDER = getPartDefinition('leftArm').pivot;
+const SHOULDER = ANIMATION_PART_PIVOTS.leftArm;
 const NATIVE_ARM: Matrix = parseMatrix(PART_BASE_TRANSFORMS.leftArm)!;
+// Slides the arm along its shoulder-to-grip axis so the hand clears a long cuff.
+const EXTENDED_ARM = multiplyMatrix(NATIVE_ARM, translateMatrix({ x: -6, y: 17 }));
 const THUMBS_UP_OFFSET = { x: -35, y: 35 };
 const THUMBS_UP_ROTATION_DEG = 105;
 const POINT_ROTATION_DEG = -94;
 
 const THUMBS_UP = multiplyMatrix(
 	multiplyMatrix(
-		translateMatrix(THUMBS_UP_OFFSET.x, THUMBS_UP_OFFSET.y),
-		rotateMatrix(THUMBS_UP_ROTATION_DEG, SHOULDER.x, SHOULDER.y),
+		translateMatrix(THUMBS_UP_OFFSET),
+		rotateMatrix({ degrees: THUMBS_UP_ROTATION_DEG, pivot: SHOULDER }),
 	),
-	scaleMatrix(-1, 1, SHOULDER.x, SHOULDER.y),
+	scaleMatrix({ x: -1, y: 1, pivot: SHOULDER }),
 );
 
 const ARM_OUTER = 'M49.7 0 C33.7 10.8 22.4 25.3 15.6 43.5 C9.6 59.5 5.6 75.8 3.5 92.6 L1.6 108.7';
@@ -46,24 +52,38 @@ const POINTING_HAND = `C0 122 3 136 12 141 Q19 147 31 146 L32 156C32 169 48 171 
 const POSES = {
 	thumbs_up: { transform: THUMBS_UP, palm: THUMB },
 	thumbs_down: {
-		transform: multiplyMatrix(scaleMatrix(1, -1, 0, SHOULDER.y + THUMBS_UP_OFFSET.y), THUMBS_UP),
+		transform: multiplyMatrix(
+			scaleMatrix({ x: 1, y: -1, pivot: { x: 0, y: SHOULDER.y + THUMBS_UP_OFFSET.y } }),
+			THUMBS_UP,
+		),
 		palm: THUMB,
 	},
 	point: {
-		transform: rotateMatrix(POINT_ROTATION_DEG, SHOULDER.x, SHOULDER.y),
+		transform: rotateMatrix({ degrees: POINT_ROTATION_DEG, pivot: SHOULDER }),
 		palm: POINTING_HAND,
 	},
 } satisfies Record<SuiFrenGesture, { transform: Matrix; palm: string }>;
 
-export function GestureArm({ gesture, armColor, handColor = armColor, sleeves }: GestureArmProps) {
+export function GestureArm({
+	gesture,
+	armColor,
+	handColor = armColor,
+	sleeves,
+	longCuff,
+}: GestureArmProps) {
 	const { transform, palm } = POSES[gesture];
 	const outline = `${ARM_OUTER} ${palm} ${ARM_INNER}`;
 	const gestureAttribute = { [GESTURE_ATTRIBUTE]: gesture };
 	return (
 		<AnimatedAccessory fallbackPart="leftArm">
 			<g {...gestureAttribute}>
-				<g transform={matrixToString(multiplyMatrix(transform, NATIVE_ARM))}>
-					<path fill={armColor} d={`${outline} Z`} />
+				<g
+					transform={matrixToString(
+						multiplyMatrix(transform, longCuff ? EXTENDED_ARM : NATIVE_ARM),
+					)}
+				>
+					{/* Only the hand shows past a long cuff. */}
+					<path fill={longCuff ? handColor : armColor} d={`${outline} Z`} />
 					<path fill={handColor} d={`M1.6 108.7 ${palm} C47 109 24.4 106.5 1.6 108.7Z`} />
 					<path
 						fill="none"

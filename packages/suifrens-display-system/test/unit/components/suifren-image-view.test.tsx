@@ -93,7 +93,7 @@ describe('SuiFren image view', () => {
 				type: 'head',
 				category: 'hats',
 				renderOptions: { assetSrc: '/custom.svg' },
-			};
+			} as const;
 			view = createTestRoot();
 			await view.render(<Renderer attributes={capy} accessories={[hat]} />);
 			expect(view.container.querySelector('image')?.getAttribute('href')).toBe('/custom.svg');
@@ -135,7 +135,7 @@ describe('SuiFren image view', () => {
 		expect(projectedShadow()).toBeUndefined();
 	});
 
-	it.each(['death', 'death2', 'death3'])(
+	it.each(['death', 'death2', 'death3'] as const)(
 		'%s uses a projected shadow after resolving the preset',
 		async (preset) => {
 			view = createTestRoot();
@@ -146,7 +146,11 @@ describe('SuiFren image view', () => {
 				expect(projectedShadow()).toBeTruthy();
 			});
 			await view.render(
-				<EmbeddedSuiFrenImage attributes={capy} shadow animation={{ preset: 'knockdown' }} />,
+				<EmbeddedSuiFrenImage
+					attributes={capy}
+					shadow
+					animation={{ preset: 'knockdown', transitionMs: 0 }}
+				/>,
 			);
 			expect(projectedShadow()).toBeNull();
 		},

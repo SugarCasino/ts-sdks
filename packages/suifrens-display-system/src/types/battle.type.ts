@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { CSSProperties, ReactNode } from 'react';
+import type { AnimationPresetName } from '../animation/presets/index.js';
 import type { AnimationConfig, PlaybackOptions } from './animation.type.js';
 import type { SuiFrenAttributes } from './suifren.type.js';
 
@@ -56,9 +57,9 @@ export type DuelWaitStep = {
 
 export type DuelPoseStep<TExpression extends string = string> = {
 	type: 'pose';
-	label: string;
+	label?: string;
 	side: DuelSide;
-	preset: string;
+	preset: AnimationPresetName;
 	playback?: PlaybackOptions;
 	holdOnComplete?: boolean;
 	expression?: TExpression;
@@ -68,11 +69,11 @@ export type DuelPoseStep<TExpression extends string = string> = {
 
 export type DuelAttackStep<TExpression extends string = string> = {
 	type: 'attack';
-	label: string;
-	attacker: { side: DuelSide; preset: string; expression?: TExpression };
+	label?: string;
+	attacker: { side: DuelSide; preset: AnimationPresetName; expression?: TExpression };
 	target: {
 		damage: number;
-		preset?: string;
+		preset?: AnimationPresetName;
 		delayMs?: number;
 		expression?: TExpression;
 	};
@@ -81,18 +82,18 @@ export type DuelAttackStep<TExpression extends string = string> = {
 
 export type DuelDeathStep<TExpression extends string = string> = {
 	type: 'death';
-	label: string;
+	label?: string;
 	side: DuelSide;
-	preset: string;
+	preset: AnimationPresetName;
 	expression?: TExpression;
 	afterMs?: number;
 };
 
 export type DuelVictoryStep<TExpression extends string = string> = {
 	type: 'victory';
-	label: string;
+	label?: string;
 	side: DuelSide;
-	preset?: string;
+	preset?: AnimationPresetName;
 	iterations?: number;
 	expression?: TExpression;
 	afterMs?: number;
@@ -115,7 +116,7 @@ export type UseDuelScriptOptions<TExpression extends string = string> = {
 	baseExpression: Record<DuelSide, TExpression>;
 	maxHealth?: number | DuelHealth;
 	initialHealth?: number | DuelHealth;
-	idlePreset?: string;
+	idlePreset?: AnimationPresetName;
 	autoStart?: boolean;
 	disabled?: boolean;
 };
