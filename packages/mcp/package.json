@@ -101,7 +101,7 @@
 		"@posthog/mcp": "^1.16.2",
 		"@sugarcasino/sdk": "workspace:^",
 		"open": "^11.0.4",
-		"posthog-node": "^6.13.1",
+		"posthog-node": "^6.13.2",
 		"yargs": "catalog:tooling",
 		"zod": "^4.6.7"
 	},
