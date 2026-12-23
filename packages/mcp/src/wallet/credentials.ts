@@ -127,7 +127,7 @@ function updateCredentials(mutate: (credentials: StoredCredentials) => void): Pr
 	return withCredentialsLock(async () => {
 		const credentials = await readCredentials({ forUpdate: true });
 		mutate(credentials);
-		await writeWalletJson(CREDENTIALS_FILE, credentials);
+		await writeWalletJson({ path: CREDENTIALS_FILE, value: credentials });
 		return usableCredentials(credentials);
 	});
 }

@@ -16,13 +16,13 @@ export function resolveCoinMetadata({
 	coinType?: string | undefined;
 }) {
 	const resolvedCoinType = resolveDefaultCoinType({ config, coinType });
-	const coin = findConfiguredCoin(config, resolvedCoinType);
+	const coin = findConfiguredCoin({ config, coinType: resolvedCoinType });
 
 	return { coinType: resolvedCoinType, decimals: coin?.decimals };
 }
 
 /** The configured coin with exactly this coin type; callers normalize the type first. */
-function findConfiguredCoin(config: McpConfig, coinType: string) {
+function findConfiguredCoin({ config, coinType }: { config: McpConfig; coinType: string }) {
 	return Object.values(config.sdk.coins).find((coin) => coin.coinType === coinType);
 }
 
@@ -59,7 +59,7 @@ export async function resolveCoinDisplayMetadata({
 	signal?: AbortSignal | undefined;
 }): Promise<{ decimals: number | undefined; symbol: string }> {
 	const canonicalType = isValidStructTag(coinType) ? normalizeStructTag(coinType) : coinType;
-	const configuredCoin = findConfiguredCoin(bundle.config, canonicalType);
+	const configuredCoin = findConfiguredCoin({ config: bundle.config, coinType: canonicalType });
 	if (configuredCoin) {
 		return {
 			decimals: configuredCoin.decimals,

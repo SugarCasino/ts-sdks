@@ -295,7 +295,7 @@ export function buildPvpCoinflipCancelTransactionTool(
 	});
 }
 
-function gameMoveAction(game: Game, action: PvPCoinflipAction | undefined) {
+function gameMoveAction({ game, action }: { game: Game; action: PvPCoinflipAction | undefined }) {
 	if (game !== 'pvp-coinflip') {
 		return { module: game, functionName: 'play_v2' };
 	}
@@ -311,7 +311,7 @@ function gameMoveAction(game: Game, action: PvPCoinflipAction | undefined) {
 function readOnlyPlan({ input, game, action, requiredInputs, note }: GameTool): ReadOnlyPlan {
 	const { config } = createSugarClient(getConfigInput(input));
 	const coinType = resolveDefaultCoinType({ config, coinType: input.coinType });
-	const { module, functionName } = gameMoveAction(game, action ?? 'create');
+	const { module, functionName } = gameMoveAction({ game, action: action ?? 'create' });
 	return {
 		mode: 'read-only',
 		network: config.network,

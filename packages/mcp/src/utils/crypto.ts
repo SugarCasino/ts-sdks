@@ -19,11 +19,11 @@ export const HEX_32_BYTE_PATTERN: RegExp = new RegExp(
 	'iu',
 );
 
-export function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
+export function equalBytes({ a, b }: { a: Uint8Array; b: Uint8Array }): boolean {
 	return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function sameState(left: string, right: string): boolean {
+export function sameState({ left, right }: { left: string; right: string }): boolean {
 	if (
 		left.length !== right.length ||
 		!HEX_32_BYTE_PATTERN.test(left) ||
@@ -32,7 +32,7 @@ export function sameState(left: string, right: string): boolean {
 		return false;
 	}
 
-	return equalBytes(fromHex(left), fromHex(right));
+	return equalBytes({ a: fromHex(left), b: fromHex(right) });
 }
 
 export function randomHex(byteLength: number): string {

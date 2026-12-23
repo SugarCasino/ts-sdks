@@ -55,7 +55,7 @@ export async function createLogoutBridge({
 			}
 			const url = new URL(request.url ?? '/', loopbackOrigin(port));
 			if (request.method === 'GET' && url.pathname === '/request') {
-				if (!hasQueryState(url, state)) {
+				if (!hasQueryState({ url, state })) {
 					respond({ response, status: 403, body: { error: 'Invalid logout state' } });
 					return;
 				}
@@ -63,7 +63,7 @@ export async function createLogoutBridge({
 				respond({ response, status: 200, body: { network, all } });
 				return;
 			}
-			if (!isCallback(request, url) || !isJson(request)) {
+			if (!isCallback({ request, url }) || !isJson(request)) {
 				respond({ response, status: 404, body: { error: 'Not found' } });
 				return;
 			}

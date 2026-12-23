@@ -288,7 +288,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildReferralCommissionClaimTransaction,
 		title: 'Build Referral Commission Claim',
-		description: transactionDescription('referral commission claim', 'paired-only'),
+		description: transactionDescription({
+			action: 'referral commission claim',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildReferralCommissionClaimTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildReferralCommissionClaimTransactionTool,
@@ -297,7 +300,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildReferralLevelUpUsdRewardsClaimTransaction,
 		title: 'Build Referral Level-up USD Rewards Claim',
-		description: transactionDescription('referral level-up USD rewards claim', 'paired-only'),
+		description: transactionDescription({
+			action: 'referral level-up USD rewards claim',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildReferralLevelUpUsdRewardsClaimTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildReferralLevelUpUsdRewardsClaimTransactionTool,
@@ -306,7 +312,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildNftV1MintTransaction,
 		title: 'Build NFT V1 Mint Transaction',
-		description: transactionDescription('NFT V1 mint', 'paired-only'),
+		description: transactionDescription({ action: 'NFT V1 mint', execution: 'paired-only' }),
 		inputSchema: buildNftV1MintTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildNftV1MintTransactionTool,
@@ -315,7 +321,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseDepositTransaction,
 		title: 'Build SweetHouse Deposit',
-		description: transactionDescription('SweetHouse public pool deposit', 'paired-only'),
+		description: transactionDescription({
+			action: 'SweetHouse public pool deposit',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildSweetHouseDepositTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseDepositTransactionTool,
@@ -324,7 +333,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseRedeemRequestTransaction,
 		title: 'Build SweetHouse Redeem Request',
-		description: transactionDescription('SweetHouse redeem request', 'paired-only'),
+		description: transactionDescription({
+			action: 'SweetHouse redeem request',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildSweetHouseRedeemRequestTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseRedeemRequestTransactionTool,
@@ -333,10 +345,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseClaimOwnRedeemRequestAfterDelayTransaction,
 		title: 'Build SweetHouse Delayed Redeem Claim',
-		description: transactionDescription(
-			'SweetHouse delayed self-claim for a redeem request',
-			'paired-only',
-		),
+		description: transactionDescription({
+			action: 'SweetHouse delayed self-claim for a redeem request',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionTool,
@@ -345,7 +357,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildCoinflipTransaction,
 		title: 'Build Coinflip Transaction',
-		description: transactionDescription('coinflip', 'standard-game'),
+		description: transactionDescription({ action: 'coinflip', execution: 'standard-game' }),
 		inputSchema: coinflipInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildCoinflipTransactionTool,
@@ -354,7 +366,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildLimboTransaction,
 		title: 'Build Limbo Transaction',
-		description: transactionDescription('limbo', 'standard-game'),
+		description: transactionDescription({ action: 'limbo', execution: 'standard-game' }),
 		inputSchema: limboInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildLimboTransactionTool,
@@ -363,7 +375,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildKenoTransaction,
 		title: 'Build Keno Transaction',
-		description: transactionDescription('Keno', 'standard-game'),
+		description: transactionDescription({ action: 'Keno', execution: 'standard-game' }),
 		inputSchema: kenoInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildKenoTransactionTool,
@@ -372,7 +384,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPlinkoTransaction,
 		title: 'Build Plinko Transaction',
-		description: transactionDescription('plinko', 'standard-game'),
+		description: transactionDescription({ action: 'plinko', execution: 'standard-game' }),
 		inputSchema: configIdInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPlinkoTransactionTool,
@@ -381,7 +393,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildWheelTransaction,
 		title: 'Build Wheel Transaction',
-		description: transactionDescription('wheel', 'standard-game'),
+		description: transactionDescription({ action: 'wheel', execution: 'standard-game' }),
 		inputSchema: configIdInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildWheelTransactionTool,
@@ -390,7 +402,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildRangeTransaction,
 		title: 'Build Range Transaction',
-		description: transactionDescription('range', 'standard-game'),
+		description: transactionDescription({ action: 'range', execution: 'standard-game' }),
 		inputSchema: rangeInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildRangeTransactionTool,
@@ -399,7 +411,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSoccerTransaction,
 		title: 'Build Soccer Transaction',
-		description: transactionDescription('Soccer', 'standard-game'),
+		description: transactionDescription({ action: 'Soccer', execution: 'standard-game' }),
 		inputSchema: soccerInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSoccerTransactionTool,
@@ -408,7 +420,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPvpCoinflipCreateTransaction,
 		title: 'Build PvP Coinflip Create',
-		description: transactionDescription('PvP Coinflip lobby creation'),
+		description: transactionDescription({ action: 'PvP Coinflip lobby creation' }),
 		inputSchema: pvpCoinflipCreateInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPvpCoinflipCreateTransactionTool,
@@ -417,7 +429,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPvpCoinflipJoinTransaction,
 		title: 'Build PvP Coinflip Join',
-		description: transactionDescription('PvP Coinflip join'),
+		description: transactionDescription({ action: 'PvP Coinflip join' }),
 		inputSchema: pvpCoinflipJoinInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPvpCoinflipJoinTransactionTool,
@@ -426,7 +438,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPvpCoinflipCancelTransaction,
 		title: 'Build PvP Coinflip Cancel',
-		description: transactionDescription('PvP Coinflip cancel'),
+		description: transactionDescription({ action: 'PvP Coinflip cancel' }),
 		inputSchema: pvpCoinflipCancelInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPvpCoinflipCancelTransactionTool,
@@ -470,7 +482,7 @@ export function withToolErrors<TInput>(
 function defineTool<TInput>(definition: ToolDefinition<TInput>) {
 	return {
 		...definition,
-		register(server: McpServer, appToolMeta: AppToolMeta): void {
+		register({ server, appToolMeta }: { server: McpServer; appToolMeta: AppToolMeta }): void {
 			const config = {
 				title: definition.title,
 				description: definition.description,
@@ -488,10 +500,13 @@ function defineTool<TInput>(definition: ToolDefinition<TInput>) {
 	};
 }
 
-function transactionDescription(
-	action: string,
-	execution: 'standard-game' | 'game' | 'paired-only' = 'game',
-): string {
+function transactionDescription({
+	action,
+	execution = 'game',
+}: {
+	action: string;
+	execution?: 'standard-game' | 'game' | 'paired-only';
+}): string {
 	const pairedApproval =
 		execution === 'paired-only'
 			? 'Execute requires a compatible approval site. The hosted site only approves games and play sessions.'
@@ -511,6 +526,6 @@ export function registerSugarTools({
 	appToolMeta: AppToolMeta;
 }): void {
 	for (const tool of toolDefinitions) {
-		tool.register(server, appToolMeta);
+		tool.register({ server, appToolMeta });
 	}
 }

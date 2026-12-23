@@ -54,7 +54,13 @@ export function formatBaseUnitAmount({
 	return `${negative ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`;
 }
 
-export function formatCoinBalance(value: string, decimals: number | undefined): string {
+export function formatCoinBalance({
+	value,
+	decimals,
+}: {
+	value: string;
+	decimals: number | undefined;
+}): string {
 	return decimals == null ? `${value} base units` : formatBaseUnitAmount({ value, decimals });
 }
 
@@ -71,7 +77,7 @@ export function formatAmount({
 	const raw = String(value);
 	return {
 		raw,
-		display: formatCoinBalance(raw, decimals),
+		display: formatCoinBalance({ value: raw, decimals }),
 	};
 }
 

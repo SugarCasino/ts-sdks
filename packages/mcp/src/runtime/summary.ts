@@ -59,13 +59,16 @@ export function summarizeDryRunTransaction({
 		};
 	}
 
-	return summarizeTransaction(data, context);
+	return summarizeTransaction({ data, context });
 }
 
-export function summarizeTransaction(
-	data: ReturnType<Transaction['getData']>,
-	context: TransactionSummaryContext,
-): TransactionSummary {
+export function summarizeTransaction({
+	data,
+	context,
+}: {
+	data: ReturnType<Transaction['getData']>;
+	context: TransactionSummaryContext;
+}): TransactionSummary {
 	const commands = (data.commands ?? []).map((command) => {
 		const kind = command.$kind ?? Object.keys(command)[0] ?? 'Unknown';
 		const moveCall = command.MoveCall;

@@ -67,17 +67,20 @@ export function createSugarMcpServer(options: SugarMcpServerOptions = {}): McpSe
 
 export function startSugarMcpServer(options: SugarMcpServerOptions = {}): Promise<void> {
 	return Promise.try(() => {
-		serveSugarMcpStdio(undefined, options);
+		serveSugarMcpStdio({ options });
 		if (telemetryEnabled(options)) {
 			flushSugarMcpAnalyticsOnExit();
 		}
 	});
 }
 
-export function serveSugarMcpStdio(
-	transport: Transport = new StdioServerTransport(),
-	options: SugarMcpServerOptions = {},
-) {
+export function serveSugarMcpStdio({
+	transport = new StdioServerTransport(),
+	options = {},
+}: {
+	transport?: Transport | undefined;
+	options?: SugarMcpServerOptions | undefined;
+}) {
 	const handle = serveStdio(() => createSugarMcpServer(options), { transport });
 	const onmessage = transport.onmessage;
 	// MCP Transport exposes onmessage callbacks, not an EventTarget API.

@@ -221,7 +221,10 @@ export async function buildTransactionResult({
 		mode,
 		network: config.network,
 		config,
-		summary: summarizeTransaction(Transaction.from(transactionBytesBase64).getData(), context),
+		summary: summarizeTransaction({
+			data: Transaction.from(transactionBytesBase64).getData(),
+			context,
+		}),
 		transactionBytesBase64,
 	};
 }

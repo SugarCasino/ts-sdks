@@ -13,7 +13,7 @@ export function ReferralView({ payload }: { payload: unknown }): JSX.Element {
 	const plan = asRecord(result['plan']);
 	const amount =
 		typeof referral['amountDisplay'] === 'string'
-			? baseUnitsText(referral['amountDisplay'], String(referral['amount']))
+			? baseUnitsText({ display: referral['amountDisplay'], raw: String(referral['amount']) })
 			: referral['amount'];
 	const notes = referralNotes({ referral, plan });
 	const target = typeof plan['target'] === 'string' ? [plan['target']] : [];

@@ -31,14 +31,17 @@ export async function buildNftV1MintTransactionTool(
 
 	if (mode === 'read-only') {
 		return asTextResponse({
-			...readOnlyPlanBase(config, {
-				target: `${nftV1PackageId}::nft::mint_to_sender`,
-				typeArguments: [],
-				requiredInputs: [...NFT_MINT_REQUIRED_FIELDS],
-				notes: [
-					'Resolves the selected specification price from the configured NFT V1 factory when the transaction is built.',
-					'Optional maxPrice caps the mint price in MIST and must be a nonnegative integer string.',
-				],
+			...readOnlyPlanBase({
+				config,
+				plan: {
+					target: `${nftV1PackageId}::nft::mint_to_sender`,
+					typeArguments: [],
+					requiredInputs: [...NFT_MINT_REQUIRED_FIELDS],
+					notes: [
+						'Resolves the selected specification price from the configured NFT V1 factory when the transaction is built.',
+						'Optional maxPrice caps the mint price in MIST and must be a nonnegative integer string.',
+					],
+				},
 			}),
 			nft: {
 				packageId: nftV1PackageId,

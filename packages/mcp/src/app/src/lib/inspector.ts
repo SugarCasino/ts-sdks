@@ -157,13 +157,19 @@ export function createInspectorViewModel({
 			[
 				amountLabel,
 				hasStakeDisplay
-					? baseUnitsText(scalarText(summary['stakeDisplay']), scalarText(summary['stake']))
+					? baseUnitsText({
+							display: scalarText(summary['stakeDisplay']),
+							raw: scalarText(summary['stake']),
+						})
 					: summary['stake'],
 			],
 			[
 				'Wallet contribution',
 				summary['cashStake'] !== summary['stake'] && summary['cashStake'] != null
-					? baseUnitsText(scalarText(summary['cashStakeDisplay']), scalarText(summary['cashStake']))
+					? baseUnitsText({
+							display: scalarText(summary['cashStakeDisplay']),
+							raw: scalarText(summary['cashStake']),
+						})
 					: null,
 			],
 			['Bets', summary['betCount']],
@@ -183,7 +189,10 @@ export function createInspectorViewModel({
 			[
 				'Gas budget',
 				hasGasBudgetDisplay
-					? baseUnitsText(scalarText(summary['gasBudgetDisplay']), scalarText(summary['gasBudget']))
+					? baseUnitsText({
+							display: scalarText(summary['gasBudgetDisplay']),
+							raw: scalarText(summary['gasBudget']),
+						})
 					: summary['gasBudget'],
 			],
 			['Gas computation', amountText(gasUsed['computation'])],

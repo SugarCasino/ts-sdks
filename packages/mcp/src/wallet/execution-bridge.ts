@@ -68,17 +68,20 @@ function walletError(value: unknown): string {
 	if (typeof value !== 'string') {
 		return 'Wallet approval failed';
 	}
-	return onChainText(value, MAX_WALLET_ERROR_LENGTH) || 'Wallet approval failed';
+	return onChainText({ value, maxLength: MAX_WALLET_ERROR_LENGTH }) || 'Wallet approval failed';
 }
 
 export function getExecutionStatus(requestId: string): ExecutionStatus | null {
 	return EXECUTIONS.get(requestId)?.execution ?? null;
 }
 
-async function checkReceipt(
-	requestId: string,
+async function checkReceipt({
+	requestId,
 	timeout = RECEIPT_RECHECK_TIMEOUT_MS,
-): Promise<void> {
+}: {
+	requestId: string;
+	timeout?: number;
+}): Promise<void> {
 	const receipt = unconfirmedReceipts.get(requestId);
 	if (!receipt || receipt.checking) {
 		return;
@@ -109,7 +112,7 @@ async function checkReceipt(
 }
 
 export async function refreshExecutionStatus(requestId: string): Promise<ExecutionStatus | null> {
-	await checkReceipt(requestId);
+	await checkReceipt({ requestId });
 	return getExecutionStatus(requestId);
 }
 
@@ -163,7 +166,7 @@ export async function createExecutionBridge({
 			if (!loopback.authorize({ request, response })) {
 				return;
 			}
-			if (!hasQueryState(url, state) && request.method === 'GET') {
+			if (!hasQueryState({ url, state }) && request.method === 'GET') {
 				respond({ response, status: 403, body: { error: 'Invalid approval state' } });
 				return;
 			}
@@ -182,7 +185,7 @@ export async function createExecutionBridge({
 				});
 				return;
 			}
-			if (!isCallback(request, url) || !isJson(request)) {
+			if (!isCallback({ request, url }) || !isJson(request)) {
 				respond({ response, status: 404, body: { error: 'Not found' } });
 				return;
 			}
@@ -220,7 +223,7 @@ export async function createExecutionBridge({
 						checking: false,
 					});
 					respond({ response, status: 200, body: { ok: true } });
-					await checkReceipt(requestId, Math.max(1, deadline - Date.now()));
+					await checkReceipt({ requestId, timeout: Math.max(1, deadline - Date.now()) });
 					if (getExecutionStatus(requestId)?.status !== 'unconfirmed') {
 						clearTimeout(expire);
 						close();

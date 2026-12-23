@@ -135,7 +135,7 @@ export async function createPlaySessionSigner({
 			createdAtMs: key.createdAtMs,
 			secretKey: key.signer.getSecretKey(),
 		}));
-		await writeWalletJson(PLAY_SESSION_KEYS_FILE, { version: 1, keys: stored });
+		await writeWalletJson({ path: PLAY_SESSION_KEYS_FILE, value: { version: 1, keys: stored } });
 		return signer;
 	});
 }

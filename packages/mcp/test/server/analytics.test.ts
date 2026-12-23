@@ -43,7 +43,7 @@ describe('Sugar MCP analytics', () => {
 			const instrument = vi.spyOn(analytics, 'instrumentSugarMcpAnalytics');
 			const client = new Client({ name: 'privacy-test', version: '1.0' });
 			const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-			const handle = serveSugarMcpStdio(serverTransport, options);
+			const handle = serveSugarMcpStdio({ transport: serverTransport, options });
 			try {
 				await client.connect(clientTransport);
 				const result = await client.callTool({
@@ -73,7 +73,7 @@ describe('Sugar MCP analytics', () => {
 				{ versionNegotiation: { mode } },
 			);
 			const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-			const handle = serveSugarMcpStdio(serverTransport);
+			const handle = serveSugarMcpStdio({ transport: serverTransport });
 			try {
 				await client.connect(clientTransport);
 				const { tools } = await client.listTools();
@@ -130,7 +130,7 @@ describe('Sugar MCP analytics', () => {
 			.mockResolvedValue({ requestId, network: 'mainnet', status: 'pending' });
 		const client = new Client({ name: 'execution-test', version: '0.0.0' });
 		const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-		const handle = serveSugarMcpStdio(serverTransport);
+		const handle = serveSugarMcpStdio({ transport: serverTransport });
 		try {
 			await client.connect(clientTransport);
 			await client.callTool({

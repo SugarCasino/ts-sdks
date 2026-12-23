@@ -44,12 +44,17 @@ const readmePackagePattern = /(@sugarcasino\/mcp@)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]
 const serverPackageVersionPattern =
 	/("identifier"\s*:\s*"@sugarcasino\/mcp"\s*,\s*"version"\s*:\s*")[^"]+(")/u;
 
-async function replaceInFile(
-	filePath: URL,
-	pattern: RegExp,
-	replacement: string,
-	expectedContent: string,
-): Promise<void> {
+async function replaceInFile({
+	filePath,
+	pattern,
+	replacement,
+	expectedContent,
+}: {
+	filePath: URL;
+	pattern: RegExp;
+	replacement: string;
+	expectedContent: string;
+}): Promise<void> {
 	const source = await readFile(filePath, 'utf8');
 	const nextSource = source.replace(pattern, replacement);
 
@@ -71,13 +76,23 @@ await Promise.all(
 		new URL('./plugin/plugin.json', import.meta.url),
 		new URL('./plugin/.codex-plugin/plugin.json', import.meta.url),
 	].map((manifestPath) =>
-		replaceInFile(manifestPath, websitePattern, websiteReplacement, 'the website URL'),
+		replaceInFile({
+			filePath: manifestPath,
+			pattern: websitePattern,
+			replacement: websiteReplacement,
+			expectedContent: 'the website URL',
+		}),
 	),
 );
 
 await Promise.all(
 	pluginManifestPaths.map((manifestPath) =>
-		replaceInFile(manifestPath, versionPattern, versionReplacement, 'the "version" field'),
+		replaceInFile({
+			filePath: manifestPath,
+			pattern: versionPattern,
+			replacement: versionReplacement,
+			expectedContent: 'the "version" field',
+		}),
 	),
 );
 
@@ -85,46 +100,46 @@ const readmeReplacement = `$1${packageJson.version}`;
 
 await Promise.all(
 	readmePaths.map((readmePath) =>
-		replaceInFile(
-			readmePath,
-			readmePackagePattern,
-			readmeReplacement,
-			'an exact "@sugarcasino/mcp" version',
-		),
+		replaceInFile({
+			filePath: readmePath,
+			pattern: readmePackagePattern,
+			replacement: readmeReplacement,
+			expectedContent: 'an exact "@sugarcasino/mcp" version',
+		}),
 	),
 );
 
-await replaceInFile(
-	mcpConfigPath,
-	mcpPackagePattern,
-	`$1@${packageJson.version}$2`,
-	'the "@sugarcasino/mcp" package specifier',
-);
+await replaceInFile({
+	filePath: mcpConfigPath,
+	pattern: mcpPackagePattern,
+	replacement: `$1@${packageJson.version}$2`,
+	expectedContent: 'the "@sugarcasino/mcp" package specifier',
+});
 
-await replaceInFile(
-	serverManifestPath,
-	versionPattern,
-	`$1${packageJson.version}$2`,
-	'the "version" field',
-);
+await replaceInFile({
+	filePath: serverManifestPath,
+	pattern: versionPattern,
+	replacement: `$1${packageJson.version}$2`,
+	expectedContent: 'the "version" field',
+});
 
-await replaceInFile(
-	serverManifestPath,
-	serverPackageVersionPattern,
-	`$1${packageJson.version}$2`,
-	'the "@sugarcasino/mcp" package version',
-);
+await replaceInFile({
+	filePath: serverManifestPath,
+	pattern: serverPackageVersionPattern,
+	replacement: `$1${packageJson.version}$2`,
+	expectedContent: 'the "@sugarcasino/mcp" package version',
+});
 
-await replaceInFile(
-	antigravityMcpConfigPath,
-	mcpPackagePattern,
-	`$1@${packageJson.version}$2`,
-	'the "@sugarcasino/mcp" package specifier',
-);
+await replaceInFile({
+	filePath: antigravityMcpConfigPath,
+	pattern: mcpPackagePattern,
+	replacement: `$1@${packageJson.version}$2`,
+	expectedContent: 'the "@sugarcasino/mcp" package specifier',
+});
 
-await replaceInFile(
-	sourceVersionPath,
-	/(export const VERSION = ')[^']+(';)/u,
-	`$1${packageJson.version}$2`,
-	'the "VERSION" export',
-);
+await replaceInFile({
+	filePath: sourceVersionPath,
+	pattern: /(export const VERSION = ')[^']+(';)/u,
+	replacement: `$1${packageJson.version}$2`,
+	expectedContent: 'the "VERSION" export',
+});

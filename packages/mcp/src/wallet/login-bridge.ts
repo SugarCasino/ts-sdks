@@ -57,7 +57,7 @@ export async function createLoginBridge({
 			}
 			const url = new URL(request.url ?? '/', loopbackOrigin(port));
 			if (request.method === 'GET' && url.pathname === '/handshake') {
-				if (!hasQueryState(url, state)) {
+				if (!hasQueryState({ url, state })) {
 					respond({ response, status: 403, body: { ok: false, error: 'Invalid pairing state' } });
 					return;
 				}
@@ -66,7 +66,7 @@ export async function createLoginBridge({
 				respond({ response, status: 200, body: { ok: true, network } });
 				return;
 			}
-			if (!isCallback(request, url)) {
+			if (!isCallback({ request, url })) {
 				respond({ response, status: 404, body: { error: 'Not found' } });
 				return;
 			}
