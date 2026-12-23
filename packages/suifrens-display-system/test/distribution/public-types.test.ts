@@ -15,9 +15,17 @@ describe('Published SuiFrens types', () => {
 		expectTypeOf<Omit<BullsharkAttributes, 'finStyle'>>().toEqualTypeOf<SuiFrenAppearance>();
 	});
 
-	it('published preset names include core and battle presets without accepting arbitrary strings', () => {
+	it('published preset names include core and deferred presets without accepting arbitrary strings', () => {
 		expectTypeOf<
-			'walk' | 'idle' | 'walkJumpSit' | 'punch' | 'death3'
+			| 'walk'
+			| 'walkLite'
+			| 'idle'
+			| 'walkJumpSit'
+			| 'punch'
+			| 'death3'
+			| 'sprint'
+			| 'wave'
+			| 'sitRelaxed'
 		>().toExtend<AnimationPresetName>();
 		expectTypeOf<string>().not.toExtend<AnimationPresetName>();
 		expectTypeOf<'wakl'>().not.toExtend<AnimationPresetName>();

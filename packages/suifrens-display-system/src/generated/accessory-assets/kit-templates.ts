@@ -49,12 +49,14 @@ import layer43 from '../../accessories/runner-shorts/body.svg';
 import layer44 from '../../accessories/runner-shorts/default.svg';
 import layer45 from '../../accessories/runner-singlet/body.svg';
 import layer46 from '../../accessories/runner-singlet/default.svg';
-import layer47 from '../../accessories/soccer-team-shirt/body.svg';
-import layer48 from '../../accessories/soccer-team-shirt/default.svg';
-import layer49 from '../../accessories/soccer-team-shirt/left.svg';
-import layer50 from '../../accessories/soccer-team-shirt/right.svg';
-import layer51 from '../../accessories/soccer-team-swim-trunks/body.svg';
-import layer52 from '../../accessories/soccer-team-swim-trunks/default.svg';
+import layer47 from '../../accessories/runner-singlet/left.svg';
+import layer48 from '../../accessories/runner-singlet/right.svg';
+import layer49 from '../../accessories/soccer-team-shirt/body.svg';
+import layer50 from '../../accessories/soccer-team-shirt/default.svg';
+import layer51 from '../../accessories/soccer-team-shirt/left.svg';
+import layer52 from '../../accessories/soccer-team-shirt/right.svg';
+import layer53 from '../../accessories/soccer-team-swim-trunks/body.svg';
+import layer54 from '../../accessories/soccer-team-swim-trunks/default.svg';
 export const KIT_TEMPLATES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 	'patterns/canton': { leg: layer0, patch: layer1, shirt: layer2, waist: layer3 },
 	'patterns/chevron': { leg: layer4, patch: layer5, shirt: layer6, waist: layer7 },
@@ -69,7 +71,7 @@ export const KIT_TEMPLATES: Readonly<Record<string, Readonly<Record<string, stri
 	'runner headband': { bullshark: layer40, default: layer41 },
 	'runner shoes': { default: layer42 },
 	'runner shorts': { body: layer43, default: layer44 },
-	'runner singlet': { body: layer45, default: layer46 },
-	'soccer team shirt': { body: layer47, default: layer48, left: layer49, right: layer50 },
-	'soccer team swim trunks': { body: layer51, default: layer52 },
+	'runner singlet': { body: layer45, default: layer46, left: layer47, right: layer48 },
+	'soccer team shirt': { body: layer49, default: layer50, left: layer51, right: layer52 },
+	'soccer team swim trunks': { body: layer53, default: layer54 },
 };

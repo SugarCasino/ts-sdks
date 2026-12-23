@@ -40,6 +40,50 @@ describe('Runner kit', () => {
 			expect(item.renderOptions.showFin).toBe(true);
 		}
 	});
+	it.each(['capy', 'bullshark'] as const)(
+		'%s runner sleeves follow their own shoulder while sharing the shirt color',
+		async (species) => {
+			view = createTestRoot();
+			const store = new AnimationStore();
+			vi.spyOn(animationContext, 'useAnimationStore').mockReturnValue(store);
+			const shirt = buildRunnerAccessories({ color: '#123456', number: 9 }).find(
+				({ name }) => name === 'runner singlet',
+			)!;
+			await view.render(
+				<svg>
+					<KitArtwork accessory={shirt} species={species} layer="left" />
+					<KitArtwork accessory={shirt} species={species} layer="body" />
+					<KitArtwork accessory={shirt} species={species} layer="right" />
+				</svg>,
+			);
+			const far = view.container.querySelector<SVGElement>('#runner-singlet-far-sleeve')!;
+			const near = view.container.querySelector<SVGElement>('#runner-singlet-near-sleeve')!;
+			const shirtBody = view.container.querySelector('#runner-singlet-body')!;
+			expect(far.dataset['suifrenAnimationPart']).toBe('rightArm');
+			expect(near.dataset['suifrenAnimationPart']).toBe('leftArm');
+			expect(far.querySelector('[fill="#123456"]')).not.toBeNull();
+			expect(near.querySelector('[fill="#123456"]')).not.toBeNull();
+			expect(shirtBody.querySelector('text')?.textContent).toBe('9');
+
+			const farAtRest = far.getAttribute('transform');
+			const nearAtRest = near.getAttribute('transform');
+			const torsoAtRest = shirtBody.getAttribute('transform');
+			act(() => {
+				store.setPose('leftArm', { rotate: 28 });
+			});
+			const nearInStride = near.getAttribute('transform');
+			expect(nearInStride).not.toBe(nearAtRest);
+			expect(far.getAttribute('transform')).toBe(farAtRest);
+
+			act(() => {
+				store.setPose('rightArm', { rotate: -25 });
+			});
+			expect(far.getAttribute('transform')).not.toBe(farAtRest);
+			expect(near.getAttribute('transform')).toBe(nearInStride);
+			expect(shirtBody.getAttribute('transform')).toBe(torsoAtRest);
+		},
+	);
+
 	it.each(['runner shorts', 'runner shoes'])(
 		'%s registers both legs independently in the native animation store',
 		async (name) => {

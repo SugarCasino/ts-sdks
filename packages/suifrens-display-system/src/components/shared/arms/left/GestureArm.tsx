@@ -1,7 +1,9 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { ReactNode } from 'react';
 import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
+import { AttachedArtwork } from '../../../../animation/AnimationContext.js';
 import { GESTURE_ATTRIBUTE } from '../../../../constants/data-attributes.js';
 import { getPartDefinition, PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
 import type { Matrix } from '../../../../types/animation.type.js';
@@ -19,6 +21,7 @@ type GestureArmProps = {
 	gesture: SuiFrenGesture;
 	armColor: string;
 	handColor?: string;
+	sleeves: ReactNode;
 };
 
 const SHOULDER = getPartDefinition('leftArm').pivot;
@@ -32,7 +35,7 @@ const THUMBS_UP = multiplyMatrix(
 		translateMatrix(THUMBS_UP_OFFSET.x, THUMBS_UP_OFFSET.y),
 		rotateMatrix(THUMBS_UP_ROTATION_DEG, SHOULDER.x, SHOULDER.y),
 	),
-	multiplyMatrix(scaleMatrix(-1, 1, SHOULDER.x, SHOULDER.y), NATIVE_ARM),
+	scaleMatrix(-1, 1, SHOULDER.x, SHOULDER.y),
 );
 
 const ARM_OUTER = 'M49.7 0 C33.7 10.8 22.4 25.3 15.6 43.5 C9.6 59.5 5.6 75.8 3.5 92.6 L1.6 108.7';
@@ -47,19 +50,19 @@ const POSES = {
 		palm: THUMB,
 	},
 	point: {
-		transform: multiplyMatrix(rotateMatrix(POINT_ROTATION_DEG, SHOULDER.x, SHOULDER.y), NATIVE_ARM),
+		transform: rotateMatrix(POINT_ROTATION_DEG, SHOULDER.x, SHOULDER.y),
 		palm: POINTING_HAND,
 	},
 } satisfies Record<SuiFrenGesture, { transform: Matrix; palm: string }>;
 
-export function GestureArm({ gesture, armColor, handColor = armColor }: GestureArmProps) {
+export function GestureArm({ gesture, armColor, handColor = armColor, sleeves }: GestureArmProps) {
 	const { transform, palm } = POSES[gesture];
 	const outline = `${ARM_OUTER} ${palm} ${ARM_INNER}`;
 	const gestureAttribute = { [GESTURE_ATTRIBUTE]: gesture };
 	return (
 		<AnimatedAccessory fallbackPart="leftArm">
 			<g {...gestureAttribute}>
-				<g transform={matrixToString(transform)}>
+				<g transform={matrixToString(multiplyMatrix(transform, NATIVE_ARM))}>
 					<path fill={armColor} d={`${outline} Z`} />
 					<path fill={handColor} d={`M1.6 108.7 ${palm} C47 109 24.4 106.5 1.6 108.7Z`} />
 					<path
@@ -71,6 +74,7 @@ export function GestureArm({ gesture, armColor, handColor = armColor }: GestureA
 						d={outline}
 					/>
 				</g>
+				<AttachedArtwork transform={matrixToString(transform)}>{sleeves}</AttachedArtwork>
 			</g>
 		</AnimatedAccessory>
 	);

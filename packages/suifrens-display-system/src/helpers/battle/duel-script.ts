@@ -96,7 +96,13 @@ export async function runDuelScript<TExpression extends string>(
 					break;
 				}
 				const hitPreset = target.preset ?? 'hit';
-				const hitDelayMs = target.delayMs ?? DEFAULT_HIT_REACTION_DELAY_MS;
+				const attackDuration = getPresetDurationMs(attacker.preset) ?? 0;
+				// Built-in strikes make contact halfway through their authored pass.
+				const hitDelayMs =
+					target.delayMs ??
+					(['punch', 'kick', 'melee'].includes(attacker.preset)
+						? attackDuration / 2
+						: DEFAULT_HIT_REACTION_DELAY_MS);
 				const afterMs = step.afterMs ?? DEFAULT_POST_ATTACK_PAUSE_MS;
 
 				if (attacker.expression != null && attacker.expression !== '') {
@@ -112,12 +118,10 @@ export async function runDuelScript<TExpression extends string>(
 				await wait(hitDelayMs, signal);
 
 				if (getState()[targetSide].status !== 'dead') {
-					playPreset(targetSide, hitPreset, { iterations: 1 as const });
+					playPreset(targetSide, hitPreset, { iterations: 1 as const }, hitPreset === 'knockdown');
 					applyDamage(targetSide, target.damage);
 				}
 
-				const attackDuration =
-					getPresetDurationMs(attacker.preset, { iterations: 1 as const }) ?? 0;
 				const reactionDuration = getPresetDurationMs(hitPreset, { iterations: 1 as const }) ?? 0;
 				const totalDuration = Math.max(attackDuration, hitDelayMs + reactionDuration);
 				const remaining = Math.max(0, totalDuration - hitDelayMs);

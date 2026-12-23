@@ -163,6 +163,8 @@ describe('Published SuiFrens package', () => {
 				);
 				expect(svg).toContain('#123456');
 				expect(svg).toContain('>9</text>');
+				expect(svg).toContain('runner-singlet-near-sleeve');
+				expect(svg).toContain('runner-singlet-far-sleeve');
 				expect(svg).toContain('runner-shorts-frontleg');
 				expect(svg).toContain('runner-shoes-backleg');
 				expect(svg).toContain('runner-headband-head');
@@ -196,6 +198,42 @@ describe('Published SuiFrens package', () => {
 		});
 		expect(animation.clamp(5, 0, 3)).toBe(3);
 		expect(animation.nowMs()).toBeTypeOf('number');
+		const wave = animation.getPresetSequence('wave');
+		expect.assert(wave != null);
+		expect(
+			animation.sampleAnimationSequence(wave, wave.duration * 0.5).get('leftArm')?.rotate,
+		).toBeGreaterThan(50);
+		expect(animation.sampleAnimationSequence(wave, 0).get('leftArm')?.rotate).toBe(0);
+		expect(animation.sampleAnimationSequence(wave, wave.duration + 1).get('leftArm')?.rotate).toBe(
+			0,
+		);
+	});
+
+	it('keeps sampled keyframe edits local to the returned pose', async () => {
+		const { sampleAnimationSequence } =
+			await import('@sugarcasino/suifrens-display-system/animation');
+		const pose = { rotate: 5, translate: { x: 2, y: 3 }, scale: { x: 1, y: 1 } };
+		const sequence = {
+			duration: 100,
+			tracks: [
+				{
+					part: 'head' as const,
+					keyframes: [
+						{ at: 0, pose },
+						{ at: 100, pose },
+					],
+				},
+			],
+		};
+		const sample = sampleAnimationSequence(sequence, 0).get('head')!;
+		sample.rotate = 10;
+		sample.translate!.x = 40;
+		sample.scale!.y = 2;
+		expect(sampleAnimationSequence(sequence, 100).get('head')).toEqual({
+			rotate: 5,
+			translate: { x: 2, y: 3 },
+			scale: { x: 1, y: 1 },
+		});
 	});
 });
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export { normalizePlayback } from '../helpers/animation/normalize-playback.js';
+export { interpolateSequencePoses as sampleAnimationSequence } from '../helpers/animation/pose-interpolation.js';
 export { clamp } from '../utils/clamp.js';
 export { nowMs } from '../utils/now.js';
 export {

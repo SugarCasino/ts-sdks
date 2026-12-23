@@ -17,6 +17,7 @@ import { useAnimationStore } from './AnimationContext.js';
 type AnimatedAccessoryProps = {
 	children: ReactElement;
 	fallbackPart?: AnimationPart | undefined;
+	skipArmRoll?: boolean | undefined;
 };
 
 const REACT_FORWARD_REF_TYPE = Symbol.for('react.forward_ref');
@@ -57,7 +58,7 @@ function getElementRef(element: ReactElement): Ref<SVGElement> | undefined {
 	return elementRef && 'value' in elementRef ? elementRef.value : undefined;
 }
 
-export function AnimatedAccessory({ children, fallbackPart }: AnimatedAccessoryProps) {
+export function AnimatedAccessory({ children, fallbackPart, skipArmRoll }: AnimatedAccessoryProps) {
 	const store = useAnimationStore();
 	const localRef = useRef<SVGGraphicsElement | null>(null);
 	const childRef =
@@ -90,12 +91,12 @@ export function AnimatedAccessory({ children, fallbackPart }: AnimatedAccessoryP
 					isAnimationPart(part) &&
 					target.parentElement?.closest(`[${ANIMATION_PART_ATTRIBUTE}]`) === svgElement
 				) {
-					registrations.push(store.registerElement(part, target));
+					registrations.push(store.registerElement(part, target, skipArmRoll));
 				}
 			}
 
 			if (registrations.length === 0 && fallbackPart) {
-				registrations.push(store.registerElement(fallbackPart, svgElement));
+				registrations.push(store.registerElement(fallbackPart, svgElement, skipArmRoll));
 			}
 
 			release.current = () => {
@@ -104,7 +105,7 @@ export function AnimatedAccessory({ children, fallbackPart }: AnimatedAccessoryP
 				});
 			};
 		},
-		[store, fallbackPart],
+		[store, fallbackPart, skipArmRoll],
 	);
 
 	if (!isValidElement<Record<string, unknown>>(children)) {

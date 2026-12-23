@@ -8,8 +8,9 @@ type PartDefinition = {
 	parent?: AnimationPart;
 };
 
-// Uniform scale of the native part artwork.
-const PART_SCALE = 2.9166107177734375;
+// Native SVG units per pose translation unit and per local artwork unit.
+export const TRANSLATE_SCALE = 4;
+export const PART_SCALE = 2.9166107177734375;
 
 // Native placement of each animated part's group.
 export const PART_BASE_TRANSFORMS = {
