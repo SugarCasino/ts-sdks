@@ -156,12 +156,19 @@ function setBaseTransform({ element, baseTransform }: AnimationTarget): void {
 	setTransformAttribute(element, baseTransform === '' ? undefined : baseTransform);
 }
 
-export function startWaapiAnimation(
-	store: AnimationStore,
-	config: AnimationConfig | null,
-	root: SVGGElement | null,
-	elapsed = 0,
-): WaapiStartResult {
+type WaapiStart = {
+	store: AnimationStore;
+	config: AnimationConfig | null;
+	root: SVGGElement | null;
+	elapsed: number;
+};
+
+export function startWaapiAnimation({
+	store,
+	config,
+	root,
+	elapsed,
+}: WaapiStart): WaapiStartResult {
 	const preference = resolveBackendPreference();
 	if (preference === 'fallback') {
 		return { handled: false };

@@ -79,7 +79,11 @@ export function BullsharkImage({
 	renderMicrophoneArmInForeground = false,
 }: BullsharkImageProps) {
 	const { mainColor, secondaryColor, skin } = attributes;
-	const colorTheme = getBullsharkTheme(skin, `#${mainColor}`, `#${secondaryColor}`);
+	const colorTheme = getBullsharkTheme({
+		skin,
+		mainColor: `#${mainColor}`,
+		secondaryColor: `#${secondaryColor}`,
+	});
 	const layers = getAccessoryLayers(accessoriesByType);
 	// Held objects retain their native grip and take precedence over a free-hand gesture.
 	const freeHandGesture = accessoriesByType['object'] ? undefined : gesture;

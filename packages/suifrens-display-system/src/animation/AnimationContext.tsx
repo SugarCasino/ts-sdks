@@ -164,7 +164,12 @@ function createPlayback(store: AnimationStore, onSettle: (shadow: AnimationShado
 
 		currentConfig = config;
 		function startNative() {
-			const result = startWaapiAnimation(store, currentConfig, root, controller.getElapsed());
+			const result = startWaapiAnimation({
+				store,
+				config: currentConfig,
+				root,
+				elapsed: controller.getElapsed(),
+			});
 			native = result.handled ? result : null;
 		}
 

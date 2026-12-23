@@ -90,7 +90,12 @@ export function CapyImage({
 	renderMicrophoneArmInForeground = false,
 }: CapyImageProps) {
 	const { mainColor, secondaryColor, skin } = attributes;
-	const colorTheme = getCapyTheme(skin, `#${mainColor}`, `#${secondaryColor}`, incognito);
+	const colorTheme = getCapyTheme({
+		skin,
+		mainColor: `#${mainColor}`,
+		secondaryColor: `#${secondaryColor}`,
+		incognito,
+	});
 	const layers = getAccessoryLayers(accessoriesByType);
 
 	// Held objects retain their native grip and take precedence over a free-hand gesture.
