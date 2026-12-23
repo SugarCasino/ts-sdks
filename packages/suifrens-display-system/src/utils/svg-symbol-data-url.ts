@@ -44,10 +44,13 @@ function rememberSymbolSource(cacheKey: string, source: string | null): string |
  * fragment references in <use>, while the same data URL is safe and supported as an <image>
  * source.
  */
-export function resolveEmbeddedSvgSymbolSource(
-	assetSrc: string,
-	symbolId: string,
-): string | null | undefined {
+export function resolveEmbeddedSvgSymbolSource({
+	assetSrc,
+	symbolId,
+}: {
+	assetSrc: string;
+	symbolId: string;
+}): string | null | undefined {
 	if (!assetSrc.startsWith(SVG_DATA_URL_PREFIX)) {
 		return undefined;
 	}

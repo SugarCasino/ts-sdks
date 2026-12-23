@@ -12,6 +12,9 @@ import { combineSequences } from './combine-sequences.ts';
 import { defineStride, footPose, type GaitProfile } from './gait.ts';
 import { armTrack, palm, shift, track } from './track.ts';
 
+const SIT_DURATION = 1100;
+const STAND_DURATION = 1000;
+
 const WALK_PROFILE: GaitProfile = {
 	// Touch down, transfer weight, push off, and clear the ground on the return.
 	steps: [
@@ -234,9 +237,6 @@ const JUMP_SEQUENCE: AnimationSequence = {
 		track('tail', [0, 0], [200, 3], [470, -6], [720, 4], [900, 0]),
 	],
 };
-
-const SIT_DURATION = 1100;
-const STAND_DURATION = 1000;
 
 // Match the seated pose at both boundaries. The hips drop as the feet swing forward.
 function seatLeg({ part, rise }: { part: LegPart; rise: boolean }): AnimationTrack {

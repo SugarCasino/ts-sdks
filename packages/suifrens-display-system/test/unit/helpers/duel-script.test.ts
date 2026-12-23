@@ -54,7 +54,7 @@ describe('runDuelScript', () => {
 	it('hits the target after the delay and returns both fighters to idle', async () => {
 		vi.useFakeTimers();
 		const { calls, actions } = createActions();
-		const run = runDuelScript([attack], actions, new AbortController().signal);
+		const run = runDuelScript({ steps: [attack], actions, signal: new AbortController().signal });
 
 		expect(calls).toEqual(['phase Punch', 'play left test-attack']);
 		await vi.advanceTimersByTimeAsync(40);
@@ -79,8 +79,8 @@ describe('runDuelScript', () => {
 		async (preset, impact) => {
 			vi.useFakeTimers();
 			const { calls, actions } = createActions();
-			const run = runDuelScript(
-				[
+			const run = runDuelScript({
+				steps: [
 					{
 						type: 'attack',
 						label: 'Strike',
@@ -89,8 +89,8 @@ describe('runDuelScript', () => {
 					},
 				],
 				actions,
-				new AbortController().signal,
-			);
+				signal: new AbortController().signal,
+			});
 			await vi.advanceTimersByTimeAsync(impact - 1);
 			expect(calls).not.toContain('damage right 2');
 			await vi.advanceTimersByTimeAsync(1);
@@ -104,7 +104,11 @@ describe('runDuelScript', () => {
 		vi.useFakeTimers();
 		const { calls, actions } = createActions();
 		const controller = new AbortController();
-		const run = runDuelScript([{ type: 'wait', ms: 100 }, attack], actions, controller.signal);
+		const run = runDuelScript({
+			steps: [{ type: 'wait', ms: 100 }, attack],
+			actions,
+			signal: controller.signal,
+		});
 
 		controller.abort();
 		await expect(run).rejects.toMatchObject({ name: 'AbortError' });

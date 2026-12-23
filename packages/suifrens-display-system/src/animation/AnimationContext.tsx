@@ -235,7 +235,7 @@ function createPlayback(store: AnimationStore, onSettle: (shadow: AnimationShado
 			config.playState !== 'stopped' &&
 			(native || controller.needsAnimationFrame())
 		) {
-			disconnect = observePlaybackVisibility(root, play, pause);
+			disconnect = observePlaybackVisibility({ root, play, pause });
 		}
 	}
 

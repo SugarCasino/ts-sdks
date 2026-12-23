@@ -66,6 +66,11 @@ export type PlaybackOptions = {
 
 export type AnimationDirection = 'forward' | 'reverse';
 
+/** Forward (1) or backward (-1) through a sequence. */
+export type PlaybackSign = 1 | -1;
+
+export type SequenceBoundary = 'start' | 'end';
+
 export type PlayState = 'idle' | 'running' | 'paused' | 'stopped';
 
 type AnimationBaseConfig = {
@@ -75,7 +80,7 @@ type AnimationBaseConfig = {
 	/** Changing the trigger value restarts the animation timeline. */
 	trigger?: string | number;
 	/** Defines the resting start position when resetting or restarting. */
-	startAt?: 'start' | 'end';
+	startAt?: SequenceBoundary;
 	/** Keeps the final pose instead of clearing once iterations end. */
 	holdOnComplete?: boolean;
 	/** Time in ms to blend from the previous pose into this animation. Use 0 to disable blending. */

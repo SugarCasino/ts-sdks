@@ -47,11 +47,11 @@ export function KitArtwork({
 		});
 	} else {
 		const soccer = options?.type === 'soccer' ? options : undefined;
-		source = renderSoccerArtwork(
+		source = renderSoccerArtwork({
 			source,
-			resolveSoccerTeamKit(soccer?.team ?? soccer?.country, soccer?.side),
+			kit: resolveSoccerTeamKit(soccer?.team ?? soccer?.country, soccer?.side),
 			id,
-		);
+		});
 	}
 	return (
 		<SvgArtwork

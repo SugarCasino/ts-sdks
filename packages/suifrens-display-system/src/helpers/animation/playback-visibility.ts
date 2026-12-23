@@ -7,11 +7,13 @@ export function reducedMotionQuery(): MediaQueryList | undefined {
 	return window.matchMedia?.('(prefers-reduced-motion: reduce)');
 }
 
-export function observePlaybackVisibility(
-	root: SVGGElement | null,
-	play: () => void,
-	pause: () => void,
-): () => void {
+type PlaybackVisibility = {
+	root: SVGGElement | null;
+	play: () => void;
+	pause: () => void;
+};
+
+export function observePlaybackVisibility({ root, play, pause }: PlaybackVisibility): () => void {
 	const media = reducedMotionQuery();
 	let intersects = true;
 	const sync = (): void => {

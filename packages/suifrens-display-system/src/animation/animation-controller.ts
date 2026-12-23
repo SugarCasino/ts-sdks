@@ -9,7 +9,9 @@ import type {
 	AnimationSequence,
 	PartPose,
 	PlaybackOptions,
+	PlaybackSign,
 	PlayState,
+	SequenceBoundary,
 } from '../types/animation.type.js';
 import { clamp } from '../utils/clamp.js';
 import { smoothstep } from '../utils/easing.js';
@@ -28,9 +30,9 @@ export class AnimationController {
 	private readonly player = new SequencePlayer();
 	private sequence: AnimationSequence | null = null;
 	private playbackSignature: string | null = null;
-	private currentDirection: 1 | -1 = 1;
+	private currentDirection: PlaybackSign = 1;
 	private currentPlayState: PlayState = 'idle';
-	private lastStartAt: 'start' | 'end' = 'start';
+	private lastStartAt: SequenceBoundary = 'start';
 	private lastTrigger: string | number | undefined;
 	private holdOnComplete = false;
 	private transitionFrom: Map<AnimationPart, PartPose> | null = null;
@@ -50,7 +52,7 @@ export class AnimationController {
 		}
 
 		const { sequence } = config;
-		const direction: 1 | -1 = config.direction === 'reverse' ? -1 : 1;
+		const direction: PlaybackSign = config.direction === 'reverse' ? -1 : 1;
 		const startAt = config.startAt ?? (direction === -1 ? 'end' : 'start');
 		const incomingSignature = playbackSignature(config.playback);
 		const sequenceChanged = this.sequence !== sequence;
@@ -71,7 +73,7 @@ export class AnimationController {
 					? this.lastPoses
 					: null;
 			this.transitionElapsed = 0;
-			this.player.load(sequence, config.playback, { direction, startAt });
+			this.player.load({ sequence, playback: config.playback, direction, startAt });
 			this.syncCurrentPoses();
 		} else {
 			if (transitionMs === 0) {

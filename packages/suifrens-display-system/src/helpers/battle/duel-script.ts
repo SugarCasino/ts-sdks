@@ -38,20 +38,18 @@ export function asSideMap(
 	return value ?? fallback;
 }
 
+type DuelScript<TExpression extends string> = {
+	steps: ReadonlyArray<DuelStep<TExpression>>;
+	actions: DuelScriptActions<TExpression>;
+	signal: AbortSignal;
+};
+
 /** Plays duel steps in order. Rejects with an `AbortError` when `signal` aborts during a wait. */
-export async function runDuelScript<TExpression extends string>(
-	steps: ReadonlyArray<DuelStep<TExpression>>,
-	{
-		getState,
-		setPhase,
-		setExpression,
-		playPreset,
-		idle,
-		applyDamage,
-		markDead,
-	}: DuelScriptActions<TExpression>,
-	signal: AbortSignal,
-): Promise<void> {
+export async function runDuelScript<TExpression extends string>({
+	steps,
+	actions: { getState, setPhase, setExpression, playPreset, idle, applyDamage, markDead },
+	signal,
+}: DuelScript<TExpression>): Promise<void> {
 	for (const step of steps) {
 		if (signal.aborted) {
 			break;

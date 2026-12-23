@@ -179,9 +179,9 @@ export function useDuelScript<TExpression extends string = string>({
 		commit((prev) => ({ ...prev, running: true }));
 
 		try {
-			await runDuelScript(
+			await runDuelScript({
 				steps,
-				{
+				actions: {
 					getState: () => stateRef.current,
 					setPhase,
 					setExpression,
@@ -191,7 +191,7 @@ export function useDuelScript<TExpression extends string = string>({
 					markDead,
 				},
 				signal,
-			);
+			});
 		} catch (error) {
 			if (!(error instanceof Error && error.name === 'AbortError')) {
 				setPhase('Error');

@@ -12,6 +12,8 @@ import type {
 import { defineStride, footPose, pivotFoot, relativeFoot } from './gait.ts';
 import { armTrack, palm, shift, track } from './track.ts';
 
+const DEATH_DURATION = 1150;
+
 const RUN_SEQUENCE = defineStride({
 	name: 'run',
 	duration: 900,
@@ -486,8 +488,6 @@ const REVIVE_SEQUENCE: AnimationSequence = {
 		track('fin', [0, -2], [500, 2], [1200, 0]),
 	],
 };
-
-const DEATH_DURATION = 1150;
 
 // Pitch forward and rebound slightly on contact before settling.
 const DEATH_SEQUENCE: AnimationSequence = {
