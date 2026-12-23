@@ -12,6 +12,18 @@ import type {
 import { defineStride, footPose, pivotFoot, relativeFoot } from './gait.ts';
 import { armTrack, palm, shift, track } from './track.ts';
 
+type Stance = [at: number, torso: PartPose, rear?: PartPose, lead?: PartPose, ease?: EasingName];
+
+type KickBeat = [
+	at: number,
+	hipX: number,
+	hipY: number,
+	swing: number,
+	lift: number,
+	support: PartPose,
+	ease?: EasingName,
+];
+
 const DEATH_DURATION = 1150;
 
 const RUN_SEQUENCE = defineStride({
@@ -70,7 +82,6 @@ const CROUCH_WALK_SEQUENCE = defineStride({
 	depth: 20,
 });
 
-type Stance = [at: number, torso: PartPose, rear?: PartPose, lead?: PartPose, ease?: EasingName];
 const REST: PartPose = shift({ rotate: 0 });
 
 // Support feet are authored relative to the stage. Each track uses the same
@@ -312,15 +323,6 @@ const PUNCH_SEQUENCE: AnimationSequence = {
 	],
 };
 
-type KickBeat = [
-	at: number,
-	hipX: number,
-	hipY: number,
-	swing: number,
-	lift: number,
-	support: PartPose,
-	ease?: EasingName,
-];
 // Load onto the heel, push through the toe, then take a small recovery step.
 // The striking foot clears the floor as the hips sink into the wind-up.
 const KICK_BEATS: ReadonlyArray<KickBeat> = [

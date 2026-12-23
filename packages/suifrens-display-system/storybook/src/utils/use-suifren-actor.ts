@@ -9,27 +9,8 @@ import {
 	type PlaybackOptions,
 } from '@sugarcasino/suifrens-display-system/animation';
 
-const ACTOR_DEFAULTS = {
-	moveSpeed: 280,
-	runMultiplier: 1.6,
-	crouchMultiplier: 0.6,
-	acceleration: 2200,
-	deceleration: 1800,
-	jumpStrength: 780,
-	gravity: 2400,
-	padding: 32,
-	reactSyncIntervalMs: 80,
-	emoteDurationMs: 1500,
-};
-
-const MIN_CROUCH_ANIMATION_SPEED = 0.5;
-const TARGET_VELOCITY_EPSILON = 0.0001;
-const STOP_SPEED_THRESHOLD = 2;
-const FACING_INPUT_THRESHOLD = 0.1;
-const MOVEMENT_INPUT_THRESHOLD = 0.05;
-const WALK_ANIMATION_SPEED_THRESHOLD = 8;
-
 export type LocomotionState = 'idle' | 'walk' | 'run' | 'jump' | 'crouch' | 'crouchWalk';
+
 export type FacingDirection = 'left' | 'right';
 
 type ControlState = {
@@ -107,6 +88,26 @@ type DerivedConfig<TExpression extends string> = {
 };
 
 type EmoteState<TExpression extends string> = { expression: TExpression; until: number } | null;
+
+const ACTOR_DEFAULTS = {
+	moveSpeed: 280,
+	runMultiplier: 1.6,
+	crouchMultiplier: 0.6,
+	acceleration: 2200,
+	deceleration: 1800,
+	jumpStrength: 780,
+	gravity: 2400,
+	padding: 32,
+	reactSyncIntervalMs: 80,
+	emoteDurationMs: 1500,
+};
+
+const MIN_CROUCH_ANIMATION_SPEED = 0.5;
+const TARGET_VELOCITY_EPSILON = 0.0001;
+const STOP_SPEED_THRESHOLD = 2;
+const FACING_INPUT_THRESHOLD = 0.1;
+const MOVEMENT_INPUT_THRESHOLD = 0.05;
+const WALK_ANIMATION_SPEED_THRESHOLD = 8;
 
 // Compares normalized playback so `{}` and `{ iterations: 1 }` match.
 function playbackSignature(playback?: PlaybackOptions) {

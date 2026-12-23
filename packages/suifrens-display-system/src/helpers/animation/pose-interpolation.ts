@@ -10,19 +10,19 @@ import type {
 import { clamp } from '../../utils/clamp.js';
 import { getEasing } from '../../utils/easing.js';
 
-function blendScaleAxis(start: number, end: number, eased: number): number {
-	if (start * end < 0) {
-		return eased < 0.5 ? start : end;
-	}
-	return start + (end - start) * eased;
-}
-
 type PoseBlend = {
 	from: PartPose | undefined;
 	to: PartPose | undefined;
 	eased: number;
 	atDestination: boolean;
 };
+
+function blendScaleAxis(start: number, end: number, eased: number): number {
+	if (start * end < 0) {
+		return eased < 0.5 ? start : end;
+	}
+	return start + (end - start) * eased;
+}
 
 export function interpolatePartPose({
 	from,

@@ -4,6 +4,10 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type { AccessoryRenderer, AccessoryRendererProps } from '../../types/accessory.type.js';
 
+type AccessorySlotProps = Omit<AccessoryRendererProps, 'accessory'> & {
+	accessory: AccessoryRendererProps['accessory'] | undefined;
+};
+
 const AccessoryRendererContext = createContext<AccessoryRenderer | null>(null);
 
 export function AccessoryRendererProvider({
@@ -19,10 +23,6 @@ export function AccessoryRendererProvider({
 		</AccessoryRendererContext.Provider>
 	);
 }
-
-type AccessorySlotProps = Omit<AccessoryRendererProps, 'accessory'> & {
-	accessory: AccessoryRendererProps['accessory'] | undefined;
-};
 
 export function AccessorySlot({ accessory, ...props }: AccessorySlotProps) {
 	const renderer = useContext(AccessoryRendererContext);

@@ -6,14 +6,6 @@ import type { PlaybackOptions } from '../../types/animation.type.js';
 import type { DuelHealth, DuelSide, DuelState, DuelStep } from '../../types/battle.type.js';
 import { wait } from '../../utils/wait.js';
 
-const DEFAULT_HIT_REACTION_DELAY_MS = 140;
-const DEFAULT_POST_ATTACK_PAUSE_MS = 140;
-const DEFAULT_VICTORY_ITERATIONS = 5;
-const PLAY_ONCE: PlaybackOptions = { iterations: 1 };
-// These strikes make contact halfway through their authored pass.
-const MIDPOINT_CONTACT_PRESETS = new Set<AnimationPresetName>(['punch', 'kick', 'melee']);
-export const DEFAULT_DUEL_MAX_HEALTH = 20;
-
 export type PlayPresetOptions = {
 	side: DuelSide;
 	preset: AnimationPresetName;
@@ -31,6 +23,20 @@ export type DuelScriptActions<TExpression extends string> = {
 	markDead: (side: DuelSide) => void;
 };
 
+type DuelScript<TExpression extends string> = {
+	steps: ReadonlyArray<DuelStep<TExpression>>;
+	actions: DuelScriptActions<TExpression>;
+	signal: AbortSignal;
+};
+
+const DEFAULT_HIT_REACTION_DELAY_MS = 140;
+const DEFAULT_POST_ATTACK_PAUSE_MS = 140;
+const DEFAULT_VICTORY_ITERATIONS = 5;
+const PLAY_ONCE: PlaybackOptions = { iterations: 1 };
+// These strikes make contact halfway through their authored pass.
+const MIDPOINT_CONTACT_PRESETS = new Set<AnimationPresetName>(['punch', 'kick', 'melee']);
+export const DEFAULT_DUEL_MAX_HEALTH = 20;
+
 export function asSideMap(
 	value: number | DuelHealth | undefined,
 	fallback: DuelHealth,
@@ -40,12 +46,6 @@ export function asSideMap(
 	}
 	return value ?? fallback;
 }
-
-type DuelScript<TExpression extends string> = {
-	steps: ReadonlyArray<DuelStep<TExpression>>;
-	actions: DuelScriptActions<TExpression>;
-	signal: AbortSignal;
-};
 
 /** Plays duel steps in order. Rejects with an `AbortError` when `signal` aborts during a wait. */
 export async function runDuelScript<TExpression extends string>({

@@ -13,11 +13,17 @@ import {
 	type SuiFrenExpression,
 } from '@sugarcasino/suifrens-display-system/expressions';
 
-const EXPRESSION_PREVIEW_INTERVAL_MS = 500;
-
 export type ExpressionGalleryProps = Omit<SuiFrenImageProps, 'attributes'> & {
 	attributes: Omit<CapyAttributes, 'expression'> | Omit<BullsharkAttributes, 'expression'>;
 };
+
+export type CharacterArgs<T extends CapyAttributes | BullsharkAttributes> = Omit<
+	SuiFrenImageProps,
+	'attributes'
+> &
+	Omit<T, 'expression'> & { expression?: SuiFrenExpression };
+
+const EXPRESSION_PREVIEW_INTERVAL_MS = 500;
 
 export function ExpressionCard(props: SuiFrenImageProps) {
 	return (
@@ -57,12 +63,6 @@ export function ExpressionTransitionPreview({ attributes, ...props }: Expression
 	}, []);
 	return <ExpressionCard {...props} attributes={{ ...attributes, expression }} />;
 }
-
-export type CharacterArgs<T extends CapyAttributes | BullsharkAttributes> = Omit<
-	SuiFrenImageProps,
-	'attributes'
-> &
-	Omit<T, 'expression'> & { expression?: SuiFrenExpression };
 
 export function CharacterPreview({
 	preview: Preview = ExpressionCard,

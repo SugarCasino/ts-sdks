@@ -13,6 +13,13 @@ import {
 } from '../../utils/matrix.js';
 import { ANIMATION_PART_PIVOTS, ARM_SHOULDER, partAncestors, TRANSLATE_SCALE } from './parts.js';
 
+type PartTransform = {
+	part: AnimationPart;
+	baseTransform: string | undefined;
+	poses: ReadonlyMap<AnimationPart, PartPose>;
+	heldObject?: boolean;
+};
+
 // Center of the grip, in local arm units.
 const ARM_GRIP = { x: 33.7, y: 133.5 };
 
@@ -52,13 +59,6 @@ function applyPose(matrix: Matrix, pose: PartPose, pivot: { x: number; y: number
 	}
 	return composed;
 }
-
-type PartTransform = {
-	part: AnimationPart;
-	baseTransform: string | undefined;
-	poses: ReadonlyMap<AnimationPart, PartPose>;
-	heldObject?: boolean;
-};
 
 export function composePartTransform({
 	part,

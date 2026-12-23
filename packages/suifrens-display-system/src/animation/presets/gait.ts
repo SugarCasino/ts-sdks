@@ -13,18 +13,6 @@ import type {
 	PartPose,
 } from '../../types/animation.type.js';
 
-// Heel and toe contacts from the native sole, expressed in pose translation units.
-const NATIVE_UNIT = PART_SCALE / TRANSLATE_SCALE;
-const SOLE_HEIGHT = 240 * NATIVE_UNIT;
-const HEEL_X = 37.6 * NATIVE_UNIT;
-const TOE_X = 80.8 * NATIVE_UNIT;
-
-const FOOT_ANCHORS = {
-	hip: { x: 44 * NATIVE_UNIT, y: 131 * NATIVE_UNIT },
-	toe: { x: TOE_X, y: SOLE_HEIGHT },
-	heel: { x: HEEL_X, y: SOLE_HEIGHT },
-};
-
 type GaitTrack = [part: AnimationPart, poses: ReadonlyArray<PartPose>];
 
 export type GaitProfile = {
@@ -36,6 +24,24 @@ export type GaitProfile = {
 };
 
 type Gait = { name: string; duration: number; tracks: ReadonlyArray<GaitTrack> };
+
+type FootPivot = { rotate: number; anchor: keyof typeof FOOT_ANCHORS; dx?: number; dy?: number };
+
+type RelativeFoot = { part: LegPart; body: PartPose; foot: PartPose };
+
+type Stride = GaitProfile & { name: string; duration: number; legsAndHeadOnly?: boolean };
+
+// Heel and toe contacts from the native sole, expressed in pose translation units.
+const NATIVE_UNIT = PART_SCALE / TRANSLATE_SCALE;
+const SOLE_HEIGHT = 240 * NATIVE_UNIT;
+const HEEL_X = 37.6 * NATIVE_UNIT;
+const TOE_X = 80.8 * NATIVE_UNIT;
+
+const FOOT_ANCHORS = {
+	hip: { x: 44 * NATIVE_UNIT, y: 131 * NATIVE_UNIT },
+	toe: { x: TOE_X, y: SOLE_HEIGHT },
+	heel: { x: HEEL_X, y: SOLE_HEIGHT },
+};
 
 function defineGait({ name, duration, tracks }: Gait): AnimationSequence {
 	return {
@@ -59,8 +65,6 @@ export function footPose({ rotate, lift }: { rotate: number; lift: number }): Pa
 	return { rotate, translate: { x: 0, y: SOLE_HEIGHT - soleY - lift } };
 }
 
-type FootPivot = { rotate: number; anchor: keyof typeof FOOT_ANCHORS; dx?: number; dy?: number };
-
 // The native leg group starts above the visible hip. Counter the offset
 // when a kick hinges at the hip or a planted heel rolls onto the toe.
 export function pivotFoot({ rotate, anchor, dx = 0, dy = 0 }: FootPivot): PartPose {
@@ -73,8 +77,6 @@ export function pivotFoot({ rotate, anchor, dx = 0, dy = 0 }: FootPivot): PartPo
 		translate: { x: x * (1 - cos) + y * sin + dx, y: y * (1 - cos) - x * sin + dy },
 	};
 }
-
-type RelativeFoot = { part: LegPart; body: PartPose; foot: PartPose };
 
 // Convert a stage-space step to the moving torso's local coordinates.
 // This keeps contact heights independent of which foot takes the weight.
@@ -94,8 +96,6 @@ export function relativeFoot({ part, body, foot }: RelativeFoot): PartPose {
 		translate: { x: x * cos + y * sin - dx, y: y * cos - x * sin - dy },
 	};
 }
-
-type Stride = GaitProfile & { name: string; duration: number; legsAndHeadOnly?: boolean };
 
 export function defineStride({
 	name,

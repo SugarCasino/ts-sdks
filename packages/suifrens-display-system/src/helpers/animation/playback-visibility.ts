@@ -1,17 +1,17 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-const VIEWPORT_MARGIN = 100;
-
-export function reducedMotionQuery(): MediaQueryList | undefined {
-	return window.matchMedia?.('(prefers-reduced-motion: reduce)');
-}
-
 type PlaybackVisibility = {
 	root: SVGGElement | null;
 	play: () => void;
 	pause: () => void;
 };
+
+const VIEWPORT_MARGIN = 100;
+
+export function reducedMotionQuery(): MediaQueryList | undefined {
+	return window.matchMedia?.('(prefers-reduced-motion: reduce)');
+}
 
 export function observePlaybackVisibility({ root, play, pause }: PlaybackVisibility): () => void {
 	const media = reducedMotionQuery();

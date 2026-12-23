@@ -10,6 +10,8 @@ import { KIT_TEMPLATES } from '../../generated/accessory-assets/kit-templates.js
 import type { SoccerTeamKit } from '../../types/soccer-kit.type.js';
 import { contrastColor } from '../../utils/color.js';
 
+type SoccerArtwork = { source: string; kit: SoccerTeamKit; id: string };
+
 const SOCCER_KIT_LABEL_SCALE = 1.24;
 const SOCCER_KIT_SHORT_LABEL_MAX_LENGTH = 2;
 const SOCCER_KIT_LABEL_BASE_WIDTH = 56;
@@ -21,8 +23,6 @@ export function applyValues(source: string, values: Record<string, string | numb
 	// Only validated colors, codes, numbers and internal SVG transforms are substituted.
 	return source.replaceAll(TEMPLATE_VARIABLE_PATTERN, (_, key: string) => String(values[key]));
 }
-
-type SoccerArtwork = { source: string; kit: SoccerTeamKit; id: string };
 
 export function renderSoccerArtwork({ source, kit, id }: SoccerArtwork): string {
 	const code = kit.code === 'GLOBAL' ? 'GLO' : kit.code;

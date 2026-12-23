@@ -37,6 +37,13 @@ export type WaapiStartResult =
 			handled: false;
 	  };
 
+type WaapiStart = {
+	store: AnimationStore;
+	config: AnimationConfig | null;
+	root: SVGGElement | null;
+	elapsed: number;
+};
+
 declare global {
 	var __SUIFREN_ANIMATION_BACKEND__: BackendPreference | undefined;
 }
@@ -155,13 +162,6 @@ function setBaseTransform({ element, baseTransform }: AnimationTarget): void {
 	// An empty base transform removes the attribute.
 	setTransformAttribute(element, baseTransform === '' ? undefined : baseTransform);
 }
-
-type WaapiStart = {
-	store: AnimationStore;
-	config: AnimationConfig | null;
-	root: SVGGElement | null;
-	elapsed: number;
-};
 
 export function startWaapiAnimation({
 	store,

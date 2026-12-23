@@ -12,6 +12,15 @@ import { combineSequences } from './combine-sequences.ts';
 import { defineStride, footPose, type GaitProfile } from './gait.ts';
 import { armTrack, palm, shift, track } from './track.ts';
 
+type CheerArm = { part: ArmPart; duration: number; peak: number; second: number };
+
+type Cheer = {
+	name: 'celebrate' | 'jackpot';
+	duration: number;
+	firstHeight: number;
+	secondHeight: number;
+};
+
 const SIT_DURATION = 1100;
 const STAND_DURATION = 1000;
 
@@ -77,8 +86,6 @@ const GOALKEEPER_CRAB_SEQUENCE: AnimationSequence = {
 	],
 };
 
-type CheerArm = { part: ArmPart; duration: number; peak: number; second: number };
-
 // The shoulder stays fixed throughout the arc.
 function cheerArm({ part, duration, peak, second }: CheerArm): AnimationTrack {
 	const side = part === 'leftArm' ? 1 : -1;
@@ -92,13 +99,6 @@ function cheerArm({ part, duration, peak, second }: CheerArm): AnimationTrack {
 		[duration, 0],
 	);
 }
-
-type Cheer = {
-	name: 'celebrate' | 'jackpot';
-	duration: number;
-	firstHeight: number;
-	secondHeight: number;
-};
 
 function cheer({ name, duration, firstHeight, secondHeight }: Cheer): AnimationSequence {
 	const grand = name === 'jackpot';

@@ -45,6 +45,25 @@ import {
 import { isDocsView } from '../../utils/is-docs-view.js';
 import { useElementWidth } from '../../utils/use-element-width.js';
 
+type MotionMode = 'roam' | 'fight';
+
+type WanderMotion = { preset: WanderPreset; facing: 'left' | 'right' };
+
+type ActiveFight = {
+	id: number;
+	leftId: string;
+	rightId: string;
+	winnerId: string;
+	script: DuelScript<SuiFrenExpression>;
+	slot: number;
+};
+
+type FightLookupEntry = {
+	fight: ActiveFight;
+	side: DuelSide;
+	duelState: DuelState<SuiFrenExpression>;
+};
+
 const SPRITE_SIZE = 240;
 const STAGE_PADDING_X = 0;
 const STAGE_HEIGHT = SPRITE_SIZE + 80;
@@ -91,24 +110,6 @@ const DUEL_ACTIVE_FIGHTER_Z_INDEX = 5;
 const RING_ACTIVE_FIGHTER_Z_INDEX_OFFSET = 5;
 const DUEL_HEART_SIZE_PX = 18;
 const RING_HEART_SIZE_PX = 14;
-
-type MotionMode = 'roam' | 'fight';
-type WanderMotion = { preset: WanderPreset; facing: 'left' | 'right' };
-
-type ActiveFight = {
-	id: number;
-	leftId: string;
-	rightId: string;
-	winnerId: string;
-	script: DuelScript<SuiFrenExpression>;
-	slot: number;
-};
-
-type FightLookupEntry = {
-	fight: ActiveFight;
-	side: DuelSide;
-	duelState: DuelState<SuiFrenExpression>;
-};
 
 const leftWinScript: DuelScript<SuiFrenExpression> = {
 	name: 'Preset Fight',
