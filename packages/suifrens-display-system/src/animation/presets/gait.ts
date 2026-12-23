@@ -6,8 +6,12 @@ import {
 	PART_SCALE,
 	TRANSLATE_SCALE,
 } from '../../helpers/animation/parts.ts';
-import type { AnimationPart, AnimationSequence, PartPose } from '../../types/animation.type.js';
-import type { LegPart } from './track.ts';
+import type {
+	AnimationPart,
+	AnimationSequence,
+	LegPart,
+	PartPose,
+} from '../../types/animation.type.js';
 
 // Heel and toe contacts from the native sole, expressed in pose translation units.
 const NATIVE_UNIT = PART_SCALE / TRANSLATE_SCALE;

@@ -18,15 +18,9 @@ export type EasingFunction = (t: number) => number;
 
 export type Matrix = [number, number, number, number, number, number];
 
-export type AnimationPart =
-	| 'body'
-	| 'head'
-	| 'leftArm'
-	| 'rightArm'
-	| 'leftLeg'
-	| 'rightLeg'
-	| 'tail'
-	| 'fin';
+export type ArmPart = 'leftArm' | 'rightArm';
+export type LegPart = 'leftLeg' | 'rightLeg';
+export type AnimationPart = 'body' | 'head' | ArmPart | LegPart | 'tail' | 'fin';
 
 export type PartPose = {
 	rotate?: number;

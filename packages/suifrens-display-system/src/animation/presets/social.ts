@@ -6,9 +6,10 @@ import type {
 	AnimationPresetCatalogue,
 	AnimationSequence,
 	AnimationTrack,
+	ArmPart,
 	PartPose,
 } from '../../types/animation.type.js';
-import { type ArmPart, armTrack, type Beat, palm, track } from './track.ts';
+import { armTrack, type Beat, palm, track } from './track.ts';
 
 type Timing = { name: string; duration: number };
 type Rotations = { part: AnimationPart; duration: number; degrees: Array<number> };

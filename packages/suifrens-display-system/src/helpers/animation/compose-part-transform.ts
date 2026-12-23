@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AnimationPart, Matrix, PartPose } from '../../types/animation.type.js';
+import type { AnimationPart, ArmPart, Matrix, PartPose } from '../../types/animation.type.js';
 import {
 	IDENTITY_MATRIX,
 	matrixToString,
@@ -17,7 +17,7 @@ import { ANIMATION_PART_PIVOTS, ARM_SHOULDER, partAncestors, TRANSLATE_SCALE } f
 const ARM_GRIP = { x: 33.7, y: 133.5 };
 
 // Reflects an arm across its shoulder-to-grip axis.
-function armRollTransform(part: 'leftArm' | 'rightArm'): Matrix {
+function armRollTransform(part: ArmPart): Matrix {
 	const { x, y } = ANIMATION_PART_PIVOTS[part];
 	const dx = (ARM_GRIP.x - ARM_SHOULDER.x) * (part === 'leftArm' ? 1 : -1);
 	const dy = ARM_GRIP.y - ARM_SHOULDER.y;

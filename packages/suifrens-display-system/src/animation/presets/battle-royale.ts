@@ -6,10 +6,11 @@ import type {
 	AnimationSequence,
 	AnimationTrack,
 	EasingName,
+	LegPart,
 	PartPose,
 } from '../../types/animation.type.js';
 import { defineStride, footPose, pivotFoot, relativeFoot } from './gait.ts';
-import { armTrack, type LegPart, palm, shift, track } from './track.ts';
+import { armTrack, palm, shift, track } from './track.ts';
 
 const RUN_SEQUENCE = defineStride({
 	name: 'run',

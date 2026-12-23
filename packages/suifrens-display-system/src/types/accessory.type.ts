@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { JSX } from 'react';
-import type { AnimationPart } from './animation.type.js';
+import type { AnimationPart, LegPart } from './animation.type.js';
 import type { RunnerKitOptions } from './runner-kit.type.js';
 import type { SoccerTeamCountryCode, SoccerTeamKit, SoccerTeamSide } from './soccer-kit.type.js';
 import type { SuiFrenSpecies } from './suifren.type.js';
 
-export type AccessoryAssetVariant = 'default' | 'body' | 'left' | 'right' | 'leftLeg' | 'rightLeg';
+export type AccessoryAssetVariant = 'default' | 'body' | 'left' | 'right' | LegPart;
 
 export type AccessoryPlacement = {
 	x?: number;

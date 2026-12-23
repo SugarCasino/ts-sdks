@@ -4,12 +4,11 @@
 import type {
 	AnimationPart,
 	AnimationTrack,
+	ArmPart,
 	EasingName,
 	PartPose,
 } from '../../types/animation.type.js';
 
-export type ArmPart = 'leftArm' | 'rightArm';
-export type LegPart = 'leftLeg' | 'rightLeg';
 export type Beat = readonly [at: number, pose: PartPose | number, ease?: EasingName | undefined];
 
 export function track(part: AnimationPart, ...beats: Array<Beat>): AnimationTrack {

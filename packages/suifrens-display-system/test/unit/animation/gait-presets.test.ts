@@ -6,9 +6,10 @@ import { getPresetDurationMs, getPresetSequence } from '../../../src/animation/p
 import { composePartTransform } from '../../../src/helpers/animation/compose-part-transform.js';
 import { PART_BASE_TRANSFORMS } from '../../../src/helpers/animation/parts.js';
 import { interpolateSequencePoses } from '../../../src/helpers/animation/pose-interpolation.js';
+import type { LegPart } from '../../../src/types/animation.type.js';
 import { parseMatrix } from '../../../src/utils/matrix.js';
 
-function step(name: string, part: 'leftLeg' | 'rightLeg', phase: number) {
+function step(name: string, part: LegPart, phase: number) {
 	const sequence = getPresetSequence(name)!;
 	const pose = interpolateSequencePoses(sequence, sequence.duration * phase);
 	const base = PART_BASE_TRANSFORMS[part];

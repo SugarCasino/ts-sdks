@@ -5,10 +5,12 @@ import type {
 	AnimationPresetCatalogue,
 	AnimationSequence,
 	AnimationTrack,
+	ArmPart,
+	LegPart,
 } from '../../types/animation.type.js';
 import { combineSequences } from './combine-sequences.ts';
 import { defineStride, footPose, type GaitProfile } from './gait.ts';
-import { type ArmPart, armTrack, type LegPart, palm, shift, track } from './track.ts';
+import { armTrack, palm, shift, track } from './track.ts';
 
 const WALK_PROFILE: GaitProfile = {
 	// Touch down, transfer weight, push off, and clear the ground on the return.
