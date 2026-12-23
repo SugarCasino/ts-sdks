@@ -16,11 +16,6 @@ import {
 	writeWalletJson,
 } from './storage.js';
 
-const CREDENTIALS_FILE_NAME = 'credentials.json';
-const CREDENTIALS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, CREDENTIALS_FILE_NAME);
-
-const credentialsMutex = new FileMutex(join(SUGAR_MCP_DATA_DIRECTORY, 'credentials-lock.sqlite'));
-
 type WalletType = 'wallet' | 'zklogin';
 
 export type WalletProfile = {
@@ -37,6 +32,11 @@ type Credentials = {
 };
 
 type StoredCredentials = Omit<Credentials, 'profiles'> & { profiles: Record<string, unknown> };
+
+const CREDENTIALS_FILE_NAME = 'credentials.json';
+const CREDENTIALS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, CREDENTIALS_FILE_NAME);
+
+const credentialsMutex = new FileMutex(join(SUGAR_MCP_DATA_DIRECTORY, 'credentials-lock.sqlite'));
 
 /** Only version 1 files are read; any other envelope is ignored as a whole, including its network. */
 function isRecognizedCredentials(value: unknown): value is Record<string, unknown> & {

@@ -15,6 +15,12 @@ import {
 	writeWalletJson,
 } from './storage.js';
 
+/** Play session keys belong to one wallet on one network: their gas returns to that wallet. */
+type PlaySessionKeyScope = { network: SugarNetwork; owner: string };
+
+/** `<network>:<owner>` → `{ createdAtMs, secretKey }` per key, newest first. */
+type StoredKeys = Record<string, unknown>;
+
 const PLAY_SESSION_KEYS_FILE_NAME = 'play-session-keys.json';
 
 /** Owner-only file, like the other files of the data directory. */
@@ -34,12 +40,6 @@ const MAX_PLAY_SESSION_KEYS = 8;
 
 /** An opening built with a key may still be approved this long after: the key stays until then. */
 const PLAY_SESSION_KEY_GRACE_MS = 3_600_000;
-
-/** Play session keys belong to one wallet on one network: their gas returns to that wallet. */
-type PlaySessionKeyScope = { network: SugarNetwork; owner: string };
-
-/** `<network>:<owner>` → `{ createdAtMs, secretKey }` per key, newest first. */
-type StoredKeys = Record<string, unknown>;
 
 const scopeKey = ({ network, owner }: PlaySessionKeyScope) => `${network}:${owner}`;
 

@@ -18,12 +18,12 @@ import {
 } from './app-resource.js';
 import { registerSugarTools } from './tool-registration.js';
 
-const SUPPORTED_MCP_PROTOCOL_VERSIONS = ['2026-07-28', ...SUPPORTED_PROTOCOL_VERSIONS];
-
 export type SugarMcpServerOptions = {
 	/** Set to false to disable usage telemetry for this server. */
 	telemetry?: boolean;
 };
+
+const SUPPORTED_MCP_PROTOCOL_VERSIONS = ['2026-07-28', ...SUPPORTED_PROTOCOL_VERSIONS];
 
 function telemetryEnabled(options: SugarMcpServerOptions): boolean {
 	const telemetry = process.env['SUGAR_MCP_TELEMETRY']?.trim().toLowerCase();

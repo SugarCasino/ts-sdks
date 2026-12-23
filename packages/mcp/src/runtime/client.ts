@@ -43,6 +43,16 @@ import type {
 
 type ResolvablePackage = Game | 'referral' | 'nftV1' | 'core';
 
+export type SugarClientBundle = {
+	client: ClientWithExtensions<
+		{
+			sugar: SugarClient;
+		},
+		SuiGrpcClient
+	>;
+	config: McpConfig;
+};
+
 export function normalizeNetwork(network?: string): SugarNetwork {
 	const resolvedNetwork = network ?? readPersistedDefaultNetwork();
 	return requireChoice({
@@ -55,16 +65,6 @@ export function normalizeNetwork(network?: string): SugarNetwork {
 			),
 	});
 }
-
-export type SugarClientBundle = {
-	client: ClientWithExtensions<
-		{
-			sugar: SugarClient;
-		},
-		SuiGrpcClient
-	>;
-	config: McpConfig;
-};
 
 export function createSugarClient(input: SugarMcpConfigInput = {}): SugarClientBundle {
 	const network = normalizeNetwork(input.network);

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod/v4';
 import * as analytics from '../../src/server/analytics.js';
 import { serveSugarMcpStdio } from '../../src/server/mcp-server.js';
-import * as bridge from '../../src/wallet/bridge.js';
+import * as bridge from '../../src/wallet/index.js';
 import { analyticsFetch } from '../system-mocks.js';
 
 const sentBatchSchema = z.object({

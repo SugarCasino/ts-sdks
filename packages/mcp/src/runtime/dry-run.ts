@@ -1,6 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { SuiClientTypes } from '@mysten/sui/client';
 import type { SuiGrpcClient } from '@mysten/sui/grpc';
 import {
 	isValidStructTag,
@@ -24,6 +25,8 @@ import type {
 	RawDryRunResult,
 	TransactionSummaryFormattingContext,
 } from './types.js';
+
+type SugarEventPackages = { packageIds: Array<string>; unresolved: Array<string> };
 
 /**
  * Each standard game's witness, the type argument of its
@@ -49,8 +52,6 @@ const SUGAR_EVENT_TYPES: ReadonlyArray<string> = [
 		(event) => `${sugarMvrName('pvp-coinflip')}::pvp_coinflip::${event}`,
 	),
 ];
-
-type SugarEventPackages = { packageIds: Array<string>; unresolved: Array<string> };
 
 const sugarEventPackages = new Map<SugarNetwork, Promise<SugarEventPackages>>();
 
@@ -251,31 +252,12 @@ function summarizeDryRunEvent({
 	decimals,
 	packageIds,
 }: {
-	event: unknown;
+	event: SuiClientTypes.Event;
 	decimals?: number | undefined;
 	packageIds?: ReadonlyArray<string> | undefined;
 }): DryRunEventSummary | null {
-	if (!isRecord(event)) {
-		return null;
-	}
-
-	const eventType =
-		typeof event['eventType'] === 'string'
-			? event['eventType']
-			: typeof event['type'] === 'string'
-				? event['type']
-				: 'unknown';
-	const baseSummary = {
-		type: eventType,
-	};
-	const module =
-		typeof event['module'] === 'string'
-			? event['module']
-			: eventType.includes('::core::')
-				? 'core'
-				: eventType.includes('::pvp_coinflip::')
-					? 'pvp_coinflip'
-					: '';
+	const { eventType, module, bcs, json } = event;
+	const baseSummary = { type: eventType };
 	const betResult = parseBetResultGame(eventType);
 	const envelope = { eventType, module: betResult?.game ?? module };
 	const options = { packageIds };
@@ -292,9 +274,9 @@ function summarizeDryRunEvent({
 	) {
 		return null;
 	}
-	if (envelope.module && event['bcs'] instanceof Uint8Array) {
+	if (envelope.module) {
 		try {
-			const sugarEvent = parseSugarEvent({ ...envelope, bcs: event['bcs'] }, options);
+			const sugarEvent = parseSugarEvent({ ...envelope, bcs }, options);
 			if (sugarEvent) {
 				const data = sugarEvent.event.data;
 				const details = 'gameDetails' in sugarEvent ? sugarEvent.gameDetails : undefined;
@@ -316,12 +298,7 @@ function summarizeDryRunEvent({
 		}
 	}
 
-	const json = isRecord(event['json'])
-		? event['json']
-		: isRecord(event['parsedJson'])
-			? event['parsedJson']
-			: null;
-	if (!json) {
+	if (json == null) {
 		return null;
 	}
 

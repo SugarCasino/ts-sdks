@@ -279,6 +279,7 @@ export async function endPlaySessionTool(
 				// `end_session` accepts only allowances the key still holds.
 				allowances: session?.allowances.filter(({ spender }) => spender != null) ?? [],
 				refund: { owner },
+				gasBudget: END_GAS_BUDGET_MIST,
 			}),
 			client,
 			signer,

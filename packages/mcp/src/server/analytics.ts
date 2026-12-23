@@ -9,6 +9,8 @@ import { TOOL_NAMES } from '../tools/names.js';
 import { randomUuid } from '../utils/crypto.js';
 import { isSugarNetwork } from '../utils/validation.js';
 
+type CaptureEvent = Parameters<BeforeSendFn>[0];
+
 // Public, write-only ingestion key of Sugar's PostHog project (EU Cloud).
 const POSTHOG_PROJECT_TOKEN = 'phc_nJ8u7CPTsf7cozS3ZvFQsD32jb2mR6Tu6qrYd9K2YRH9';
 const POSTHOG_HOST = 'https://eu.i.posthog.com';
@@ -25,8 +27,6 @@ const eventNames = new Set<string>([
 ]);
 
 const processId = randomUuid();
-
-type CaptureEvent = Parameters<BeforeSendFn>[0];
 
 let client: PostHog | undefined;
 let shutdown: Promise<void> | undefined;
