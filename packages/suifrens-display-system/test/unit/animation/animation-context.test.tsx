@@ -208,6 +208,7 @@ describe('Animation context', () => {
 		expect(applied.mock.lastCall?.[0]).toBeNull();
 		await view.render(
 			<svg>
+				{/* @ts-expect-error -- Untyped callers can still pass an unknown name. */}
 				<AnimationProvider animation={{ preset: 'unknown' }}>{null}</AnimationProvider>
 			</svg>,
 		);

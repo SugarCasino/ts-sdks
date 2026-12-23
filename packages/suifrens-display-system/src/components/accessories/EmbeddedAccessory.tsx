@@ -39,12 +39,12 @@ export function EmbeddedAccessory(props: AccessoryRendererProps) {
 				viewport={renderOptions.viewport}
 				placement={renderOptions.placement?.[species]}
 				fallbackPart={fallbackPart}
-				skipArmRoll={type === 'object'}
+				heldObject={type === 'object'}
 			/>
 		);
 	}
 	return (
-		<AnimatedAccessory fallbackPart={fallbackPart} skipArmRoll={type === 'object'}>
+		<AnimatedAccessory fallbackPart={fallbackPart} heldObject={type === 'object'}>
 			<SvgAccessory
 				assetSrc={assetSrc}
 				viewport={getAccessoryViewport(accessory)}

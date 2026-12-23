@@ -15,7 +15,7 @@ function pointOn([a, b, c, d, x, y]: Matrix, localX: number, localY: number) {
 
 describe('strike presets', () => {
 	it('moves the turned right fist forward through impact with a limited shoulder offset', () => {
-		const punch = getPresetSequence('punch')!;
+		const punch = getPresetSequence('punch');
 		const posesBefore = interpolateSequencePoses({ sequence: punch, time: 145 });
 		const posesAtImpact = interpolateSequencePoses({ sequence: punch, time: 210 });
 		expect(posesBefore.get('rightArm')?.armRoll).toBe(true);
@@ -45,7 +45,7 @@ describe('strike presets', () => {
 	});
 
 	it('rocks the rear leg onto the toe, steps through, then returns to rest', () => {
-		const kick = getPresetSequence('kick')!;
+		const kick = getPresetSequence('kick');
 		const at = (ms: number) =>
 			parseMatrix(
 				composePartTransform({
@@ -69,7 +69,7 @@ describe('strike presets', () => {
 	});
 
 	it('anchors the strike at the hip as the body moves forward', () => {
-		const kick = getPresetSequence('kick')!;
+		const kick = getPresetSequence('kick');
 		const impact = interpolateSequencePoses({ sequence: kick, time: kick.duration / 2 });
 		const foot = parseMatrix(
 			composePartTransform({

@@ -8,13 +8,17 @@ import { loadDeferredPresetSequence } from '../../../src/animation/presets/resol
 import { SOCIAL_PRESETS } from '../../../src/animation/presets/social.js';
 import { interpolateSequencePoses } from '../../../src/helpers/animation/pose-interpolation.js';
 
+function isSocialPreset(name: string): name is keyof typeof SOCIAL_PRESETS {
+	return name in SOCIAL_PRESETS;
+}
+
 describe('shared social presets', () => {
-	it.each(Object.entries(SOCIAL_PRESETS))(
+	it.each(Object.keys(SOCIAL_PRESETS).filter((name) => isSocialPreset(name)))(
 		'resolves %s for lookups and playback',
-		async (name, sequence) => {
-			expect(getPresetSequence(name)).toBe(sequence);
+		async (name) => {
+			expect(getPresetSequence(name)).toBe(SOCIAL_PRESETS[name]);
 			// The deferred import may run in a different module instance from the test.
-			expect(await loadDeferredPresetSequence(name)).toEqual(sequence);
+			expect(await loadDeferredPresetSequence(name)).toEqual(SOCIAL_PRESETS[name]);
 		},
 	);
 
@@ -67,7 +71,7 @@ describe('shared social presets', () => {
 	});
 
 	it('keeps the right shoulder planted and gestures away from the torso during celebrate', () => {
-		const celebrate = getPresetSequence('celebrate')!;
+		const celebrate = getPresetSequence('celebrate');
 		const peak = interpolateSequencePoses({ sequence: celebrate, time: celebrate.duration * 0.3 });
 		expect(peak.get('rightArm')).toMatchObject({ armRoll: true });
 		expect(peak.get('rightArm')!.rotate).toBeLessThan(-45);
@@ -78,9 +82,9 @@ describe('shared social presets', () => {
 	});
 
 	it('retains the native seated pose throughout a relaxed hold before rising', () => {
-		const relaxed = getPresetSequence('sitRelaxed')!;
-		const sit = getPresetSequence('sit')!;
-		const stand = getPresetSequence('stand')!;
+		const relaxed = getPresetSequence('sitRelaxed');
+		const sit = getPresetSequence('sit');
+		const stand = getPresetSequence('stand');
 		const riseAt = relaxed.duration - stand.duration;
 		const seated = interpolateSequencePoses({ sequence: sit, time: sit.duration });
 		expect(interpolateSequencePoses({ sequence: stand, time: 0 })).toEqual(seated);

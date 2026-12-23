@@ -39,20 +39,14 @@ function useResolvedAnimationConfig(
 	animation: AnimationConfig | null,
 ): AnimationConfig | null | undefined {
 	const presetName = animation && 'preset' in animation ? animation.preset : undefined;
-	const immediateSequence =
-		presetName != null && presetName !== '' ? getCorePresetSequence(presetName) : undefined;
+	const immediateSequence = presetName == null ? undefined : getCorePresetSequence(presetName);
 	const [deferred, setDeferred] = useState<{
 		preset: string;
 		sequence: ReturnType<typeof getCorePresetSequence> | null;
 	} | null>(null);
 
 	useEffect(() => {
-		if (
-			presetName == null ||
-			presetName === '' ||
-			immediateSequence ||
-			!isDeferredPreset(presetName)
-		) {
+		if (presetName == null || immediateSequence || !isDeferredPreset(presetName)) {
 			return;
 		}
 

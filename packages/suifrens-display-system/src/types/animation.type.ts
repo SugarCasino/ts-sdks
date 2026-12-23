@@ -1,10 +1,13 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { AnimationPresetName } from '../animation/presets/index.js';
+
 export type AnimationRegistration = {
 	element: SVGGraphicsElement;
 	baseTransform: string | undefined;
-	skipArmRoll: boolean;
+	/** Held objects follow the arm but never turn over with the palm. */
+	heldObject: boolean;
 	lastTransform?: string;
 };
 
@@ -93,13 +96,13 @@ export type AnimationConfig =
 			preset?: never;
 	  })
 	| (AnimationBaseConfig & {
-			preset: string;
+			preset: AnimationPresetName;
 			sequence?: never;
 	  });
 
 export type AnimationTarget = Pick<
 	AnimationRegistration,
-	'element' | 'baseTransform' | 'skipArmRoll'
+	'element' | 'baseTransform' | 'heldObject'
 > & {
 	part: AnimationPart;
 };

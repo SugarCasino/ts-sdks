@@ -57,21 +57,21 @@ type PartTransform = {
 	part: AnimationPart;
 	baseTransform: string | undefined;
 	poses: ReadonlyMap<AnimationPart, PartPose>;
-	skipArmRoll?: boolean;
+	heldObject?: boolean;
 };
 
 export function composePartTransform({
 	part,
 	baseTransform,
 	poses,
-	skipArmRoll = false,
+	heldObject = false,
 }: PartTransform): string {
 	let composed = parseMatrix(baseTransform) ?? IDENTITY_MATRIX;
 	for (const current of [part, ...partAncestors(part)]) {
 		const pose = poses.get(current);
 		if (pose) {
 			const armRoll = ARM_ROLL_TRANSFORMS[current];
-			if (!skipArmRoll && pose.armRoll === true && armRoll) {
+			if (!heldObject && pose.armRoll === true && armRoll) {
 				composed = multiplyMatrix(armRoll, composed);
 			}
 			composed = applyPose(composed, pose, ANIMATION_PART_PIVOTS[current]);

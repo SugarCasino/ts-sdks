@@ -3,15 +3,15 @@
 
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runDuelScript } from '../../../src/helpers/battle/duel-script.js';
+import { getPresetDurationMs } from '../../../src/animation/presets/index.js';
+import { type PlayPresetOptions, runDuelScript } from '../../../src/helpers/battle/duel-script.js';
 import type { DuelState, DuelStep } from '../../../src/types/battle.type.js';
 
-// Unknown presets have no duration, so only the scripted delays advance time.
 const attack: DuelStep = {
 	type: 'attack',
 	label: 'Punch',
-	attacker: { side: 'left', preset: 'test-attack' },
-	target: { damage: 3, preset: 'test-hit', delayMs: 40 },
+	attacker: { side: 'left', preset: 'punch' },
+	target: { damage: 3, preset: 'hit', delayMs: 40 },
 	afterMs: 10,
 };
 
@@ -23,7 +23,7 @@ function createActions() {
 		expression: 'happy',
 		baseExpression: 'happy',
 		status: 'alive' as const,
-		animation: { preset: 'idle' },
+		animation: { preset: 'idle' as const },
 	};
 	const state: DuelState = {
 		left: { ...fighter },
@@ -38,7 +38,7 @@ function createActions() {
 			setPhase: (phase: string) => calls.push(`phase ${phase}`),
 			setExpression: (side: string, expression: string) =>
 				calls.push(`expression ${side} ${expression}`),
-			playPreset: (side: string, preset: string) => calls.push(`play ${side} ${preset}`),
+			playPreset: ({ side, preset }: PlayPresetOptions) => calls.push(`play ${side} ${preset}`),
 			idle: (side: string) => calls.push(`idle ${side}`),
 			applyDamage: (side: string, amount: number) => calls.push(`damage ${side} ${amount}`),
 			markDead: (side: string) => calls.push(`dead ${side}`),
@@ -56,10 +56,16 @@ describe('runDuelScript', () => {
 		const { calls, actions } = createActions();
 		const run = runDuelScript({ steps: [attack], actions, signal: new AbortController().signal });
 
-		expect(calls).toEqual(['phase Punch', 'play left test-attack']);
+		expect(calls).toEqual(['phase Punch', 'play left punch']);
 		await vi.advanceTimersByTimeAsync(40);
-		expect(calls.slice(2)).toEqual(['play right test-hit', 'damage right 3']);
-		await vi.advanceTimersByTimeAsync(10);
+		expect(calls.slice(2)).toEqual(['play right hit', 'damage right 3']);
+		const animationsLeft = Math.max(
+			getPresetDurationMs('punch')! - 40,
+			getPresetDurationMs('hit')!,
+		);
+		await vi.advanceTimersByTimeAsync(animationsLeft + 9);
+		expect(calls).toHaveLength(4);
+		await vi.advanceTimersByTimeAsync(1);
 		await run;
 		expect(calls.slice(4)).toEqual([
 			'idle left',

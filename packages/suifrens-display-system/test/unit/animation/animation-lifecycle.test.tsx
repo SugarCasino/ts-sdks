@@ -370,8 +370,8 @@ describe('accessory playback lifecycle', () => {
 		const store = register.mock.contexts[0];
 		expect.assert(store instanceof AnimationStore);
 		const leftArmTargets = store.getAnimationTargets().filter(({ part }) => part === 'leftArm');
-		const held = leftArmTargets.find(({ skipArmRoll }) => skipArmRoll);
-		const arm = leftArmTargets.find(({ skipArmRoll }) => !skipArmRoll);
+		const held = leftArmTargets.find(({ heldObject }) => heldObject);
+		const arm = leftArmTargets.find(({ heldObject }) => !heldObject);
 		expect.assert(held != null);
 		expect.assert(arm != null);
 		expect(held.element.querySelector(markup)).not.toBeNull();
@@ -571,7 +571,7 @@ describe('AnimationController transitions', () => {
 });
 
 describe('AnimationController reset', () => {
-	it.each([null, { preset: 'unresolved' }])(
+	it.each([null, { preset: 'wave' as const }])(
 		'clears active poses and settles playback for %j',
 		(config) => {
 			const store = new AnimationStore();

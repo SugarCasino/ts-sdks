@@ -59,7 +59,7 @@ For ordinary accessories, set `renderOptions.assetSrc` to replace the catalogue 
 
 To adjust the framing in either renderer, set `renderOptions.viewport` in the character's SVG coordinates, for example `{ x: -100, y: 0, width: 3200, height: 3000 }`. Leave it unset to use the accessory's default framing. For a crown in the `crowns` category with a VIP catalogue name, the default framing includes the padding around the artwork, even with your own `assetSrc`.
 
-Pass either a built-in `preset` or your own `sequence`. Core presets play immediately; other catalogues load the first time you use one of their presets. To check a preset name in TypeScript, import `AnimationPresetName` from `/animation` and write `const preset = 'walk' satisfies AnimationPresetName`. The type and the synchronous helpers in `/animation` cover the full catalogue.
+Pass either a built-in `preset` or your own `sequence`. Core presets play immediately; other catalogues load the first time you use one of their presets. TypeScript checks preset names. Use the `AnimationPresetName` type from `/animation` for names kept in your own variables. The type and the synchronous helpers in `/animation` cover the full catalogue.
 
 This capy walks on a loop:
 

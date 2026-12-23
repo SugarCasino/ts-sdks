@@ -152,7 +152,7 @@ describe('animation part attributes', () => {
 			const props = {
 				attributes,
 				gesture,
-				animation: { preset: 'idle', playState: 'paused' as const },
+				animation: { preset: 'idle', playState: 'paused' } as const,
 			};
 			await view.render(
 				<>

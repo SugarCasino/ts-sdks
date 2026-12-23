@@ -135,7 +135,7 @@ describe('SuiFren image view', () => {
 		expect(projectedShadow()).toBeUndefined();
 	});
 
-	it.each(['death', 'death2', 'death3'])(
+	it.each(['death', 'death2', 'death3'] as const)(
 		'%s uses a projected shadow after resolving the preset',
 		async (preset) => {
 			view = createTestRoot();

@@ -3,7 +3,7 @@
 
 import { useId } from 'react';
 import { UNSAFE_ID_CHARACTER_PATTERN } from '../../constants/patterns.js';
-import { RUNNER_ACCESSORY_NAMES } from '../../constants/runner-kit.js';
+import { RUNNER_ACCESSORY_TYPES } from '../../constants/runner-kit.js';
 import { KIT_TEMPLATES } from '../../generated/accessory-assets/kit-templates.js';
 import {
 	applyValues,
@@ -35,7 +35,7 @@ export function KitArtwork({
 		return null;
 	}
 	const options = renderOptions.kit;
-	if (RUNNER_ACCESSORY_NAMES.has(name)) {
+	if (RUNNER_ACCESSORY_TYPES.has(name)) {
 		const kit = resolveRunnerKit(options?.type === 'runner' ? options : undefined);
 		source = applyValues(layers[species] ?? source, {
 			id,

@@ -2,15 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { getPresetDurationMs, getPresetSequence } from '../../../src/animation/presets/index.js';
+import {
+	type AnimationPresetName,
+	getPresetDurationMs,
+	getPresetSequence,
+} from '../../../src/animation/presets/index.js';
 import { composePartTransform } from '../../../src/helpers/animation/compose-part-transform.js';
 import { PART_BASE_TRANSFORMS } from '../../../src/helpers/animation/parts.js';
 import { interpolateSequencePoses } from '../../../src/helpers/animation/pose-interpolation.js';
 import type { LegPart } from '../../../src/types/animation.type.js';
 import { parseMatrix } from '../../../src/utils/matrix.js';
 
-function step(name: string, part: LegPart, phase: number) {
-	const sequence = getPresetSequence(name)!;
+function step(name: AnimationPresetName, part: LegPart, phase: number) {
+	const sequence = getPresetSequence(name);
 	const pose = interpolateSequencePoses({ sequence, time: sequence.duration * phase });
 	const base = PART_BASE_TRANSFORMS[part];
 	const [a, b, c, d, e, f] = parseMatrix(
@@ -46,7 +50,7 @@ describe('shared gait presets', () => {
 		},
 	);
 	it('uses the walking contacts with a stationary torso in the reduced walk', () => {
-		expect(getPresetSequence('walkLite')!.tracks.map(({ part }) => part)).toEqual([
+		expect(getPresetSequence('walkLite').tracks.map(({ part }) => part)).toEqual([
 			'leftLeg',
 			'rightLeg',
 			'head',
@@ -59,7 +63,7 @@ describe('shared gait presets', () => {
 		}
 	});
 	it('changes the cadence of the entire sprint and clears the floor between strides', () => {
-		const sprint = getPresetSequence('sprint')!;
+		const sprint = getPresetSequence('sprint');
 		expect(sprint.tracks.map(({ part }) => part)).toEqual(
 			expect.arrayContaining(['body', 'head', 'leftLeg', 'rightLeg', 'leftArm', 'rightArm']),
 		);
