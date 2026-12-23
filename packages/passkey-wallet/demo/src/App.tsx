@@ -8,6 +8,8 @@ import { verifyPersonalMessageSignature, verifyTransactionSignature } from '@mys
 import { useState } from 'react';
 import { createPasskeyWallet, isPasskeyWallet } from '@sugarcasino/passkey-wallet';
 
+type Status = { pending: string } | { result: string } | { error: string } | null;
+
 const EXPLORER_URL = 'https://suiscan.xyz/testnet';
 
 /**
@@ -19,8 +21,6 @@ function selfTransfer(address: string) {
 	transaction.transferObjects([transaction.coin({ balance: 1 })], address);
 	return transaction;
 }
-
-type Status = { pending: string } | { result: string } | { error: string } | null;
 
 export function App() {
 	const dAppKit = useDAppKit();

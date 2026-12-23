@@ -30,6 +30,7 @@ import {
 	passkeyWalletInitializer,
 	type PasskeyWalletOptions,
 } from '../src/index.js';
+import { WebAuthnProvider } from '../src/provider.js';
 import { PasskeyWallet } from '../src/wallet/wallet.js';
 
 const RP_ID = 'example.test';
@@ -565,6 +566,20 @@ describe('dApp Kit integration', () => {
 
 		expect(isPasskeyWallet(other)).toBe(false);
 		await expect(createPasskeyWallet(other)).rejects.toThrow('Other is not a passkey wallet.');
+		await expect(createPasskeyWallet(getOrCreateUiWalletForStandardWallet(other))).rejects.toThrow(
+			'Other is not a passkey wallet.',
+		);
+	});
+});
+
+describe('WebAuthnProvider', () => {
+	it('gives the credential ID only once a passkey was picked', async () => {
+		const provider = new WebAuthnProvider({ rpId: RP_ID, rpName: 'Example', timeoutMs: 1000 });
+		expect(() => provider.credentialId).toThrow('No passkey was created or picked yet.');
+
+		await provider.get(new Uint8Array(32));
+
+		expect(provider.credentialId).toEqual(authenticator.credentialId);
 	});
 });
 

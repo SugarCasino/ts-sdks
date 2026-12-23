@@ -34,8 +34,12 @@ export class WebAuthnProvider implements PasskeyProvider {
 		this.#credentialId = credentialId;
 	}
 
-	/** The passkey the user created or picked, once known. */
-	get credentialId(): Uint8Array<ArrayBuffer> | undefined {
+	/** The passkey the user created or picked. Throws before that. */
+	get credentialId(): Uint8Array<ArrayBuffer> {
+		if (this.#credentialId == null) {
+			throw new Error('No passkey was created or picked yet.');
+		}
+
 		return this.#credentialId;
 	}
 

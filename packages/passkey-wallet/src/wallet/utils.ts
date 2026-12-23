@@ -11,9 +11,6 @@ import {
 } from './features.js';
 import type { PasskeyWallet } from './wallet.js';
 
-/** Features the passkey wallet adds to the Wallet Standard. */
-type PasskeyWalletFeatures = PasskeyWalletCreateFeature;
-
 /** Whether a wallet, such as one from dApp Kit's `useWallets()`, is a passkey wallet. */
 export function isPasskeyWallet(wallet: UiWallet): boolean;
 export function isPasskeyWallet(wallet: Wallet): wallet is PasskeyWallet;
@@ -32,20 +29,22 @@ export async function createPasskeyWallet(
 	wallet: Wallet | UiWallet,
 	options?: CreatePasskeyWalletOptions,
 ): Promise<PasskeyWalletCreateOutput> {
-	return getFeature(wallet, PasskeyWalletCreate).create(options);
+	return getCreateFeature(wallet).create(options);
 }
 
-function getFeature<TName extends keyof PasskeyWalletFeatures>(
+function getCreateFeature(
 	wallet: Wallet | UiWallet,
-	name: TName,
-): PasskeyWalletFeatures[TName] {
+): PasskeyWalletCreateFeature[typeof PasskeyWalletCreate] {
 	if (!isWalletHandle(wallet)) {
 		if (isPasskeyWallet(wallet)) {
-			return wallet.features[name];
+			return wallet.features[PasskeyWalletCreate];
 		}
 	} else if (isPasskeyWallet(wallet)) {
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- getWalletFeature returns unknown; isPasskeyWallet checked the wallet.
-		return getWalletFeature(wallet, name) as PasskeyWalletFeatures[TName];
+		return getWalletFeature(
+			wallet,
+			PasskeyWalletCreate,
+		) as PasskeyWalletCreateFeature[typeof PasskeyWalletCreate];
 	}
 
 	throw new Error(`${wallet.name} is not a passkey wallet.`);

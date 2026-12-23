@@ -184,8 +184,8 @@ export class PasskeyWallet implements Wallet {
 	#create: PasskeyWalletCreateMethod = async ({ label } = {}) => {
 		const provider = new WebAuthnProvider(this.#webauthn, { label });
 		const signer = await PasskeyKeypair.getPasskeyInstance(provider);
-		this.#setState(toWalletState(signer.getPublicKey().toRawBytes(), provider.credentialId!));
-		return { accounts: this.accounts, credentialId: toBase64(provider.credentialId!) };
+		this.#setState(toWalletState(signer.getPublicKey().toRawBytes(), provider.credentialId));
+		return { accounts: this.accounts, credentialId: toBase64(provider.credentialId) };
 	};
 
 	#connect: StandardConnectMethod = async (input) => {
@@ -346,7 +346,7 @@ export class PasskeyWallet implements Wallet {
 			prompt.signing = this.#signAndRecover(provider, message);
 			const signed = await prompt.signing;
 			return {
-				credentialId: toBase64(provider.credentialId!),
+				credentialId: toBase64(provider.credentialId),
 				candidates: signed.map(({ address, signature }) => ({ address, signature })),
 			};
 		};
@@ -365,7 +365,7 @@ export class PasskeyWallet implements Wallet {
 				await PasskeyKeypair.signAndRecover(provider, randomChallenge()),
 			);
 
-		return toWalletState(publicKey.toRawBytes(), provider.credentialId!);
+		return toWalletState(publicKey.toRawBytes(), provider.credentialId);
 	}
 
 	/**
