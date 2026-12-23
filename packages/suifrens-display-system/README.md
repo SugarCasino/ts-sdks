@@ -91,7 +91,7 @@ The image's `shadow` prop shows a ground shadow. The optional `shadow` field of 
 | `'projected'` | The shadow projects the body's transformations onto the ground, following horizontal motion and rotation. Used by the three death presets. |
 | `'airborne'` | The shadow stays on the ground and shrinks and fades as the body moves above its resting height (negative body translation on the y-axis). Used by `jump`, `walkJumpSit`, `celebrate` and `jackpot`. |
 
-Each animated group in the rendered SVG is named with `data-suifren-animation-part` (`body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`, `tail` or `fin`). Equipping or replacing an accessory during playback synchronizes its limbs with the current pose. Switching between head and full detail or replacing the microphone arm also preserves playback time. When the last animation registration for a part is removed, its SVG element returns to its original transform. If React Strict Mode reattaches the same element, playback applies the current pose from that original transform.
+Each animated group in the rendered SVG is named with `data-suifren-animation-part` (`body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`, `tail` or `fin`). `ANIMATION_PART_PIVOTS` from `/animation` gives the point each part rotates around, in SVG units of the full-detail canvas. Equipping or replacing an accessory during playback synchronizes its limbs with the current pose. Switching between head and full detail or replacing the microphone arm also preserves playback time. When the last animation registration for a part is removed, its SVG element returns to its original transform. If React Strict Mode reattaches the same element, playback applies the current pose from that original transform.
 
 Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Both browser and frame-based playback resume from the paused position. Switching sequences during playback blends from the visible pose over 140 ms by default. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
 
@@ -102,7 +102,7 @@ Omit `animation` or pass `null` for a static image. Animations play once at thei
 | `@sugarcasino/suifrens-display-system` | External SVG image renderer and image props |
 | `@sugarcasino/suifrens-display-system/embed` | `SuiFrenImage` for embedded SVG accessories |
 | `@sugarcasino/suifrens-display-system/accessories` | Accessory catalogue, slot lookup and VIP crowns |
-| `@sugarcasino/suifrens-display-system/animation` | Preset lookup, pose sampling, duration, playback normalization, `clamp`, `nowMs` and animation types |
+| `@sugarcasino/suifrens-display-system/animation` | Preset lookup, pose sampling, duration, playback normalization, part pivots, `clamp`, `nowMs` and animation types |
 | `@sugarcasino/suifrens-display-system/battle` | Battle sprite, health bar and duel script hook |
 | `@sugarcasino/suifrens-display-system/kits` | Runner and football outfit helpers |
 | `@sugarcasino/suifrens-display-system/colors` | Color palette |

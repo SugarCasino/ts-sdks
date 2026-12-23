@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
+import { ANIMATION_PART_PIVOTS } from '../../../src/animation/index.js';
 import { composePartTransform } from '../../../src/helpers/animation/compose-part-transform.js';
 import type { AnimationPart, PartPose } from '../../../src/types/animation.type.js';
 import { matrixToString, parseMatrix } from '../../../src/utils/matrix.js';
@@ -23,6 +24,17 @@ describe('composePartTransform', () => {
 			expect(b * local.x + d * local.y + f).toBeCloseTo(shoulder.y, 3);
 		}
 	});
+
+	it.each(['body', 'head', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg', 'tail', 'fin'] as const)(
+		'%s turns around its exported pivot',
+		(part) => {
+			const pivot = ANIMATION_PART_PIVOTS[part];
+			const poses = new Map<AnimationPart, PartPose>([[part, { rotate: 90 }]]);
+			const [a, b, c, d, e, f] = parseMatrix(composePartTransform(part, undefined, poses))!;
+			expect(a * pivot.x + c * pivot.y + e).toBeCloseTo(pivot.x, 3);
+			expect(b * pivot.x + d * pivot.y + f).toBeCloseTo(pivot.y, 3);
+		},
+	);
 
 	it.each([
 		['leftArm', 2.9166107177734375, 1002.9],

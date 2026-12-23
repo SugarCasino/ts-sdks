@@ -3,8 +3,10 @@
 
 import type { AnimationPart } from '../../types/animation.type.js';
 
+type PartPivot = Readonly<{ x: number; y: number }>;
+
 type PartDefinition = {
-	pivot: { x: number; y: number };
+	pivot: PartPivot;
 	parent?: AnimationPart;
 };
 
@@ -25,42 +27,34 @@ export const PART_BASE_TRANSFORMS = {
 	fin: `matrix(${PART_SCALE}, 0, 0, ${PART_SCALE}, 1181.8,460.1)`,
 } as const;
 
+/**
+ * Point each animated part rotates and scales around, in SVG units of the full-detail character
+ * canvas.
+ */
+export const ANIMATION_PART_PIVOTS: Readonly<Record<AnimationPart, PartPivot>> = {
+	body: { x: 1100, y: 1720 },
+	// Shared neck joint: lower-left within both head silhouettes, just above the torso.
+	head: { x: 1180, y: 1580 },
+	// Midpoint of the native shoulder seam (local 76.45, 13.65), not the SVG origin.
+	leftArm: { x: 1225.87489, y: 1759.11174 },
+	// Mirrored native shoulder seam; keep raised arms attached to the torso.
+	rightArm: { x: 1657.97511, y: 1759.11174 },
+	leftLeg: { x: 1042.6, y: 1961.9 },
+	rightLeg: { x: 1463.45, y: 1961.9 },
+	// Native tail root (240, 150) overlaps the torso on the right edge of the tail.
+	tail: { x: 1168.13657, y: 2199.14161 },
+	fin: { x: 1008, y: 1486 },
+};
+
 const PART_DEFINITIONS: Record<AnimationPart, PartDefinition> = {
-	body: {
-		pivot: { x: 1100, y: 1720 },
-	},
-	head: {
-		// Shared neck joint: lower-left within both head silhouettes, just above the torso.
-		pivot: { x: 1180, y: 1580 },
-		parent: 'body',
-	},
-	leftArm: {
-		// Midpoint of the native shoulder seam (local 76.45, 13.65), not the SVG origin.
-		pivot: { x: 1225.87489, y: 1759.11174 },
-		parent: 'body',
-	},
-	rightArm: {
-		// Mirrored native shoulder seam; keep raised arms attached to the torso.
-		pivot: { x: 1657.97511, y: 1759.11174 },
-		parent: 'body',
-	},
-	leftLeg: {
-		pivot: { x: 1042.6, y: 1961.9 },
-		parent: 'body',
-	},
-	rightLeg: {
-		pivot: { x: 1463.45, y: 1961.9 },
-		parent: 'body',
-	},
-	tail: {
-		// Native tail root (240, 150) overlaps the torso on the right edge of the tail.
-		pivot: { x: 1168.13657, y: 2199.14161 },
-		parent: 'body',
-	},
-	fin: {
-		pivot: { x: 1008, y: 1486 },
-		parent: 'head',
-	},
+	body: { pivot: ANIMATION_PART_PIVOTS.body },
+	head: { pivot: ANIMATION_PART_PIVOTS.head, parent: 'body' },
+	leftArm: { pivot: ANIMATION_PART_PIVOTS.leftArm, parent: 'body' },
+	rightArm: { pivot: ANIMATION_PART_PIVOTS.rightArm, parent: 'body' },
+	leftLeg: { pivot: ANIMATION_PART_PIVOTS.leftLeg, parent: 'body' },
+	rightLeg: { pivot: ANIMATION_PART_PIVOTS.rightLeg, parent: 'body' },
+	tail: { pivot: ANIMATION_PART_PIVOTS.tail, parent: 'body' },
+	fin: { pivot: ANIMATION_PART_PIVOTS.fin, parent: 'head' },
 };
 
 export function getPartDefinition(part: AnimationPart): PartDefinition {

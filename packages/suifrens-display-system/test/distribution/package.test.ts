@@ -189,7 +189,7 @@ describe('Published SuiFrens package', () => {
 		expect(attributes).not.toHaveProperty('earGeneToEarShape');
 	});
 
-	it('animation exposes playback and timing helpers', async () => {
+	it('animation exposes playback, timing and pivot helpers', async () => {
 		const animation = await import('@sugarcasino/suifrens-display-system/animation');
 		expect(animation.normalizePlayback({ iterations: 'infinite', speed: 0 })).toStrictEqual({
 			iterations: Infinity,
@@ -198,6 +198,7 @@ describe('Published SuiFrens package', () => {
 		});
 		expect(animation.clamp(5, 0, 3)).toBe(3);
 		expect(animation.nowMs()).toBeTypeOf('number');
+		expect(animation.ANIMATION_PART_PIVOTS.leftArm).toStrictEqual({ x: 1225.87489, y: 1759.11174 });
 		const wave = animation.getPresetSequence('wave');
 		expect.assert(wave != null);
 		expect(
