@@ -51,7 +51,7 @@ Both renderers accept the same props. Set `detail="head"` for a portrait and pas
 
 Use `buildRunnerAccessories` from `/kits` to dress either species in a runner kit. The shirt’s color and bib come from the kit options, and each sleeve follows its own arm during animation. Sleeves also follow the foreground arm for `point`, `thumbs_up` and `thumbs_down`.
 
-The object returned by `resolveSoccerTeamKit('GLOBAL')` can be reused as a soccer kit. Custom team codes use one to four uppercase letters or digits, and kit objects need valid colors and a supported pattern.
+The object returned by `resolveSoccerTeamKit({ team: 'GLOBAL' })` can be reused as a soccer kit. Custom team codes use one to four uppercase letters or digits, and kit objects need valid colors and a supported pattern.
 
 `renderOptions.placement` positions an accessory per species in either renderer. For example, `{ bullshark: { x: 40, y: -20 } }` shifts the artwork only on bullsharks. Placement also supports rotation in degrees and uniform scale around `originX` and `originY`, which default to the center of the character canvas.
 
@@ -81,7 +81,7 @@ In scripted duels, `punch`, `kick` and `melee` trigger the hit at the midpoint o
 
 On a `leftArm` or `rightArm` track, set `armRoll: true` on a pose to turn the native hand and arm artwork along the shoulder-to-grip axis. The turn takes effect at that keyframe and keeps both attachment points in place. Sleeves follow the turn. Held objects keep their orientation relative to the arm’s swing.
 
-Use `sampleAnimationSequence(sequence, timeMs)` from `/animation` to recover each part's pose at an authored time, including interpolation between keyframes. Editing a sampled pose leaves the sequence unchanged.
+Use `sampleAnimationSequence({ sequence, time })` from `/animation` to recover each part's pose at an authored time in milliseconds, including interpolation between keyframes. Editing a sampled pose leaves the sequence unchanged.
 
 The image's `shadow` prop shows a ground shadow. The optional `shadow` field of an `AnimationSequence` sets its behavior:
 

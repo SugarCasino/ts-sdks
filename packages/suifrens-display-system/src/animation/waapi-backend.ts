@@ -101,7 +101,7 @@ function buildTargetKeyframes(
 	const frames: Array<Keyframe> = [];
 	let previousArmRoll: boolean | undefined;
 	for (const time of offsets) {
-		const poses = interpolateSequencePoses(sequence, time);
+		const poses = interpolateSequencePoses({ sequence, time });
 		const offset = time / duration;
 		const addFrame = () => {
 			const transform = parseMatrix(

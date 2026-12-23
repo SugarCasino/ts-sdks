@@ -11,7 +11,7 @@ import { parseMatrix } from '../../../src/utils/matrix.js';
 
 function step(name: string, part: LegPart, phase: number) {
 	const sequence = getPresetSequence(name)!;
-	const pose = interpolateSequencePoses(sequence, sequence.duration * phase);
+	const pose = interpolateSequencePoses({ sequence, time: sequence.duration * phase });
 	const base = PART_BASE_TRANSFORMS[part];
 	const [a, b, c, d, e, f] = parseMatrix(
 		composePartTransform({ part, baseTransform: base, poses: pose }),

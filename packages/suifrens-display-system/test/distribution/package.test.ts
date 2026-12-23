@@ -98,8 +98,8 @@ describe('Published SuiFrens package', () => {
 				}
 			}
 		}
-		expect(resolveSoccerTeamKit('FR').code).toBe('FR');
-		expect(resolveSoccerTeamKit({ code: 'BAD', primary: 'invalid' }).code).toBe('US');
+		expect(resolveSoccerTeamKit({ team: 'FR' }).code).toBe('FR');
+		expect(resolveSoccerTeamKit({ team: { code: 'BAD', primary: 'invalid' } }).code).toBe('US');
 	});
 
 	it.each(['@sugarcasino/suifrens-display-system', '@sugarcasino/suifrens-display-system/embed'])(
@@ -203,12 +203,17 @@ describe('Published SuiFrens package', () => {
 		const wave = animation.getPresetSequence('wave');
 		expect.assert(wave != null);
 		expect(
-			animation.sampleAnimationSequence(wave, wave.duration * 0.5).get('leftArm')?.rotate,
+			animation
+				.sampleAnimationSequence({ sequence: wave, time: wave.duration * 0.5 })
+				.get('leftArm')?.rotate,
 		).toBeGreaterThan(50);
-		expect(animation.sampleAnimationSequence(wave, 0).get('leftArm')?.rotate).toBe(0);
-		expect(animation.sampleAnimationSequence(wave, wave.duration + 1).get('leftArm')?.rotate).toBe(
-			0,
-		);
+		expect(
+			animation.sampleAnimationSequence({ sequence: wave, time: 0 }).get('leftArm')?.rotate,
+		).toBe(0);
+		expect(
+			animation.sampleAnimationSequence({ sequence: wave, time: wave.duration + 1 }).get('leftArm')
+				?.rotate,
+		).toBe(0);
 	});
 
 	it('keeps sampled keyframe edits local to the returned pose', async () => {
@@ -227,11 +232,11 @@ describe('Published SuiFrens package', () => {
 				},
 			],
 		};
-		const sample = sampleAnimationSequence(sequence, 0).get('head')!;
+		const sample = sampleAnimationSequence({ sequence, time: 0 }).get('head')!;
 		sample.rotate = 10;
 		sample.translate!.x = 40;
 		sample.scale!.y = 2;
-		expect(sampleAnimationSequence(sequence, 100).get('head')).toEqual({
+		expect(sampleAnimationSequence({ sequence, time: 100 }).get('head')).toEqual({
 			rotate: 5,
 			translate: { x: 2, y: 3 },
 			scale: { x: 1, y: 1 },

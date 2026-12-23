@@ -49,7 +49,7 @@ export function KitArtwork({
 		const soccer = options?.type === 'soccer' ? options : undefined;
 		source = renderSoccerArtwork({
 			source,
-			kit: resolveSoccerTeamKit(soccer?.team ?? soccer?.country, soccer?.side),
+			kit: resolveSoccerTeamKit({ team: soccer?.team ?? soccer?.country, side: soccer?.side }),
 			id,
 		});
 	}

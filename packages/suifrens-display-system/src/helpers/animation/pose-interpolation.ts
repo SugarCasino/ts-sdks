@@ -130,10 +130,13 @@ export function interpolatePose({ keyframes }: AnimationTrack, time: number): Pa
 	);
 }
 
-export function interpolateSequencePoses(
-	sequence: AnimationSequence,
-	time: number,
-): Map<AnimationPart, PartPose> {
+export function interpolateSequencePoses({
+	sequence,
+	time,
+}: {
+	sequence: AnimationSequence;
+	time: number;
+}): Map<AnimationPart, PartPose> {
 	return writeSequencePoses(
 		sequence,
 		clamp(time, 0, sequence.duration),

@@ -16,8 +16,8 @@ function pointOn([a, b, c, d, x, y]: Matrix, localX: number, localY: number) {
 describe('strike presets', () => {
 	it('moves the turned right fist forward through impact with a limited shoulder offset', () => {
 		const punch = getPresetSequence('punch')!;
-		const posesBefore = interpolateSequencePoses(punch, 145);
-		const posesAtImpact = interpolateSequencePoses(punch, 210);
+		const posesBefore = interpolateSequencePoses({ sequence: punch, time: 145 });
+		const posesAtImpact = interpolateSequencePoses({ sequence: punch, time: 210 });
 		expect(posesBefore.get('rightArm')?.armRoll).toBe(true);
 		expect(posesAtImpact.get('rightArm')?.armRoll).toBe(true);
 		const transformBefore = parseMatrix(
@@ -39,7 +39,9 @@ describe('strike presets', () => {
 		expect(strikeGrip.x - windUpGrip.x).toBeGreaterThan(140);
 		expect(Math.abs(strikeGrip.y - windUpGrip.y)).toBeLessThan(65);
 		expect(posesAtImpact.get('rightArm')?.translate?.x).toBeLessThanOrEqual(8);
-		expect(interpolateSequencePoses(punch, punch.duration).get('rightArm')?.armRoll).not.toBe(true);
+		expect(
+			interpolateSequencePoses({ sequence: punch, time: punch.duration }).get('rightArm')?.armRoll,
+		).not.toBe(true);
 	});
 
 	it('rocks the rear leg onto the toe, steps through, then returns to rest', () => {
@@ -49,7 +51,7 @@ describe('strike presets', () => {
 				composePartTransform({
 					part: 'leftLeg',
 					baseTransform: PART_BASE_TRANSFORMS.leftLeg,
-					poses: interpolateSequencePoses(kick, ms),
+					poses: interpolateSequencePoses({ sequence: kick, time: ms }),
 				}),
 			)!;
 		const toe = (ms: number) => pointOn(at(ms), 80.8, 240);
@@ -68,7 +70,7 @@ describe('strike presets', () => {
 
 	it('anchors the strike at the hip as the body moves forward', () => {
 		const kick = getPresetSequence('kick')!;
-		const impact = interpolateSequencePoses(kick, kick.duration / 2);
+		const impact = interpolateSequencePoses({ sequence: kick, time: kick.duration / 2 });
 		const foot = parseMatrix(
 			composePartTransform({
 				part: 'rightLeg',

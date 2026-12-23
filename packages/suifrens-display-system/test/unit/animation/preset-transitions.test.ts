@@ -67,8 +67,8 @@ describe('preset transitions', () => {
 			expect(keyframes.at(-1)!.at).toBe(sequence.duration);
 			expect(keyframes.slice(1).every(({ at }, i) => at > keyframes[i]!.at)).toBe(true);
 		}
-		const first = transforms(interpolateSequencePoses(sequence, 0));
-		const last = transforms(interpolateSequencePoses(sequence, sequence.duration));
+		const first = transforms(interpolateSequencePoses({ sequence, time: 0 }));
+		const last = transforms(interpolateSequencePoses({ sequence, time: sequence.duration }));
 		expect(last.some((matrix, i) => matrix !== first[i])).toBe(oneShots.has(name));
 	});
 	it.each([
@@ -79,9 +79,9 @@ describe('preset transitions', () => {
 		['revive', 'idle'],
 	] as const)('matches all joints from %s to %s', (from, to) => {
 		const source = presets[from];
-		expect(transforms(interpolateSequencePoses(source, source.duration))).toEqual(
-			transforms(interpolateSequencePoses(presets[to], 0)),
-		);
+		expect(
+			transforms(interpolateSequencePoses({ sequence: source, time: source.duration })),
+		).toEqual(transforms(interpolateSequencePoses({ sequence: presets[to], time: 0 })));
 	});
 	it.each(transitions)(
 		'blends out of $name into every other preset without a reset or residual pose',
@@ -97,7 +97,7 @@ describe('preset transitions', () => {
 				expect(transforms(store.current)).toEqual(before);
 				player.update(100);
 				expect(transforms(store.current)).toEqual(
-					transforms(interpolateSequencePoses(sequence, 100)),
+					transforms(interpolateSequencePoses({ sequence, time: 100 })),
 				);
 			}
 		},

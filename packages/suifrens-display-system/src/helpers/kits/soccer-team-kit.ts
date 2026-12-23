@@ -46,10 +46,10 @@ function resolveSoccerTeamSide(side?: unknown): SoccerTeamSide {
 	return SOCCER_TEAM_SIDES.find((candidate) => candidate === side) ?? 'home';
 }
 
-export function resolveSoccerTeamKit(country?: unknown, side?: unknown): SoccerTeamKit {
-	const kit = isSoccerTeamKit(country)
-		? country
-		: SOCCER_TEAM_KITS[resolveSoccerCountryCode(country)];
+type SoccerTeamSelection = { team?: unknown; side?: unknown };
+
+export function resolveSoccerTeamKit({ team, side }: SoccerTeamSelection): SoccerTeamKit {
+	const kit = isSoccerTeamKit(team) ? team : SOCCER_TEAM_KITS[resolveSoccerCountryCode(team)];
 	const away = resolveSoccerTeamSide(side) === 'away';
 	return {
 		code: kit.code,

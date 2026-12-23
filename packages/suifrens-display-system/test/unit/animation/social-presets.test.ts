@@ -30,8 +30,8 @@ describe('shared social presets', () => {
 		['fistPump', 'rightArm', -1],
 	] as const)('turns the visible hand outward for %s (%s)', (name, part, direction) => {
 		const sequence = SOCIAL_PRESETS[name];
-		const start = interpolateSequencePoses(sequence, 0).get(part);
-		const lifted = interpolateSequencePoses(sequence, 0.39 * sequence.duration).get(part);
+		const start = interpolateSequencePoses({ sequence, time: 0 }).get(part);
+		const lifted = interpolateSequencePoses({ sequence, time: 0.39 * sequence.duration }).get(part);
 		expect(start?.rotate).toBe(0);
 		expect(start?.armRoll).not.toBe(true);
 		expect(lifted?.armRoll).toBe(true);
@@ -46,22 +46,29 @@ describe('shared social presets', () => {
 		['doubleWave', 'rightArm'],
 	] as const)('restores the original arm orientation after %s (%s)', (name, part) => {
 		const sequence = SOCIAL_PRESETS[name];
-		expect(interpolateSequencePoses(sequence, sequence.duration).get(part)).toEqual({ rotate: 0 });
+		expect(interpolateSequencePoses({ sequence, time: sequence.duration }).get(part)).toEqual({
+			rotate: 0,
+		});
 	});
 
 	it('keeps the hands turned in the held waves', () => {
 		const { doubleWaveHeld, waveRightHeld } = SOCIAL_PRESETS;
-		const held = interpolateSequencePoses(doubleWaveHeld, doubleWaveHeld.duration);
+		const held = interpolateSequencePoses({
+			sequence: doubleWaveHeld,
+			time: doubleWaveHeld.duration,
+		});
 		expect(held.get('leftArm')).toEqual({ rotate: 60, armRoll: true });
 		expect(held.get('rightArm')).toEqual({ rotate: -48, armRoll: true });
-		expect(interpolateSequencePoses(waveRightHeld, waveRightHeld.duration).get('rightArm')).toEqual(
-			{ rotate: -48, armRoll: true },
-		);
+		expect(
+			interpolateSequencePoses({ sequence: waveRightHeld, time: waveRightHeld.duration }).get(
+				'rightArm',
+			),
+		).toEqual({ rotate: -48, armRoll: true });
 	});
 
 	it('keeps the right shoulder planted and gestures away from the torso during celebrate', () => {
 		const celebrate = getPresetSequence('celebrate')!;
-		const peak = interpolateSequencePoses(celebrate, celebrate.duration * 0.3);
+		const peak = interpolateSequencePoses({ sequence: celebrate, time: celebrate.duration * 0.3 });
 		expect(peak.get('rightArm')).toMatchObject({ armRoll: true });
 		expect(peak.get('rightArm')!.rotate).toBeLessThan(-45);
 		for (const frame of celebrate.tracks.find(({ part }) => part === 'rightArm')!.keyframes) {
@@ -75,17 +82,17 @@ describe('shared social presets', () => {
 		const sit = getPresetSequence('sit')!;
 		const stand = getPresetSequence('stand')!;
 		const riseAt = relaxed.duration - stand.duration;
-		const seated = interpolateSequencePoses(sit, sit.duration);
-		expect(interpolateSequencePoses(stand, 0)).toEqual(seated);
-		expect(interpolateSequencePoses(stand, stand.duration)).toEqual(
-			interpolateSequencePoses(sit, 0),
+		const seated = interpolateSequencePoses({ sequence: sit, time: sit.duration });
+		expect(interpolateSequencePoses({ sequence: stand, time: 0 })).toEqual(seated);
+		expect(interpolateSequencePoses({ sequence: stand, time: stand.duration })).toEqual(
+			interpolateSequencePoses({ sequence: sit, time: 0 }),
 		);
 		expect(relaxed.duration).toBe(4200);
-		expect(interpolateSequencePoses(relaxed, sit.duration)).toEqual(seated);
-		expect(interpolateSequencePoses(relaxed, 2500)).toEqual(seated);
-		expect(interpolateSequencePoses(relaxed, riseAt)).toEqual(seated);
-		expect(interpolateSequencePoses(relaxed, relaxed.duration)).toEqual(
-			interpolateSequencePoses(stand, stand.duration),
+		expect(interpolateSequencePoses({ sequence: relaxed, time: sit.duration })).toEqual(seated);
+		expect(interpolateSequencePoses({ sequence: relaxed, time: 2500 })).toEqual(seated);
+		expect(interpolateSequencePoses({ sequence: relaxed, time: riseAt })).toEqual(seated);
+		expect(interpolateSequencePoses({ sequence: relaxed, time: relaxed.duration })).toEqual(
+			interpolateSequencePoses({ sequence: stand, time: stand.duration }),
 		);
 	});
 });
@@ -101,7 +108,7 @@ describe('core motion continuity', () => {
 			expect(body.keyframes.at(-2)!.pose.translate!.y).toBeGreaterThan(0);
 			for (const { at, pose } of body.keyframes.filter((frame) => frame.pose.translate!.y >= 0)) {
 				const height = pose.translate!.y;
-				const poses = interpolateSequencePoses(sequence, at);
+				const poses = interpolateSequencePoses({ sequence, time: at });
 
 				for (const leg of ['leftLeg', 'rightLeg'] as const) {
 					expect(height + poses.get(leg)!.translate!.y).toBeCloseTo(0);
@@ -118,7 +125,7 @@ describe('core motion continuity', () => {
 	] as const)('keeps the supporting %s fixed during the shuffle at %d ms', (leg, start, x) => {
 		const { goalkeeperCrab } = CORE_PRESET_SEQUENCES;
 		for (let t = start; t <= start + 245; t += 5) {
-			const poses = interpolateSequencePoses(goalkeeperCrab, t);
+			const poses = interpolateSequencePoses({ sequence: goalkeeperCrab, time: t });
 			const body = poses.get('body')!.translate!;
 			const foot = poses.get(leg)!.translate!;
 			expect(body.x + foot.x).toBeCloseTo(x);
@@ -129,7 +136,7 @@ describe('core motion continuity', () => {
 	it('keeps the soles planted while breathing', () => {
 		const { idle } = CORE_PRESET_SEQUENCES;
 		for (let t = 0; t <= idle.duration; t += 20) {
-			const poses = interpolateSequencePoses(idle, t);
+			const poses = interpolateSequencePoses({ sequence: idle, time: t });
 			for (const part of ['leftLeg', 'rightLeg'] as const) {
 				expect(poses.get('body')!.translate!.y + poses.get(part)!.translate!.y).toBeCloseTo(0);
 			}
