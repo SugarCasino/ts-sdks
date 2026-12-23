@@ -11,10 +11,9 @@ import {
 	scaleMatrix,
 	translateMatrix,
 } from '../../utils/matrix.js';
-import { ANIMATION_PART_PIVOTS, partAncestors, TRANSLATE_SCALE } from './parts.js';
+import { ANIMATION_PART_PIVOTS, ARM_SHOULDER, partAncestors, TRANSLATE_SCALE } from './parts.js';
 
-// Center of the shoulder seam and grip, in the left arm's native artwork coordinates.
-const ARM_SHOULDER = { x: 76.45, y: 13.65 };
+// Center of the grip, in local arm units.
 const ARM_GRIP = { x: 33.7, y: 133.5 };
 
 // Reflects an arm across its shoulder-to-grip axis.

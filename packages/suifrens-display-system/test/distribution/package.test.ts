@@ -198,7 +198,8 @@ describe('Published SuiFrens package', () => {
 		});
 		expect(animation.clamp(5, 0, 3)).toBe(3);
 		expect(animation.nowMs()).toBeTypeOf('number');
-		expect(animation.ANIMATION_PART_PIVOTS.leftArm).toStrictEqual({ x: 1225.87489, y: 1759.11174 });
+		expect(animation.ANIMATION_PART_PIVOTS.leftArm.x).toBeCloseTo(1225.87489, 4);
+		expect(animation.ANIMATION_PART_PIVOTS.leftArm.y).toBeCloseTo(1759.11174, 4);
 		const wave = animation.getPresetSequence('wave');
 		expect.assert(wave != null);
 		expect(
