@@ -146,7 +146,11 @@ describe('SuiFren image view', () => {
 				expect(projectedShadow()).toBeTruthy();
 			});
 			await view.render(
-				<EmbeddedSuiFrenImage attributes={capy} shadow animation={{ preset: 'knockdown' }} />,
+				<EmbeddedSuiFrenImage
+					attributes={capy}
+					shadow
+					animation={{ preset: 'knockdown', transitionMs: 0 }}
+				/>,
 			);
 			expect(projectedShadow()).toBeNull();
 		},

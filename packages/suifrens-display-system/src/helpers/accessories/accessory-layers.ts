@@ -38,3 +38,8 @@ export function shouldRenderMicrophoneArmInForeground(
 
 	return animation.sequence.name === 'talkMicrophone';
 }
+
+/** Whether the outfit's cuff reaches past the wrist and would cover a gesturing hand. */
+export function hasLongCuff({ torso, body }: AccessorySlots): boolean {
+	return torso?.name === 'wizard robe' || body?.name === 'wizard robe';
+}

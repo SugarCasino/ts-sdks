@@ -9,6 +9,8 @@ import { wait } from '../../utils/wait.js';
 const DEFAULT_HIT_REACTION_DELAY_MS = 140;
 const DEFAULT_POST_ATTACK_PAUSE_MS = 140;
 const DEFAULT_VICTORY_ITERATIONS = 5;
+// These strikes make contact halfway through their authored pass.
+const MIDPOINT_CONTACT_PRESETS = new Set(['punch', 'kick', 'melee']);
 export const DEFAULT_DUEL_MAX_HEALTH = 20;
 
 export type DuelScriptActions<TExpression extends string> = {
@@ -97,10 +99,9 @@ export async function runDuelScript<TExpression extends string>(
 				}
 				const hitPreset = target.preset ?? 'hit';
 				const attackDuration = getPresetDurationMs(attacker.preset) ?? 0;
-				// Built-in strikes make contact halfway through their authored pass.
 				const hitDelayMs =
 					target.delayMs ??
-					(['punch', 'kick', 'melee'].includes(attacker.preset)
+					(MIDPOINT_CONTACT_PRESETS.has(attacker.preset)
 						? attackDuration / 2
 						: DEFAULT_HIT_REACTION_DELAY_MS);
 				const afterMs = step.afterMs ?? DEFAULT_POST_ATTACK_PAUSE_MS;

@@ -71,16 +71,16 @@ export class AnimationController {
 					? this.lastPoses
 					: null;
 			this.transitionElapsed = 0;
-		} else if (transitionMs === 0) {
-			this.transitionFrom = null;
-		}
-
-		if (restart) {
 			this.player.load(sequence, config.playback, { direction, startAt });
 			this.syncCurrentPoses();
-		} else if (playbackChanged) {
-			this.player.setPlayback(config.playback);
-			this.syncCurrentPoses();
+		} else {
+			if (transitionMs === 0) {
+				this.transitionFrom = null;
+			}
+			if (playbackChanged) {
+				this.player.setPlayback(config.playback);
+				this.syncCurrentPoses();
+			}
 		}
 
 		this.sequence = sequence;
@@ -202,7 +202,12 @@ export class AnimationController {
 			// Authored keyframe timing remains discrete within each sequence.
 			const blendedPose =
 				this.transitionFrom && progress < 1
-					? interpolatePartPose(this.transitionFrom.get(part), targetPose, eased, progress >= 0.5)
+					? interpolatePartPose({
+							from: this.transitionFrom.get(part),
+							to: targetPose,
+							eased,
+							atDestination: progress >= 0.5,
+						})
 					: targetPose;
 			if (blendedPose) {
 				nextPoses.set(part, blendedPose);

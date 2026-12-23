@@ -37,7 +37,9 @@ const oneShots = new Set([
 ]);
 
 function transforms(poses: Map<AnimationPart, PartPose>) {
-	return parts.map((part) => composePartTransform(part, PART_BASE_TRANSFORMS[part], poses));
+	return parts.map((part) =>
+		composePartTransform({ part, baseTransform: PART_BASE_TRANSFORMS[part], poses }),
+	);
 }
 class PoseStore extends AnimationStore {
 	current = new Map<AnimationPart, PartPose>();

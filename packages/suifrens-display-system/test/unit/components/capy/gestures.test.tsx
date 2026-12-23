@@ -9,7 +9,7 @@ import {
 } from '../../../../src/constants/data-attributes.js';
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../../src/embed.js';
 import { ACCESSORIES } from '../../../../src/helpers/accessories/accessory-catalogue.js';
-import { getPartDefinition } from '../../../../src/helpers/animation/parts.js';
+import { ANIMATION_PART_PIVOTS } from '../../../../src/helpers/animation/parts.js';
 import { SuiFrenImage } from '../../../../src/index.js';
 import { parseMatrix } from '../../../../src/utils/matrix.js';
 
@@ -81,10 +81,30 @@ describe.each([
 		expect(wrist.x).toBeGreaterThan(palm.x);
 		expect(wrist.y).toBeGreaterThan(palm.y);
 		const shoulder = point(76.45, 13.65);
-		const nativeShoulder = getPartDefinition('leftArm').pivot;
+		const nativeShoulder = ANIMATION_PART_PIVOTS.leftArm;
 		expect(shoulder.x).toBeCloseTo(nativeShoulder.x - 35, 2);
 		expect(shoulder.y).toBeCloseTo(nativeShoulder.y + 35, 2);
 	});
+	it.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
+		'extends the hand past the wizard robe cuff for %s, but not past a cardigan',
+		(gesture) => {
+			const hand = (name?: string) => {
+				const accessories = ACCESSORIES.filter((item) => item.name === name);
+				const markup = renderToStaticMarkup(
+					<Image attributes={capy} accessories={accessories} gesture={gesture} />,
+				);
+				const transform = markup.match(
+					new RegExp(`${GESTURE_ATTRIBUTE}="${gesture}"[^>]*><g transform="([^"]+)"`, 'u'),
+				);
+				const [a, b, c, d, x, y] = parseMatrix(transform?.[1])!;
+				return { x: a * 33.7 + c * 133.5 + x, y: b * 33.7 + d * 133.5 + y };
+			};
+			const bare = hand();
+			const robe = hand('wizard robe');
+			expect(Math.hypot(robe.x - bare.x, robe.y - bare.y)).toBeGreaterThan(40);
+			expect(hand('cardigan')).toEqual(bare);
+		},
+	);
 	it('uses one continuous outline without an added thumb ellipse or a clipped wrist splice', () => {
 		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
 		const gesture = raised.slice(raised.indexOf(`${GESTURE_ATTRIBUTE}="thumbs_up"`));
@@ -123,7 +143,7 @@ describe('Capy point geometry', () => {
 			x: matrix[0] * x + matrix[2] * y + matrix[4],
 			y: matrix[1] * x + matrix[3] * y + matrix[5],
 		});
-		const shoulder = getPartDefinition('leftArm').pivot;
+		const shoulder = ANIMATION_PART_PIVOTS.leftArm;
 		const wrist = point(36.2, 109.35);
 		expect(Math.hypot(wrist.x - shoulder.x, wrist.y - shoulder.y)).toBeCloseTo(
 			2.9166107177734375 * Math.hypot(36.2 - 76.45, 109.35 - 13.65),

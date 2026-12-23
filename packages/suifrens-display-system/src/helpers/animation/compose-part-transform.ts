@@ -11,12 +11,17 @@ import {
 	scaleMatrix,
 	translateMatrix,
 } from '../../utils/matrix.js';
-import { getPartDefinition, partAncestors, TRANSLATE_SCALE } from './parts.js';
+import { ANIMATION_PART_PIVOTS, partAncestors, TRANSLATE_SCALE } from './parts.js';
 
-function armRollTransform({ x, y }: { x: number; y: number }, side: 1 | -1): Matrix {
-	// Native artwork coordinates: from the center of the shoulder seam to the grip.
-	const dx = (33.7 - 76.45) * side;
-	const dy = 133.5 - 13.65;
+// Center of the shoulder seam and grip, in the left arm's native artwork coordinates.
+const ARM_SHOULDER = { x: 76.45, y: 13.65 };
+const ARM_GRIP = { x: 33.7, y: 133.5 };
+
+// Reflects an arm across its shoulder-to-grip axis.
+function armRollTransform(part: 'leftArm' | 'rightArm'): Matrix {
+	const { x, y } = ANIMATION_PART_PIVOTS[part];
+	const dx = (ARM_GRIP.x - ARM_SHOULDER.x) * (part === 'leftArm' ? 1 : -1);
+	const dy = ARM_GRIP.y - ARM_SHOULDER.y;
 	const lengthSquared = dx * dx + dy * dy;
 	const a = (2 * dx * dx) / lengthSquared - 1;
 	const b = (2 * dx * dy) / lengthSquared;
@@ -25,8 +30,8 @@ function armRollTransform({ x, y }: { x: number; y: number }, side: 1 | -1): Mat
 }
 
 const ARM_ROLL_TRANSFORMS: Partial<Record<AnimationPart, Matrix>> = {
-	leftArm: armRollTransform(getPartDefinition('leftArm').pivot, 1),
-	rightArm: armRollTransform(getPartDefinition('rightArm').pivot, -1),
+	leftArm: armRollTransform('leftArm'),
+	rightArm: armRollTransform('rightArm'),
 };
 
 function applyPose(matrix: Matrix, pose: PartPose, pivot: { x: number; y: number }): Matrix {
@@ -49,12 +54,19 @@ function applyPose(matrix: Matrix, pose: PartPose, pivot: { x: number; y: number
 	return composed;
 }
 
-export function composePartTransform(
-	part: AnimationPart,
-	baseTransform: string | undefined,
-	poses: ReadonlyMap<AnimationPart, PartPose>,
+type PartTransform = {
+	part: AnimationPart;
+	baseTransform: string | undefined;
+	poses: ReadonlyMap<AnimationPart, PartPose>;
+	skipArmRoll?: boolean;
+};
+
+export function composePartTransform({
+	part,
+	baseTransform,
+	poses,
 	skipArmRoll = false,
-): string {
+}: PartTransform): string {
 	let composed = parseMatrix(baseTransform) ?? IDENTITY_MATRIX;
 	for (const current of [part, ...partAncestors(part)]) {
 		const pose = poses.get(current);
@@ -63,7 +75,7 @@ export function composePartTransform(
 			if (!skipArmRoll && pose.armRoll === true && armRoll) {
 				composed = multiplyMatrix(armRoll, composed);
 			}
-			composed = applyPose(composed, pose, getPartDefinition(current).pivot);
+			composed = applyPose(composed, pose, ANIMATION_PART_PIVOTS[current]);
 		}
 	}
 	return matrixToString(composed);

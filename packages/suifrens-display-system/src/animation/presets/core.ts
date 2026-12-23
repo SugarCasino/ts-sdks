@@ -2,19 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type {
-	AnimationKeyframe,
-	AnimationPart,
 	AnimationPresetCatalogue,
 	AnimationSequence,
 	AnimationTrack,
 } from '../../types/animation.type.js';
+import { combineSequences } from './combine-sequences.ts';
 import { defineStride, footPose, type GaitProfile } from './gait.ts';
-import { offset, palm, track } from './track.ts';
-
-type SequenceWithHold = {
-	sequence: AnimationSequence;
-	hold?: number;
-};
+import { type ArmPart, armTrack, type LegPart, palm, shift, track } from './track.ts';
 
 const WALK_PROFILE: GaitProfile = {
 	// Touch down, transfer weight, push off, and clear the ground on the return.
@@ -32,13 +26,18 @@ const WALK_PROFILE: GaitProfile = {
 	lean: 0,
 	bob: 2,
 };
-const WALK_SEQUENCE = defineStride('walk', 1200, WALK_PROFILE);
-const WALK_LITE_SEQUENCE = defineStride('walkLite', 600, WALK_PROFILE, true);
+const WALK_SEQUENCE = defineStride({ name: 'walk', duration: 1200, ...WALK_PROFILE });
+const WALK_LITE_SEQUENCE = defineStride({
+	name: 'walkLite',
+	duration: 600,
+	...WALK_PROFILE,
+	legsAndHeadOnly: true,
+});
 
 // The two shuffles alternate the support foot. Both boots keep their native orientation.
 const SHUFFLE_X = [-9, -6.75, 0, 6.75, 9, 6.75, 0, -6.75, -9];
 
-function shuffleTrack(part: 'body' | 'leftLeg' | 'rightLeg'): AnimationTrack {
+function shuffleTrack(part: 'body' | LegPart): AnimationTrack {
 	const side = part === 'leftLeg' ? -1 : 1;
 	const step = side === 1 ? 1 : 3;
 	const footX = [-9, side === 1 ? 0 : -9, side * 9, side === 1 ? 9 : 0, 9];
@@ -49,7 +48,10 @@ function shuffleTrack(part: 'body' | 'leftLeg' | 'rightLeg'): AnimationTrack {
 			const lift = phase === step ? 9 : 0;
 			return {
 				at: index * 122.5,
-				pose: part === 'body' ? offset(5, x) : offset(-5 - lift, footX[phase]! - x + side * 8),
+				pose:
+					part === 'body'
+						? shift({ x, y: 5 })
+						: shift({ x: footX[phase]! - x + side * 8, y: -5 - lift }),
 				ease: 'linear',
 			};
 		}),
@@ -70,66 +72,64 @@ const GOALKEEPER_CRAB_SEQUENCE: AnimationSequence = {
 	],
 };
 
-// Match the two halves of the lift at the point where the palm turns.
+type CheerArm = { part: ArmPart; duration: number; peak: number; second: number };
+
 // The shoulder stays fixed throughout the arc.
-function cheerArm(
-	part: 'leftArm' | 'rightArm',
-	duration: number,
-	peak: number,
-	second: number,
-): AnimationTrack {
+function cheerArm({ part, duration, peak, second }: CheerArm): AnimationTrack {
 	const side = part === 'leftArm' ? 1 : -1;
-	return track(
+	return armTrack(
 		part,
 		[0, 0],
 		[duration * 0.1, -4 * side],
-		[duration * 0.2, palm((peak - 4) * 0.5 * side), 'easeIn'],
-		[duration * 0.3, palm(peak * side), 'easeOut'],
+		[duration * 0.3, palm(peak * side)],
 		[duration * 0.5, palm(28 * side)],
 		[duration * 0.7, palm(second * side)],
-		[duration * 0.85, second * 0.5 * side, 'easeIn'],
-		[duration, 0, 'easeOut'],
+		[duration, 0],
 	);
 }
 
-function cheer(
-	name: 'celebrate' | 'jackpot',
-	duration: number,
-	firstHeight: number,
-	secondHeight: number,
-): AnimationSequence {
+type Cheer = {
+	name: 'celebrate' | 'jackpot';
+	duration: number;
+	firstHeight: number;
+	secondHeight: number;
+};
+
+function cheer({ name, duration, firstHeight, secondHeight }: Cheer): AnimationSequence {
 	const grand = name === 'jackpot';
 	const body = track(
 		'body',
-		[0, offset(0)],
-		[duration * 0.1, offset(5)],
-		[duration * 0.3, offset(-firstHeight), 'easeOut'],
-		[duration * 0.5, offset(5), 'easeIn'],
-		[duration * 0.7, offset(-secondHeight), 'easeOut'],
-		[duration * 0.9, offset(4), 'easeIn'],
-		[duration, offset(0)],
+		[0, shift({ y: 0 })],
+		[duration * 0.1, shift({ y: 5 })],
+		[duration * 0.3, shift({ y: -firstHeight }), 'easeOut'],
+		[duration * 0.5, shift({ y: 5 }), 'easeIn'],
+		[duration * 0.7, shift({ y: -secondHeight }), 'easeOut'],
+		[duration * 0.9, shift({ y: 4 }), 'easeIn'],
+		[duration, shift({ y: 0 })],
 	);
-	const leg = (part: 'leftLeg' | 'rightLeg', side: number) =>
-		track(
+	const leg = (part: LegPart) => {
+		const side = part === 'leftLeg' ? 1 : -1;
+		return track(
 			part,
-			[0, offset(0)],
-			[duration * 0.1, offset(-5)],
+			[0, shift({ y: 0 })],
+			[duration * 0.1, shift({ y: -5 })],
 			[duration * 0.3, side * 6],
-			[duration * 0.5, offset(-5)],
+			[duration * 0.5, shift({ y: -5 })],
 			[duration * 0.7, side * 5],
-			[duration * 0.9, offset(-4)],
-			[duration, offset(0)],
+			[duration * 0.9, shift({ y: -4 })],
+			[duration, shift({ y: 0 })],
 		);
+	};
 	return {
 		name,
 		duration,
 		shadow: 'airborne',
 		tracks: [
 			body,
-			leg('leftLeg', 1),
-			leg('rightLeg', -1),
-			cheerArm('leftArm', duration, grand ? 78 : 68, grand ? 66 : 62),
-			cheerArm('rightArm', duration, grand ? 64 : 60, grand ? 56 : 54),
+			leg('leftLeg'),
+			leg('rightLeg'),
+			cheerArm({ part: 'leftArm', duration, peak: grand ? 78 : 68, second: grand ? 66 : 62 }),
+			cheerArm({ part: 'rightArm', duration, peak: grand ? 64 : 60, second: grand ? 56 : 54 }),
 			track(
 				'head',
 				[0, 0],
@@ -160,23 +160,24 @@ function cheer(
 	};
 }
 
-const CELEBRATE_SEQUENCE = cheer('celebrate', 900, 18, 16);
-const JACKPOT_SEQUENCE = cheer('jackpot', 1300, 30, 18);
+const CELEBRATE_SEQUENCE = cheer({
+	name: 'celebrate',
+	duration: 900,
+	firstHeight: 18,
+	secondHeight: 16,
+});
+const JACKPOT_SEQUENCE = cheer({
+	name: 'jackpot',
+	duration: 1300,
+	firstHeight: 30,
+	secondHeight: 18,
+});
 
 const SLOT_PULL_SEQUENCE: AnimationSequence = {
 	name: 'slotPull',
 	duration: 900,
 	tracks: [
-		track(
-			'rightArm',
-			[0, 0],
-			[150, palm(-30), 'easeIn'],
-			[300, palm(-60), 'easeOut'],
-			[370, palm(-60)],
-			[510, -33, 'easeIn'],
-			[650, -6, 'easeOut'],
-			[900, 0],
-		),
+		armTrack('rightArm', [0, 0], [300, palm(-60)], [370, palm(-60)], [650, -6], [900, 0]),
 		track('body', [0, 0], [300, -1], [630, 2], [900, 0]),
 		track('head', [0, 0], [260, -3], [680, 4], [900, 0]),
 		track('leftArm', [0, 0], [340, -7], [650, 9], [900, 0]),
@@ -203,30 +204,30 @@ const JUMP_SEQUENCE: AnimationSequence = {
 	tracks: [
 		track(
 			'body',
-			[0, offset(0)],
-			[170, offset(8)],
-			[420, offset(-26), 'easeOut'],
-			[670, offset(8), 'easeIn'],
-			[900, offset(0)],
+			[0, shift({ y: 0 })],
+			[170, shift({ y: 8 })],
+			[420, shift({ y: -26 }), 'easeOut'],
+			[670, shift({ y: 8 }), 'easeIn'],
+			[900, shift({ y: 0 })],
 		),
 		track('head', [0, 0], [180, 3], [440, -5], [700, 3], [900, 0]),
 		track('leftArm', [0, 0], [150, -10], [395, 34], [700, -7], [900, 0]),
 		track('rightArm', [0, 0], [150, 10], [395, -34], [700, 7], [900, 0]),
 		track(
 			'leftLeg',
-			[0, offset(0)],
-			[170, offset(-8)],
+			[0, shift({ y: 0 })],
+			[170, shift({ y: -8 })],
 			[420, 7],
-			[670, offset(-8)],
-			[900, offset(0)],
+			[670, shift({ y: -8 })],
+			[900, shift({ y: 0 })],
 		),
 		track(
 			'rightLeg',
-			[0, offset(0)],
-			[170, offset(-8)],
+			[0, shift({ y: 0 })],
+			[170, shift({ y: -8 })],
 			[420, -7],
-			[670, offset(-8)],
-			[900, offset(0)],
+			[670, shift({ y: -8 })],
+			[900, shift({ y: 0 })],
 		),
 		track('tail', [0, 0], [200, 3], [470, -6], [720, 4], [900, 0]),
 	],
@@ -236,22 +237,22 @@ const SIT_DURATION = 1100;
 const STAND_DURATION = 1000;
 
 // Match the seated pose at both boundaries. The hips drop as the feet swing forward.
-function seatLeg(part: 'leftLeg' | 'rightLeg', rise: boolean): AnimationTrack {
-	const rest = footPose(0, 0);
-	const seated = footPose(-30, 34);
+function seatLeg({ part, rise }: { part: LegPart; rise: boolean }): AnimationTrack {
+	const rest = footPose({ rotate: 0, lift: 0 });
+	const seated = footPose({ rotate: -30, lift: 34 });
 	return rise
 		? track(
 				part,
 				[0, seated],
-				[180, footPose(-32, 36)],
-				[740, footPose(0, -2)],
+				[180, footPose({ rotate: -32, lift: 36 })],
+				[740, footPose({ rotate: 0, lift: -2 })],
 				[STAND_DURATION, rest],
 			)
 		: track(
 				part,
 				[0, rest],
-				[180, footPose(0, 2)],
-				[800, footPose(-32, 36)],
+				[180, footPose({ rotate: 0, lift: 2 })],
+				[800, footPose({ rotate: -32, lift: 36 })],
 				[SIT_DURATION, seated],
 			);
 }
@@ -260,10 +261,16 @@ const SIT_SEQUENCE: AnimationSequence = {
 	name: 'sit',
 	duration: SIT_DURATION,
 	tracks: [
-		track('body', [0, offset(0)], [180, offset(2)], [800, offset(36)], [SIT_DURATION, offset(34)]),
+		track(
+			'body',
+			[0, shift({ y: 0 })],
+			[180, shift({ y: 2 })],
+			[800, shift({ y: 36 })],
+			[SIT_DURATION, shift({ y: 34 })],
+		),
 		track('head', [0, 0], [200, 3], [740, 6], [SIT_DURATION, 4]),
-		seatLeg('leftLeg', false),
-		seatLeg('rightLeg', false),
+		seatLeg({ part: 'leftLeg', rise: false }),
+		seatLeg({ part: 'rightLeg', rise: false }),
 		track('leftArm', [0, 0], [580, 19], [SIT_DURATION, 12]),
 		track('rightArm', [0, 0], [580, -18], [SIT_DURATION, -8]),
 	],
@@ -275,31 +282,31 @@ const STAND_SEQUENCE: AnimationSequence = {
 	tracks: [
 		track(
 			'body',
-			[0, offset(34)],
-			[180, offset(36)],
-			[740, offset(-2)],
-			[STAND_DURATION, offset(0)],
+			[0, shift({ y: 34 })],
+			[180, shift({ y: 36 })],
+			[740, shift({ y: -2 })],
+			[STAND_DURATION, shift({ y: 0 })],
 		),
 		track('head', [0, 4], [210, 7], [760, -2], [STAND_DURATION, 0]),
-		seatLeg('leftLeg', true),
-		seatLeg('rightLeg', true),
+		seatLeg({ part: 'leftLeg', rise: true }),
+		seatLeg({ part: 'rightLeg', rise: true }),
 		track('leftArm', [0, 12], [220, -6], [680, 7], [STAND_DURATION, 0]),
 		track('rightArm', [0, -8], [220, 6], [680, -7], [STAND_DURATION, 0]),
 	],
 };
 
-const RELAXED_SIT_SEQUENCE = combineSequences('sitRelaxed', [
-	{ sequence: SIT_SEQUENCE, hold: 2100 },
-	{ sequence: STAND_SEQUENCE },
-]);
+const RELAXED_SIT_SEQUENCE = combineSequences({
+	name: 'sitRelaxed',
+	items: [{ sequence: SIT_SEQUENCE, hold: 2100 }, { sequence: STAND_SEQUENCE }],
+});
 
 const IDLE_SEQUENCE: AnimationSequence = {
 	name: 'idle',
 	duration: 1000,
 	tracks: [
-		track('body', [0, offset(0)], [460, offset(-2)], [1000, offset(0)]),
-		track('leftLeg', [0, offset(0)], [460, offset(2)], [1000, offset(0)]),
-		track('rightLeg', [0, offset(0)], [460, offset(2)], [1000, offset(0)]),
+		track('body', [0, shift({ y: 0 })], [460, shift({ y: -2 })], [1000, shift({ y: 0 })]),
+		track('leftLeg', [0, shift({ y: 0 })], [460, shift({ y: 2 })], [1000, shift({ y: 0 })]),
+		track('rightLeg', [0, shift({ y: 0 })], [460, shift({ y: 2 })], [1000, shift({ y: 0 })]),
 		track('head', [0, 0], [510, 0.7], [1000, 0]),
 		track('tail', [0, 0], [580, -2], [1000, 0]),
 		track('leftArm', [0, 0], [540, 2], [1000, 0]),
@@ -315,10 +322,10 @@ const TALK_MICROPHONE_SEQUENCE: AnimationSequence = {
 	tracks: [
 		track(
 			'leftArm',
-			[0, { rotate: -50, ...offset(26, -4) }],
-			[220, { rotate: -56, ...offset(20, -2) }],
-			[920, { rotate: -46, ...offset(30, -5) }],
-			[1280, { rotate: -50, ...offset(26, -4) }],
+			[0, { rotate: -50, ...shift({ x: -4, y: 26 }) }],
+			[220, { rotate: -56, ...shift({ x: -2, y: 20 }) }],
+			[920, { rotate: -46, ...shift({ x: -5, y: 30 }) }],
+			[1280, { rotate: -50, ...shift({ x: -4, y: 26 }) }],
 		),
 		track('rightArm', [0, 1], [640, -3], [1280, 1]),
 		track('body', [0, 0], [560, -1.2], [920, 0.8], [1280, 0]),
@@ -343,13 +350,16 @@ const WALK_ONCE: AnimationSequence = {
 
 const SHOWCASE_SEQUENCE: AnimationSequence = {
 	shadow: 'airborne',
-	...combineSequences('walkJumpSit', [
-		{ sequence: WALK_ONCE },
-		{ sequence: JUMP_SEQUENCE, hold: 120 },
-		{ sequence: SIT_SEQUENCE, hold: 200 },
-		{ sequence: STAND_SEQUENCE },
-		{ sequence: IDLE_SEQUENCE, hold: 0 },
-	]),
+	...combineSequences({
+		name: 'walkJumpSit',
+		items: [
+			{ sequence: WALK_ONCE },
+			{ sequence: JUMP_SEQUENCE, hold: 120 },
+			{ sequence: SIT_SEQUENCE, hold: 200 },
+			{ sequence: STAND_SEQUENCE },
+			{ sequence: IDLE_SEQUENCE },
+		],
+	}),
 };
 
 export const CORE_PRESET_SEQUENCES = {
@@ -368,34 +378,3 @@ export const CORE_PRESET_SEQUENCES = {
 	talkMicrophone: TALK_MICROPHONE_SEQUENCE,
 	walkJumpSit: SHOWCASE_SEQUENCE,
 } satisfies AnimationPresetCatalogue;
-
-// Joined sequences share their boundary pose. A single key at each seam
-// prevents the first frame after a hold from selecting a different pose.
-function combineSequences(name: string, items: Array<SequenceWithHold>): AnimationSequence {
-	const tracks = new Map<AnimationPart, Array<AnimationKeyframe>>();
-	let duration = 0;
-	for (const { sequence, hold = 0 } of items) {
-		for (const { part, keyframes } of sequence.tracks) {
-			const frames = tracks.get(part) ?? [];
-			if (frames.at(-1)?.at === duration) {
-				frames.pop();
-			}
-			for (const frame of keyframes) {
-				frames.push({ ...frame, at: duration + frame.at });
-			}
-			tracks.set(part, frames);
-		}
-		duration += sequence.duration + hold;
-		for (const frames of tracks.values()) {
-			const last = frames.at(-1);
-			if (last && last.at < duration) {
-				frames.push({ ...last, at: duration });
-			}
-		}
-	}
-	return {
-		name,
-		duration,
-		tracks: Array.from(tracks, ([part, keyframes]) => ({ part, keyframes })),
-	};
-}

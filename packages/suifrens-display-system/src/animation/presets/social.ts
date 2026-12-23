@@ -2,126 +2,99 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type {
-	AnimationKeyframe,
 	AnimationPart,
 	AnimationPresetCatalogue,
 	AnimationSequence,
 	AnimationTrack,
 	PartPose,
 } from '../../types/animation.type.js';
+import { type ArmPart, armTrack, type Beat, palm, track } from './track.ts';
 
-type RotationBeat = [progress: number, degrees: number, armRoll?: boolean];
-type Arm = 'leftArm' | 'rightArm';
+type Timing = { name: string; duration: number };
+type Rotations = { part: AnimationPart; duration: number; degrees: Array<number> };
+type WaveArm = { part: ArmPart; duration: number; hold: boolean; phase?: number };
 
 const NEUTRAL: PartPose = { rotate: 0, translate: { x: 0, y: 0 }, scale: { x: 1, y: 1 } };
 
-function evenlySpacedTrack(
-	part: AnimationPart,
-	duration: number,
-	poses: Array<PartPose>,
-): AnimationTrack {
-	return {
+function rotations({ part, duration, degrees }: Rotations): AnimationTrack {
+	return track(
 		part,
-		keyframes: poses.map((pose, index) => ({
-			at: (duration * index) / (poses.length - 1),
-			pose,
-			ease: 'easeInOut',
-		})),
-	};
-}
-
-// Turn the palm at maximum angular speed, halfway through the lift or
-// recovery. Matching the two easing slopes avoids a pause at the turn.
-function rotationTrack(
-	part: Arm,
-	duration: number,
-	beats: ReadonlyArray<RotationBeat>,
-	direction: 1 | -1 = 1,
-): AnimationTrack {
-	const keyframes: Array<AnimationKeyframe> = [];
-	for (const [progress, degrees, armRoll] of beats) {
-		const at = progress * duration;
-		const rotate = degrees * direction || 0;
-		const facing = armRoll === true ? { armRoll } : {};
-		const previous = keyframes.at(-1);
-		const turn = previous != null && previous.pose.armRoll !== armRoll;
-		if (turn) {
-			keyframes.push({
-				at: (previous.at + at) / 2,
-				pose: { rotate: ((previous.pose.rotate ?? 0) + rotate) / 2, ...facing },
-				ease: 'easeIn',
-			});
-		}
-		keyframes.push({ at, pose: { rotate, ...facing }, ease: turn ? 'easeOut' : 'easeInOut' });
-	}
-	return { part, keyframes };
-}
-
-function rotations(part: AnimationPart, duration: number, degrees: Array<number>): AnimationTrack {
-	return evenlySpacedTrack(
-		part,
-		duration,
-		degrees.map((rotate) => ({ rotate })),
+		...degrees.map((rotate, index) => [(duration * index) / (degrees.length - 1), rotate] as const),
 	);
 }
 
 // The far (right) arm needs a smaller lift to clear the low edge of the muzzle.
-function waveArmTrack(part: Arm, duration: number, hold: boolean, phase = 0): AnimationTrack {
+function waveArmTrack({ part, duration, hold, phase = 0 }: WaveArm): AnimationTrack {
 	const left = part === 'leftArm';
+	const side = left ? 1 : -1;
 	const peak = left ? 76 : 64;
-	const raised: ReadonlyArray<RotationBeat> = [
-		[0.09 + phase, -4],
-		[0.32 + phase, peak * 0.94, true],
-		[0.44 + phase, peak * 0.51, true],
-		[0.56 + phase, peak, true],
-		[0.66 + phase, peak * 0.54, true],
-		[0.77 + phase, peak * 0.93, true],
-	];
-	const lowered: ReadonlyArray<RotationBeat> = hold ? [[1, left ? 60 : 48, true]] : [[1, 0]];
-	return rotationTrack(part, duration, [[0, 0], ...raised, ...lowered], left ? 1 : -1);
+	const raised = [
+		[0.32, 0.94],
+		[0.44, 0.51],
+		[0.56, 1],
+		[0.66, 0.54],
+		[0.77, 0.93],
+	] as const;
+	return armTrack(
+		part,
+		[0, 0],
+		[(0.09 + phase) * duration, -4 * side],
+		...raised.map(([progress, lift]): Beat => [
+			(progress + phase) * duration,
+			palm(peak * lift * side),
+		]),
+		[duration, hold ? palm((left ? 60 : 48) * side) : 0],
+	);
 }
 
-function singleWave(
-	name: string,
-	duration: number,
-	side: 'left' | 'right',
-	hold: boolean,
-): AnimationSequence {
-	const arm = side === 'left' ? 'leftArm' : 'rightArm';
-	const direction = side === 'left' ? 1 : -1;
+function singleWave({
+	name,
+	duration,
+	arm,
+	hold = false,
+}: Timing & { arm: ArmPart; hold?: boolean }): AnimationSequence {
+	const side = arm === 'leftArm' ? 1 : -1;
 	return {
 		name,
 		duration,
 		tracks: [
-			waveArmTrack(arm, duration, hold),
-			rotations('head', duration, [0, -2 * direction, 3 * direction, -2 * direction, 0]),
+			waveArmTrack({ part: arm, duration, hold }),
+			rotations({ part: 'head', duration, degrees: [0, -2 * side, 3 * side, -2 * side, 0] }),
 		],
 	};
 }
 
-function doubleWave(name: string, duration: number, hold: boolean): AnimationSequence {
-	const tracks = [
-		waveArmTrack('leftArm', duration, hold),
-		waveArmTrack('rightArm', duration, hold, 0.04),
-		rotations('head', duration, [0, -2, 3, -3, 3, -3, 0, hold ? -3 : 0]),
-		rotations('body', duration, [0, 1, -1, 1, -1, 1, 0, 0]),
-	];
-	return { name, duration, tracks };
+function doubleWave({
+	name,
+	duration,
+	hold = false,
+}: Timing & { hold?: boolean }): AnimationSequence {
+	return {
+		name,
+		duration,
+		tracks: [
+			waveArmTrack({ part: 'leftArm', duration, hold }),
+			waveArmTrack({ part: 'rightArm', duration, hold, phase: 0.04 }),
+			rotations({ part: 'head', duration, degrees: [0, -2, 3, -3, 3, -3, 0, hold ? -3 : 0] }),
+			rotations({ part: 'body', duration, degrees: [0, 1, -1, 1, -1, 1, 0, 0] }),
+		],
+	};
 }
 
 const FIST_PUMP: AnimationSequence = {
 	name: 'fistPump',
 	duration: 1250,
 	tracks: [
-		rotationTrack('rightArm', 1250, [
+		armTrack(
+			'rightArm',
 			[0, 0],
-			[0.13, 9],
-			[0.34, -59, true],
-			[0.5, -31, true],
-			[0.65, -62, true],
-			[1, 0],
-		]),
-		rotations('head', 1250, [0, 3, -5, 2, -6, 0]),
+			[162.5, 9],
+			[425, palm(-59)],
+			[625, palm(-31)],
+			[812.5, palm(-62)],
+			[1250, 0],
+		),
+		rotations({ part: 'head', duration: 1250, degrees: [0, 3, -5, 2, -6, 0] }),
 	],
 };
 
@@ -129,87 +102,117 @@ const SALUTE: AnimationSequence = {
 	name: 'salute',
 	duration: 1600,
 	tracks: [
-		rotationTrack('leftArm', 1600, [
-			[0, 0],
-			[0.12, -5],
-			[0.34, 83, true],
-			[0.64, 83, true],
-			[1, 0],
-		]),
-		rotations('head', 1600, [0, 0, 5, 5, 2, 0]),
+		armTrack('leftArm', [0, 0], [192, -5], [544, palm(83)], [1024, palm(83)], [1600, 0]),
+		rotations({ part: 'head', duration: 1600, degrees: [0, 0, 5, 5, 2, 0] }),
 	],
 };
 
-function gesture(
-	name: string,
-	duration: number,
-	parts: Array<[part: AnimationPart, degrees: Array<number>]>,
-): AnimationSequence {
+function gesture({
+	name,
+	duration,
+	parts,
+}: Timing & { parts: Array<[part: AnimationPart, degrees: Array<number>]> }): AnimationSequence {
 	return {
 		name,
 		duration,
-		tracks: parts.map(([part, degrees]) => rotations(part, duration, [0, ...degrees, 0])),
+		tracks: parts.map(([part, degrees]) =>
+			rotations({ part, duration, degrees: [0, ...degrees, 0] }),
+		),
 	};
 }
 
-function idleMoment(
-	name: string,
-	duration: number,
-	parts: Array<[part: AnimationPart, anticipation: PartPose, peak: PartPose]>,
-): AnimationSequence {
+function idleMoment({
+	name,
+	duration,
+	parts,
+}: Timing & {
+	parts: Array<[part: AnimationPart, anticipation: PartPose, peak: PartPose]>;
+}): AnimationSequence {
 	return {
 		name,
 		duration,
-		tracks: parts.map(([part, anticipation, peak]) => ({
-			part,
-			keyframes: [
-				{ at: 0, pose: NEUTRAL, ease: 'easeInOut' },
-				{ at: duration * 0.18, pose: anticipation, ease: 'easeInOut' },
-				{ at: duration * 0.42, pose: peak, ease: 'easeInOut' },
-				{ at: duration * 0.62, pose: peak, ease: 'easeInOut' },
-				{ at: duration, pose: NEUTRAL, ease: 'easeInOut' },
-			],
-		})),
+		tracks: parts.map(([part, anticipation, peak]) =>
+			track(
+				part,
+				[0, NEUTRAL],
+				[duration * 0.18, anticipation],
+				[duration * 0.42, peak],
+				[duration * 0.62, peak],
+				[duration, NEUTRAL],
+			),
+		),
 	};
 }
 
 export const SOCIAL_PRESETS = {
-	wave: singleWave('wave', 1700, 'left', false),
-	waveRight: singleWave('waveRight', 1700, 'right', false),
-	waveRightHeld: singleWave('waveRightHeld', 1400, 'right', true),
-	doubleWave: doubleWave('doubleWave', 1950, false),
-	doubleWaveHeld: doubleWave('doubleWaveHeld', 1800, true),
+	wave: singleWave({ name: 'wave', duration: 1700, arm: 'leftArm' }),
+	waveRight: singleWave({ name: 'waveRight', duration: 1700, arm: 'rightArm' }),
+	waveRightHeld: singleWave({ name: 'waveRightHeld', duration: 1400, arm: 'rightArm', hold: true }),
+	doubleWave: doubleWave({ name: 'doubleWave', duration: 1950 }),
+	doubleWaveHeld: doubleWave({ name: 'doubleWaveHeld', duration: 1800, hold: true }),
 	fistPump: FIST_PUMP,
-	shimmy: gesture('shimmy', 1400, [
-		['body', [-3, 3, -3, 3]],
-		['head', [3, -3, 3, -3]],
-		['leftArm', [20, 6, 20, 6]],
-		['rightArm', [-6, -20, -6, -20]],
-	]),
+	shimmy: gesture({
+		name: 'shimmy',
+		duration: 1400,
+		parts: [
+			['body', [-3, 3, -3, 3]],
+			['head', [3, -3, 3, -3]],
+			['leftArm', [20, 6, 20, 6]],
+			['rightArm', [-6, -20, -6, -20]],
+		],
+	}),
 	salute: SALUTE,
-	bow: gesture('bow', 1200, [
-		['head', [-3, 9, 9]],
-		['body', [-2, 4, 4]],
-		['rightArm', [-5, 18, 18]],
-	]),
-	idleCurious: idleMoment('idleCurious', 2000, [
-		['head', { rotate: -2 }, { rotate: 6 }],
-		['tail', { rotate: 1 }, { rotate: -3 }],
-	]),
-	idleNod: idleMoment('idleNod', 1500, [
-		['head', { rotate: -3, translate: { x: 0, y: -1 } }, { rotate: 3, translate: { x: 0, y: 2 } }],
-	]),
-	idleFidget: idleMoment('idleFidget', 1900, [
-		['tail', { rotate: -3 }, { rotate: 6 }],
-		['fin', { rotate: 1 }, { rotate: -3 }],
-		['head', { rotate: 1 }, { rotate: -2 }],
-	]),
-	idleGreeting: idleMoment('idleGreeting', 1800, [
-		['rightArm', { rotate: 3 }, { rotate: -18 }],
-		['head', { rotate: 2 }, { rotate: -4 }],
-	]),
-	idlePeek: idleMoment('idlePeek', 2200, [
-		['head', { rotate: 2 }, { rotate: -6 }],
-		['tail', { rotate: -1 }, { rotate: 3 }],
-	]),
+	bow: gesture({
+		name: 'bow',
+		duration: 1200,
+		parts: [
+			['head', [-3, 9, 9]],
+			['body', [-2, 4, 4]],
+			['rightArm', [-5, 18, 18]],
+		],
+	}),
+	idleCurious: idleMoment({
+		name: 'idleCurious',
+		duration: 2000,
+		parts: [
+			['head', { rotate: -2 }, { rotate: 6 }],
+			['tail', { rotate: 1 }, { rotate: -3 }],
+		],
+	}),
+	idleNod: idleMoment({
+		name: 'idleNod',
+		duration: 1500,
+		parts: [
+			[
+				'head',
+				{ rotate: -3, translate: { x: 0, y: -1 } },
+				{ rotate: 3, translate: { x: 0, y: 2 } },
+			],
+		],
+	}),
+	idleFidget: idleMoment({
+		name: 'idleFidget',
+		duration: 1900,
+		parts: [
+			['tail', { rotate: -3 }, { rotate: 6 }],
+			['fin', { rotate: 1 }, { rotate: -3 }],
+			['head', { rotate: 1 }, { rotate: -2 }],
+		],
+	}),
+	idleGreeting: idleMoment({
+		name: 'idleGreeting',
+		duration: 1800,
+		parts: [
+			['rightArm', { rotate: 3 }, { rotate: -18 }],
+			['head', { rotate: 2 }, { rotate: -4 }],
+		],
+	}),
+	idlePeek: idleMoment({
+		name: 'idlePeek',
+		duration: 2200,
+		parts: [
+			['head', { rotate: 2 }, { rotate: -6 }],
+			['tail', { rotate: -1 }, { rotate: 3 }],
+		],
+	}),
 } satisfies AnimationPresetCatalogue;

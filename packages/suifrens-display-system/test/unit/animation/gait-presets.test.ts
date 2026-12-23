@@ -12,7 +12,9 @@ function step(name: string, part: 'leftLeg' | 'rightLeg', phase: number) {
 	const sequence = getPresetSequence(name)!;
 	const pose = interpolateSequencePoses(sequence, sequence.duration * phase);
 	const base = PART_BASE_TRANSFORMS[part];
-	const [a, b, c, d, e, f] = parseMatrix(composePartTransform(part, base, pose))!;
+	const [a, b, c, d, e, f] = parseMatrix(
+		composePartTransform({ part, baseTransform: base, poses: pose }),
+	)!;
 	const origin = parseMatrix(base)!;
 	// Compare actual heel and toe positions after the parent body's lean and bounce.
 	return {

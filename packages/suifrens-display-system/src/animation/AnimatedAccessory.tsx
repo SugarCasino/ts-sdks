@@ -91,12 +91,14 @@ export function AnimatedAccessory({ children, fallbackPart, skipArmRoll }: Anima
 					isAnimationPart(part) &&
 					target.parentElement?.closest(`[${ANIMATION_PART_ATTRIBUTE}]`) === svgElement
 				) {
-					registrations.push(store.registerElement(part, target, skipArmRoll));
+					registrations.push(store.registerElement({ part, element: target, skipArmRoll }));
 				}
 			}
 
 			if (registrations.length === 0 && fallbackPart) {
-				registrations.push(store.registerElement(fallbackPart, svgElement, skipArmRoll));
+				registrations.push(
+					store.registerElement({ part: fallbackPart, element: svgElement, skipArmRoll }),
+				);
 			}
 
 			release.current = () => {

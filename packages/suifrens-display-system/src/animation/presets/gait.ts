@@ -1,8 +1,25 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { getPartDefinition, PART_SCALE, TRANSLATE_SCALE } from '../../helpers/animation/parts.ts';
+import {
+	ANIMATION_PART_PIVOTS,
+	PART_SCALE,
+	TRANSLATE_SCALE,
+} from '../../helpers/animation/parts.ts';
 import type { AnimationPart, AnimationSequence, PartPose } from '../../types/animation.type.js';
+import type { LegPart } from './track.ts';
+
+// Heel and toe contacts from the native sole, expressed in pose translation units.
+const NATIVE_UNIT = PART_SCALE / TRANSLATE_SCALE;
+const SOLE_HEIGHT = 240 * NATIVE_UNIT;
+const HEEL_X = 37.6 * NATIVE_UNIT;
+const TOE_X = 80.8 * NATIVE_UNIT;
+
+const FOOT_ANCHORS = {
+	hip: { x: 44 * NATIVE_UNIT, y: 131 * NATIVE_UNIT },
+	toe: { x: TOE_X, y: SOLE_HEIGHT },
+	heel: { x: HEEL_X, y: SOLE_HEIGHT },
+};
 
 type GaitTrack = [part: AnimationPart, poses: ReadonlyArray<PartPose>];
 
@@ -14,11 +31,9 @@ export type GaitProfile = {
 	depth?: number;
 };
 
-function defineGait(
-	name: string,
-	duration: number,
-	tracks: ReadonlyArray<GaitTrack>,
-): AnimationSequence {
+type Gait = { name: string; duration: number; tracks: ReadonlyArray<GaitTrack> };
+
+function defineGait({ name, duration, tracks }: Gait): AnimationSequence {
 	return {
 		name,
 		duration,
@@ -33,29 +48,19 @@ function defineGait(
 	};
 }
 
-// Heel and toe contacts from the native sole, expressed in pose translation units.
-const NATIVE_UNIT = PART_SCALE / TRANSLATE_SCALE;
-const SOLE_HEIGHT = 240 * NATIVE_UNIT;
-const HEEL_X = 37.6 * NATIVE_UNIT;
-const TOE_X = 80.8 * NATIVE_UNIT;
-
-export function footPose(rotate: number, lift: number): PartPose {
+export function footPose({ rotate, lift }: { rotate: number; lift: number }): PartPose {
 	const radians = (rotate * Math.PI) / 180;
 	const supportX = rotate > 0 ? TOE_X : HEEL_X;
 	const soleY = supportX * Math.sin(radians) + SOLE_HEIGHT * Math.cos(radians);
 	return { rotate, translate: { x: 0, y: SOLE_HEIGHT - soleY - lift } };
 }
 
+type FootPivot = { rotate: number; anchor: keyof typeof FOOT_ANCHORS; dx?: number; dy?: number };
+
 // The native leg group starts above the visible hip. Counter the offset
 // when a kick hinges at the hip or a planted heel rolls onto the toe.
-export function pivotFoot(
-	rotate: number,
-	anchor: 'hip' | 'toe' | 'heel',
-	dx = 0,
-	dy = 0,
-): PartPose {
-	const x = anchor === 'hip' ? 44 * NATIVE_UNIT : anchor === 'toe' ? TOE_X : HEEL_X;
-	const y = anchor === 'hip' ? 131 * NATIVE_UNIT : SOLE_HEIGHT;
+export function pivotFoot({ rotate, anchor, dx = 0, dy = 0 }: FootPivot): PartPose {
+	const { x, y } = FOOT_ANCHORS[anchor];
 	const radians = (rotate * Math.PI) / 180;
 	const cos = Math.cos(radians);
 	const sin = Math.sin(radians);
@@ -65,13 +70,13 @@ export function pivotFoot(
 	};
 }
 
-type Leg = 'leftLeg' | 'rightLeg';
+type RelativeFoot = { part: LegPart; body: PartPose; foot: PartPose };
 
 // Convert a stage-space step to the moving torso's local coordinates.
 // This keeps contact heights independent of which foot takes the weight.
-export function relativeFoot(part: Leg, body: PartPose, foot: PartPose): PartPose {
-	const origin = getPartDefinition(part).pivot;
-	const pivot = getPartDefinition('body').pivot;
+export function relativeFoot({ part, body, foot }: RelativeFoot): PartPose {
+	const origin = ANIMATION_PART_PIVOTS[part];
+	const pivot = ANIMATION_PART_PIVOTS.body;
 	const dx = (origin.x - pivot.x) / TRANSLATE_SCALE;
 	const dy = (origin.y - pivot.y) / TRANSLATE_SCALE;
 	const x = dx + (foot.translate?.x ?? 0) - (body.translate?.x ?? 0);
@@ -86,12 +91,18 @@ export function relativeFoot(part: Leg, body: PartPose, foot: PartPose): PartPos
 	};
 }
 
-export function defineStride(
-	name: string,
-	duration: number,
-	{ steps, armSwing, lean, bob, depth = 0 }: GaitProfile,
+type Stride = GaitProfile & { name: string; duration: number; legsAndHeadOnly?: boolean };
+
+export function defineStride({
+	name,
+	duration,
+	steps,
+	armSwing,
+	lean,
+	bob,
+	depth = 0,
 	legsAndHeadOnly = false,
-): AnimationSequence {
+}: Stride): AnimationSequence {
 	const half = steps.length / 2;
 	const body = steps.map((_, phase) => {
 		const angle = (2 * Math.PI * phase) / steps.length;
@@ -100,11 +111,11 @@ export function defineStride(
 			translate: { x: 0, y: depth - bob * Math.sin(angle) ** 2 },
 		};
 	});
-	const feet = (part: Leg) =>
+	const feet = (part: LegPart) =>
 		body.map((torso, phase) => {
 			const [rotate, lift] = steps[(phase + (part === 'leftLeg' ? 0 : half)) % steps.length]!;
-			const foot = footPose(rotate, lift);
-			return legsAndHeadOnly ? foot : relativeFoot(part, torso, foot);
+			const foot = footPose({ rotate, lift });
+			return legsAndHeadOnly ? foot : relativeFoot({ part, body: torso, foot });
 		});
 	const arms = steps.map((_, phase) => ({
 		rotate: armSwing * Math.cos((2 * Math.PI * phase) / steps.length),
@@ -124,14 +135,18 @@ export function defineStride(
 		['head', tilt(-armSwing * 0.06, -lean * 0.5)],
 	];
 	if (legsAndHeadOnly) {
-		return defineGait(name, duration, shared);
+		return defineGait({ name, duration, tracks: shared });
 	}
-	return defineGait(name, duration, [
-		['leftArm', arms],
-		['rightArm', oppositePhase(arms)],
-		...shared,
-		['tail', tilt(armSwing * 0.1)],
-		['fin', tilt(-armSwing * 0.06)],
-		['body', body],
-	]);
+	return defineGait({
+		name,
+		duration,
+		tracks: [
+			['leftArm', arms],
+			['rightArm', oppositePhase(arms)],
+			...shared,
+			['tail', tilt(armSwing * 0.1)],
+			['fin', tilt(-armSwing * 0.06)],
+			['body', body],
+		],
+	});
 }

@@ -21,10 +21,18 @@ describe('strike presets', () => {
 		expect(posesBefore.get('rightArm')?.armRoll).toBe(true);
 		expect(posesAtImpact.get('rightArm')?.armRoll).toBe(true);
 		const transformBefore = parseMatrix(
-			composePartTransform('rightArm', PART_BASE_TRANSFORMS.rightArm, posesBefore),
+			composePartTransform({
+				part: 'rightArm',
+				baseTransform: PART_BASE_TRANSFORMS.rightArm,
+				poses: posesBefore,
+			}),
 		)!;
 		const transformAtImpact = parseMatrix(
-			composePartTransform('rightArm', PART_BASE_TRANSFORMS.rightArm, posesAtImpact),
+			composePartTransform({
+				part: 'rightArm',
+				baseTransform: PART_BASE_TRANSFORMS.rightArm,
+				poses: posesAtImpact,
+			}),
 		)!;
 		const windUpGrip = pointOn(transformBefore, 33.7, 133.5);
 		const strikeGrip = pointOn(transformAtImpact, 33.7, 133.5);
@@ -38,11 +46,11 @@ describe('strike presets', () => {
 		const kick = getPresetSequence('kick')!;
 		const at = (ms: number) =>
 			parseMatrix(
-				composePartTransform(
-					'leftLeg',
-					PART_BASE_TRANSFORMS.leftLeg,
-					interpolateSequencePoses(kick, ms),
-				),
+				composePartTransform({
+					part: 'leftLeg',
+					baseTransform: PART_BASE_TRANSFORMS.leftLeg,
+					poses: interpolateSequencePoses(kick, ms),
+				}),
 			)!;
 		const toe = (ms: number) => pointOn(at(ms), 80.8, 240);
 		const heel = (ms: number) => pointOn(at(ms), 37.6, 240);
@@ -62,7 +70,11 @@ describe('strike presets', () => {
 		const kick = getPresetSequence('kick')!;
 		const impact = interpolateSequencePoses(kick, kick.duration / 2);
 		const foot = parseMatrix(
-			composePartTransform('rightLeg', PART_BASE_TRANSFORMS.rightLeg, impact),
+			composePartTransform({
+				part: 'rightLeg',
+				baseTransform: PART_BASE_TRANSFORMS.rightLeg,
+				poses: impact,
+			}),
 		)!;
 		const restFoot = parseMatrix(PART_BASE_TRANSFORMS.rightLeg)!;
 		const hip = pointOn(foot, 44, 131);

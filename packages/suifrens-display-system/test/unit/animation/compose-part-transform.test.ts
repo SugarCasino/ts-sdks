@@ -19,7 +19,9 @@ describe('composePartTransform', () => {
 		const base = `matrix(${scaleX},0,0,${scaleY},${originX},1719.3)`;
 		for (const rotate of [-145, -135, -115, -24, 0, 24, 90, 120, 135, 140]) {
 			const poses = new Map<AnimationPart, PartPose>([[part, { rotate }]]);
-			const [a, b, c, d, e, f] = parseMatrix(composePartTransform(part, base, poses))!;
+			const [a, b, c, d, e, f] = parseMatrix(
+				composePartTransform({ part, baseTransform: base, poses }),
+			)!;
 			expect(a * local.x + c * local.y + e).toBeCloseTo(shoulder.x, 3);
 			expect(b * local.x + d * local.y + f).toBeCloseTo(shoulder.y, 3);
 		}
@@ -30,7 +32,9 @@ describe('composePartTransform', () => {
 		(part) => {
 			const pivot = ANIMATION_PART_PIVOTS[part];
 			const poses = new Map<AnimationPart, PartPose>([[part, { rotate: 90 }]]);
-			const [a, b, c, d, e, f] = parseMatrix(composePartTransform(part, undefined, poses))!;
+			const [a, b, c, d, e, f] = parseMatrix(
+				composePartTransform({ part, baseTransform: undefined, poses }),
+			)!;
 			expect(a * pivot.x + c * pivot.y + e).toBeCloseTo(pivot.x, 3);
 			expect(b * pivot.x + d * pivot.y + f).toBeCloseTo(pivot.y, 3);
 		},
@@ -47,14 +51,14 @@ describe('composePartTransform', () => {
 		const accessory = matrixToString([1, 0, 0, 1, x + scaleX * grip.x, y + scaleY * grip.y]);
 		const facing = (base: string, armRoll: boolean) =>
 			parseMatrix(
-				composePartTransform(
+				composePartTransform({
 					part,
-					base,
-					new Map<AnimationPart, PartPose>([
+					baseTransform: base,
+					poses: new Map<AnimationPart, PartPose>([
 						[part, { rotate: 71, armRoll }],
 						['body', { rotate: 4, translate: { x: 2, y: -3 } }],
 					]),
-				),
+				}),
 			)!;
 		const unrolled = facing(arm, false);
 		const rolled = facing(arm, true);
@@ -72,14 +76,14 @@ describe('composePartTransform', () => {
 
 	it('the fin rotates around its attachment point while inheriting head movement', () => {
 		const result = parseMatrix(
-			composePartTransform(
-				'fin',
-				undefined,
-				new Map([
+			composePartTransform({
+				part: 'fin',
+				baseTransform: undefined,
+				poses: new Map([
 					['fin', { rotate: 90 }],
 					['head', { translate: { x: 3, y: 4 } }],
 				]),
-			),
+			}),
 		)!;
 		// A rotation leaves its pivot fixed; head translation uses four SVG units per pose unit.
 		expect(result[0] * 1008 + result[2] * 1486 + result[4]).toBeCloseTo(1020);
@@ -93,7 +97,9 @@ describe('composePartTransform', () => {
 		const root = { x: 240, y: 150 };
 		const poses = new Map<AnimationPart, PartPose>([['body', body]]);
 		const position = () => {
-			const [a, b, c, d, e, f] = parseMatrix(composePartTransform('tail', base, poses))!;
+			const [a, b, c, d, e, f] = parseMatrix(
+				composePartTransform({ part: 'tail', baseTransform: base, poses }),
+			)!;
 			return { x: a * root.x + c * root.y + e, y: b * root.x + d * root.y + f };
 		};
 		const neutral = position();

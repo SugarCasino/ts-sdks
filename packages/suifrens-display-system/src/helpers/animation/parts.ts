@@ -5,11 +5,6 @@ import type { AnimationPart } from '../../types/animation.type.js';
 
 type PartPivot = Readonly<{ x: number; y: number }>;
 
-type PartDefinition = {
-	pivot: PartPivot;
-	parent?: AnimationPart;
-};
-
 // Native SVG units per pose translation unit and per local artwork unit.
 export const TRANSLATE_SCALE = 4;
 export const PART_SCALE = 2.9166107177734375;
@@ -46,30 +41,25 @@ export const ANIMATION_PART_PIVOTS: Readonly<Record<AnimationPart, PartPivot>> =
 	fin: { x: 1008, y: 1486 },
 };
 
-const PART_DEFINITIONS: Record<AnimationPart, PartDefinition> = {
-	body: { pivot: ANIMATION_PART_PIVOTS.body },
-	head: { pivot: ANIMATION_PART_PIVOTS.head, parent: 'body' },
-	leftArm: { pivot: ANIMATION_PART_PIVOTS.leftArm, parent: 'body' },
-	rightArm: { pivot: ANIMATION_PART_PIVOTS.rightArm, parent: 'body' },
-	leftLeg: { pivot: ANIMATION_PART_PIVOTS.leftLeg, parent: 'body' },
-	rightLeg: { pivot: ANIMATION_PART_PIVOTS.rightLeg, parent: 'body' },
-	tail: { pivot: ANIMATION_PART_PIVOTS.tail, parent: 'body' },
-	fin: { pivot: ANIMATION_PART_PIVOTS.fin, parent: 'head' },
+const PART_PARENTS: Partial<Record<AnimationPart, AnimationPart>> = {
+	head: 'body',
+	leftArm: 'body',
+	rightArm: 'body',
+	leftLeg: 'body',
+	rightLeg: 'body',
+	tail: 'body',
+	fin: 'head',
 };
-
-export function getPartDefinition(part: AnimationPart): PartDefinition {
-	return PART_DEFINITIONS[part];
-}
 
 /** Yields the parents of a part, nearest first. */
 export function* partAncestors(part: AnimationPart): Generator<AnimationPart> {
-	let parent = PART_DEFINITIONS[part].parent;
+	let parent = PART_PARENTS[part];
 	while (parent) {
 		yield parent;
-		parent = PART_DEFINITIONS[parent].parent;
+		parent = PART_PARENTS[parent];
 	}
 }
 
 export function isAnimationPart(value: string | null): value is AnimationPart {
-	return value != null && Object.hasOwn(PART_DEFINITIONS, value);
+	return value != null && Object.hasOwn(ANIMATION_PART_PIVOTS, value);
 }

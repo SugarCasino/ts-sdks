@@ -104,7 +104,9 @@ function buildTargetKeyframes(
 		const poses = interpolateSequencePoses(sequence, time);
 		const offset = time / duration;
 		const addFrame = () => {
-			const transform = parseMatrix(composePartTransform(part, baseTransform, poses, skipArmRoll))!;
+			const transform = parseMatrix(
+				composePartTransform({ part, baseTransform, poses, skipArmRoll }),
+			)!;
 			frames.push({ offset, transform: matrixToAnimationTransform(transform), easing: 'linear' });
 		};
 		if (!skipArmRoll && (part === 'leftArm' || part === 'rightArm')) {

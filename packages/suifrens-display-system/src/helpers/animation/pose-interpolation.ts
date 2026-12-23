@@ -17,12 +17,19 @@ function blendScaleAxis(start: number, end: number, eased: number): number {
 	return start + (end - start) * eased;
 }
 
-export function interpolatePartPose(
-	from: PartPose | undefined,
-	to: PartPose | undefined,
-	eased: number,
-	atDestination = eased >= 1,
-): PartPose | undefined {
+type PoseBlend = {
+	from: PartPose | undefined;
+	to: PartPose | undefined;
+	eased: number;
+	atDestination: boolean;
+};
+
+export function interpolatePartPose({
+	from,
+	to,
+	eased,
+	atDestination,
+}: PoseBlend): PartPose | undefined {
 	const hasRotate = from?.rotate != null || to?.rotate != null;
 	const hasTranslate = Boolean(from?.translate ?? to?.translate);
 	const hasScale = Boolean(from?.scale ?? to?.scale);
@@ -118,7 +125,9 @@ export function interpolatePose({ keyframes }: AnimationTrack, time: number): Pa
 	const eased = easing(clamp(localProgress, 0, 1));
 
 	// Exact keyframe times return their own pose above. Easing only moves the joints between them.
-	return interpolatePartPose(previous.pose, next.pose, eased, false) ?? {};
+	return (
+		interpolatePartPose({ from: previous.pose, to: next.pose, eased, atDestination: false }) ?? {}
+	);
 }
 
 export function interpolateSequencePoses(

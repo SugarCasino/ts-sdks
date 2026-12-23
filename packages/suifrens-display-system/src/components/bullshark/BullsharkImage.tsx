@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { AnimatedAccessory } from '../../animation/AnimatedAccessory.js';
-import { getAccessoryLayers } from '../../helpers/accessories/accessory-layers.js';
+import { getAccessoryLayers, hasLongCuff } from '../../helpers/accessories/accessory-layers.js';
 import { getBullsharkTheme } from '../../helpers/appearance/skin-theme.js';
 import type { BullsharkAttributes } from '../../types/bullshark.type.js';
 import type { SpeciesImageProps } from '../../types/suifren.type.js';
@@ -159,7 +159,12 @@ export function BullsharkImage({
 			)}
 			{head}
 			{freeHandGesture && (
-				<GestureArm gesture={freeHandGesture} armColor={colorTheme.hands} sleeves={leftSleeves} />
+				<GestureArm
+					gesture={freeHandGesture}
+					armColor={colorTheme.hands}
+					sleeves={leftSleeves}
+					longCuff={hasLongCuff(accessoriesByType)}
+				/>
 			)}
 			{renderMicrophoneArmInForeground && (
 				<>

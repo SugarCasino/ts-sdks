@@ -5,7 +5,10 @@ import type { ReactNode } from 'react';
 import { AnimatedAccessory } from '../../../../animation/AnimatedAccessory.js';
 import { AttachedArtwork } from '../../../../animation/AnimationContext.js';
 import { GESTURE_ATTRIBUTE } from '../../../../constants/data-attributes.js';
-import { getPartDefinition, PART_BASE_TRANSFORMS } from '../../../../helpers/animation/parts.js';
+import {
+	ANIMATION_PART_PIVOTS,
+	PART_BASE_TRANSFORMS,
+} from '../../../../helpers/animation/parts.js';
 import type { Matrix } from '../../../../types/animation.type.js';
 import type { SuiFrenGesture } from '../../../../types/gesture.type.js';
 import {
@@ -22,10 +25,13 @@ type GestureArmProps = {
 	armColor: string;
 	handColor?: string;
 	sleeves: ReactNode;
+	longCuff: boolean;
 };
 
-const SHOULDER = getPartDefinition('leftArm').pivot;
+const SHOULDER = ANIMATION_PART_PIVOTS.leftArm;
 const NATIVE_ARM: Matrix = parseMatrix(PART_BASE_TRANSFORMS.leftArm)!;
+// Slides the arm along its shoulder-to-grip axis so the hand clears a long cuff.
+const EXTENDED_ARM = multiplyMatrix(NATIVE_ARM, translateMatrix(-6, 17));
 const THUMBS_UP_OFFSET = { x: -35, y: 35 };
 const THUMBS_UP_ROTATION_DEG = 105;
 const POINT_ROTATION_DEG = -94;
@@ -55,15 +61,26 @@ const POSES = {
 	},
 } satisfies Record<SuiFrenGesture, { transform: Matrix; palm: string }>;
 
-export function GestureArm({ gesture, armColor, handColor = armColor, sleeves }: GestureArmProps) {
+export function GestureArm({
+	gesture,
+	armColor,
+	handColor = armColor,
+	sleeves,
+	longCuff,
+}: GestureArmProps) {
 	const { transform, palm } = POSES[gesture];
 	const outline = `${ARM_OUTER} ${palm} ${ARM_INNER}`;
 	const gestureAttribute = { [GESTURE_ATTRIBUTE]: gesture };
 	return (
 		<AnimatedAccessory fallbackPart="leftArm">
 			<g {...gestureAttribute}>
-				<g transform={matrixToString(multiplyMatrix(transform, NATIVE_ARM))}>
-					<path fill={armColor} d={`${outline} Z`} />
+				<g
+					transform={matrixToString(
+						multiplyMatrix(transform, longCuff ? EXTENDED_ARM : NATIVE_ARM),
+					)}
+				>
+					{/* Only the hand shows past a long cuff. */}
+					<path fill={longCuff ? handColor : armColor} d={`${outline} Z`} />
 					<path fill={handColor} d={`M1.6 108.7 ${palm} C47 109 24.4 106.5 1.6 108.7Z`} />
 					<path
 						fill="none"

@@ -183,8 +183,8 @@ describe('animation part attributes', () => {
 				});
 			}
 			const targets = register.mock.calls
-				.filter(([part]) => part === 'leftArm')
-				.map(([, element]) => element);
+				.filter(([{ part }]) => part === 'leftArm')
+				.map(([{ element }]) => element);
 			expect(targets).toEqual([...arms]);
 		} finally {
 			await view.unmount();
