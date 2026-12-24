@@ -84,10 +84,13 @@ function depositCoinObjects({
 	};
 }
 
-function addRevocations(
-	tx: Transaction,
-	{ allowances }: { allowances: ReadonlyArray<PlaySessionAllowanceRef> },
-) {
+function addRevocations({
+	tx,
+	allowances,
+}: {
+	tx: Transaction;
+	allowances: ReadonlyArray<PlaySessionAllowanceRef>;
+}) {
 	for (const { capId, allowanceId, coinType } of allowances) {
 		tx.add(
 			revokeAllowance({
@@ -99,24 +102,23 @@ function addRevocations(
 }
 
 /** Calls `moveCall` for each listed allowance of the session. */
-function addAllowanceCalls(
-	tx: Transaction,
-	{
-		packageId,
-		termsId,
-		allowances,
-		moveCall,
-	}: {
-		packageId: string;
-		termsId: string;
-		allowances: ReadonlyArray<PlaySessionCoinAllowance>;
-		moveCall: (options: {
-			package: string;
-			typeArguments: [string];
-			arguments: [string, string];
-		}) => ReturnType<typeof pauseSession>;
-	},
-) {
+function addAllowanceCalls({
+	tx,
+	packageId,
+	termsId,
+	allowances,
+	moveCall,
+}: {
+	tx: Transaction;
+	packageId: string;
+	termsId: string;
+	allowances: ReadonlyArray<PlaySessionCoinAllowance>;
+	moveCall: (options: {
+		package: string;
+		typeArguments: [string];
+		arguments: [string, string];
+	}) => ReturnType<typeof pauseSession>;
+}) {
 	for (const { coinType, allowanceId } of allowances) {
 		tx.add(
 			moveCall({
@@ -156,16 +158,16 @@ function resolveExpiration(expiresAtMs: OpenPlaySessionOptions['expiresAtMs']): 
 }
 
 /** Funds the owner's address balance in each coin, then the session key's gas. */
-function addSessionFunding(
-	tx: Transaction,
-	{
-		client,
-		owner,
-		session,
-		coins,
-		gasFloat,
-	}: WithClient<Pick<OpenPlaySessionOptions, 'owner' | 'session' | 'coins' | 'gasFloat'>>,
-) {
+function addSessionFunding({
+	tx,
+	client,
+	owner,
+	session,
+	coins,
+	gasFloat,
+}: WithClient<Pick<OpenPlaySessionOptions, 'owner' | 'session' | 'coins' | 'gasFloat'>> & {
+	tx: Transaction;
+}) {
 	const ownerAddress = normalizeSuiAddress(owner);
 	const float = gasFloat == null ? 0n : transactionAmount(gasFloat);
 	for (const { coinType, deposit } of coins) {
@@ -219,7 +221,7 @@ export function buildOpenPlaySessionTransaction(
 	const expiration = resolveExpiration(expiresAtMs);
 	const tx = createBaseTransaction(options);
 
-	addRevocations(tx, { allowances: revoke });
+	addRevocations({ tx, allowances: revoke });
 	// The partner and any other attribution are pinned here: a session bet cannot carry them.
 	const pinned = encodePinnedMetadata({ metadata, partner });
 	const terms = tx.add(
@@ -251,7 +253,7 @@ export function buildOpenPlaySessionTransaction(
 	}
 	tx.add(sealSession({ package: playSession.packageId, arguments: [terms] }));
 
-	addSessionFunding(tx, { client, owner, session, coins: entries, gasFloat });
+	addSessionFunding({ tx, client, owner, session, coins: entries, gasFloat });
 	return tx;
 }
 
@@ -262,7 +264,7 @@ export function buildEndPlaySessionTransaction(
 	const { client, config, session, termsId, allowances, refund, gasBudget } = options;
 	const { packageId } = resolvePlaySessionConfig(config);
 	const tx = createBaseTransaction({ owner: session, gasBudget: gasBudget ?? END_GAS_BUDGET });
-	addAllowanceCalls(tx, { packageId, termsId, allowances, moveCall: endSession });
+	addAllowanceCalls({ tx, packageId, termsId, allowances, moveCall: endSession });
 	if (refund == null) {
 		return tx;
 	}
@@ -297,7 +299,7 @@ function addRefund({ tx, owner, amount }: { tx: Transaction; owner: string; amou
 /** Owner: deletes the listed allowances, ending their sessions at once. */
 export function buildRevokePlaySessionTransaction(options: RevokePlaySessionOptions): Transaction {
 	const tx = createBaseTransaction(options);
-	addRevocations(tx, { allowances: options.allowances });
+	addRevocations({ tx, allowances: options.allowances });
 	return tx;
 }
 
@@ -307,7 +309,7 @@ export function buildPausePlaySessionTransaction(
 ): Transaction {
 	const { packageId } = resolvePlaySessionConfig(options.config);
 	const tx = createBaseTransaction(options);
-	addAllowanceCalls(tx, { ...options, packageId, moveCall: pauseSession });
+	addAllowanceCalls({ ...options, tx, packageId, moveCall: pauseSession });
 	return tx;
 }
 
@@ -320,8 +322,9 @@ export function buildResumePlaySessionTransaction(
 ): Transaction {
 	const { packageId, registryId } = resolvePlaySessionConfig(options.config);
 	const tx = createBaseTransaction(options);
-	addAllowanceCalls(tx, {
+	addAllowanceCalls({
 		...options,
+		tx,
 		packageId,
 		moveCall: (call) => resumeSession({ ...call, arguments: [registryId, ...call.arguments] }),
 	});

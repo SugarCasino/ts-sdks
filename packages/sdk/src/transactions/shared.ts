@@ -82,28 +82,35 @@ export function transactionAmount(value: number | bigint): bigint {
 }
 
 /** Sends a transaction result to the normalized `owner` address. */
-export function transferToOwner(tx: Transaction, result: TransactionArgument, owner: string): void {
+export function transferToOwner({
+	tx,
+	result,
+	owner,
+}: {
+	tx: Transaction;
+	result: TransactionArgument;
+	owner: string;
+}): void {
 	tx.transferObjects([result], tx.pure.address(normalizeSuiAddress(owner)));
 }
 
 /** Withdraws `amount` of `type`, rejecting it when it exceeds the caller's spending limit. */
-export function spendingLimitedCoin(
-	tx: Transaction,
-	{
-		type,
-		amount,
-		maximum,
-		useGasCoin,
-	}: {
-		type: string;
-		amount: bigint;
-		maximum: bigint | undefined;
-		useGasCoin?: boolean | undefined;
-	},
-): TransactionResult {
+export function spendingLimitedCoin({
+	tx,
+	type,
+	amount,
+	maximum,
+	useGasCoin,
+}: {
+	tx: Transaction;
+	type: string;
+	amount: bigint;
+	maximum: bigint | undefined;
+	useGasCoin?: boolean | undefined;
+}): TransactionResult {
 	return tx.coin({
 		type,
-		balance: checkSpendingLimit(amount, maximum),
+		balance: checkSpendingLimit({ amount, maximum }),
 		...optionalOptions({ useGasCoin }),
 	});
 }
@@ -181,7 +188,7 @@ export function buildSharedStandardGameBetTransaction<
 		}),
 	);
 
-	transferToOwner(tx, rewardCoin, owner);
+	transferToOwner({ tx, result: rewardCoin, owner });
 	return tx;
 }
 
@@ -210,7 +217,8 @@ function buildPlaySessionGameBetTransaction<const TGameArgs extends ReadonlyArra
 	const encodedMetadata = encodeSessionBetMetadata(metadata);
 	const priceInfoObjectId = resolvePriceInfoObjectId({ config, coinType });
 
-	const sessionStake = addPlaySessionStake(tx, {
+	const sessionStake = addPlaySessionStake({
+		tx,
 		playSession,
 		session,
 		owner,

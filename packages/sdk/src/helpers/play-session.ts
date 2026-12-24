@@ -1,7 +1,7 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ClientWithCoreApi, ObjectError, type SuiClientTypes } from '@mysten/sui/client';
+import { ObjectError, type SuiClientTypes } from '@mysten/sui/client';
 import type { Transaction, TransactionResult } from '@mysten/sui/transactions';
 import { normalizeStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { bytesToHex, randomBytes } from '@noble/hashes/utils.js';
@@ -18,6 +18,7 @@ import type {
 	PlaySessionAllowanceStatus,
 	PlaySessionBetOptions,
 	SugarConfig,
+	WithClient,
 	WithSignal,
 } from '../types/index.js';
 import { optionalOptions } from './options.js';
@@ -79,22 +80,21 @@ export function resolveAllowanceName({
  * The session key's `Stake<C>`: `amount` drawn from the owner's address balance through the
  * allowance, or a zero stake (`stake_none`) for a bet paid only by the owner's free bet.
  */
-export function addPlaySessionStake(
-	tx: Transaction,
-	{
-		playSession,
-		session,
-		owner,
-		coinType,
-		amount,
-	}: {
-		playSession: ResolvedPlaySessionConfig;
-		session: PlaySessionBetOptions;
-		owner: string;
-		coinType: string;
-		amount: bigint;
-	},
-): TransactionResult {
+export function addPlaySessionStake({
+	tx,
+	playSession,
+	session,
+	owner,
+	coinType,
+	amount,
+}: {
+	tx: Transaction;
+	playSession: ResolvedPlaySessionConfig;
+	session: PlaySessionBetOptions;
+	owner: string;
+	coinType: string;
+	amount: bigint;
+}): TransactionResult {
 	const allowanceId = session.allowances.find(
 		(candidate) => normalizeStructTag(candidate.coinType) === coinType,
 	)?.allowanceId;
@@ -127,15 +127,15 @@ export function addPlaySessionStake(
 }
 
 /** The state of an allowance at `nowMs`: a paused session never reads as active. */
-export function playSessionAllowanceStatus(
-	{
-		spender,
-		stakeLimit,
-		spent,
-		expiresAtMs,
-	}: Pick<PlaySessionAllowance, 'spender' | 'stakeLimit' | 'spent' | 'expiresAtMs'>,
-	nowMs: number,
-): PlaySessionAllowanceStatus {
+export function playSessionAllowanceStatus({
+	spender,
+	stakeLimit,
+	spent,
+	expiresAtMs,
+	nowMs,
+}: Pick<PlaySessionAllowance, 'spender' | 'stakeLimit' | 'spent' | 'expiresAtMs'> & {
+	nowMs: number;
+}): PlaySessionAllowanceStatus {
 	if (expiresAtMs != null && expiresAtMs <= nowMs + EXPIRY_MARGIN_MS) {
 		return 'expired';
 	}
@@ -155,10 +155,14 @@ function allowanceCoinType(type: string): string | null {
 }
 
 /** The owner's play session allowances, found through the `AllowanceCap` objects the owner holds. */
-export async function listPlaySessionAllowances(
-	client: ClientWithCoreApi,
-	{ owner, appType, signal }: WithSignal<{ owner: string; appType: string }>,
-): Promise<Array<PlaySessionAllowance>> {
+export async function listPlaySessionAllowances({
+	client,
+	owner,
+	appType,
+	signal,
+}: WithClient<WithSignal<{ owner: string; appType: string }>>): Promise<
+	Array<PlaySessionAllowance>
+> {
 	const capByAllowance = new Map<string, { capId: string; openingDigest: string | null }>();
 	let cursor: string | null = null;
 	do {
@@ -224,7 +228,7 @@ export async function listPlaySessionAllowances(
 				coinType,
 				capId: cap.capId,
 				allowanceId: object.objectId,
-				status: playSessionAllowanceStatus(state, nowMs),
+				status: playSessionAllowanceStatus({ ...state, nowMs }),
 				...state,
 				name: settings.name,
 				openingDigest: cap.openingDigest,
@@ -234,10 +238,12 @@ export async function listPlaySessionAllowances(
 }
 
 /** The `SessionTerms` object the opening transaction `digest` created. */
-async function readPlaySessionTermsId(
-	client: ClientWithCoreApi,
-	{ digest, termsType, signal }: WithSignal<{ digest: string; termsType: string }>,
-): Promise<string> {
+async function readPlaySessionTermsId({
+	client,
+	digest,
+	termsType,
+	signal,
+}: WithClient<WithSignal<{ digest: string; termsType: string }>>): Promise<string> {
 	const result = await client.core.waitForTransaction({
 		digest,
 		include: { effects: true, objectTypes: true },
@@ -262,23 +268,23 @@ async function readPlaySessionTermsId(
  * allowances, or null when it was revoked. The terms come from the opening transaction of its
  * caps.
  */
-export async function findPlaySession(
-	client: ClientWithCoreApi,
-	{
-		owner,
-		session,
-		appType,
-		termsType,
-		signal,
-	}: WithSignal<{
+export async function findPlaySession({
+	client,
+	owner,
+	session,
+	appType,
+	termsType,
+	signal,
+}: WithClient<
+	WithSignal<{
 		owner: string;
 		session: string;
 		appType: string;
 		termsType: string;
-	}>,
-): Promise<FoundPlaySession | null> {
+	}>
+>): Promise<FoundPlaySession | null> {
 	const address = normalizeSuiAddress(session);
-	const allowances = await listPlaySessionAllowances(client, { owner, appType, signal });
+	const allowances = await listPlaySessionAllowances({ client, owner, appType, signal });
 	// A paused allowance has no spender, but `open_session` makes its name start with the session address.
 	const found =
 		allowances.find(({ spender }) => spender === address) ??
@@ -287,7 +293,8 @@ export async function findPlaySession(
 		return null;
 	}
 	const { openingDigest, expiresAtMs, name } = found;
-	const termsId = await readPlaySessionTermsId(client, {
+	const termsId = await readPlaySessionTermsId({
+		client,
 		digest: openingDigest,
 		termsType,
 		signal,
