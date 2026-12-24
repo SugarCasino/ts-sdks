@@ -94,7 +94,7 @@ describe('Foreground grip', () => {
 				const base = arm.getAttribute('transform');
 				for (const rotate of [35, 70, 50, 75, 55, 60]) {
 					act(() => {
-						store.setPose('leftArm', { rotate });
+						store.setPoses(new Map([['leftArm', { rotate }]]));
 					});
 					expect(arm.getAttribute('transform')).not.toBe(base);
 					expect(sleeve.getAttribute('transform')).toBe(arm.getAttribute('transform'));
@@ -105,7 +105,7 @@ describe('Foreground grip', () => {
 				await render(false);
 				const detached = arm.getAttribute('transform');
 				act(() => {
-					store.setPose('leftArm', { rotate: 0 });
+					store.setPoses(new Map([['leftArm', { rotate: 0 }]]));
 				});
 				expect(arm.getAttribute('transform')).toBe(detached);
 			} finally {

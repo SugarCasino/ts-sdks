@@ -69,14 +69,19 @@ describe('Runner kit', () => {
 			const nearAtRest = near.getAttribute('transform');
 			const torsoAtRest = shirtBody.getAttribute('transform');
 			act(() => {
-				store.setPose('leftArm', { rotate: 28 });
+				store.setPoses(new Map([['leftArm', { rotate: 28 }]]));
 			});
 			const nearInStride = near.getAttribute('transform');
 			expect(nearInStride).not.toBe(nearAtRest);
 			expect(far.getAttribute('transform')).toBe(farAtRest);
 
 			act(() => {
-				store.setPose('rightArm', { rotate: -25 });
+				store.setPoses(
+					new Map([
+						['leftArm', { rotate: 28 }],
+						['rightArm', { rotate: -25 }],
+					]),
+				);
 			});
 			expect(far.getAttribute('transform')).not.toBe(farAtRest);
 			expect(near.getAttribute('transform')).toBe(nearInStride);
@@ -101,14 +106,19 @@ describe('Runner kit', () => {
 			const frontBefore = front.getAttribute('transform');
 			const backBefore = back.getAttribute('transform');
 			await act(async () => {
-				store.setPose('leftLeg', { rotate: 24 });
+				store.setPoses(new Map([['leftLeg', { rotate: 24 }]]));
 
 				await Promise.resolve();
 			});
 			expect(front.getAttribute('transform')).not.toBe(frontBefore);
 			expect(back.getAttribute('transform')).toBe(backBefore);
 			await act(async () => {
-				store.setPose('rightLeg', { rotate: -24 });
+				store.setPoses(
+					new Map([
+						['leftLeg', { rotate: 24 }],
+						['rightLeg', { rotate: -24 }],
+					]),
+				);
 
 				await Promise.resolve();
 			});

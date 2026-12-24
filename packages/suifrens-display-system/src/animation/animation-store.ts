@@ -6,7 +6,6 @@ import {
 	composePartTransform,
 	setTransformAttribute,
 } from '../helpers/animation/compose-part-transform.js';
-import { partAncestors } from '../helpers/animation/parts.js';
 import type {
 	AnimationPart,
 	AnimationRegistration,
@@ -23,9 +22,12 @@ type ElementTarget = Pick<AnimationTarget, 'part' | 'element'> & {
 	isHandheld?: boolean | undefined;
 };
 
-type TargetListener = (target: AnimationTarget, change: 'add' | 'remove') => void;
+type PartRegistration = {
+	part: AnimationPart;
+	registration: AnimationRegistration;
+};
 
-const ZERO_POSE: PartPose = {};
+type TargetListener = (target: AnimationTarget, change: 'add' | 'remove') => void;
 
 export class AnimationStore {
 	private registrations = new Map<AnimationPart, Set<AnimationRegistration>>();
@@ -105,8 +107,7 @@ export class AnimationStore {
 		} else {
 			this.registrations.set(part, new Set([registration]));
 		}
-		const pose = this.poses.get(part) ?? ZERO_POSE;
-		this.setTransform(registration, this.compose(part, registration, pose));
+		this.updateTransform({ part, registration });
 		return () => {
 			const collection = this.registrations.get(part);
 			if (!collection) {
@@ -117,18 +118,6 @@ export class AnimationStore {
 				this.registrations.delete(part);
 			}
 		};
-	}
-
-	setPose(part: AnimationPart, pose: PartPose | undefined): void {
-		if (!pose || (pose.rotate == null && !pose.translate && !pose.scale && pose.armRoll !== true)) {
-			this.poses.delete(part);
-		} else {
-			this.poses.set(part, pose);
-		}
-		if (part === 'body') {
-			this.updateAirborneShadows();
-		}
-		this.notifyWithDependents(part);
 	}
 
 	setPoses(poses: Map<AnimationPart, PartPose>): void {
@@ -169,47 +158,26 @@ export class AnimationStore {
 	}
 
 	private notify(part: AnimationPart): void {
-		const pose = this.poses.get(part) ?? ZERO_POSE;
 		const registrations = this.registrations.get(part);
 		if (!registrations) {
 			return;
 		}
 		for (const registration of registrations) {
-			this.setTransform(registration, this.compose(part, registration, pose));
+			this.updateTransform({ part, registration });
 		}
 	}
 
-	private setTransform(registration: AnimationRegistration, value: string): void {
-		if (registration.lastTransform === value) {
-			return;
-		}
-		registration.lastTransform = value;
-		registration.element.setAttribute('transform', value);
-	}
-
-	private notifyWithDependents(part: AnimationPart): void {
-		for (const registeredPart of this.registrations.keys()) {
-			if (registeredPart === part || this.isDependentOn(registeredPart, part)) {
-				this.notify(registeredPart);
-			}
-		}
-	}
-
-	private isDependentOn(part: AnimationPart, ancestor: AnimationPart): boolean {
-		return [...partAncestors(part)].includes(ancestor);
-	}
-
-	private compose(
-		part: AnimationPart,
-		registration: AnimationRegistration,
-		pose: PartPose,
-	): string {
-		const poses = new Map(this.poses).set(part, pose);
-		return composePartTransform({
+	private updateTransform({ part, registration }: PartRegistration): void {
+		const transform = composePartTransform({
 			part,
 			baseTransform: registration.baseTransform,
-			poses,
+			poses: this.poses,
 			isHandheld: registration.isHandheld,
 		});
+		if (registration.lastTransform === transform) {
+			return;
+		}
+		registration.lastTransform = transform;
+		registration.element.setAttribute('transform', transform);
 	}
 }
