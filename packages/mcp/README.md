@@ -221,7 +221,7 @@ When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, th
 | PvP Coinflip Create | `creatorSide` | `isPrivate` |  |
 | PvP Coinflip Join | `gameId` | `maxStake` |  |
 | PvP Coinflip Cancel | `gameId` | None | Does not accept `metadata` or `useGasCoin`. |
-| Referral Commission Claim | `owner` | `coinType` |  |
+| Referral Commission Claim | `owner` | `coinType` | `coinType` defaults to configured SUI. |
 | Referral Level-up USD Rewards Claim | `owner` | None | Uses configured USDC. |
 | NFT V1 Mint | `owner`, `specId` | `maxPrice`, `useGasCoin` | Resolves the specification's SUI price from the configured NFT factory when built. |
 | SweetHouse Deposit | `owner`, `amount` | `coinType`, `useGasCoin` | Deposits into the public pool and returns staked coins to `owner`. |
