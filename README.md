@@ -71,15 +71,31 @@ pnpm install
 
 Dependency install scripts are disabled by default in `pnpm-workspace.yaml`. Review any new dependency's install or build script before approving it with `pnpm approve-builds`. Transitive dependencies cannot resolve untrusted git or tarball URLs.
 
-### Build, test and typecheck
+### Building
 
 ```bash
 pnpm run build
-pnpm run test
-pnpm run typecheck
+# or
+pnpm turbo run build
 ```
 
-Workspace packages inherit the strict checks in `tsconfig.shared.json`. It disables `isolatedDeclarations` because generated SDK bindings lack the required annotations and MCP relies on Zod to infer schema and handler types.
+### Unit tests
+
+```bash
+pnpm run test
+# or
+pnpm turbo run test
+```
+
+### Type checking
+
+Workspace packages inherit the strict checks in `tsconfig.shared.json`. It disables `isolatedDeclarations` because generated SDK bindings lack the required annotations and MCP relies on Zod to infer schema and handler types. SDK and MCP keep the other shared strict checks.
+
+```bash
+pnpm run typecheck
+# or
+pnpm turbo run typecheck
+```
 
 ### Linting
 
@@ -88,4 +104,13 @@ Oxlint lints and Oxfmt formats. `lint:fix` applies automatic fixes.
 ```bash
 pnpm run lint
 pnpm run lint:fix
+```
+
+To run Oxlint and Oxfmt individually:
+
+```bash
+pnpm run oxlint
+pnpm run oxfmt
+pnpm run oxlint:fix
+pnpm run oxfmt:fix
 ```
