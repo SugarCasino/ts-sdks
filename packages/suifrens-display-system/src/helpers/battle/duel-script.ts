@@ -37,10 +37,13 @@ const PLAY_ONCE: PlaybackOptions = { iterations: 1 };
 const MIDPOINT_CONTACT_PRESETS = new Set<AnimationPresetName>(['punch', 'kick', 'melee']);
 export const DEFAULT_DUEL_MAX_HEALTH = 20;
 
-export function asSideMap(
-	value: number | DuelHealth | undefined,
-	fallback: DuelHealth,
-): DuelHealth {
+export function asSideMap({
+	value,
+	fallback,
+}: {
+	value: number | DuelHealth | undefined;
+	fallback: DuelHealth;
+}): DuelHealth {
 	if (typeof value === 'number') {
 		return { left: value, right: value };
 	}

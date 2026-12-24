@@ -41,11 +41,15 @@ function assertCleanFile(target: string) {
 	}
 }
 
-function runMigration(
-	directory: string,
-	path: string,
-	options: { dry: boolean; print: boolean; 'allow-dirty': boolean },
-) {
+function runMigration({
+	directory,
+	path,
+	options,
+}: {
+	directory: string;
+	path: string;
+	options: { dry: boolean; print: boolean; 'allow-dirty': boolean };
+}) {
 	const migration = new URL(`../${directory}/`, import.meta.url);
 	const target = resolve(path);
 	const stat = statSync(target);
@@ -161,7 +165,7 @@ function main() {
 					})
 					.check(({ path }) => path !== '' || 'Specify a non-empty target path.'),
 			(options) => {
-				process.exitCode = runMigration(directory, options.path, options);
+				process.exitCode = runMigration({ directory, path: options.path, options });
 			},
 		);
 	}

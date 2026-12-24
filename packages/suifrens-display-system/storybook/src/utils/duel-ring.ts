@@ -200,13 +200,19 @@ export const seekVelocityVector = (fighter: FighterState, roster: Array<FighterS
 	return { x: (dx / distance) * speed, y: (dy / distance) * speed };
 };
 
-export const buildGridPositions = (
-	count: number,
-	minX: number,
-	maxX: number,
-	minY: number,
-	maxY: number,
-) => {
+export const buildGridPositions = ({
+	count,
+	minX,
+	maxX,
+	minY,
+	maxY,
+}: {
+	count: number;
+	minX: number;
+	maxX: number;
+	minY: number;
+	maxY: number;
+}) => {
 	if (count <= 0) {
 		return [];
 	}

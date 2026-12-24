@@ -260,15 +260,14 @@ function summarizeDryRunEvent({
 	const baseSummary = { type: eventType };
 	const betResult = parseBetResultGame(eventType);
 	const envelope = { eventType, module: betResult?.game ?? module };
-	const options = { packageIds };
 	// Drop look-alike Sugar events from packages outside the resolved Sugar addresses. The event type
 	// names the game here because, without an allowlist, the SDK parser trusts the calling
 	// module, which a wrapper call sets to its own name.
 	if (
 		envelope.module &&
 		packageIds != null &&
-		(betResult != null || tryParseGameEvent(envelope) != null) &&
-		(tryParseGameEvent(envelope, options) == null ||
+		(betResult != null || tryParseGameEvent({ event: envelope }) != null) &&
+		(tryParseGameEvent({ event: envelope, packageIds }) == null ||
 			(betResult != null &&
 				!packageIds.some((id) => normalizeSuiAddress(id) === betResult.packageId)))
 	) {
@@ -276,7 +275,7 @@ function summarizeDryRunEvent({
 	}
 	if (envelope.module) {
 		try {
-			const sugarEvent = parseSugarEvent({ ...envelope, bcs }, options);
+			const sugarEvent = parseSugarEvent({ event: { ...envelope, bcs }, packageIds });
 			if (sugarEvent) {
 				const data = sugarEvent.event.data;
 				const details = 'gameDetails' in sugarEvent ? sugarEvent.gameDetails : undefined;
@@ -302,7 +301,7 @@ function summarizeDryRunEvent({
 		return null;
 	}
 
-	const gameEvent = envelope.module ? tryParseGameEvent(envelope, options) : null;
+	const gameEvent = envelope.module ? tryParseGameEvent({ event: envelope, packageIds }) : null;
 	return {
 		...baseSummary,
 		...(gameEvent ? { game: gameEvent.game, event: gameEvent.event } : {}),

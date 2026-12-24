@@ -128,7 +128,13 @@ export function defineStride({
 		...poses.slice(half),
 		...poses.slice(0, half),
 	];
-	const tilt = (amplitude: number, offset = 0): Array<PartPose> =>
+	const tilt = ({
+		amplitude,
+		offset = 0,
+	}: {
+		amplitude: number;
+		offset?: number;
+	}): Array<PartPose> =>
 		steps.map((_, phase) => ({
 			rotate: offset + amplitude * Math.sin((2 * Math.PI * phase) / steps.length),
 		}));
@@ -136,7 +142,7 @@ export function defineStride({
 	const shared: Array<GaitTrack> = [
 		['leftLeg', feet('leftLeg')],
 		['rightLeg', feet('rightLeg')],
-		['head', tilt(-armSwing * 0.06, -lean * 0.5)],
+		['head', tilt({ amplitude: -armSwing * 0.06, offset: -lean * 0.5 })],
 	];
 	if (legsAndHeadOnly) {
 		return defineGait({ name, duration, tracks: shared });
@@ -148,8 +154,8 @@ export function defineStride({
 			['leftArm', arms],
 			['rightArm', oppositePhase(arms)],
 			...shared,
-			['tail', tilt(armSwing * 0.1)],
-			['fin', tilt(-armSwing * 0.06)],
+			['tail', tilt({ amplitude: armSwing * 0.1 })],
+			['fin', tilt({ amplitude: -armSwing * 0.06 })],
 			['body', body],
 		],
 	});

@@ -39,12 +39,12 @@ export function App() {
 		}
 	}
 
-	async function connect(prepare?: (wallet: UiWallet) => Promise<unknown>) {
+	async function connect(prepare?: (input: { wallet: UiWallet }) => Promise<unknown>) {
 		if (wallet == null) {
 			throw new Error('The passkey wallet is not registered.');
 		}
 
-		await prepare?.(wallet);
+		await prepare?.({ wallet });
 		await dAppKit.connectWallet({ wallet });
 	}
 
@@ -61,7 +61,10 @@ export function App() {
 					<button
 						type="button"
 						onClick={() =>
-							void run({ label: 'Creating', action: () => connect(createPasskeyWallet) })
+							void run({
+								label: 'Creating',
+								action: () => connect(createPasskeyWallet),
+							})
 						}
 					>
 						Create a passkey wallet

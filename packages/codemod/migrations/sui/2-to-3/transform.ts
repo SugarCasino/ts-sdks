@@ -86,14 +86,21 @@ function renameDecodedFields(reference: Node, indirect: Array<Node>): Array<Edit
 	return edits;
 }
 
-function migrateBinding(
-	binding: Node,
-	namespace: boolean,
-	source: string,
-	symbol: string,
-	edits: Array<Edit>,
-	indirect: Array<Node>,
-) {
+function migrateBinding({
+	binding,
+	namespace,
+	source,
+	symbol,
+	edits,
+	indirect,
+}: {
+	binding: Node;
+	namespace: boolean;
+	source: string;
+	symbol: string;
+	edits: Array<Edit>;
+	indirect: Array<Node>;
+}) {
 	const references = referencesInFile(binding);
 	let converted = 0;
 	for (const reference of references) {
@@ -133,7 +140,7 @@ function migrateImport(statement: Node, source: string, edits: Array<Edit>, indi
 	for (const binding of bindings) {
 		converted =
 			binding != null &&
-			migrateBinding(binding, namespace != null, source, symbol, edits, indirect);
+			migrateBinding({ binding, namespace: namespace != null, source, symbol, edits, indirect });
 	}
 	// Remove only a dedicated helper import. A mixed declaration may still bind a live client or type.
 	return (

@@ -222,7 +222,7 @@ function holdPrompts({ refused = 0 }: { refused?: number } = {}) {
 
 describe('createPasskeyWallet', () => {
 	it('connects a new wallet with one passkey prompt and stores only public data', async () => {
-		const { accounts, credentialId } = await createPasskeyWallet(createWallet());
+		const { accounts, credentialId } = await createPasskeyWallet({ wallet: createWallet() });
 		const [account] = accounts;
 
 		expect(credentialId).toBe(toBase64(authenticator.credentialId));
@@ -248,8 +248,8 @@ describe('createPasskeyWallet', () => {
 	});
 
 	it('names the passkey with the label, or the relying party name by default', async () => {
-		await createPasskeyWallet(createWallet(), { label: 'alice@example.com' });
-		await createPasskeyWallet(createWallet());
+		await createPasskeyWallet({ wallet: createWallet(), label: 'alice@example.com' });
+		await createPasskeyWallet({ wallet: createWallet() });
 
 		expect(authenticator.create.mock.calls[0]?.[0].publicKey).toMatchObject({
 			user: { name: 'alice@example.com', displayName: 'alice@example.com' },
@@ -275,7 +275,7 @@ describe('createPasskeyWallet', () => {
 		authenticator.create.mockRejectedValueOnce(refused);
 		const wallet = createWallet();
 
-		const error = await createPasskeyWallet(wallet).catch((caught: unknown) => caught);
+		const error = await createPasskeyWallet({ wallet }).catch((caught: unknown) => caught);
 
 		expect(error).toBeInstanceOf(PasskeyCancelledError);
 		expect(error).toHaveProperty('cause', refused);
@@ -371,7 +371,7 @@ describe('standard:connect', () => {
 	});
 
 	it('restores the wallet after a reload without a prompt', async () => {
-		const [created] = (await createPasskeyWallet(createWallet())).accounts;
+		const [created] = (await createPasskeyWallet({ wallet: createWallet() })).accounts;
 
 		const [account] = (await connect(createWallet(), { silent: true })).accounts;
 
@@ -381,7 +381,7 @@ describe('standard:connect', () => {
 
 	it('forgets the wallet on disconnect and asks for a passkey at reconnect', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		await wallet.features[StandardDisconnect].disconnect();
 		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
 		expect(createWallet().accounts).toEqual([]);
@@ -394,7 +394,7 @@ describe('standard:connect', () => {
 
 	it('reopens the wallet without a prompt after a disconnect with rememberOnDisconnect', async () => {
 		const wallet = createWallet({ rememberOnDisconnect: true });
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		await wallet.features[StandardDisconnect].disconnect();
 		expect(wallet.accounts).toEqual([]);
 		// The same entry stays, marked disconnected.
@@ -424,7 +424,7 @@ describe('standard:connect', () => {
 
 	it('passes the passkey timeout to every prompt', async () => {
 		const wallet = createWallet({ webauthn: { promptTimeoutMs: 120_000 } });
-		await createPasskeyWallet(wallet);
+		await createPasskeyWallet({ wallet });
 		await wallet.features[StandardDisconnect].disconnect();
 		await connect(wallet);
 
@@ -443,7 +443,7 @@ describe('standard:connect', () => {
 describe('prompts', () => {
 	it('asks for the passkey of the wallet at every signature', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 
 		await signMessage(wallet, account);
 		await signMessage(wallet, account);
@@ -456,7 +456,7 @@ describe('prompts', () => {
 
 	it('queues concurrent signatures, one prompt each', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		const prompts = holdPrompts({ refused: 1 });
 
 		const results = await Promise.allSettled([
@@ -503,8 +503,8 @@ describe('prompts', () => {
 		holdPrompts();
 
 		const [first, second] = await Promise.all([
-			createPasskeyWallet(wallet),
-			createPasskeyWallet(wallet),
+			createPasskeyWallet({ wallet }),
+			createPasskeyWallet({ wallet }),
 		]);
 
 		expect(authenticator.create).toHaveBeenCalledTimes(1);
@@ -516,13 +516,13 @@ describe('prompts', () => {
 		holdPrompts({ refused: 1 });
 
 		const results = await Promise.allSettled([
-			createPasskeyWallet(wallet),
-			createPasskeyWallet(wallet),
+			createPasskeyWallet({ wallet }),
+			createPasskeyWallet({ wallet }),
 		]);
 
 		expect(results.map((result) => isCancelled(result))).toEqual([true, true]);
 		expect(authenticator.create).toHaveBeenCalledTimes(1);
-		expect((await createPasskeyWallet(wallet)).accounts).toHaveLength(1);
+		expect((await createPasskeyWallet({ wallet })).accounts).toHaveLength(1);
 	});
 
 	it.each([
@@ -530,12 +530,12 @@ describe('prompts', () => {
 		{ refused: 1, signature: 'rejected' },
 	])('queues a creation after a $signature signature', async ({ refused, signature }) => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		const prompts = holdPrompts({ refused });
 
 		const results = await Promise.allSettled([
 			signMessage(wallet, account),
-			createPasskeyWallet(wallet),
+			createPasskeyWallet({ wallet }),
 		]);
 
 		expect(results.map(({ status }) => status)).toEqual([signature, 'fulfilled']);
@@ -544,13 +544,13 @@ describe('prompts', () => {
 
 	it('skips the prompt of a queued signature when a creation replaced its account', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		// Another passkey, so the creation gives another address.
 		authenticator = stubAuthenticator();
 		holdPrompts();
 
 		await Promise.all([
-			createPasskeyWallet(wallet),
+			createPasskeyWallet({ wallet }),
 			expect(signMessage(wallet, account)).rejects.toThrow('is not connected'),
 		]);
 
@@ -561,7 +561,7 @@ describe('prompts', () => {
 		const wallet = createWallet();
 		holdPrompts();
 
-		const [, { accounts }] = await Promise.all([createPasskeyWallet(wallet), connect(wallet)]);
+		const [, { accounts }] = await Promise.all([createPasskeyWallet({ wallet }), connect(wallet)]);
 
 		expect(accounts[0]?.address).toBe(authenticator.address);
 		expect(authenticator.get).not.toHaveBeenCalled();
@@ -571,7 +571,7 @@ describe('prompts', () => {
 		const wallet = createWallet();
 		holdPrompts();
 
-		const [{ accounts }] = await Promise.all([connect(wallet), createPasskeyWallet(wallet)]);
+		const [{ accounts }] = await Promise.all([connect(wallet), createPasskeyWallet({ wallet })]);
 
 		expect(accounts[0]?.address).toBe(authenticator.address);
 		expect(authenticator.get).not.toHaveBeenCalled();
@@ -582,7 +582,7 @@ describe('prompts', () => {
 		const prompts = holdPrompts({ refused: 1 });
 
 		const [created, connected] = await Promise.allSettled([
-			createPasskeyWallet(wallet),
+			createPasskeyWallet({ wallet }),
 			connect(wallet),
 		]);
 
@@ -600,7 +600,7 @@ describe('prompts', () => {
 		const creations: Array<Promise<unknown>> = [];
 		// The creation starts while the first prompt of the connect is open.
 		authenticator.get.mockImplementationOnce(async (options) => {
-			creations.push(createPasskeyWallet(wallet));
+			creations.push(createPasskeyWallet({ wallet }));
 			return answer(options);
 		});
 
@@ -617,7 +617,7 @@ describe('prompts', () => {
 	it('lets onConnect create a wallet and sign with it', async () => {
 		const wallet = createWallet({
 			onConnect: async () => {
-				const [account] = (await createPasskeyWallet(wallet)).accounts;
+				const [account] = (await createPasskeyWallet({ wallet })).accounts;
 				await signMessage(wallet, account);
 				return account!.address;
 			},
@@ -628,7 +628,7 @@ describe('prompts', () => {
 
 	it('skips the prompt of a queued signature aborted while it waits', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		const controller = new AbortController();
 		const answer = authenticator.get.getMockImplementation()!;
 		authenticator.get.mockImplementationOnce(async (options) => {
@@ -652,7 +652,7 @@ describe('prompts', () => {
 
 	it('stays connected and asks again at the next action when the prompt is refused', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		const refused = new DOMException('Not allowed', 'NotAllowedError');
 		authenticator.get.mockRejectedValueOnce(refused);
 
@@ -677,14 +677,14 @@ describe('storage', () => {
 		});
 		const wallet = createWallet();
 
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 
 		await expect(signMessage(wallet, account)).resolves.toBeTypeOf('string');
 	});
 
 	it('follows a disconnect made in another tab', async () => {
 		const firstTab = createWallet();
-		await createPasskeyWallet(firstTab);
+		await createPasskeyWallet({ wallet: firstTab });
 		const secondTab = createWallet();
 		const onChange = vi.fn<(input: { accounts?: ReadonlyArray<unknown> }) => void>();
 		secondTab.features[StandardEvents].on('change', onChange);
@@ -698,7 +698,7 @@ describe('storage', () => {
 
 	it('ignores storage events for other keys and after dispose', async () => {
 		const firstTab = createWallet();
-		await createPasskeyWallet(firstTab);
+		await createPasskeyWallet({ wallet: firstTab });
 		const secondTab = createWallet();
 		await firstTab.features[StandardDisconnect].disconnect();
 
@@ -713,7 +713,7 @@ describe('storage', () => {
 describe('signing', () => {
 	it('signs a personal message verifiable for the wallet address', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		const message = new TextEncoder().encode('Sign in');
 
 		const { signature } = await wallet.features[SuiSignPersonalMessage].signPersonalMessage({
@@ -731,7 +731,7 @@ describe('signing', () => {
 
 	it('signs a transaction verifiable for the wallet address', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 
 		const { bytes, signature } = await wallet.features[SuiSignTransaction].signTransaction({
 			transaction: resolvedTransaction(account!.address),
@@ -748,7 +748,7 @@ describe('signing', () => {
 
 	it('executes the signed transaction on the client of the requested chain', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		const effects = Uint8Array.from([1, 2, 3]);
 		const execute = vi
 			.spyOn(client.core, 'executeTransaction')
@@ -774,7 +774,7 @@ describe('signing', () => {
 
 	it('rejects accounts that are not connected', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		await wallet.features[StandardDisconnect].disconnect();
 
 		await expect(signMessage(wallet, account)).rejects.toThrow(
@@ -784,7 +784,7 @@ describe('signing', () => {
 
 	it('rejects chains without a client', async () => {
 		const wallet = createWallet();
-		const [account] = (await createPasskeyWallet(wallet)).accounts;
+		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 
 		await expect(
 			wallet.features[SuiSignTransaction].signTransaction({
@@ -821,7 +821,7 @@ describe('dApp Kit integration', () => {
 		const uiWallet = getOrCreateUiWalletForStandardWallet(wallet);
 		expect(isPasskeyWallet(uiWallet)).toBe(true);
 
-		const [created] = (await createPasskeyWallet(uiWallet, { label: 'alice@example.com' }))
+		const [created] = (await createPasskeyWallet({ wallet: uiWallet, label: 'alice@example.com' }))
 			.accounts;
 		expect(authenticator.create.mock.calls[0]?.[0].publicKey).toMatchObject({
 			user: { name: 'alice@example.com' },
@@ -843,10 +843,12 @@ describe('dApp Kit integration', () => {
 		};
 
 		expect(isPasskeyWallet(other)).toBe(false);
-		await expect(createPasskeyWallet(other)).rejects.toThrow('Other is not a passkey wallet.');
-		await expect(createPasskeyWallet(getOrCreateUiWalletForStandardWallet(other))).rejects.toThrow(
+		await expect(createPasskeyWallet({ wallet: other })).rejects.toThrow(
 			'Other is not a passkey wallet.',
 		);
+		await expect(
+			createPasskeyWallet({ wallet: getOrCreateUiWalletForStandardWallet(other) }),
+		).rejects.toThrow('Other is not a passkey wallet.');
 	});
 });
 

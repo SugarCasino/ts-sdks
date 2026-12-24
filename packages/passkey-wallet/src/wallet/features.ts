@@ -6,7 +6,7 @@ import type { StandardConnectOutput } from '@mysten/wallet-standard';
 /** The latest API version of the create API. */
 export type PasskeyWalletCreateVersion = '1.0.0';
 
-/** Options of `createPasskeyWallet()`. */
+/** Options of the create feature, which `createPasskeyWallet()` takes with the `wallet`. */
 export type CreatePasskeyWalletOptions = {
 	/**
 	 * Name of the new passkey in the password manager, such as the user's email, so a user with

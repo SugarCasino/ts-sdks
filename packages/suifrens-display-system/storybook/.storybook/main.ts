@@ -19,7 +19,7 @@ export default defineMain({
 				const entries = await indexer.createIndex(file, options);
 				return entries.map((entry) => ({
 					...entry,
-					tags: withReleaseFilters(entry.tags ?? [], releases),
+					tags: withReleaseFilters({ tags: entry.tags ?? [], releases }),
 				}));
 			},
 		})),

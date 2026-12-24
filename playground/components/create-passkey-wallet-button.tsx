@@ -25,7 +25,7 @@ export function CreatePasskeyWalletButton() {
 	async function create(passkeyWallet: NonNullable<typeof wallet>) {
 		setIsCreating(true);
 		try {
-			await createPasskeyWallet(passkeyWallet);
+			await createPasskeyWallet({ wallet: passkeyWallet });
 			await dAppKit.connectWallet({ wallet: passkeyWallet });
 		} catch (error) {
 			if (!(error instanceof PasskeyCancelledError)) {

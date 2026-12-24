@@ -44,7 +44,7 @@ const stableExports = new Map([
 const removedClientExports = new Set(['SuiTransportSubscribeOptions', 'Unsubscribe']);
 const versionedSchema = /^@mysten\/sui\/graphql\/schemas\/(?:2024\.[14]|latest)$/u;
 
-function renamedSpecifier(spec: Node, name: Node, renamed: string) {
+function renamedSpecifier({ spec, name, renamed }: { spec: Node; name: Node; renamed: string }) {
 	// Preserve local bindings, shorthand properties and public re-exports.
 	return name.replace(spec.field('alias') == null ? `${renamed} as ${name.text()}` : renamed);
 }
@@ -147,14 +147,21 @@ function addNetwork(
 	countChange('client-network');
 }
 
-function updateImports(
-	statement: Node,
-	literal: Node,
-	specs: Array<Node>,
-	names: Map<string, string>,
-	target: string,
-	edits: Array<Edit>,
-) {
+function updateImports({
+	statement,
+	literal,
+	specs,
+	names,
+	target,
+	edits,
+}: {
+	statement: Node;
+	literal: Node;
+	specs: Array<Node>;
+	names: Map<string, string>;
+	target: string;
+	edits: Array<Edit>;
+}) {
 	const clause = statement.find({ rule: { kind: 'import_clause' } });
 	if (
 		specs.length === 0 ||
@@ -170,7 +177,7 @@ function updateImports(
 			return false;
 		}
 		if (name.text() !== renamed) {
-			renames.push(renamedSpecifier(spec, name, renamed));
+			renames.push(renamedSpecifier({ spec, name, renamed }));
 		}
 	}
 	edits.push(...renames, literal.replace(requote(literal, target)));
@@ -203,12 +210,21 @@ export function migrate(root: SgRoot<TSX>) {
 		if (versionedSchema.test(source)) {
 			rewriteSchema(literal);
 		} else if (source === '@mysten/sui/experimental') {
-			if (!updateImports(statement, literal, specs, stableExports, client, edits)) {
+			if (
+				!updateImports({ statement, literal, specs, names: stableExports, target: client, edits })
+			) {
 				report(statement, 'Review experimental exports against the v2 @mysten/sui/client API.');
 			}
 		} else if (source === client || source === jsonRpc) {
 			if (source === client) {
-				const moved = updateImports(statement, literal, specs, jsonRpcExports, jsonRpc, edits);
+				const moved = updateImports({
+					statement,
+					literal,
+					specs,
+					names: jsonRpcExports,
+					target: jsonRpc,
+					edits,
+				});
 				if (
 					!moved &&
 					(specs.length === 0 ||
@@ -247,7 +263,7 @@ export function migrate(root: SgRoot<TSX>) {
 			for (const spec of specs) {
 				const name = spec.field('name');
 				if (name?.text() === 'Commands') {
-					edits.push(renamedSpecifier(spec, name, 'TransactionCommands'));
+					edits.push(renamedSpecifier({ spec, name, renamed: 'TransactionCommands' }));
 					countChange('transaction-commands');
 				} else if (
 					name?.text() === 'namedPackagesPlugin' ||

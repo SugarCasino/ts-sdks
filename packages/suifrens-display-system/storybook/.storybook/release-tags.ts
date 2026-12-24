@@ -8,7 +8,13 @@ export function getReleaseVersions(changelog: string): Array<string> {
 	return [...new Set(Array.from(headings, (match) => match[1]!).toReversed())];
 }
 
-export function withReleaseFilters(tags: Array<string>, releases: Array<string>): Array<string> {
+export function withReleaseFilters({
+	tags,
+	releases,
+}: {
+	tags: Array<string>;
+	releases: Array<string>;
+}): Array<string> {
 	// CSF lists component tags before story tags. A later "!tag" removes that tag.
 	const isActive = (tag: string) => tags.lastIndexOf(tag) > tags.lastIndexOf(`!${tag}`);
 	const version = tags.find((tag) => versionPattern.test(tag) && isActive(tag));

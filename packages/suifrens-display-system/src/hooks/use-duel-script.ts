@@ -28,11 +28,14 @@ export function useDuelScript<TExpression extends string = string>({
 }: UseDuelScriptOptions<TExpression>): UseDuelScriptResult<TExpression> {
 	const maxHealth = useMemo(
 		() =>
-			asSideMap(maxHealthProp, { left: DEFAULT_DUEL_MAX_HEALTH, right: DEFAULT_DUEL_MAX_HEALTH }),
+			asSideMap({
+				value: maxHealthProp,
+				fallback: { left: DEFAULT_DUEL_MAX_HEALTH, right: DEFAULT_DUEL_MAX_HEALTH },
+			}),
 		[maxHealthProp],
 	);
 	const initialHealth = useMemo(
-		() => asSideMap(initialHealthProp, maxHealth),
+		() => asSideMap({ value: initialHealthProp, fallback: maxHealth }),
 		[initialHealthProp, maxHealth],
 	);
 

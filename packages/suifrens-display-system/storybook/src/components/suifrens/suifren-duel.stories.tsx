@@ -747,7 +747,13 @@ export const Ring = meta.story({
 			const minY = RING_PADDING + SPRITE_SIZE / 2;
 			const maxY = Math.max(minY, ringSize - RING_PADDING - SPRITE_SIZE / 2);
 
-			const gridPositions = buildGridPositions(RING_FIGHTERS.length, minX, maxX, minY, maxY);
+			const gridPositions = buildGridPositions({
+				count: RING_FIGHTERS.length,
+				minX,
+				maxX,
+				minY,
+				maxY,
+			});
 			const seeded: Array<FighterState> = RING_FIGHTERS.map((seed, index) => {
 				const position = gridPositions[index] ?? { x: minX, y: minY };
 				return {

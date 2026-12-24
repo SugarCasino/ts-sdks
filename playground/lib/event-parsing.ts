@@ -84,7 +84,7 @@ function createRow(
 }
 
 function createEventRow(digest: string, event: SuiClientTypes.Event): EventLogRow | null {
-	const sugarEvent = parseSugarEvent(event);
+	const sugarEvent = parseSugarEvent({ event });
 	if (!sugarEvent) {
 		return null;
 	}

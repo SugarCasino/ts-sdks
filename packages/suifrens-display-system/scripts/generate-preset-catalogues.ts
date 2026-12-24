@@ -21,7 +21,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return value != null && typeof value === 'object';
 }
 
-async function readPresetNames(path: string, exportName: string): Promise<Array<string>> {
+async function readPresetNames({
+	path,
+	exportName,
+}: {
+	path: string;
+	exportName: string;
+}): Promise<Array<string>> {
 	const module: unknown = await import(new URL(path + '.ts', PRESET_DIR).href);
 	const catalogue = isRecord(module) ? module[exportName] : undefined;
 	if (!isRecord(catalogue)) {
@@ -34,11 +40,13 @@ const definitions = await Promise.all(
 	catalogues.map(async ({ path, exportName }) => ({
 		path: '../../animation/presets/' + path + '.js',
 		exportName,
-		names: await readPresetNames(path, exportName),
+		names: await readPresetNames({ path, exportName }),
 	})),
 );
 
-const registered = new Set(await readPresetNames('core', 'CORE_PRESET_SEQUENCES'));
+const registered = new Set(
+	await readPresetNames({ path: 'core', exportName: 'CORE_PRESET_SEQUENCES' }),
+);
 
 for (const { names, path } of definitions) {
 	for (const name of names) {

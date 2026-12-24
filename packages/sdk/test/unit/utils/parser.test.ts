@@ -90,8 +90,10 @@ describe('parseGameEvent', () => {
 	it('accepts a minimal event envelope and rejects an unsupported game identifier', () => {
 		expect(
 			parseGameEvent({
-				module: 'coinflip',
-				eventType: `${MOVE_STDLIB_ADDRESS}::core::BetResultEvent`,
+				event: {
+					module: 'coinflip',
+					eventType: `${MOVE_STDLIB_ADDRESS}::core::BetResultEvent`,
+				},
 			}),
 		).toEqual({
 			game: 'coinflip',
@@ -99,27 +101,31 @@ describe('parseGameEvent', () => {
 		});
 		expect(
 			parseGameEvent({
-				module: 'core',
-				eventType: `${MOVE_STDLIB_ADDRESS}::core::BetResultEvent<unsupported>`,
+				event: {
+					module: 'core',
+					eventType: `${MOVE_STDLIB_ADDRESS}::core::BetResultEvent<unsupported>`,
+				},
 			}),
 		).toBeNull();
 		expect(
 			parseSugarEvent({
-				module: 'coinflip',
-				eventType: `${MOVE_STDLIB_ADDRESS}::core::BetResultEvent`,
+				event: {
+					module: 'coinflip',
+					eventType: `${MOVE_STDLIB_ADDRESS}::core::BetResultEvent`,
+				},
 			}),
 		).toBeNull();
 	});
 
 	it('parses standard bet result events', () => {
 		expect(
-			parseGameEvent(
-				createEvent({
+			parseGameEvent({
+				event: createEvent({
 					module: 'coinflip',
 					eventType:
 						'0xf391858d2a08473e8d4defcc8df89976bd7b123d3865c6b9341b237f7853dbbc::core::BetResultEvent<0xb35c5f286c443752afc8ccb40125a578a4f32df35617170ccfa17fe180ab80ea::coinflip::CoinFlip>',
 				}),
-			),
+			}),
 		).toEqual({
 			game: 'coinflip',
 			event: 'BetResultEvent',
@@ -129,12 +135,12 @@ describe('parseGameEvent', () => {
 	it('parses every supported pvp game event from GAME_EVENTS', () => {
 		for (const eventName of GAME_EVENTS.filter((name) => name !== 'BetResultEvent')) {
 			expect(
-				parseGameEvent(
-					createEvent({
+				parseGameEvent({
+					event: createEvent({
 						module: 'pvp_coinflip',
 						eventType: `0xb43cf6583c0c15315c7e66f173af4be79ac40c38aad1fd92ec08638ab2026202::pvp_coinflip::${eventName}<${SUI_TYPE_ARG}>`,
 					}),
-				),
+				}),
 			).toEqual({
 				game: 'pvp-coinflip',
 				event: eventName,
@@ -145,12 +151,12 @@ describe('parseGameEvent', () => {
 	it('parses every supported standard bet result game family', () => {
 		for (const [game, witness] of Object.entries(GAME_WITNESSES)) {
 			expect(
-				parseGameEvent(
-					createEvent({
+				parseGameEvent({
+					event: createEvent({
 						module: game,
 						eventType: `0xf391858d2a08473e8d4defcc8df89976bd7b123d3865c6b9341b237f7853dbbc::core::BetResultEvent<0xb35c5f286c443752afc8ccb40125a578a4f32df35617170ccfa17fe180ab80ea::${witness}>`,
 					}),
-				),
+				}),
 			).toEqual({
 				game,
 				event: 'BetResultEvent',
@@ -160,53 +166,55 @@ describe('parseGameEvent', () => {
 
 	it('returns null when a supported event name cannot be mapped to a game', () => {
 		expect(
-			parseGameEvent(
-				createEvent({
+			parseGameEvent({
+				event: createEvent({
 					module: 'core',
 					eventType: `0xf391858d2a08473e8d4defcc8df89976bd7b123d3865c6b9341b237f7853dbbc::core::BetResultEvent<${MOVE_STDLIB_ADDRESS}::vector::Vector>`,
 				}),
-			),
+			}),
 		).toBeNull();
 	});
 
 	it('returns null for non-game event types', () => {
 		expect(
-			parseGameEvent(
-				createEvent({
+			parseGameEvent({
+				event: createEvent({
 					module: 'coin',
 					eventType: `${SUI_FRAMEWORK_ADDRESS}::coin::CoinMetadata<${SUI_FRAMEWORK_ADDRESS}::sui::SUI>`,
 				}),
-			),
+			}),
 		).toBeNull();
 	});
 
 	it('returns null for unsupported event names even if the module looks valid', () => {
 		expect(
-			parseGameEvent(
-				createEvent({
+			parseGameEvent({
+				event: createEvent({
 					module: 'coinflip',
 					eventType: `0xb35c5f286c443752afc8ccb40125a578a4f32df35617170ccfa17fe180ab80ea::coinflip::UnexpectedEvent<${SUI_FRAMEWORK_ADDRESS}::sui::SUI>`,
 				}),
-			),
+			}),
 		).toBeNull();
 	});
 
 	it('returns null when a standard game emits a PvP-only event name', () => {
 		expect(
-			parseGameEvent(
-				createEvent({
+			parseGameEvent({
+				event: createEvent({
 					module: 'coinflip',
 					eventType: `0xb35c5f286c443752afc8ccb40125a578a4f32df35617170ccfa17fe180ab80ea::coinflip::GameCreatedEvent<${SUI_FRAMEWORK_ADDRESS}::sui::SUI>`,
 				}),
-			),
+			}),
 		).toBeNull();
 	});
 
 	it('resolves a core bet result from its qualified game marker', () => {
 		expect(
 			parseGameEvent({
-				module: 'core',
-				eventType: `${MOVE_STDLIB_ADDRESS}::core::BetResultEvent<${SUI_FRAMEWORK_ADDRESS}::coinflip::CoinFlip>`,
+				event: {
+					module: 'core',
+					eventType: `${MOVE_STDLIB_ADDRESS}::core::BetResultEvent<${SUI_FRAMEWORK_ADDRESS}::coinflip::CoinFlip>`,
+				},
 			}),
 		).toEqual({
 			game: 'coinflip',
@@ -216,12 +224,12 @@ describe('parseGameEvent', () => {
 
 	it('parses a pvp event with underscore module names into kebab-case game ids', () => {
 		expect(
-			parseGameEvent(
-				createEvent({
+			parseGameEvent({
+				event: createEvent({
 					module: 'pvp_coinflip',
 					eventType: `0xb43cf6583c0c15315c7e66f173af4be79ac40c38aad1fd92ec08638ab2026202::pvp_coinflip::GameResolvedEvent<${SUI_FRAMEWORK_ADDRESS}::sui::SUI>`,
 				}),
-			),
+			}),
 		).toEqual({
 			game: 'pvp-coinflip',
 			event: 'GameResolvedEvent',
@@ -233,21 +241,23 @@ describe('parseGameEvent', () => {
 		const game = testAddress('2');
 		const other = testAddress('9');
 		const packageIds = [core, game, pvpPackageId];
-		expect(parseGameEvent(betResult(core, game), { packageIds })).toEqual({
+		expect(parseGameEvent({ event: betResult(core, game), packageIds })).toEqual({
 			game: 'coinflip',
 			event: 'BetResultEvent',
 		});
-		expect(parseGameEvent(betResult(other, game), { packageIds })).toBeNull();
-		expect(parseGameEvent(betResult(core, other), { packageIds })).toBeNull();
-		expect(parseGameEvent(betResult(other, other))).toEqual({
+		expect(parseGameEvent({ event: betResult(other, game), packageIds })).toBeNull();
+		expect(parseGameEvent({ event: betResult(core, other), packageIds })).toBeNull();
+		expect(parseGameEvent({ event: betResult(other, other) })).toEqual({
 			game: 'coinflip',
 			event: 'BetResultEvent',
 		});
 		expect(
-			parseGameEvent(pvp(pvpPackageId.toUpperCase().replace('0X', '0x')), { packageIds }),
+			parseGameEvent({ event: pvp(pvpPackageId.toUpperCase().replace('0X', '0x')), packageIds }),
 		).toEqual({ game: 'pvp-coinflip', event: 'GameResolvedEvent' });
-		expect(parseGameEvent(pvp(other), { packageIds })).toBeNull();
-		expect(parseSugarEvent({ ...pvp(other), bcs: new Uint8Array([1]) }, { packageIds })).toBeNull();
+		expect(parseGameEvent({ event: pvp(other), packageIds })).toBeNull();
+		expect(
+			parseSugarEvent({ event: { ...pvp(other), bcs: new Uint8Array([1]) }, packageIds }),
+		).toBeNull();
 	});
 
 	it('reads the game from the event type when Sugar packages are provided', () => {
@@ -256,40 +266,48 @@ describe('parseGameEvent', () => {
 		const packageIds = [core, game];
 		const limboResult = `${core}::core::BetResultEvent<${game}::limbo::Limbo>`;
 		// The calling transaction chooses `module`, so it must not relabel a genuine event.
-		expect(parseGameEvent({ module: 'coinflip', eventType: limboResult }, { packageIds })).toEqual({
+		expect(
+			parseGameEvent({ event: { module: 'coinflip', eventType: limboResult }, packageIds }),
+		).toEqual({
 			game: 'limbo',
 			event: 'BetResultEvent',
 		});
-		expect(parseGameEvent({ module: 'coinflip', eventType: limboResult })).toEqual({
+		expect(parseGameEvent({ event: { module: 'coinflip', eventType: limboResult } })).toEqual({
 			game: 'coinflip',
 			event: 'BetResultEvent',
 		});
 		expect(
-			parseGameEvent(
-				{ module: 'coinflip', eventType: `${core}::core::BetResultEvent<${SUI_TYPE_ARG}>` },
-				{ packageIds },
-			),
+			parseGameEvent({
+				event: { module: 'coinflip', eventType: `${core}::core::BetResultEvent<${SUI_TYPE_ARG}>` },
+				packageIds,
+			}),
 		).toBeNull();
 		expect(
-			parseGameEvent(
-				{ module: 'coinflip', eventType: `${core}::other::BetResultEvent<${game}::limbo::Limbo>` },
-				{ packageIds },
-			),
+			parseGameEvent({
+				event: {
+					module: 'coinflip',
+					eventType: `${core}::other::BetResultEvent<${game}::limbo::Limbo>`,
+				},
+				packageIds,
+			}),
 		).toBeNull();
 		expect(
-			parseGameEvent(
-				{ module: 'pvp_coinflip', eventType: `${core}::core::GameResolvedEvent<${SUI_TYPE_ARG}>` },
-				{ packageIds },
-			),
+			parseGameEvent({
+				event: {
+					module: 'pvp_coinflip',
+					eventType: `${core}::core::GameResolvedEvent<${SUI_TYPE_ARG}>`,
+				},
+				packageIds,
+			}),
 		).toBeNull();
 		expect(
-			parseGameEvent(
-				{
+			parseGameEvent({
+				event: {
 					module: 'wrapper',
 					eventType: `${core}::pvp_coinflip::GameResolvedEvent<${SUI_TYPE_ARG}>`,
 				},
-				{ packageIds },
-			),
+				packageIds,
+			}),
 		).toEqual({ game: 'pvp-coinflip', event: 'GameResolvedEvent' });
 	});
 });
@@ -301,24 +319,24 @@ describe('parseGameEvent with real Testnet event types', () => {
 
 	it('reads the game from the coinflip witness with and without packageIds', () => {
 		const expected = { game: 'coinflip', event: 'BetResultEvent' };
-		expect(parseGameEvent({ module: 'core', eventType })).toEqual(expected);
-		expect(parseGameEvent({ module: 'core', eventType }, { packageIds: [core, coinflip] })).toEqual(
-			expected,
-		);
+		expect(parseGameEvent({ event: { module: 'core', eventType } })).toEqual(expected);
+		expect(
+			parseGameEvent({ event: { module: 'core', eventType }, packageIds: [core, coinflip] }),
+		).toEqual(expected);
 	});
 
 	it('rejects a witness from a package outside packageIds', () => {
 		const foreign = testAddress('9');
 		expect(
-			parseGameEvent(
-				{
+			parseGameEvent({
+				event: {
 					module: 'core',
 					eventType: `${core}::core::BetResultEvent<${foreign}::coinflip::CoinFlip>`,
 				},
-				{ packageIds: [core, coinflip] },
-			),
+				packageIds: [core, coinflip],
+			}),
 		).toBeNull();
-		expect(parseGameEvent({ module: 'core', eventType }, { packageIds: [core] })).toBeNull();
+		expect(parseGameEvent({ event: { module: 'core', eventType }, packageIds: [core] })).toBeNull();
 	});
 });
 
@@ -346,7 +364,7 @@ describe('parseSugarEvent', () => {
 			coin_type: { name: SUI_TYPE_ARG },
 		}).toBytes();
 
-		const sugarEvent = parseSugarEvent({ ...event, bcs: bytes });
+		const sugarEvent = parseSugarEvent({ event: { ...event, bcs: bytes } });
 
 		expect(sugarEvent?.game).toBe('pvp-coinflip');
 		expect(sugarEvent?.event.type).toBe('GameCancelledEvent');
@@ -567,7 +585,8 @@ describe('parseBetResultGame', () => {
 			packageId: gamePackage,
 		});
 		expect(
-			parseGameEvent(createEvent({ module: 'pvp_coinflip', eventType }), {
+			parseGameEvent({
+				event: createEvent({ module: 'pvp_coinflip', eventType }),
 				packageIds: [corePackage, gamePackage],
 			}),
 		).toEqual({ game: 'pvp-coinflip', event: 'BetResultEvent' });
