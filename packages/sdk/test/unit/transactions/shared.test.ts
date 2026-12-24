@@ -22,8 +22,8 @@ function createPlayMock() {
 describe('shared transaction helpers', () => {
 	it('accepts an explicit undefined partner and metadata without changing the wager', () => {
 		const play = createPlayMock();
-		const tx = buildSharedStandardGameBetTransaction(
-			{
+		const tx = buildSharedStandardGameBetTransaction({
+			options: {
 				config: TEST_CONFIG,
 				owner: '0xabc',
 				coinType: SUI_TYPE_ARG,
@@ -34,10 +34,10 @@ describe('shared transaction helpers', () => {
 				cashStake: undefined,
 			},
 			play,
-			createPlayMock(),
-			undefined,
-			[],
-		);
+			playWithSession: createPlayMock(),
+			packageId: undefined,
+			gameArgs: [],
+		});
 
 		const options = getFirstMockArg(play);
 		expect(options).not.toHaveProperty('package');
@@ -65,8 +65,8 @@ describe('shared transaction helpers', () => {
 	it('passes resolved bet arguments around the game arguments to the play helper', () => {
 		const play = createPlayMock();
 		const partner = normalizeSuiAddress('0x123');
-		const tx = buildSharedStandardGameBetTransaction(
-			{
+		const tx = buildSharedStandardGameBetTransaction({
+			options: {
 				config: TEST_CONFIG,
 				owner: '0xabc',
 				coinType: SUI_TYPE_ARG,
@@ -80,10 +80,10 @@ describe('shared transaction helpers', () => {
 				useGasCoin: false,
 			},
 			play,
-			createPlayMock(),
-			TEST_CONFIG.packageIds.coinflip,
-			[true, 7],
-		);
+			playWithSession: createPlayMock(),
+			packageId: TEST_CONFIG.packageIds.coinflip,
+			gameArgs: [true, 7],
+		});
 
 		const options = getFirstMockArg(play);
 		// The stake coin intent, the play call and the reward transfer.
@@ -108,8 +108,8 @@ describe('shared transaction helpers', () => {
 	it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1])('rejects invalid cash stake %s', (cashStake) => {
 		const play = createPlayMock();
 		expect(() =>
-			buildSharedStandardGameBetTransaction(
-				{
+			buildSharedStandardGameBetTransaction({
+				options: {
 					config: TEST_CONFIG,
 					owner: '0xabc',
 					coinType: SUI_TYPE_ARG,
@@ -117,10 +117,10 @@ describe('shared transaction helpers', () => {
 					cashStake,
 				},
 				play,
-				createPlayMock(),
-				undefined,
-				[],
-			),
+				playWithSession: createPlayMock(),
+				packageId: undefined,
+				gameArgs: [],
+			}),
 		).toThrow(RangeError);
 		expect(play).not.toHaveBeenCalled();
 	});
@@ -129,18 +129,18 @@ describe('shared transaction helpers', () => {
 		const coin = vi.spyOn(Transaction.prototype, 'coin');
 		const play = createPlayMock();
 
-		buildSharedStandardGameBetTransaction(
-			{
+		buildSharedStandardGameBetTransaction({
+			options: {
 				config: TEST_CONFIG,
 				owner: '0xabc',
 				coinType: SUI_TYPE_ARG,
 				stake: 1000,
 			},
 			play,
-			createPlayMock(),
-			undefined,
-			[],
-		);
+			playWithSession: createPlayMock(),
+			packageId: undefined,
+			gameArgs: [],
+		});
 
 		expect(coin).toHaveBeenLastCalledWith({
 			type: SUI_TYPE_ARG,
@@ -148,8 +148,8 @@ describe('shared transaction helpers', () => {
 			useGasCoin: undefined,
 		});
 
-		buildSharedStandardGameBetTransaction(
-			{
+		buildSharedStandardGameBetTransaction({
+			options: {
 				config: TEST_CONFIG,
 				owner: '0xabc',
 				coinType: SUI_TYPE_ARG,
@@ -158,10 +158,10 @@ describe('shared transaction helpers', () => {
 				useGasCoin: false,
 			},
 			play,
-			createPlayMock(),
-			undefined,
-			[],
-		);
+			playWithSession: createPlayMock(),
+			packageId: undefined,
+			gameArgs: [],
+		});
 
 		expect(play.mock.lastCall?.[0].arguments[1]).toBe(1000n);
 		expect(coin).toHaveBeenLastCalledWith({
@@ -175,8 +175,8 @@ describe('shared transaction helpers', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const play = createPlayMock();
 
-		buildSharedStandardGameBetTransaction(
-			{
+		buildSharedStandardGameBetTransaction({
+			options: {
 				config: TEST_CONFIG,
 				owner: '0x123',
 				coinType: SUI_TYPE_ARG,
@@ -188,10 +188,10 @@ describe('shared transaction helpers', () => {
 				},
 			},
 			play,
-			createPlayMock(),
-			undefined,
-			[],
-		);
+			playWithSession: createPlayMock(),
+			packageId: undefined,
+			gameArgs: [],
+		});
 
 		expect(getFirstMockArg(play).arguments.slice(4, 6)).toEqual([['label'], [encodeUtf8('vip')]]);
 		expect(warn).toHaveBeenCalledTimes(2);
@@ -210,8 +210,8 @@ describe('shared transaction helpers', () => {
 		const accountManager = normalizeSuiAddress('0x456');
 		const play = createPlayMock();
 
-		buildSharedStandardGameBetTransaction(
-			{
+		buildSharedStandardGameBetTransaction({
+			options: {
 				config: TEST_CONFIG,
 				owner: '0x123',
 				coinType: SUI_TYPE_ARG,
@@ -222,10 +222,10 @@ describe('shared transaction helpers', () => {
 				},
 			},
 			play,
-			createPlayMock(),
-			undefined,
-			[],
-		);
+			playWithSession: createPlayMock(),
+			packageId: undefined,
+			gameArgs: [],
+		});
 
 		expect(getFirstMockArg(play).arguments.slice(4, 6)).toEqual([
 			['accountManager', 'label'],
@@ -243,8 +243,8 @@ describe('shared transaction helpers', () => {
 	])('encodes non-address metadata $value as UTF-8 text', ({ value, text }) => {
 		const play = createPlayMock();
 
-		buildSharedStandardGameBetTransaction(
-			{
+		buildSharedStandardGameBetTransaction({
+			options: {
 				config: TEST_CONFIG,
 				owner: '0x123',
 				coinType: SUI_TYPE_ARG,
@@ -252,10 +252,10 @@ describe('shared transaction helpers', () => {
 				metadata: { value },
 			},
 			play,
-			createPlayMock(),
-			undefined,
-			[],
-		);
+			playWithSession: createPlayMock(),
+			packageId: undefined,
+			gameArgs: [],
+		});
 
 		expect(getFirstMockArg(play).arguments[5]).toEqual([encodeUtf8(text)]);
 	});

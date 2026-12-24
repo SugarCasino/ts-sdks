@@ -40,7 +40,7 @@ export function buildDepositSweetHouseTransaction(
 		}),
 	);
 
-	transferToOwner(tx, stakedCoins, owner);
+	transferToOwner({ tx, result: stakedCoins, owner });
 
 	return tx;
 }

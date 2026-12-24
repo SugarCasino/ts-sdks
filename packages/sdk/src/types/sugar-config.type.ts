@@ -37,8 +37,6 @@ export interface SugarExtensionOptions<Name extends string = 'sugar'> {
 	cacheTtl?: number | undefined;
 }
 
-export const SUGAR_COINS = ['sui', 'usdc'] as const;
-
 export type SugarCoin = (typeof SUGAR_COINS)[number];
 
 export type SugarCoinRegistry = Record<SugarCoin, SugarCoinMetadata>;
@@ -70,3 +68,5 @@ export type SugarConfig = {
 	objectIds: SugarObjectIds;
 	coins: SugarCoinRegistry;
 };
+
+export const SUGAR_COINS = ['sui', 'usdc'] as const;

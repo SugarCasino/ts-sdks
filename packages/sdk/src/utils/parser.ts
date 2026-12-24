@@ -26,9 +26,6 @@ import type {
 } from '../types/index.js';
 import { fromMoveFloat, isMoveFloat } from './numeric.js';
 
-const textDecoder = new TextDecoder();
-const MOVE_VECTOR_PREFIX = 'vector<';
-
 export type SugarEventParseOptions = {
 	/**
 	 * Sugar package addresses that may define the event and its game type argument. Without this
@@ -45,6 +42,9 @@ export type BetResultGame = {
 	/** Normalized ID of the package that defines the game witness. */
 	packageId: string;
 };
+
+const textDecoder = new TextDecoder();
+const MOVE_VECTOR_PREFIX = 'vector<';
 
 /**
  * A `BetResultEvent` names its game through its first type argument, the game package's witness
@@ -70,10 +70,13 @@ export function parseBetResultGame(eventType: string): BetResultGame | null {
 	return isValidStructTag(eventType) ? betResultGame(parseStructTag(eventType)) : null;
 }
 
-function fromPackages(
-	tag: ReturnType<typeof parseStructTag>,
-	packageIds: Iterable<string> | undefined,
-): boolean {
+function fromPackages({
+	tag,
+	packageIds,
+}: {
+	tag: ReturnType<typeof parseStructTag>;
+	packageIds: Iterable<string> | undefined;
+}): boolean {
 	if (packageIds == null) {
 		return true;
 	}
@@ -103,7 +106,7 @@ export function parseGameEvent(
 	options: SugarEventParseOptions = {},
 ): SugarGameEvent | null {
 	const tag = parseStructTag(suiEvent.eventType);
-	if (!fromPackages(tag, options.packageIds)) {
+	if (!fromPackages({ tag, packageIds: options.packageIds })) {
 		return null;
 	}
 	const { name: event } = tag;
@@ -199,11 +202,15 @@ export function parseSugarEvent(
 }
 
 /** Parses BCS bytes and rejects unread trailing bytes or a non-canonical encoding. */
-function parseExactBcs<T extends Input, Input>(
-	schema: BcsType<T, Input>,
-	bytes: Uint8Array,
-	valueType: string,
-): T {
+function parseExactBcs<T extends Input, Input>({
+	schema,
+	bytes,
+	valueType,
+}: {
+	schema: BcsType<T, Input>;
+	bytes: Uint8Array;
+	valueType: string;
+}): T {
 	const parsed = schema.parse(bytes);
 	const serialized = schema.serialize(parsed).toBytes();
 	if (
@@ -219,7 +226,7 @@ function parseStringGameDetail(value: Array<number>): string {
 	const bytes = Uint8Array.from(value);
 
 	try {
-		return parseExactBcs(bcs.String, bytes, 'string');
+		return parseExactBcs({ schema: bcs.String, bytes, valueType: 'string' });
 	} catch {
 		// Some details are raw UTF-8 bytes rather than BCS strings.
 		return textDecoder.decode(bytes);
@@ -269,11 +276,11 @@ function parseGameDetail({
 	}
 	const elementType = parseVectorValueType(valueType);
 	if (elementType) {
-		const parsed = parseExactBcs(
-			bcs.vector(GAME_DETAIL_BCS[elementType]),
-			Uint8Array.from(value),
+		const parsed = parseExactBcs({
+			schema: bcs.vector(GAME_DETAIL_BCS[elementType]),
+			bytes: Uint8Array.from(value),
 			valueType,
-		);
+		});
 		return parsed.map((item) =>
 			normalizeBcsGameDetailValue({ valueType: elementType, value: item }),
 		);
@@ -281,11 +288,11 @@ function parseGameDetail({
 	if (isGameDetailValueType(valueType)) {
 		// A length prefix of 1 turns the item into a one-item vector, which gives the schema union one
 		// BCS type and still checks every byte.
-		const [item] = parseExactBcs(
-			bcs.vector(GAME_DETAIL_BCS[valueType]),
-			Uint8Array.from([1, ...value]),
+		const [item] = parseExactBcs({
+			schema: bcs.vector(GAME_DETAIL_BCS[valueType]),
+			bytes: Uint8Array.from([1, ...value]),
 			valueType,
-		);
+		});
 		return normalizeBcsGameDetailValue({ valueType, value: item! });
 	}
 	throw new TypeError(`Unsupported game detail type: ${valueType}`);

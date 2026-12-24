@@ -82,15 +82,22 @@ export function fromMoveFloat(float: MoveFloat): number {
 }
 
 /**
- * Ensures a value is a finite JavaScript number.
+ * Returns the value when it is a finite JavaScript number and throws otherwise.
  *
  * This is only used for helpers that accept raw `number` input before applying additional integer
  * or range validation.
  */
-function assertFiniteNumber(value: unknown, errorMessage: string): asserts value is number {
+function requireFiniteNumber({
+	value,
+	errorMessage,
+}: {
+	value: unknown;
+	errorMessage: string;
+}): number {
 	if (typeof value !== 'number' || !Number.isFinite(value)) {
 		throw new TypeError(`${errorMessage}: ${String(value)}`);
 	}
+	return value;
 }
 
 /**
@@ -114,8 +121,11 @@ export function toBigInt(value: unknown): bigint {
 		if (typeof value === 'bigint' || typeof value === 'string' || typeof value === 'boolean') {
 			result = BigInt(value);
 		} else {
-			assertFiniteNumber(value, 'Value must be a bigint, number, integer string, or boolean');
-			result = BigInt(Math.trunc(value));
+			const finite = requireFiniteNumber({
+				value,
+				errorMessage: 'Value must be a bigint, number, integer string, or boolean',
+			});
+			result = BigInt(Math.trunc(finite));
 		}
 	} catch {
 		throw new TypeError(
@@ -149,9 +159,10 @@ function toBoundedInt({
 	max: number;
 	typeName: string;
 }): number {
-	const num = typeof value === 'string' && value.trim() === '' ? NaN : Number(value);
-
-	assertFiniteNumber(num, 'Value must be a finite number or integer string');
+	const num = requireFiniteNumber({
+		value: typeof value === 'string' && value.trim() === '' ? NaN : Number(value),
+		errorMessage: 'Value must be a finite number or integer string',
+	});
 	if (
 		typeof value === 'boolean' ||
 		value == null ||

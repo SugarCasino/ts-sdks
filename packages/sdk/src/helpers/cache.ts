@@ -29,7 +29,7 @@ export function readCache<T>({ signal, ...params }: ReadCacheParams<T>): T | Pro
 		return readCacheEntry(params);
 	}
 	signal.throwIfAborted();
-	return waitForRead(readCacheEntry(params), signal);
+	return waitForRead({ result: readCacheEntry(params), signal });
 }
 
 function readCacheEntry<T>({
@@ -91,7 +91,13 @@ function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
 	);
 }
 
-async function waitForRead<T>(result: T | Promise<T>, signal: AbortSignal): Promise<T> {
+async function waitForRead<T>({
+	result,
+	signal,
+}: {
+	result: T | Promise<T>;
+	signal: AbortSignal;
+}): Promise<T> {
 	if (!(result instanceof Promise)) {
 		return result;
 	}
