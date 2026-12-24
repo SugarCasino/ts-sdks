@@ -3,9 +3,6 @@
 
 import type { StandardConnectOutput } from '@mysten/wallet-standard';
 
-/** Name of the feature that creates a new passkey and connects its wallet. */
-export const PasskeyWalletCreate = 'passkey-wallet:create';
-
 /** The latest API version of the create API. */
 export type PasskeyWalletCreateVersion = '1.0.0';
 
@@ -39,3 +36,6 @@ export type PasskeyWalletCreateFeature = {
 		create: PasskeyWalletCreateMethod;
 	};
 };
+
+/** Name of the feature that creates a new passkey and connects its wallet. */
+export const PasskeyWalletCreate = 'passkey-wallet:create';

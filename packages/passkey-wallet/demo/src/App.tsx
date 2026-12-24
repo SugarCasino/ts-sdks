@@ -8,6 +8,8 @@ import { verifyPersonalMessageSignature, verifyTransactionSignature } from '@mys
 import { useState } from 'react';
 import { createPasskeyWallet, isPasskeyWallet } from '@sugarcasino/passkey-wallet';
 
+type Status = { pending: string } | { result: string } | { error: string } | null;
+
 const EXPLORER_URL = 'https://suiscan.xyz/testnet';
 
 /**
@@ -20,8 +22,6 @@ function selfTransfer(address: string) {
 	return transaction;
 }
 
-type Status = { pending: string } | { result: string } | { error: string } | null;
-
 export function App() {
 	const dAppKit = useDAppKit();
 	const account = useCurrentAccount();
@@ -29,7 +29,7 @@ export function App() {
 	const [status, setStatus] = useState<Status>(null);
 
 	/** Runs an action and shows its result. A connect shows nothing: the account appears instead. */
-	async function run(label: string, action: () => Promise<string | void>) {
+	async function run({ label, action }: { label: string; action: () => Promise<string | void> }) {
 		setStatus({ pending: label });
 		try {
 			const result = await action();
@@ -60,11 +60,16 @@ export function App() {
 					</p>
 					<button
 						type="button"
-						onClick={() => void run('Creating', () => connect(createPasskeyWallet))}
+						onClick={() =>
+							void run({ label: 'Creating', action: () => connect(createPasskeyWallet) })
+						}
 					>
 						Create a passkey wallet
 					</button>{' '}
-					<button type="button" onClick={() => void run('Connecting', () => connect())}>
+					<button
+						type="button"
+						onClick={() => void run({ label: 'Connecting', action: () => connect() })}
+					>
 						Use an existing passkey
 					</button>
 				</section>
@@ -89,14 +94,19 @@ export function App() {
 					<button
 						type="button"
 						onClick={() =>
-							void run('Signing message', async () => {
-								const message = new TextEncoder().encode(`Sign in at ${new Date().toISOString()}`);
-								const { signature } = await dAppKit.signPersonalMessage({ message });
-								await verifyPersonalMessageSignature(message, signature, {
-									address: account.address,
-									offline: true,
-								});
-								return `Message signature verified for ${account.address}\n${signature}`;
+							void run({
+								label: 'Signing message',
+								action: async () => {
+									const message = new TextEncoder().encode(
+										`Sign in at ${new Date().toISOString()}`,
+									);
+									const { signature } = await dAppKit.signPersonalMessage({ message });
+									await verifyPersonalMessageSignature(message, signature, {
+										address: account.address,
+										offline: true,
+									});
+									return `Message signature verified for ${account.address}\n${signature}`;
+								},
 							})
 						}
 					>
@@ -105,15 +115,18 @@ export function App() {
 					<button
 						type="button"
 						onClick={() =>
-							void run('Signing transaction', async () => {
-								const { bytes, signature } = await dAppKit.signTransaction({
-									transaction: selfTransfer(account.address),
-								});
-								await verifyTransactionSignature(fromBase64(bytes), signature, {
-									address: account.address,
-									offline: true,
-								});
-								return `Transaction signature verified, not executed\n${signature}`;
+							void run({
+								label: 'Signing transaction',
+								action: async () => {
+									const { bytes, signature } = await dAppKit.signTransaction({
+										transaction: selfTransfer(account.address),
+									});
+									await verifyTransactionSignature(fromBase64(bytes), signature, {
+										address: account.address,
+										offline: true,
+									});
+									return `Transaction signature verified, not executed\n${signature}`;
+								},
 							})
 						}
 					>
@@ -122,13 +135,16 @@ export function App() {
 					<button
 						type="button"
 						onClick={() =>
-							void run('Executing transaction', async () => {
-								const result = await dAppKit.signAndExecuteTransaction({
-									transaction: selfTransfer(account.address),
-								});
-								const executed = result.Transaction ?? result.FailedTransaction;
-								const outcome = executed.status.success ? 'succeeded' : 'failed';
-								return `Transaction ${outcome}: ${EXPLORER_URL}/tx/${executed.digest}`;
+							void run({
+								label: 'Executing transaction',
+								action: async () => {
+									const result = await dAppKit.signAndExecuteTransaction({
+										transaction: selfTransfer(account.address),
+									});
+									const executed = result.Transaction ?? result.FailedTransaction;
+									const outcome = executed.status.success ? 'succeeded' : 'failed';
+									return `Transaction ${outcome}: ${EXPLORER_URL}/tx/${executed.digest}`;
+								},
 							})
 						}
 					>
@@ -137,9 +153,12 @@ export function App() {
 					<button
 						type="button"
 						onClick={() =>
-							void run('Disconnecting', async () => {
-								await dAppKit.disconnectWallet();
-								return 'Disconnected. This browser no longer remembers the wallet.';
+							void run({
+								label: 'Disconnecting',
+								action: async () => {
+									await dAppKit.disconnectWallet();
+									return 'Disconnected. This browser no longer remembers the wallet.';
+								},
 							})
 						}
 					>
