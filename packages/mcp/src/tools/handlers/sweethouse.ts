@@ -60,11 +60,14 @@ function sweetHousePlan({
 	const coinType = resolveDefaultCoinType({ config, coinType: input.coinType });
 	const packageId = getSugarPackageId({ config, pkg: 'core' });
 	return asTextResponse({
-		...readOnlyPlanBase(config, {
-			target: `${packageId}::sweethouse::${SWEETHOUSE_FUNCTIONS[action]}`,
-			typeArguments: [coinType],
-			requiredInputs,
-			notes,
+		...readOnlyPlanBase({
+			config,
+			plan: {
+				target: `${packageId}::sweethouse::${SWEETHOUSE_FUNCTIONS[action]}`,
+				typeArguments: [coinType],
+				requiredInputs,
+				notes,
+			},
 		}),
 		sweethouse: {
 			action,
@@ -99,10 +102,13 @@ async function buildSweetHouseTransactionTool({
 	return finishTransaction({ mode, transaction, bundle, context });
 }
 
-function buildSweetHouseAmountTransaction(
-	input: BuildSweetHouseDepositTransactionInput,
-	action: 'deposit' | 'redeem-request',
-): Promise<ToolTextResult> {
+function buildSweetHouseAmountTransaction({
+	input,
+	action,
+}: {
+	input: BuildSweetHouseDepositTransactionInput;
+	action: 'deposit' | 'redeem-request';
+}): Promise<ToolTextResult> {
 	return buildSweetHouseTransactionTool({
 		input,
 		prepareTransaction: async (bundle) => {
@@ -147,7 +153,7 @@ export async function buildSweetHouseDepositTransactionTool(
 		});
 	}
 
-	return buildSweetHouseAmountTransaction(input, 'deposit');
+	return buildSweetHouseAmountTransaction({ input, action: 'deposit' });
 }
 
 export async function buildSweetHouseRedeemRequestTransactionTool(
@@ -162,7 +168,7 @@ export async function buildSweetHouseRedeemRequestTransactionTool(
 		});
 	}
 
-	return buildSweetHouseAmountTransaction(input, 'redeem-request');
+	return buildSweetHouseAmountTransaction({ input, action: 'redeem-request' });
 }
 
 export async function buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionTool(

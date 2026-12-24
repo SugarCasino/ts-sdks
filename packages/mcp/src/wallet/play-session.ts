@@ -41,10 +41,13 @@ export async function resolvePlaySessionOwner({
 }
 
 /** Whether the session key at `address` holds the allowance, or held it before a pause. */
-export function isAllowanceOf(
-	{ spender, name }: Pick<PlaySessionAllowance, 'spender' | 'name'>,
-	address: string,
-): boolean {
+export function isAllowanceOf({
+	allowance: { spender, name },
+	address,
+}: {
+	allowance: Pick<PlaySessionAllowance, 'spender' | 'name'>;
+	address: string;
+}): boolean {
 	return spender === address || name.startsWith(address.slice(2));
 }
 
@@ -78,7 +81,9 @@ export async function findLocalPlaySession({
 		bundle.client.sugar.getPlaySessionAllowances({ owner }),
 	]);
 	const candidates = signers.flatMap((signer) => {
-		const own = allowances.filter((item) => isAllowanceOf(item, signer.toSuiAddress()));
+		const own = allowances.filter((item) =>
+			isAllowanceOf({ allowance: item, address: signer.toSuiAddress() }),
+		);
 		return own.length === 0 ? [] : [{ signer, status: playSessionStatus(own) }];
 	});
 	const signer = (

@@ -73,32 +73,6 @@ import { TOOL_NAMES } from '../tools/names.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import { SUGAR_MCP_DATA_DIRECTORY, SUGAR_MCP_DATA_DIRECTORY_LABEL } from '../wallet/storage.js';
 
-export const readOnlyToolAnnotations = {
-	readOnlyHint: true,
-	destructiveHint: false,
-	idempotentHint: true,
-	openWorldHint: false,
-} satisfies ToolAnnotations;
-
-/** Read-only tools that query the Sui network, whose results include third-party on-chain data. */
-export const networkReadToolAnnotations = {
-	...readOnlyToolAnnotations,
-	openWorldHint: true,
-} satisfies ToolAnnotations;
-
-const transactionToolAnnotations = {
-	readOnlyHint: false,
-	destructiveHint: true,
-	idempotentHint: false,
-	openWorldHint: true,
-} satisfies ToolAnnotations;
-
-/** The error for a tool result, which never names the user's home directory. */
-function errorText(error: unknown): string {
-	const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-	return text.replaceAll(SUGAR_MCP_DATA_DIRECTORY, SUGAR_MCP_DATA_DIRECTORY_LABEL);
-}
-
 type ToolErrorResult = {
 	isError: true;
 	content: [{ type: 'text'; text: string }];
@@ -106,32 +80,6 @@ type ToolErrorResult = {
 		errors: Array<string>;
 	};
 };
-
-export function withToolErrors<TInput>(
-	handler: (input: TInput) => Promise<ToolTextResult>,
-): (input: TInput) => Promise<ToolTextResult | ToolErrorResult> {
-	return async (input: TInput): Promise<ToolTextResult | ToolErrorResult> => {
-		try {
-			if (isNonArrayRecord(input) && typeof input['providerUrl'] === 'string') {
-				await assertPublicProviderUrl(input['providerUrl']);
-			}
-			return await handler(input);
-		} catch (error) {
-			const message = errorText(error);
-			const guidance = 'Check required fields, network, coin type, and SDK config overrides.';
-			return {
-				isError: true,
-				content: [
-					{
-						type: 'text',
-						text: `${message}\n\n${guidance}`,
-					},
-				],
-				structuredContent: { errors: [message, guidance] },
-			};
-		}
-	};
-}
 
 type ToolHandler<TInput> = Parameters<typeof withToolErrors<TInput>>[0];
 
@@ -151,42 +99,25 @@ type AppToolMeta = {
 	};
 };
 
-/** Keep each schema paired with its handler when registering heterogeneous tools. */
-function defineTool<TInput>(definition: ToolDefinition<TInput>) {
-	return {
-		...definition,
-		register(server: McpServer, appToolMeta: AppToolMeta): void {
-			const config = {
-				title: definition.title,
-				description: definition.description,
-				inputSchema: definition.inputSchema,
-				annotations: definition.annotations,
-				outputSchema: toolOutputSchema,
-			};
-			const handler = withToolErrors(definition.handler);
-			if (definition.isAppTool) {
-				registerAppTool(server, definition.name, { ...config, _meta: appToolMeta }, handler);
-			} else {
-				server.registerTool(definition.name, config, handler);
-			}
-		},
-	};
-}
+export const readOnlyToolAnnotations = {
+	readOnlyHint: true,
+	destructiveHint: false,
+	idempotentHint: true,
+	openWorldHint: false,
+} satisfies ToolAnnotations;
 
-function transactionDescription(
-	action: string,
-	execution: 'standard-game' | 'game' | 'paired-only' = 'game',
-): string {
-	const pairedApproval =
-		execution === 'paired-only'
-			? 'Execute requires a compatible approval site. The hosted site only approves games and play sessions.'
-			: 'Execute opens browser approval for the paired wallet.';
-	const playSessionExecution =
-		execution === 'standard-game'
-			? ' Set executionWallet to "play-session" to sign immediately with the local play session key instead, which stakes from the paired wallet within the limits approved with open_play_session.'
-			: '';
-	return `Prepare the ${action} transaction. Build returns unsigned bytes, dry-run simulates, and read-only describes the inputs. ${pairedApproval}${playSessionExecution}`;
-}
+/** Read-only tools that query the Sui network, whose results include third-party on-chain data. */
+export const networkReadToolAnnotations = {
+	...readOnlyToolAnnotations,
+	openWorldHint: true,
+} satisfies ToolAnnotations;
+
+const transactionToolAnnotations = {
+	readOnlyHint: false,
+	destructiveHint: true,
+	idempotentHint: false,
+	openWorldHint: true,
+} satisfies ToolAnnotations;
 
 const toolDefinitions = [
 	defineTool({
@@ -357,7 +288,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildReferralCommissionClaimTransaction,
 		title: 'Build Referral Commission Claim',
-		description: transactionDescription('referral commission claim', 'paired-only'),
+		description: transactionDescription({
+			action: 'referral commission claim',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildReferralCommissionClaimTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildReferralCommissionClaimTransactionTool,
@@ -366,7 +300,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildReferralLevelUpUsdRewardsClaimTransaction,
 		title: 'Build Referral Level-up USD Rewards Claim',
-		description: transactionDescription('referral level-up USD rewards claim', 'paired-only'),
+		description: transactionDescription({
+			action: 'referral level-up USD rewards claim',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildReferralLevelUpUsdRewardsClaimTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildReferralLevelUpUsdRewardsClaimTransactionTool,
@@ -375,7 +312,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildNftV1MintTransaction,
 		title: 'Build NFT V1 Mint Transaction',
-		description: transactionDescription('NFT V1 mint', 'paired-only'),
+		description: transactionDescription({ action: 'NFT V1 mint', execution: 'paired-only' }),
 		inputSchema: buildNftV1MintTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildNftV1MintTransactionTool,
@@ -384,7 +321,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseDepositTransaction,
 		title: 'Build SweetHouse Deposit',
-		description: transactionDescription('SweetHouse public pool deposit', 'paired-only'),
+		description: transactionDescription({
+			action: 'SweetHouse public pool deposit',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildSweetHouseDepositTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseDepositTransactionTool,
@@ -393,7 +333,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseRedeemRequestTransaction,
 		title: 'Build SweetHouse Redeem Request',
-		description: transactionDescription('SweetHouse redeem request', 'paired-only'),
+		description: transactionDescription({
+			action: 'SweetHouse redeem request',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildSweetHouseRedeemRequestTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseRedeemRequestTransactionTool,
@@ -402,10 +345,10 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSweetHouseClaimOwnRedeemRequestAfterDelayTransaction,
 		title: 'Build SweetHouse Delayed Redeem Claim',
-		description: transactionDescription(
-			'SweetHouse delayed self-claim for a redeem request',
-			'paired-only',
-		),
+		description: transactionDescription({
+			action: 'SweetHouse delayed self-claim for a redeem request',
+			execution: 'paired-only',
+		}),
 		inputSchema: buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionTool,
@@ -414,7 +357,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildCoinflipTransaction,
 		title: 'Build Coinflip Transaction',
-		description: transactionDescription('coinflip', 'standard-game'),
+		description: transactionDescription({ action: 'coinflip', execution: 'standard-game' }),
 		inputSchema: coinflipInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildCoinflipTransactionTool,
@@ -423,7 +366,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildLimboTransaction,
 		title: 'Build Limbo Transaction',
-		description: transactionDescription('limbo', 'standard-game'),
+		description: transactionDescription({ action: 'limbo', execution: 'standard-game' }),
 		inputSchema: limboInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildLimboTransactionTool,
@@ -432,7 +375,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildKenoTransaction,
 		title: 'Build Keno Transaction',
-		description: transactionDescription('Keno', 'standard-game'),
+		description: transactionDescription({ action: 'Keno', execution: 'standard-game' }),
 		inputSchema: kenoInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildKenoTransactionTool,
@@ -441,7 +384,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPlinkoTransaction,
 		title: 'Build Plinko Transaction',
-		description: transactionDescription('plinko', 'standard-game'),
+		description: transactionDescription({ action: 'plinko', execution: 'standard-game' }),
 		inputSchema: configIdInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPlinkoTransactionTool,
@@ -450,7 +393,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildWheelTransaction,
 		title: 'Build Wheel Transaction',
-		description: transactionDescription('wheel', 'standard-game'),
+		description: transactionDescription({ action: 'wheel', execution: 'standard-game' }),
 		inputSchema: configIdInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildWheelTransactionTool,
@@ -459,7 +402,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildRangeTransaction,
 		title: 'Build Range Transaction',
-		description: transactionDescription('range', 'standard-game'),
+		description: transactionDescription({ action: 'range', execution: 'standard-game' }),
 		inputSchema: rangeInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildRangeTransactionTool,
@@ -468,7 +411,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildSoccerTransaction,
 		title: 'Build Soccer Transaction',
-		description: transactionDescription('Soccer', 'standard-game'),
+		description: transactionDescription({ action: 'Soccer', execution: 'standard-game' }),
 		inputSchema: soccerInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildSoccerTransactionTool,
@@ -477,7 +420,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPvpCoinflipCreateTransaction,
 		title: 'Build PvP Coinflip Create',
-		description: transactionDescription('PvP Coinflip lobby creation'),
+		description: transactionDescription({ action: 'PvP Coinflip lobby creation' }),
 		inputSchema: pvpCoinflipCreateInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPvpCoinflipCreateTransactionTool,
@@ -486,7 +429,7 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPvpCoinflipJoinTransaction,
 		title: 'Build PvP Coinflip Join',
-		description: transactionDescription('PvP Coinflip join'),
+		description: transactionDescription({ action: 'PvP Coinflip join' }),
 		inputSchema: pvpCoinflipJoinInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPvpCoinflipJoinTransactionTool,
@@ -495,13 +438,85 @@ const toolDefinitions = [
 	defineTool({
 		name: TOOL_NAMES.buildPvpCoinflipCancelTransaction,
 		title: 'Build PvP Coinflip Cancel',
-		description: transactionDescription('PvP Coinflip cancel'),
+		description: transactionDescription({ action: 'PvP Coinflip cancel' }),
 		inputSchema: pvpCoinflipCancelInputSchema,
 		annotations: transactionToolAnnotations,
 		handler: buildPvpCoinflipCancelTransactionTool,
 		isAppTool: true,
 	}),
 ];
+
+/** The error for a tool result, which never names the user's home directory. */
+function errorText(error: unknown): string {
+	const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+	return text.replaceAll(SUGAR_MCP_DATA_DIRECTORY, SUGAR_MCP_DATA_DIRECTORY_LABEL);
+}
+
+export function withToolErrors<TInput>(
+	handler: (input: TInput) => Promise<ToolTextResult>,
+): (input: TInput) => Promise<ToolTextResult | ToolErrorResult> {
+	return async (input: TInput): Promise<ToolTextResult | ToolErrorResult> => {
+		try {
+			if (isNonArrayRecord(input) && typeof input['providerUrl'] === 'string') {
+				await assertPublicProviderUrl(input['providerUrl']);
+			}
+			return await handler(input);
+		} catch (error) {
+			const message = errorText(error);
+			const guidance = 'Check required fields, network, coin type, and SDK config overrides.';
+			return {
+				isError: true,
+				content: [
+					{
+						type: 'text',
+						text: `${message}\n\n${guidance}`,
+					},
+				],
+				structuredContent: { errors: [message, guidance] },
+			};
+		}
+	};
+}
+
+/** Keep each schema paired with its handler when registering heterogeneous tools. */
+function defineTool<TInput>(definition: ToolDefinition<TInput>) {
+	return {
+		...definition,
+		register({ server, appToolMeta }: { server: McpServer; appToolMeta: AppToolMeta }): void {
+			const config = {
+				title: definition.title,
+				description: definition.description,
+				inputSchema: definition.inputSchema,
+				annotations: definition.annotations,
+				outputSchema: toolOutputSchema,
+			};
+			const handler = withToolErrors(definition.handler);
+			if (definition.isAppTool) {
+				registerAppTool(server, definition.name, { ...config, _meta: appToolMeta }, handler);
+			} else {
+				server.registerTool(definition.name, config, handler);
+			}
+		},
+	};
+}
+
+function transactionDescription({
+	action,
+	execution = 'game',
+}: {
+	action: string;
+	execution?: 'standard-game' | 'game' | 'paired-only';
+}): string {
+	const pairedApproval =
+		execution === 'paired-only'
+			? 'Execute requires a compatible approval site. The hosted site only approves games and play sessions.'
+			: 'Execute opens browser approval for the paired wallet.';
+	const playSessionExecution =
+		execution === 'standard-game'
+			? ' Set executionWallet to "play-session" to sign immediately with the local play session key instead, which stakes from the paired wallet within the limits approved with open_play_session.'
+			: '';
+	return `Prepare the ${action} transaction. Build returns unsigned bytes, dry-run simulates, and read-only describes the inputs. ${pairedApproval}${playSessionExecution}`;
+}
 
 export function registerSugarTools({
 	server,
@@ -511,6 +526,6 @@ export function registerSugarTools({
 	appToolMeta: AppToolMeta;
 }): void {
 	for (const tool of toolDefinitions) {
-		tool.register(server, appToolMeta);
+		tool.register({ server, appToolMeta });
 	}
 }

@@ -435,9 +435,10 @@ describe('play session tools', () => {
 				},
 			},
 		});
+		const gasBudget = 20_000_000n;
 		expect(end.mock.calls).toEqual([
-			[{ session, termsId, allowances: [held], refund: { owner } }],
-			[{ session: closed, termsId: '', allowances: [], refund: { owner } }],
+			[{ session, termsId, allowances: [held], refund: { owner }, gasBudget }],
+			[{ session: closed, termsId: '', allowances: [], refund: { owner }, gasBudget }],
 		]);
 		expect(submit.mock.calls.map(([{ signer }]) => signer.toSuiAddress())).toEqual([
 			session,

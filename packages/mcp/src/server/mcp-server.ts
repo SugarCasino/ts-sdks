@@ -18,12 +18,12 @@ import {
 } from './app-resource.js';
 import { registerSugarTools } from './tool-registration.js';
 
-const SUPPORTED_MCP_PROTOCOL_VERSIONS = ['2026-07-28', ...SUPPORTED_PROTOCOL_VERSIONS];
-
 export type SugarMcpServerOptions = {
 	/** Set to false to disable usage telemetry for this server. */
 	telemetry?: boolean;
 };
+
+const SUPPORTED_MCP_PROTOCOL_VERSIONS = ['2026-07-28', ...SUPPORTED_PROTOCOL_VERSIONS];
 
 function telemetryEnabled(options: SugarMcpServerOptions): boolean {
 	const telemetry = process.env['SUGAR_MCP_TELEMETRY']?.trim().toLowerCase();
@@ -67,17 +67,20 @@ export function createSugarMcpServer(options: SugarMcpServerOptions = {}): McpSe
 
 export function startSugarMcpServer(options: SugarMcpServerOptions = {}): Promise<void> {
 	return Promise.try(() => {
-		serveSugarMcpStdio(undefined, options);
+		serveSugarMcpStdio({ options });
 		if (telemetryEnabled(options)) {
 			flushSugarMcpAnalyticsOnExit();
 		}
 	});
 }
 
-export function serveSugarMcpStdio(
-	transport: Transport = new StdioServerTransport(),
-	options: SugarMcpServerOptions = {},
-) {
+export function serveSugarMcpStdio({
+	transport = new StdioServerTransport(),
+	options = {},
+}: {
+	transport?: Transport | undefined;
+	options?: SugarMcpServerOptions | undefined;
+}) {
 	const handle = serveStdio(() => createSugarMcpServer(options), { transport });
 	const onmessage = transport.onmessage;
 	// MCP Transport exposes onmessage callbacks, not an EventTarget API.

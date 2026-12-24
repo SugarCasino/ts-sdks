@@ -44,7 +44,7 @@ function connectionBridgeArgs(input: ConnectionInput): Array<string> {
 	return args;
 }
 
-async function readWalletBalances(bundle: SugarClientBundle, owner: string) {
+async function readWalletBalances({ bundle, owner }: { bundle: SugarClientBundle; owner: string }) {
 	const signal = AbortSignal.timeout(BALANCE_READ_TIMEOUT_MS);
 	const balances = [];
 	const seenCursors = new Set<string>();
@@ -56,11 +56,12 @@ async function readWalletBalances(bundle: SugarClientBundle, owner: string) {
 		if (!result.hasNextPage) {
 			break;
 		}
-		cursor = requireNextCursor(
-			result.cursor,
+		cursor = requireNextCursor({
+			cursor: result.cursor,
 			seenCursors,
-			'The provider returned a missing or repeated wallet balance cursor. Retry the balance read.',
-		);
+			errorMessage:
+				'The provider returned a missing or repeated wallet balance cursor. Retry the balance read.',
+		});
 	}
 
 	// Resolve metadata in small batches, since anyone can send the wallet many coin types.
@@ -87,7 +88,7 @@ async function readWalletBalances(bundle: SugarClientBundle, owner: string) {
 		const coin = metadata.get(balance.coinType)!;
 		return {
 			...balance,
-			balanceDisplay: formatCoinBalance(balance.balance, coin.decimals),
+			balanceDisplay: formatCoinBalance({ value: balance.balance, decimals: coin.decimals }),
 			symbol: coin.symbol,
 		};
 	});
@@ -98,7 +99,7 @@ export async function getWalletBalancesTool(
 ): Promise<ToolTextResult> {
 	const bundle = createSugarClient(getConfigInput(input));
 	const owner = await resolveWalletOwner({ input, bundle });
-	const balances = await readWalletBalances(bundle, owner);
+	const balances = await readWalletBalances({ bundle, owner });
 	return asTextResponse({
 		network: bundle.config.network,
 		config: bundle.config,
@@ -129,7 +130,7 @@ export async function listWalletCoinsTool(input: ListWalletCoinsInput): Promise<
 			coins: result.objects.map((coin) => {
 				return {
 					...coin,
-					balanceDisplay: formatCoinBalance(coin.balance, metadata.decimals),
+					balanceDisplay: formatCoinBalance({ value: coin.balance, decimals: metadata.decimals }),
 					symbol: metadata.symbol,
 				};
 			}),
@@ -170,10 +171,13 @@ export async function getConnectionStatusTool(input: ConnectionInput): Promise<T
 	});
 }
 
-function startConnectionCommand(
-	command: keyof typeof CONNECTION_NOTES,
-	input: ConnectionInput,
-): Promise<ToolTextResult> {
+function startConnectionCommand({
+	command,
+	input,
+}: {
+	command: keyof typeof CONNECTION_NOTES;
+	input: ConnectionInput;
+}): Promise<ToolTextResult> {
 	return Promise.try(() => {
 		const { config } = createSugarClient(getConfigInput(input));
 		const started = runSugarCommand(
@@ -196,9 +200,9 @@ function startConnectionCommand(
 }
 
 export function sugarLoginTool(input: ConnectionInput): Promise<ToolTextResult> {
-	return startConnectionCommand('login', input);
+	return startConnectionCommand({ command: 'login', input });
 }
 
 export function sugarLogoutTool(input: ConnectionInput): Promise<ToolTextResult> {
-	return startConnectionCommand('logout', input);
+	return startConnectionCommand({ command: 'logout', input });
 }
