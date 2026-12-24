@@ -1,5 +1,19 @@
 # @sugarcasino/mcp
 
+## 1.0.0-beta.11
+
+### Patch Changes
+
+- [#159](https://github.com/SugarCasino/ts-sdks/pull/159) [`b27a66f`](https://github.com/SugarCasino/ts-sdks/commit/b27a66ffcf213a3c47ad019abfd0b96dad51d845) - Update `posthog-node` to `^6.13.2`.
+
+- [#166](https://github.com/SugarCasino/ts-sdks/pull/166) [`b02486e`](https://github.com/SugarCasino/ts-sdks/commit/b02486eaf48f1e6919cc645061e44df5f2ad275c) - Call the SDK event parsers with their new options object, without changing tool inputs or results.
+
+- [#163](https://github.com/SugarCasino/ts-sdks/pull/163) [`c699ef6`](https://github.com/SugarCasino/ts-sdks/commit/c699ef69968e6a63d7f5b3e08ea7c4a9687057dc) - Simplify the game transaction tools and wallet bridges internally, without changing tool inputs or results.
+
+- [#167](https://github.com/SugarCasino/ts-sdks/pull/167) [`93e77eb`](https://github.com/SugarCasino/ts-sdks/commit/93e77eb63d9b5e1889dcccb5f13d69348db9c124) - Correct the README: play session availability on mainnet, `partner` on `open_play_session`, referral read errors and `maxPrice`.
+- Updated dependencies [[`57c9756`](https://github.com/SugarCasino/ts-sdks/commit/57c975634ca877e0d5cb87acfca66277214f6454), [`b02486e`](https://github.com/SugarCasino/ts-sdks/commit/b02486eaf48f1e6919cc645061e44df5f2ad275c), [`93e77eb`](https://github.com/SugarCasino/ts-sdks/commit/93e77eb63d9b5e1889dcccb5f13d69348db9c124)]:
+  - @sugarcasino/sdk@1.0.0-beta.11
+
 ## 1.0.0-beta.10
 
 ### Minor Changes

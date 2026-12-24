@@ -1,5 +1,13 @@
 # @sugarcasino/codemod
 
+## 0.1.0-beta.6
+
+### Patch Changes
+
+- [#166](https://github.com/SugarCasino/ts-sdks/pull/166) [`b02486e`](https://github.com/SugarCasino/ts-sdks/commit/b02486eaf48f1e6919cc645061e44df5f2ad275c) - Pass the arguments of internal migration helpers as options objects, with no change to the CLI or the migrations.
+
+- [#167](https://github.com/SugarCasino/ts-sdks/pull/167) [`93e77eb`](https://github.com/SugarCasino/ts-sdks/commit/93e77eb63d9b5e1889dcccb5f13d69348db9c124) - Correct the supported Node.js versions in the README.
+
 ## 0.1.0-beta.5
 
 ### Patch Changes
