@@ -1,5 +1,24 @@
 # @sugarcasino/passkey-wallet
 
+## 0.1.0-beta.4
+
+### Minor Changes
+
+- [#166](https://github.com/SugarCasino/ts-sdks/pull/166) [`b02486e`](https://github.com/SugarCasino/ts-sdks/commit/b02486eaf48f1e6919cc645061e44df5f2ad275c) - `createPasskeyWallet` takes `{ wallet, label }` in place of `(wallet, { label })`.
+
+### Patch Changes
+
+- [#167](https://github.com/SugarCasino/ts-sdks/pull/167) [`93e77eb`](https://github.com/SugarCasino/ts-sdks/commit/93e77eb63d9b5e1889dcccb5f13d69348db9c124) - Correct the `onConnect` example in the README to request the challenge before the click, and explain how to detect a transaction that failed on-chain.
+
+- [#161](https://github.com/SugarCasino/ts-sdks/pull/161) [`c13a4a1`](https://github.com/SugarCasino/ts-sdks/commit/c13a4a127544a72c7965e5e78ec19736a7eeb49e) - Simplify how the wallet reads the passkey's credential ID, with no change to the public API.
+
+- [#165](https://github.com/SugarCasino/ts-sdks/pull/165) [`44deb47`](https://github.com/SugarCasino/ts-sdks/commit/44deb47d18fa6e363fe41be317465dbd75a7679b) - Passkey prompts no longer overlap.
+
+  - Creating a wallet, connecting and signing wait for each other's prompts.
+  - Overlapping `createPasskeyWallet()` calls create one passkey and return the same result.
+  - Overlapping connects share their prompts and call `onConnect` once.
+  - Connecting while a creation is pending opens the created wallet without another prompt.
+
 ## 0.1.0-beta.3
 
 ### Patch Changes

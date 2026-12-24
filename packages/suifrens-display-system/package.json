@@ -1,6 +1,6 @@
 {
 	"name": "@sugarcasino/suifrens-display-system",
-	"version": "1.0.0-beta.8",
+	"version": "1.0.0-beta.9",
 	"description": "React components for rendering and animating Suifrens capys and bullsharks with embedded or external SVG accessories",
 	"keywords": [
 		"animation",

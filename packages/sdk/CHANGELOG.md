@@ -1,5 +1,17 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.11
+
+### Minor Changes
+
+- [#166](https://github.com/SugarCasino/ts-sdks/pull/166) [`b02486e`](https://github.com/SugarCasino/ts-sdks/commit/b02486eaf48f1e6919cc645061e44df5f2ad275c) - `parseGameEvent` and `parseSugarEvent` take `{ event, packageIds }` in place of `(event, { packageIds })`.
+
+### Patch Changes
+
+- [#162](https://github.com/SugarCasino/ts-sdks/pull/162) [`57c9756`](https://github.com/SugarCasino/ts-sdks/commit/57c975634ca877e0d5cb87acfca66277214f6454) - Simplify the internal helpers and transaction builders, with no change to the public API or the resulting transactions.
+
+- [#167](https://github.com/SugarCasino/ts-sdks/pull/167) [`93e77eb`](https://github.com/SugarCasino/ts-sdks/commit/93e77eb63d9b5e1889dcccb5f13d69348db9c124) - Correct the README: working testnet coin types, a typechecking `parseSugarEvent` example, and the missing options, exports and errors. Explain `useGasCoin: false` for sponsored transactions and check for failed session bets.
+
 ## 1.0.0-beta.10
 
 ### Patch Changes

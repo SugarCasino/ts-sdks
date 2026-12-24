@@ -1,5 +1,47 @@
 # @sugarcasino/suifrens-display-system
 
+## 1.0.0-beta.9
+
+### Minor Changes
+
+- [#157](https://github.com/SugarCasino/ts-sdks/pull/157) [`44b746f`](https://github.com/SugarCasino/ts-sdks/commit/44b746ff00301403c8798d6fe782dc9b240e4518) - Export `ANIMATION_PART_PIVOTS` from `/animation`: the point each animated part rotates around, in SVG units of the full-detail canvas.
+
+- [#156](https://github.com/SugarCasino/ts-sdks/pull/156) [`2901806`](https://github.com/SugarCasino/ts-sdks/commit/2901806a4ba8d0b4b1515e235115e1c8919dfdcf) - Add shared Suifren gestures and idle accents, and smooth out movement between animations.
+
+  - Share single and double waves, held versions for posed finishes, and the `fistPump`, `shimmy`, `salute` and `bow` gestures.
+  - Waves and salutes turn the native hands around the shoulder-to-grip axis. Use `armRoll` in custom arm poses to turn the hand while keeping held artwork facing the same way.
+  - The right arm stays attached and lifts outward during `celebrate`.
+  - Use `sitRelaxed` for sitting with a pause before standing, or select a short idle accent for a look, nod, fidget or greeting.
+  - Walking, running and sprinting now share a stride with alternating foot contacts. Use `walkLite` for the walking legs and head. Change `playback.speed` mid-stride to adjust the full sprint.
+  - Both playback engines preserve the current frame on pause and speed changes. Switching animations blends from the live pose unless `transitionMs` is zero or motion is reduced.
+  - Seated, crouching and fallen poses connect to their next action. Repeating gestures return to their starting pose. Jumps and cheers cast airborne shadows.
+  - Embedded sleeves follow raised arms without applying the same pose twice. Shirts and runner kits follow pointing and thumb gestures on both species.
+  - Runner shirts now have color-matched sleeves that follow the native arms in both renderers.
+  - The right fist turns and travels forward during `punch`. In `kick`, the rear foot rolls onto the toe, pushing the body forward as the striking leg swings from the hip. Scripted duels now time built-in strikes to contact unless you set `target.delayMs`.
+  - Sample the interpolated pose of any sequence at a time in milliseconds with `sampleAnimationSequence` from `/animation`.
+
+- [#160](https://github.com/SugarCasino/ts-sdks/pull/160) [`5cb0664`](https://github.com/SugarCasino/ts-sdks/commit/5cb0664d925a0013d3868c46ca275903e5eedd2c) - Fix the ground shadow during blends and the hand gestures under the wizard robe.
+
+  - An airborne or projected shadow follows the body until it finishes blending into an animation with a static or projected shadow.
+  - `thumbs_up`, `thumbs_down` and `point` extend the hand past the wizard robe's cuff.
+  - The right arm returns more evenly in `melee`.
+  - `resolveSoccerTeamKit` takes `{ team, side }` in place of `(country, side)`.
+  - `clamp` takes `{ value, min, max }` in place of `(value, min, max)`.
+  - `getPresetDurationMs` takes `{ preset, playback }` in place of `(preset, playback)`.
+  - `playState` accepts `'idle'`, `'running'` and `'paused'`. Use `'idle'` in place of `'stopped'`.
+  - Accessory `type` accepts only the values in `ACCESSORY_TYPES`, exported from `/accessories` with the `AccessoryType` and `AccessorySlotKey` types.
+  - Export `CAPY_EAR_SHAPES` from `/attributes`, and the `DuelHealth` and `UseDuelScriptResult` types from `/battle`. Duel step labels are optional.
+  - Animation and duel presets accept only `AnimationPresetName` values, so TypeScript reports a misspelled name. `getPresetSequence` always returns a sequence.
+  - Import the `SuiFrenGesture` type from `/attributes`. The `ExpressionMood` type is removed.
+
+### Patch Changes
+
+- [#164](https://github.com/SugarCasino/ts-sdks/pull/164) [`4b186b8`](https://github.com/SugarCasino/ts-sdks/commit/4b186b8cb92fe669b3d483eb0212c0724a44577f) - Remove unused animation code and avoid copying every pose for each animated element on each frame.
+
+- [#167](https://github.com/SugarCasino/ts-sdks/pull/167) [`93e77eb`](https://github.com/SugarCasino/ts-sdks/commit/93e77eb63d9b5e1889dcccb5f13d69348db9c124) - Document in the README that playback pauses off-screen, on hidden pages and under reduced motion.
+
+- [#166](https://github.com/SugarCasino/ts-sdks/pull/166) [`b02486e`](https://github.com/SugarCasino/ts-sdks/commit/b02486eaf48f1e6919cc645061e44df5f2ad275c) - Pass the arguments of some internal helpers as options objects, with no change to the public API or the rendering.
+
 ## 1.0.0-beta.8
 
 ### Patch Changes
