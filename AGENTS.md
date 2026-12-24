@@ -146,6 +146,7 @@ Rules:
 - If constants, helper locations or public utility exports move, update docs and examples to use the public import path instead of internal file paths or copied values.
 - When generated bindings or public runtime usage change, update examples and event-decoding guidance to match the generated API.
 - If installation or client setup guidance changes, keep examples aligned with the current APIs, such as `@mysten/sui/grpc`, explicit `network` and ESM-only package requirements.
+- For `@mysten/*` APIs, read the docs shipped with the installed version when the package has them: start from `node_modules/@mysten/<package>/docs/llms-index.md` in the workspace that depends on it.
 
 ## Agent skills
 

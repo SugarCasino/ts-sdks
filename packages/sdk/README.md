@@ -342,7 +342,7 @@ Shared behavior:
 - A `partner` configured with `sugar({ partner })` is prepended to metadata (see [Partner setup](#partner-setup))
 - `metadata.partner` and `metadata.referrer` are reserved and ignored with a warning
 - The SDK resolves the price info object from the configured supported-coin mapping
-- Bet coin inputs are built from the owner's balance with Mysten coin intent helpers, using `coinType`, `cashStake`, and optional `useGasCoin`; omit `useGasCoin` to use Mysten's default behavior
+- Bet coin inputs are built from the owner's balance with Mysten coin intent helpers, using `coinType`, `cashStake`, and optional `useGasCoin`; omit `useGasCoin` to use Mysten's default behavior. Set `useGasCoin: false` when a sponsor pays the gas and the transaction spends native SUI: the gas coin belongs to the sponsor.
 - The reward object is transferred back to `owner`
 
 Error behavior:
@@ -460,7 +460,14 @@ const betTx = client.sugar.tx.createGameBet({
 	metadata: { suigar_round_nonce: nonce },
 	session: { address: session, termsId, allowances },
 });
-await client.signAndExecuteTransaction({ signer: sessionKey, transaction: betTx });
+const result = await client.signAndExecuteTransaction({
+	signer: sessionKey,
+	transaction: betTx,
+});
+// A bet can execute and still fail on-chain without throwing.
+if (result.$kind === 'FailedTransaction') {
+	throw new Error(result.FailedTransaction.status.error?.message ?? 'Transaction failed.');
+}
 ```
 
 - `session` takes what `getPlaySession` returned; the bet spends the allowance of its coin type. A paused allowance aborts the bet.
@@ -538,7 +545,7 @@ const tx = client.sugar.tx.pvpCoinflip.cancelGame({
 });
 ```
 
-PvP Coinflip create builds the stake coin from the owner's balance with Mysten coin intent helpers. Join derives the stake from `gameId` and uses the configured price info object id for `coinType`. Omit `useGasCoin` to use Mysten's default coin intent behavior. Cancel does not build a bet coin or write metadata.
+PvP Coinflip create builds the stake coin from the owner's balance with Mysten coin intent helpers. Join derives the stake from `gameId` and uses the configured price info object id for `coinType`. Omit `useGasCoin` to use Mysten's default coin intent behavior, or set it to `false` when a sponsor pays the gas of a native SUI stake. Cancel does not build a bet coin or write metadata.
 
 PvP Coinflip shared options:
 

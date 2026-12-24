@@ -112,6 +112,8 @@ Connections and disconnections follow across tabs. If the browser blocks storage
 
 The wallet implements `sui:signPersonalMessage`, `sui:signTransaction` and `sui:signAndExecuteTransaction`. Use them through dApp Kit as with any other wallet. Signatures are Sui passkey signatures, so `verifyPersonalMessageSignature()` from `@mysten/sui/verify` verifies them.
 
+A transaction can execute and still fail on-chain without throwing: check `result.$kind === 'FailedTransaction'` on what `signAndExecuteTransaction()` returns before showing success.
+
 ### Errors
 
 Errors the user can recover from extend `PasskeyWalletError`:
