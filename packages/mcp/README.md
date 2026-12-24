@@ -220,7 +220,7 @@ When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, th
 | Range | `leftPoint`, `rightPoint` | `outOfRange` |  |
 | PvP Coinflip Create | `creatorSide` | `isPrivate` |  |
 | PvP Coinflip Join | `gameId` | `maxStake` |  |
-| PvP Coinflip Cancel | `gameId` | None |  |
+| PvP Coinflip Cancel | `gameId` | None | Does not accept `metadata` or `useGasCoin`. |
 | Referral Commission Claim | `owner` | `coinType` |  |
 | Referral Level-up USD Rewards Claim | `owner` | None | Uses configured USDC. |
 | NFT V1 Mint | `owner`, `specId` | `maxPrice`, `useGasCoin` | Resolves the specification's SUI price from the configured NFT factory when built. |
