@@ -47,14 +47,14 @@ export function dynamicEntries(record: AnyRecord): Array<DefinitionEntry> {
 	}, []);
 }
 
-export function baseUnitsText(display: string, raw: string): string {
+export function baseUnitsText({ display, raw }: { display: string; raw: string }): string {
 	return `${display} (${raw} base units)`;
 }
 
 export function amountText(value: unknown): unknown {
 	const amount = asRecord(value);
 	if (typeof amount['display'] === 'string' && typeof amount['raw'] === 'string') {
-		return baseUnitsText(amount['display'], amount['raw']);
+		return baseUnitsText({ display: amount['display'], raw: amount['raw'] });
 	}
 	return value;
 }

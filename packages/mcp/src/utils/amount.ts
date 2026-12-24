@@ -3,6 +3,13 @@
 
 import { parseToUnits, SUI_DECIMALS } from '@mysten/sui/utils';
 
+export type FormattedAmount = {
+	raw: string;
+	display: string;
+};
+
+export type AmountFieldName = (typeof AMOUNT_FIELD_NAME_VALUES)[number];
+
 export const BASE_UNIT_AMOUNT_PATTERN: RegExp = /^\d+$/u;
 export const CURRENCY_AMOUNT_PATTERN: RegExp = /^(?:\d+|\d+\.\d+|\.\d+)$/u;
 export const POSITIVE_INTEGER_PATTERN: RegExp = /^[1-9]\d*$/u;
@@ -20,13 +27,6 @@ const AMOUNT_FIELD_NAME_VALUES = [
 ] as const;
 
 const TRAILING_ZERO_PATTERN: RegExp = /0+$/u;
-
-export type FormattedAmount = {
-	raw: string;
-	display: string;
-};
-
-export type AmountFieldName = (typeof AMOUNT_FIELD_NAME_VALUES)[number];
 
 export const AMOUNT_FIELD_NAMES: ReadonlySet<AmountFieldName> = new Set(AMOUNT_FIELD_NAME_VALUES);
 
@@ -54,7 +54,13 @@ export function formatBaseUnitAmount({
 	return `${negative ? '-' : ''}${whole}${fraction ? `.${fraction}` : ''}`;
 }
 
-export function formatCoinBalance(value: string, decimals: number | undefined): string {
+export function formatCoinBalance({
+	value,
+	decimals,
+}: {
+	value: string;
+	decimals: number | undefined;
+}): string {
 	return decimals == null ? `${value} base units` : formatBaseUnitAmount({ value, decimals });
 }
 
@@ -71,7 +77,7 @@ export function formatAmount({
 	const raw = String(value);
 	return {
 		raw,
-		display: formatCoinBalance(raw, decimals),
+		display: formatCoinBalance({ value: raw, decimals }),
 	};
 }
 

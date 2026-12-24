@@ -135,20 +135,20 @@ export async function listNftsTool(input: Partial<ListNftsInput> = {}): Promise<
 			ownedNfts.push({
 				id: nft.id,
 				specId: nft.spec_id,
-				name: onChainText(nft.name, MAX_NFT_NAME_LENGTH),
-				description: onChainText(nft.description, MAX_NFT_DESCRIPTION_LENGTH),
-				url: onChainText(nft.url.url, MAX_NFT_URL_LENGTH),
-				imageUrl: onChainText(nft.image_url.url, MAX_NFT_URL_LENGTH),
+				name: onChainText({ value: nft.name, maxLength: MAX_NFT_NAME_LENGTH }),
+				description: onChainText({ value: nft.description, maxLength: MAX_NFT_DESCRIPTION_LENGTH }),
+				url: onChainText({ value: nft.url.url, maxLength: MAX_NFT_URL_LENGTH }),
+				imageUrl: onChainText({ value: nft.image_url.url, maxLength: MAX_NFT_URL_LENGTH }),
 			});
 		}
 		if (!page.hasNextPage) {
 			break;
 		}
-		cursor = requireNextCursor(
-			page.cursor,
+		cursor = requireNextCursor({
+			cursor: page.cursor,
 			seenCursors,
-			'The provider returned a missing or repeated NFT cursor. Retry the NFT list.',
-		);
+			errorMessage: 'The provider returned a missing or repeated NFT cursor. Retry the NFT list.',
+		});
 	}
 
 	return asTextResponse({
@@ -158,9 +158,9 @@ export async function listNftsTool(input: Partial<ListNftsInput> = {}): Promise<
 		nftType,
 		nftCatalog: catalog.specs.contents.map(({ value }) => ({
 			id: value.id,
-			name: onChainText(value.name, MAX_NFT_NAME_LENGTH),
-			description: onChainText(value.description, MAX_NFT_DESCRIPTION_LENGTH),
-			url: onChainText(value.url.url, MAX_NFT_URL_LENGTH),
+			name: onChainText({ value: value.name, maxLength: MAX_NFT_NAME_LENGTH }),
+			description: onChainText({ value: value.description, maxLength: MAX_NFT_DESCRIPTION_LENGTH }),
+			url: onChainText({ value: value.url.url, maxLength: MAX_NFT_URL_LENGTH }),
 			supply: value.supply,
 			available: value.available,
 			price: value.price,

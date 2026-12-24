@@ -11,8 +11,8 @@ import { toBase64 } from '@mysten/sui/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getExecutionStatusTool } from '../../src/tools/handlers/wallet.js';
 import * as crypto from '../../src/utils/crypto.js';
-import * as bridge from '../../src/wallet/bridge.js';
 import * as credentials from '../../src/wallet/credentials.js';
+import * as bridge from '../../src/wallet/index.js';
 import * as loopback from '../../src/wallet/loopback.js';
 import { launchedUrl, openBrowser, testHome } from '../system-mocks.js';
 

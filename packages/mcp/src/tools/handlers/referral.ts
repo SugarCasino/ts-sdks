@@ -31,7 +31,15 @@ import {
 	readOnlyPlanBase,
 } from './shared.js';
 
-function referralCoin(config: McpConfig, kind: ReferralClaimKind, coinType: string | undefined) {
+function referralCoin({
+	config,
+	kind,
+	coinType,
+}: {
+	config: McpConfig;
+	kind: ReferralClaimKind;
+	coinType: string | undefined;
+}) {
 	return kind === 'commission'
 		? coinMetadataForAmount({ config, coinType })
 		: config.sdk.coins.usdc;
@@ -49,7 +57,7 @@ async function referralClaimReadResult({
 		owner: requireString({ value: input.owner, fieldName: 'owner' }),
 		bundle,
 	});
-	const coin = referralCoin(bundle.config, kind, input.coinType);
+	const coin = referralCoin({ config: bundle.config, kind, coinType: input.coinType });
 	const amount =
 		kind === 'commission'
 			? await bundle.client.sugar.view.referral.getCommission({
@@ -96,16 +104,19 @@ function referralReadOnlyPlan({
 	kind: ReferralClaimKind;
 }): ToolTextResult {
 	const { config } = createSugarClient(getConfigInput(input));
-	const coin = referralCoin(config, kind, input.coinType);
+	const coin = referralCoin({ config, kind, coinType: input.coinType });
 	const packageId = getSugarPackageId({ config, pkg: 'referral' });
 	const claimFunction =
 		kind === 'commission' ? 'claim_commission_balance' : 'claim_referrer_level_up_usd_rewards_v2';
 	return asTextResponse({
-		...readOnlyPlanBase(config, {
-			target: `${packageId}::referral::${claimFunction}`,
-			typeArguments: [coin.coinType],
-			requiredInputs: [...REFERRAL_CLAIM_REQUIRED_FIELDS],
-			notes: ['The SDK transfers the coin returned by the referral claim to the owner.'],
+		...readOnlyPlanBase({
+			config,
+			plan: {
+				target: `${packageId}::referral::${claimFunction}`,
+				typeArguments: [coin.coinType],
+				requiredInputs: [...REFERRAL_CLAIM_REQUIRED_FIELDS],
+				notes: ['The SDK transfers the coin returned by the referral claim to the owner.'],
+			},
 		}),
 		referral: {
 			kind,
@@ -136,7 +147,7 @@ async function buildReferralClaimTransactionTool({
 		owner: requireString({ value: input.owner, fieldName: 'owner' }),
 		bundle,
 	});
-	const coin = referralCoin(bundle.config, kind, input.coinType);
+	const coin = referralCoin({ config: bundle.config, kind, coinType: input.coinType });
 	const transaction =
 		kind === 'commission'
 			? bundle.client.sugar.tx.referral.claimCommission({

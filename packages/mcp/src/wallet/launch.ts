@@ -6,12 +6,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import open from 'open';
 
-/**
- * Browsers read the launcher page within moments; removing it early limits what a killed process
- * leaves behind.
- */
-export const LAUNCHER_LIFETIME_MS: number = 60_000;
-
 export type BrowserLaunch = {
 	/**
 	 * Removes the launcher page once the flow no longer needs it. It also runs after
@@ -19,6 +13,12 @@ export type BrowserLaunch = {
 	 */
 	dispose: () => void;
 };
+
+/**
+ * Browsers read the launcher page within moments; removing it early limits what a killed process
+ * leaves behind.
+ */
+export const LAUNCHER_LIFETIME_MS: number = 60_000;
 
 function launcherPage(url: string): string {
 	// Escape `<` as a JSON unicode escape so the URL cannot close the script element.

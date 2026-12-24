@@ -51,12 +51,20 @@ describe('requireGame', () => {
 describe('requireNextCursor', () => {
 	it('rejects missing or repeated cursors and stops at the page limit', () => {
 		const seen = new Set<string>();
-		expect(() => requireNextCursor(null, seen, 'bad cursor')).toThrow('bad cursor');
+		expect(() =>
+			requireNextCursor({ cursor: null, seenCursors: seen, errorMessage: 'bad cursor' }),
+		).toThrow('bad cursor');
 		for (let page = 1; page < MAX_PROVIDER_PAGES; page++) {
-			expect(requireNextCursor(`c${page}`, seen, 'bad cursor')).toBe(`c${page}`);
+			expect(
+				requireNextCursor({ cursor: `c${page}`, seenCursors: seen, errorMessage: 'bad cursor' }),
+			).toBe(`c${page}`);
 		}
-		expect(() => requireNextCursor('c1', seen, 'bad cursor')).toThrow('bad cursor');
-		expect(() => requireNextCursor('last', seen, 'bad cursor')).toThrow(/more than 100 pages/u);
+		expect(() =>
+			requireNextCursor({ cursor: 'c1', seenCursors: seen, errorMessage: 'bad cursor' }),
+		).toThrow('bad cursor');
+		expect(() =>
+			requireNextCursor({ cursor: 'last', seenCursors: seen, errorMessage: 'bad cursor' }),
+		).toThrow(/more than 100 pages/u);
 	});
 });
 

@@ -21,7 +21,7 @@ export async function ensureSugarMcpDataDirectory(): Promise<string> {
 	return SUGAR_MCP_DATA_DIRECTORY;
 }
 
-function parseWalletJson(path: string, contents: string): unknown {
+function parseWalletJson({ path, contents }: { path: string; contents: string }): unknown {
 	try {
 		return JSON.parse(contents) as unknown;
 	} catch (error) {
@@ -42,7 +42,7 @@ export async function readWalletJson(path: string): Promise<unknown> {
 		}
 		throw error;
 	}
-	return parseWalletJson(path, contents);
+	return parseWalletJson({ path, contents });
 }
 
 /** The synchronous form of {@link readWalletJson}, for synchronous client creation. */
@@ -56,10 +56,16 @@ export function readWalletJsonSync(path: string): unknown {
 		}
 		throw error;
 	}
-	return parseWalletJson(path, contents);
+	return parseWalletJson({ path, contents });
 }
 
-export async function writeWalletJson(path: string, value: unknown): Promise<void> {
+export async function writeWalletJson({
+	path,
+	value,
+}: {
+	path: string;
+	value: unknown;
+}): Promise<void> {
 	const temporary = `${path}.${randomUuid()}.tmp`;
 	const file = await open(temporary, 'wx', 0o600);
 	try {
