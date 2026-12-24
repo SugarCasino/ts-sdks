@@ -13,11 +13,11 @@ export function buildKenoTransaction(
 	const configId = toU8(options.configId);
 	const picks = options.picks.map((pick) => toU8(pick));
 
-	return buildSharedStandardGameBetTransaction(
+	return buildSharedStandardGameBetTransaction({
 		options,
-		playV2,
+		play: playV2,
 		playWithSession,
-		options.config.packageIds.keno,
-		[configId, picks],
-	);
+		packageId: options.config.packageIds.keno,
+		gameArgs: [configId, picks],
+	});
 }

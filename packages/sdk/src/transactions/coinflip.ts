@@ -9,11 +9,11 @@ import { buildSharedStandardGameBetTransaction } from './shared.js';
 export function buildCoinflipTransaction(
 	options: WithConfig<WithPartner<CoinflipTransactionOptions>>,
 ): Transaction {
-	return buildSharedStandardGameBetTransaction(
+	return buildSharedStandardGameBetTransaction({
 		options,
-		playV2,
+		play: playV2,
 		playWithSession,
-		options.config.packageIds.coinflip,
-		[options.side === 'tails'],
-	);
+		packageId: options.config.packageIds.coinflip,
+		gameArgs: [options.side === 'tails'],
+	});
 }

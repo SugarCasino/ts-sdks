@@ -9,6 +9,7 @@ import type {
 	GameParameters,
 	GameParameterValue,
 	OnChainGameParameters,
+	WithGame,
 	WithSignal,
 } from '../types/index.js';
 import { fromMoveFloat, isMoveFloat } from '../utils/numeric.js';
@@ -16,10 +17,12 @@ import { optionalOptions } from './options.js';
 
 /** Parses the schema selected by the game identifier. */
 export function parseGameParameters<TGame extends Game>(
-	game: TGame,
-	content: Uint8Array,
+	options: WithGame<{ content: Uint8Array }, TGame>,
 ): OnChainGameParameters<TGame>;
-export function parseGameParameters(game: Game, content: Uint8Array): OnChainGameParameters<Game> {
+export function parseGameParameters({
+	game,
+	content,
+}: WithGame<{ content: Uint8Array }>): OnChainGameParameters<Game> {
 	return GAME_SETTINGS[game].parameters.parse(content);
 }
 
@@ -96,5 +99,5 @@ export async function readGameParameters<TGame extends Game>({
 		throw new Error(`Missing parameters object content for ${game} and coin type ${coinType}`);
 	}
 
-	return normalizeGameParameterValues(parseGameParameters(game, object.content));
+	return normalizeGameParameterValues(parseGameParameters({ game, content: object.content }));
 }
