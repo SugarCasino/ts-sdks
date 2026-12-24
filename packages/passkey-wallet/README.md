@@ -52,7 +52,7 @@ The initializer registers the wallet with one dApp Kit client per network. Witho
 
 | Action | Call | Passkey prompts |
 | --- | --- | --- |
-| Create a new wallet | `await createPasskeyWallet(wallet, { label })` | 1 |
+| Create a new wallet | `await createPasskeyWallet({ wallet, label })` | 1 |
 | Use an existing passkey, on a new browser or after a disconnect | `await dAppKit.connectWallet({ wallet })` | 2, the first in the passkey picker. 1 with `onConnect` when it picks the address. 0 after a disconnect with `rememberOnDisconnect` |
 | Reload the page | dApp Kit auto-connect | 0 |
 | Sign | Any signing feature | 1 per signature |
@@ -75,7 +75,7 @@ const dAppKit = useDAppKit();
 const wallet = useWallets().find((uiWallet) => isPasskeyWallet(uiWallet));
 
 async function createWallet(email: string) {
-	await createPasskeyWallet(wallet!, { label: email });
+	await createPasskeyWallet({ wallet: wallet!, label: email });
 	await dAppKit.connectWallet({ wallet: wallet! });
 }
 

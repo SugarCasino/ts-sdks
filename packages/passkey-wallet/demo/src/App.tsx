@@ -61,7 +61,10 @@ export function App() {
 					<button
 						type="button"
 						onClick={() =>
-							void run({ label: 'Creating', action: () => connect(createPasskeyWallet) })
+							void run({
+								label: 'Creating',
+								action: () => connect((uiWallet) => createPasskeyWallet({ wallet: uiWallet })),
+							})
 						}
 					>
 						Create a passkey wallet

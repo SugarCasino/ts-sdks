@@ -28,10 +28,10 @@ export function isPasskeyWallet(wallet: Wallet | UiWallet): boolean {
  * and the new passkey's ID. Then call dApp Kit's `connectWallet()` so it marks the wallet as
  * connected.
  */
-export async function createPasskeyWallet(
-	wallet: Wallet | UiWallet,
-	options?: CreatePasskeyWalletOptions,
-): Promise<PasskeyWalletCreateOutput> {
+export async function createPasskeyWallet({
+	wallet,
+	...options
+}: { wallet: Wallet | UiWallet } & CreatePasskeyWalletOptions): Promise<PasskeyWalletCreateOutput> {
 	return getFeature(wallet, PasskeyWalletCreate).create(options);
 }
 
