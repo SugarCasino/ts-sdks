@@ -27,7 +27,13 @@ function decodeSvgDataUrl(assetSrc: string): string | null {
 		: decodeURIComponent(payload);
 }
 
-function rememberSymbolSource(cacheKey: string, source: string | null): string | null {
+function rememberSymbolSource({
+	cacheKey,
+	source,
+}: {
+	cacheKey: string;
+	source: string | null;
+}): string | null {
 	if (SYMBOL_SOURCE_CACHE.size >= MAX_CACHE_ENTRIES) {
 		const oldestKey = SYMBOL_SOURCE_CACHE.keys().next().value;
 		if (oldestKey != null) {
@@ -61,25 +67,25 @@ export function resolveEmbeddedSvgSymbolSource({
 	}
 
 	if (typeof DOMParser === 'undefined' || typeof XMLSerializer === 'undefined') {
-		return rememberSymbolSource(cacheKey, null);
+		return rememberSymbolSource({ cacheKey, source: null });
 	}
 
 	try {
 		const markup = decodeSvgDataUrl(assetSrc);
 		if (markup == null || markup === '') {
-			return rememberSymbolSource(cacheKey, null);
+			return rememberSymbolSource({ cacheKey, source: null });
 		}
 
 		const document = new DOMParser().parseFromString(markup, 'image/svg+xml');
 		if (document.querySelector('parsererror')) {
-			return rememberSymbolSource(cacheKey, null);
+			return rememberSymbolSource({ cacheKey, source: null });
 		}
 
 		const symbol = Array.from(document.querySelectorAll('symbol')).find(
 			(candidate) => candidate.getAttribute('id') === symbolId,
 		);
 		if (!symbol) {
-			return rememberSymbolSource(cacheKey, null);
+			return rememberSymbolSource({ cacheKey, source: null });
 		}
 
 		const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
@@ -108,8 +114,11 @@ export function resolveEmbeddedSvgSymbolSource({
 		}
 
 		const serialized = new XMLSerializer().serializeToString(svg);
-		return rememberSymbolSource(cacheKey, `data:image/svg+xml,${encodeURIComponent(serialized)}`);
+		return rememberSymbolSource({
+			cacheKey,
+			source: `data:image/svg+xml,${encodeURIComponent(serialized)}`,
+		});
 	} catch {
-		return rememberSymbolSource(cacheKey, null);
+		return rememberSymbolSource({ cacheKey, source: null });
 	}
 }
