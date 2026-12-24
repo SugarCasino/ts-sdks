@@ -61,7 +61,7 @@ The package ships `plugin/` manifests for plugin-capable hosts:
 - `plugin/.cursor-plugin/plugin.json` for Cursor
 - `plugin/plugin.json` for Antigravity, which reads the same MCP server from `plugin/mcp_config.json`
 
-The Codex, Claude, and Cursor manifests use the bundled `.mcp.json`, which registers the `npx -y @sugarcasino/mcp@<package-version>` stdio server. `packages/mcp/package.json` supplies the version for the plugin manifests, that package specifier and the exact versions in the install examples of this README and the repository README. Run `pnpm run codegen:version` to sync them; `pnpm run changeset:version` also runs it.
+The Codex, Claude, and Cursor manifests use the bundled `.mcp.json`, which registers the `npx -y @sugarcasino/mcp@<package-version>` stdio server.
 
 Repository marketplace catalogs support GitHub installation and local plugin testing:
 
@@ -161,7 +161,6 @@ If the credential or play session key file cannot be read, restore it before ret
 
 ### Read tools
 
-- `read_config`, `read_game_metadata`, `list_nfts`, wallet balance and coin reads, execution status, and the referral amount reads are read-only.
 - SDK-backed reads accept shared `network`, `providerUrl` and `config` inputs. They build no transaction, so they do not accept `partner`.
 - Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`) and `end_play_session` accept only `network` among the shared inputs. `get_execution_status` accepts only `requestId`.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.

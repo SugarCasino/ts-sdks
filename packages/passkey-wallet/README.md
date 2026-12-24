@@ -95,7 +95,7 @@ passkeyWalletInitializer({
 	webauthn: { rpName: 'My App', rpId: 'app.example.com' },
 	// One prompt opens the wallet and signs the user in.
 	onConnect: async (sign) => {
-		const challenge = await challengePromise; // requested before the click, such as when the dialog opened.
+		const challenge = await challengePromise; // requested before the click, see below
 		const { credentialId, candidates } = await sign(new TextEncoder().encode(challenge.message));
 		return signIn(challenge, credentialId, candidates); // the candidate with an account or history, or null
 	},

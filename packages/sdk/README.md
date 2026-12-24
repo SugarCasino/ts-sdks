@@ -110,21 +110,6 @@ Behavior:
 - `parseCoinType(type)` extracts the normalized first generic coin type from a Move object type string, such as PvP Coinflip `Game<T>`, and throws `TypeError` when there is none
 - `parseGameDetails({ game, gameDetails })` decodes standard `BetResultEvent.game_details` byte arrays into string, number, bigint, boolean, and address values and keeps the on-chain keys. Typed values with unread or non-canonical BCS bytes throw `TypeError`. A string value that is not exactly one BCS string is decoded as raw UTF-8
 
-Game types:
-
-```ts
-import { COIN_SIDES, GAME_SETTINGS, GAMES, PVP_COINFLIP_ACTIONS } from '@sugarcasino/sdk/games';
-import type {
-	CoinflipTransactionOptions,
-	CoinSide,
-	CreatePvPCoinflipTransactionOptions,
-	Game,
-	PvPCoinflipAction,
-	PvPGame,
-	StandardGame,
-} from '@sugarcasino/sdk/games';
-```
-
 The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`, `OpenPlaySessionOptions`, `EndPlaySessionOptions`, `PausePlaySessionOptions`, `ResumePlaySessionOptions`, `RevokePlaySessionOptions`, `PlaySessionAllowance`, `PlaySessionAllowanceStatus`, `PlaySessionAllowanceRef`, `PlaySessionBetOptions`, `PlaySessionCoinOptions`, `FoundPlaySession`.
 
 `COIN_SIDES` is the readonly list `['heads', 'tails']`; `CoinSide` is its element type. `PVP_COINFLIP_ACTIONS` lists `['create', 'join', 'cancel']` and defines `PvPCoinflipAction`. Reuse these lists for validation and selectors.
@@ -407,7 +392,6 @@ Scaling:
 - `limbo` throws `RangeError` unless `scale` and the converted target multiplier are both positive safe integers
 - `range` converts each point with `Math.round(value * scale)`. Converted points must satisfy `0 <= leftPoint < rightPoint <= RANGE_POINT_LIMIT` (the contract limit), or the builder throws `RangeError`
 - With the default `range` scale `1_000_000` (`DEFAULT_RANGE_SCALE`), valid UI values are `0` to `100`. With `scale: 10_000_000`, they are `0` to `10`
-- Pass `range` points as human values; the SDK scales them once, so do not pre-scale them
 
 ### Play sessions
 

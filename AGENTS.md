@@ -149,7 +149,7 @@ Rules:
 
 ## Agent skills
 
-Sugar agent skills live in the separate `SugarCasino/agent-skills` repository. Install them with the commands in the [README](README.md#agent-skills), and add `--agent codex` for Codex.
+Sugar agent skills live in the separate `SugarCasino/agent-skills` repository. Install them with the commands in the [README](README.md#agent-skills).
 
 Skills to use when building a product with this SDK:
 

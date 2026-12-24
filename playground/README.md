@@ -66,8 +66,6 @@ NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS=coinflip=0x…
 
 ## Development
 
-The playground inherits the workspace's strict checks from `../tsconfig.shared.json`, including `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, and `noPropertyAccessFromIndexSignature`. Its local configuration retains Next.js bundler resolution and disables declaration emission.
-
 From the repository root:
 
 ```bash
@@ -108,9 +106,8 @@ pnpm --dir playground test
 - Stake inputs use human values such as `1` or `2.5` and are converted to atomic on-chain units before transaction creation where the selected action requires a stake.
 - Standard game stake fields show the current on-chain min and max range for the selected coin, and the form clamps valid stake inputs to the exact bounds on blur. The PvP create form applies its live minimum on blur.
 - Standard games expose optional bet count; leave it empty to use the SDK default of `1`. The Keno form uses the selected board's maximum for the active coin. Keno, Plinko, Soccer and Wheel use the selected configuration's stake range, falling back to the game-wide bounds when that range is unavailable. Wheel uses the active coin's spin limit across all its configurations.
-- Limbo clamps `targetMultiplier` to the on-chain `min_target_multiplier` and `max_target_multiplier` bounds.
+- Limbo clamps `targetMultiplier` to the on-chain `min_target_multiplier` and `max_target_multiplier` bounds and shows how the exported SDK default scale converts it with `Math.round(targetMultiplier * scale)`.
 - Range clamps inputs to the on-chain zone-size limits for the active scale. The field description shows the current RTP bounds.
 - Keno, Plinko, Soccer, and Wheel switch to live config options when those on-chain parameters are available. The selector offers only playable configs and replaces a missing or disabled selection when another config is playable. These games block wallet approval when the loaded settings contain no playable configuration. If settings are unavailable, you can still enter the config ID manually.
-- Limbo uses the exported SDK default multiplier scale, so the form shows how `targetMultiplier` is converted with `Math.round(targetMultiplier * scale)`.
 - Range point inputs are human values, not pre-scaled integers. The form derives the allowed max from the exported SDK constants `RANGE_POINT_LIMIT / scale`, so the default SDK scale allows `0` to `100`.
 - The browser console logs the full decoded event payloads.
