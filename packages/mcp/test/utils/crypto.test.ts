@@ -21,17 +21,17 @@ describe('crypto utilities', () => {
 	});
 
 	it('compares byte arrays in constant time', () => {
-		expect(equalBytes({ a: new Uint8Array([1, 2, 3]), b: new Uint8Array([1, 2, 3]) })).toBe(true);
-		expect(equalBytes({ a: new Uint8Array([1, 2, 3]), b: new Uint8Array([1, 2, 4]) })).toBe(false);
-		expect(equalBytes({ a: new Uint8Array([1, 2]), b: new Uint8Array([1, 2, 3]) })).toBe(false);
+		expect(equalBytes(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 3]))).toBe(true);
+		expect(equalBytes(new Uint8Array([1, 2, 3]), new Uint8Array([1, 2, 4]))).toBe(false);
+		expect(equalBytes(new Uint8Array([1, 2]), new Uint8Array([1, 2, 3]))).toBe(false);
 	});
 
 	it('compares valid states by their decoded bytes', () => {
 		const state = 'ab'.repeat(32);
 
-		expect(sameState({ left: state, right: state })).toBe(true);
-		expect(sameState({ left: state.toUpperCase(), right: state })).toBe(true);
-		expect(sameState({ left: 'ac'.repeat(32), right: state })).toBe(false);
+		expect(sameState(state, state)).toBe(true);
+		expect(sameState(state.toUpperCase(), state)).toBe(true);
+		expect(sameState('ac'.repeat(32), state)).toBe(false);
 	});
 
 	it.each([
@@ -44,8 +44,8 @@ describe('crypto utilities', () => {
 	])('rejects malformed states without decoding: %s', (invalid) => {
 		const state = 'ab'.repeat(32);
 
-		expect(sameState({ left: invalid, right: state })).toBe(false);
-		expect(sameState({ left: state, right: invalid })).toBe(false);
-		expect(sameState({ left: invalid, right: invalid })).toBe(false);
+		expect(sameState(invalid, state)).toBe(false);
+		expect(sameState(state, invalid)).toBe(false);
+		expect(sameState(invalid, invalid)).toBe(false);
 	});
 });

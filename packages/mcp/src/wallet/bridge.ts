@@ -57,7 +57,7 @@ export function isJson(request: IncomingMessage): boolean {
 }
 
 export function hasQueryState({ url, state }: { url: URL; state: string }): boolean {
-	return sameState({ left: url.searchParams.get('state') ?? '', right: state });
+	return sameState(url.searchParams.get('state') ?? '', state);
 }
 
 /** Reads a JSON object callback, or returns null when its `state` does not match the bridge. */
@@ -80,7 +80,7 @@ export async function readCallback({
 	if (!isNonArrayRecord(payload)) {
 		throw new TypeError('Expected a JSON object.');
 	}
-	return typeof payload['state'] === 'string' && sameState({ left: payload['state'], right: state })
+	return typeof payload['state'] === 'string' && sameState(payload['state'], state)
 		? payload
 		: null;
 }

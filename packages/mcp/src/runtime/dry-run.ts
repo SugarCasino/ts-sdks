@@ -237,15 +237,11 @@ function eventFields({
 	return formattedFields;
 }
 
-function tryParseGameEvent({
-	event,
-	options,
-}: {
-	event: Parameters<typeof parseGameEvent>[0];
-	options?: Parameters<typeof parseGameEvent>[1];
-}): ReturnType<typeof parseGameEvent> {
+function tryParseGameEvent(
+	...args: Parameters<typeof parseGameEvent>
+): ReturnType<typeof parseGameEvent> {
 	try {
-		return parseGameEvent(event, options);
+		return parseGameEvent(...args);
 	} catch {
 		return null;
 	}
@@ -271,8 +267,8 @@ function summarizeDryRunEvent({
 	if (
 		envelope.module &&
 		packageIds != null &&
-		(betResult != null || tryParseGameEvent({ event: envelope }) != null) &&
-		(tryParseGameEvent({ event: envelope, options }) == null ||
+		(betResult != null || tryParseGameEvent(envelope) != null) &&
+		(tryParseGameEvent(envelope, options) == null ||
 			(betResult != null &&
 				!packageIds.some((id) => normalizeSuiAddress(id) === betResult.packageId)))
 	) {
@@ -306,7 +302,7 @@ function summarizeDryRunEvent({
 		return null;
 	}
 
-	const gameEvent = envelope.module ? tryParseGameEvent({ event: envelope, options }) : null;
+	const gameEvent = envelope.module ? tryParseGameEvent(envelope, options) : null;
 	return {
 		...baseSummary,
 		...(gameEvent ? { game: gameEvent.game, event: gameEvent.event } : {}),
