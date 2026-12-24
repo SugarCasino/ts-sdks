@@ -47,6 +47,7 @@ import {
 	PasskeyWalletCreate,
 	type PasskeyWalletCreateFeature,
 	type PasskeyWalletCreateMethod,
+	type PasskeyWalletCreateOutput,
 } from './features.js';
 import { toWalletState } from './state.js';
 import type {
@@ -88,6 +89,8 @@ export class PasskeyWallet implements Wallet {
 	readonly #storageKey: string;
 	#state: WalletState | null = null;
 	#promptQueue: Promise<unknown> = Promise.resolve();
+	#creating: Promise<PasskeyWalletCreateOutput> | null = null;
+	#connecting: Promise<void> | null = null;
 	#accounts: Array<ReadonlyWalletAccount> = [];
 	#removeStorageListener: (() => void) | null = null;
 
@@ -180,29 +183,51 @@ export class PasskeyWallet implements Wallet {
 		this.#removeStorageListener = null;
 	}
 
-	/** Creates a new passkey, which gives a new address, and connects it. One prompt. */
+	/**
+	 * Creates a new passkey, which gives a new address, and connects it. One prompt. Overlapping
+	 * calls share it, so a double click does not leave a second passkey behind.
+	 */
 	#create: PasskeyWalletCreateMethod = async ({ label } = {}) => {
-		const provider = new WebAuthnProvider({ options: this.#webauthn, label });
-		const signer = await PasskeyKeypair.getPasskeyInstance(provider);
-		this.#setState(
-			toWalletState({
-				publicKey: signer.getPublicKey().toRawBytes(),
-				credentialId: provider.credentialId,
-			}),
-		);
-		return { accounts: this.accounts, credentialId: toBase64(provider.credentialId) };
+		this.#creating ??= this.#queuePrompt(async () => {
+			const provider = new WebAuthnProvider({ options: this.#webauthn, label });
+			const signer = await PasskeyKeypair.getPasskeyInstance(provider);
+			// Set before the next prompt, which checks the connected wallet.
+			this.#setState(
+				toWalletState({
+					publicKey: signer.getPublicKey().toRawBytes(),
+					credentialId: provider.credentialId,
+				}),
+			);
+			return { accounts: this.accounts, credentialId: toBase64(provider.credentialId) };
+		}).finally(() => {
+			this.#creating = null;
+		});
+		return this.#creating;
 	};
 
 	#connect: StandardConnectMethod = async (input) => {
-		// Opens the wallet of any passkey of the relying party, such as one synced from another
-		// device. Never create one implicitly: an unexpected new address would look like lost funds.
 		if (input?.silent !== true && this.#state == null) {
-			const remembered = this.#rememberOnDisconnect ? this.#readStoredState() : null;
-			this.#setState(remembered?.state ?? (await this.#recover()));
+			this.#connecting ??= this.#open().finally(() => {
+				this.#connecting = null;
+			});
+			await this.#connecting;
 		}
 
 		return { accounts: this.accounts };
 	};
+
+	/**
+	 * Opens the wallet of any passkey of the relying party, such as one synced from another device.
+	 * Never creates one implicitly: an unexpected new address would look like lost funds.
+	 */
+	async #open(): Promise<void> {
+		// A creation already waiting for its prompt may connect a wallet.
+		await this.#promptQueue;
+		if (this.#state == null) {
+			const remembered = this.#rememberOnDisconnect ? this.#readStoredState() : null;
+			this.#setState(remembered?.state ?? (await this.#recover()));
+		}
+	}
 
 	// Forgets the wallet on this browser, so the next user of a shared browser cannot see
 	// which address was used, unless `rememberOnDisconnect` keeps it for the next connect.
@@ -314,9 +339,21 @@ export class PasskeyWallet implements Wallet {
 	}
 
 	/**
-	 * Signs with the passkey of the connected wallet: every signature asks for it. Signatures wait
-	 * their turn, because a browser shows one passkey prompt at a time and one prompt must never
-	 * approve two signatures.
+	 * Runs `prompt` once the earlier ones settled, because a browser shows one passkey prompt at a
+	 * time. `prompt` must not run app code: a signature requested there would wait for itself.
+	 */
+	#queuePrompt<T>(prompt: () => Promise<T>): Promise<T> {
+		const result = this.#promptQueue.then(prompt);
+		this.#promptQueue = result.then(
+			() => null,
+			() => null,
+		);
+		return result;
+	}
+
+	/**
+	 * Signs with the passkey of the connected wallet: every signature asks for it, and one prompt
+	 * must never approve two signatures.
 	 */
 	async #sign<T>({
 		address,
@@ -328,7 +365,7 @@ export class PasskeyWallet implements Wallet {
 		sign: (signer: PasskeyKeypair) => Promise<T>;
 	}): Promise<T> {
 		this.#assertConnected(address);
-		const result = this.#promptQueue.then(async () => {
+		return this.#queuePrompt(async () => {
 			// The dApp may have aborted or disconnected while this signature waited.
 			signal?.throwIfAborted();
 			const { publicKey, credentialId } = this.#assertConnected(address);
@@ -340,11 +377,6 @@ export class PasskeyWallet implements Wallet {
 				),
 			);
 		});
-		this.#promptQueue = result.then(
-			() => null,
-			() => null,
-		);
-		return result;
 	}
 
 	/**
@@ -362,7 +394,7 @@ export class PasskeyWallet implements Wallet {
 				throw new Error('onConnect can sign only once: each signature is a passkey prompt.');
 			}
 
-			prompt.signing = this.#signAndRecover({ provider, message });
+			prompt.signing = this.#queuePrompt(() => this.#signAndRecover({ provider, message }));
 			const signed = await prompt.signing;
 			return {
 				credentialId: toBase64(provider.credentialId),
@@ -370,23 +402,34 @@ export class PasskeyWallet implements Wallet {
 			};
 		};
 		const found = await this.#onConnect?.(sign);
-		const signed = prompt.signing == null ? null : await prompt.signing;
-		const candidates: Array<PublicKey> =
-			signed?.map(({ publicKey }) => publicKey) ??
-			(await PasskeyKeypair.signAndRecover(provider, randomChallenge()));
-		const publicKey =
+		const signed = (await prompt.signing)?.map(({ publicKey }) => publicKey);
+		const findKnown = (candidates: Array<PublicKey>) =>
 			candidates.find(
 				(candidate) =>
 					typeof found === 'string' && candidate.toSuiAddress() === normalizeSuiAddress(found),
-			) ??
-			findCommonPublicKey(
-				candidates,
-				await PasskeyKeypair.signAndRecover(provider, randomChallenge()),
 			);
+		const toState = (publicKey: PublicKey) =>
+			toWalletState({ publicKey: publicKey.toRawBytes(), credentialId: provider.credentialId });
+		const known = findKnown(signed ?? []);
+		if (known != null) {
+			return toState(known);
+		}
 
-		return toWalletState({
-			publicKey: publicKey.toRawBytes(),
-			credentialId: provider.credentialId,
+		return this.#queuePrompt(async () => {
+			// A creation may have connected a wallet before the user was asked to pick a passkey.
+			if (signed == null && this.#state != null) {
+				return this.#state;
+			}
+
+			const candidates =
+				signed ?? (await PasskeyKeypair.signAndRecover(provider, randomChallenge()));
+			return toState(
+				findKnown(candidates) ??
+					findCommonPublicKey(
+						candidates,
+						await PasskeyKeypair.signAndRecover(provider, randomChallenge()),
+					),
+			);
 		});
 	}
 
