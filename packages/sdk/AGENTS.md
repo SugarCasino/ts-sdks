@@ -22,7 +22,7 @@ pnpm --dir packages/sdk exec tsc -p test/tsconfig.json
 | ----------------------- | --------------------------- |
 | `src/index.ts`          | Public entrypoint           |
 | `src/client.ts`         | Extension and client API    |
-| `src/transactions/*.ts` | Standard game builders      |
+| `src/transactions/*.ts` | Transaction builders        |
 | `src/contracts/**`      | Generated contracts and BCS |
 | `src/utils/*.ts`        | Public utility exports      |
 | `src/helpers/*.ts`      | Internal helper modules     |
@@ -43,26 +43,6 @@ Public entrypoints:
 
 - Reuse `SUGAR_COINS`, `SUPPORTED_SUI_NETWORKS`, `COIN_SIDES` and `PVP_COINFLIP_ACTIONS` for validation and iteration.
 - Downstream apps import public constants and numeric helpers from `@sugarcasino/sdk/utils` instead of duplicating SDK defaults.
-
-## Utility function behavior
-
-`toBigInt()`:
-
-- Accepts `bigint`, finite numbers, strings parsed by native `BigInt()`, and booleans.
-- Truncates numbers toward zero.
-- Invalid input -> `TypeError`.
-- Negative converted value -> `RangeError`.
-
-`toU8()`, `toU16()`, `toU32()`:
-
-- Use `Number()` coercion.
-- Inclusive ranges: `toU8()` `0..255`, `toU16()` `0..65535`, `toU32()` `0..4294967295`.
-- Blank string, failed coercion or non-finite result -> `TypeError`.
-- Boolean, `null`, fractional result or out-of-range result -> `RangeError`.
-
-`parseCoinType()`:
-
-- First generic coin type cannot be parsed from the Move type string -> `TypeError`.
 
 ## Client architecture
 
@@ -88,19 +68,11 @@ Layers:
 - Session bets send only their own metadata: the registry rejects every other key, and `partner` is pinned in the terms when the session opens.
 - `resolvePlaySessionConfig` builds the `SugarPlay` and `SessionTerms` types from `packageIds.playSession`. That holds while the package is at version 1: after an upgrade, types keep the address of the version that defined them, so add that id before changing `playSession`, or existing sessions are no longer found.
 
-Unresolved PvP Coinflip lobbies: `client.sugar.getPvPCoinflipGames(options?)`.
-
-- Omitted `limit` -> `DEFAULT_QUERY_LIMIT` (`50`), including when a cursor or abort signal is passed.
-- Read lobby objects inline with `client.core.listDynamicFields()`.
-- If that request fails and the signal is still active, retry the page without values and bulk-load the referenced objects with `client.core.getObjects()`.
-- Skip per-object fetch or parse failures by default. Reject on them only when `throwOnError: true` is passed.
-- Return each parsed game with a `coin_type` string derived from the Move object type.
-
 ## Config resolution
 
 `src/helpers/config.ts` normalizes config:
 
-- Resolves the network-scoped NFT V1 package id and optional MVR package overrides.
+- Resolves the network-scoped NFT V1 and play session package ids and optional MVR package overrides.
 - Normalizes the configured supported coin types for the active network.
 - Resolves price info object ids from the supported-coin mapping.
 - Throws explicit errors when a required coin mapping is missing.
@@ -122,7 +94,7 @@ Keep generated error classes aligned with `@mysten/codegen`.
 
 - Requires `coinType`.
 - Reads the selected game's settings object from SweetHouse, then that coin's `Parameters<T>` object.
-- Parses the result and converts Move float fields to JavaScript numbers, including nested Keno, Plinko and Wheel multipliers.
+- Parses the result and converts Move float fields to JavaScript numbers, including floats nested in Keno, Plinko, Soccer and Wheel configs.
 - Caches the result for `cacheTtl`.
 
 Standard game transactions must fail clearly when the chosen coin type has no required price info object configuration.
@@ -158,4 +130,4 @@ Standard game transactions must fail clearly when the chosen coin type has no re
 ## Tests
 
 - Keep tests in `test/unit/`, grouped into `transactions/`, `helpers/` and `utils/`, with client and public-export coverage alongside them.
-- When SDK tests change, run the test-project typecheck (`pnpm --dir packages/sdk exec tsc -p test/tsconfig.json`). The main package typecheck excludes tests.
+- When SDK tests change, run the test-project typecheck above. The main package typecheck excludes tests.

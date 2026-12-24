@@ -95,7 +95,7 @@ passkeyWalletInitializer({
 	webauthn: { rpName: 'My App', rpId: 'app.example.com' },
 	// One prompt opens the wallet and signs the user in.
 	onConnect: async (sign) => {
-		const challenge = await fetchSignInChallenge();
+		const challenge = await challengePromise; // requested before the click, see below
 		const { credentialId, candidates } = await sign(new TextEncoder().encode(challenge.message));
 		return signIn(challenge, credentialId, candidates); // the candidate with an account or history, or null
 	},
@@ -111,6 +111,8 @@ Connections and disconnections follow across tabs. If the browser blocks storage
 ### Sign and execute
 
 The wallet implements `sui:signPersonalMessage`, `sui:signTransaction` and `sui:signAndExecuteTransaction`. Use them through dApp Kit as with any other wallet. Signatures are Sui passkey signatures, so `verifyPersonalMessageSignature()` from `@mysten/sui/verify` verifies them.
+
+A transaction can execute and still fail on-chain without throwing: check `result.$kind === 'FailedTransaction'` on what `signAndExecuteTransaction()` returns before showing success.
 
 ### Errors
 
@@ -136,7 +138,7 @@ Each error's `name` is its class name, so logs and error trackers show the type.
 
 ## Choose the relying party ID
 
-The browser only lets a page use an `rpId` equal to its own domain or a parent domain, so another site cannot open your users' wallets. Any page under the `rpId` can ask the passkey to sign.
+The browser only lets a page use an `rpId` equal to its own domain or a parent domain, so another site cannot open your users' wallets.
 
 - Pick the narrowest `rpId` that covers your app, such as `app.example.com` rather than `example.com`. Every subdomain of the `rpId` can ask for the passkey, and the prompt shows the same domain, so a compromised or third-party subdomain can open the wallets.
 - Choose it before users hold funds. Passkeys stay bound to it, so changing it later locks users out of their wallets.

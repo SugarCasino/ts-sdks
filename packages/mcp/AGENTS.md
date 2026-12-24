@@ -9,6 +9,8 @@
 pnpm turbo run build --filter=@sugarcasino/mcp
 # Run the built stdio server for manual testing
 node packages/mcp/dist/bin.mjs
+# Sync the package.json version into the plugin manifests, server.json and README examples
+pnpm --dir packages/mcp run codegen:version
 ```
 
 ## Package structure
@@ -66,7 +68,6 @@ Error cases:
 ## Configuration
 
 - Document MCP config to match `SugarConfigOverrides`.
-- `coins.sui` and `coins.usdc` both accept optional `coinType`, `decimals` and `priceInfoObjectId` metadata.
 - Normalize absent optional tool config fields before forwarding nested configuration overrides to the SDK.
 - Do not widen SDK config validation or use casts to bypass schema or handler types.
 

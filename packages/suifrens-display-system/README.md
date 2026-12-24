@@ -39,7 +39,7 @@ Colors are lowercase palette keys without a leading `#`. For a bullshark, use `B
 
 ## Rendering and animation
 
-The root `SuiFrenImage` loads accessory SVGs as separate files the browser can cache. To embed the catalogue artwork, VIP crowns included, in the SVG itself, import the same component from `/embed`. An app that uses only this renderer ships no separate crown SVG files.
+The root `SuiFrenImage` loads accessory SVGs as separate files the browser can cache. To embed the catalogue artwork in the SVG itself, import the same component from `/embed`. An app that uses only this renderer ships no separate SVG files.
 
 ```tsx
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
@@ -49,7 +49,7 @@ import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 
 Both renderers accept the same props. Set `detail="head"` for a portrait and pass catalogue entries or custom `SuiFrenAccessory` objects through `accessories`. The `gesture` prop accepts `thumbs_up`, `thumbs_down` or `point`, listed in `SUIFREN_GESTURES` from `/attributes`. Held objects take precedence over gestures, and gestures don't affect portraits.
 
-Use `buildRunnerAccessories` from `/kits` to dress either species in a runner kit. The shirt’s color and bib come from the kit options, and each sleeve follows its own arm during animation. Sleeves also follow the foreground arm for `point`, `thumbs_up` and `thumbs_down`.
+Use `buildRunnerAccessories` from `/kits` to dress either species in a runner kit. The shirt’s color and bib come from the kit options, and each sleeve follows its own arm during animation. Sleeves also follow the raised arm during gestures.
 
 The object returned by `resolveSoccerTeamKit({ team: 'GLOBAL' })` can be reused as a soccer kit. Custom team codes use one to four uppercase letters or digits, and kit objects need valid colors and a supported pattern.
 
@@ -91,9 +91,9 @@ The image's `shadow` prop shows a ground shadow. The optional `shadow` field of 
 | `'projected'` | The shadow projects the body's transformations onto the ground, following horizontal motion and rotation. Used by the three death presets. |
 | `'airborne'` | The shadow stays on the ground and shrinks and fades as the body moves above its resting height (negative body translation on the y-axis). Used by `jump`, `walkJumpSit`, `celebrate` and `jackpot`. |
 
-Each animated group in the rendered SVG is named with `data-suifren-animation-part` (`body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`, `tail` or `fin`). `ANIMATION_PART_PIVOTS` from `/animation` gives the point each part rotates around, in SVG units of the full-detail canvas. Equipping or replacing an accessory during playback synchronizes its limbs with the current pose. Switching between head and full detail or replacing the microphone arm also preserves playback time. When the last animation registration for a part is removed, its SVG element returns to its original transform. If React Strict Mode reattaches the same element, playback applies the current pose from that original transform.
+Each animated group in the rendered SVG is named with `data-suifren-animation-part` (`body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`, `tail` or `fin`). `ANIMATION_PART_PIVOTS` from `/animation` gives the point each part rotates around, in SVG units of the full-detail canvas. Equipping or replacing an accessory during playback synchronizes its limbs with the current pose. Switching between head and full detail or replacing the microphone arm also preserves playback time.
 
-Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Both browser and frame-based playback resume from the paused position. Switching sequences during playback blends from the visible pose over 140 ms by default. The ground shadow follows the body until the blend ends. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
+Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Both browser and frame-based playback resume from the paused position. Playback also pauses while the page is hidden, the image is off-screen or the user prefers reduced motion. Switching sequences during playback blends from the visible pose over 140 ms by default. The ground shadow follows the body until the blend ends. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
 
 ## Public exports
 

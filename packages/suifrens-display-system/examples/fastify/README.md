@@ -43,19 +43,7 @@ SVG responses use `Content-Type: image/svg+xml`; PNG responses use `Content-Type
 
 `?width=512` sets the PNG width in pixels, as a whole number from 1 to 4096. Invalid values return `400` before the server reads from Sui or renders an image.
 
-```text
-/accessories/soccer%20team%20shirt/png?width=512
-/suifrens/OBJECT_ID/png?width=512
-```
-
 `?logo=sui` adds the Sui mark and `?logo=sugar` the native Sugar cane without the wordmark, in the bottom-right corner. Without `logo`, images have no logo. Boolean values such as `true` and `false`, unknown names and repeated selections return `400`.
-
-```text
-/accessories/soccer%20team%20shirt/svg?logo=sui
-/accessories/soccer%20team%20shirt/png?width=512&logo=sugar
-/suifrens/OBJECT_ID/svg?logo=sugar
-/suifrens/OBJECT_ID/png?width=512&logo=sui
-```
 
 Images show a shadow by default. Turn it off with `?shadow=false` or on with `?shadow=true`; other values return `400`. Options can be combined:
 

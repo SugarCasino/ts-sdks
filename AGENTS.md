@@ -116,7 +116,7 @@ Release levels:
 
 - `patch`: bug fixes or internal corrections that do not change the public API shape.
 - `minor`: new public methods, new supported fields or additive public type changes.
-- `major`: breaking API changes, changed behavior contracts or removed support.
+- `major`: breaking API changes, changed behavior contracts or removed support, once a package is stable. While the packages are in beta, use `minor` for these.
 
 Rules:
 
@@ -146,20 +146,11 @@ Rules:
 - If constants, helper locations or public utility exports move, update docs and examples to use the public import path instead of internal file paths or copied values.
 - When generated bindings or public runtime usage change, update examples and event-decoding guidance to match the generated API.
 - If installation or client setup guidance changes, keep examples aligned with the current APIs, such as `@mysten/sui/grpc`, explicit `network` and ESM-only package requirements.
+- For `@mysten/*` APIs, read the docs shipped with the installed version when the package has them: start from `node_modules/@mysten/<package>/docs/llms-index.md` in the workspace that depends on it.
 
 ## Agent skills
 
-Sugar agent skills live in the separate `SugarCasino/agent-skills` repository. Install them with the skills CLI.
-
-```bash
-# All skills
-npx skills add SugarCasino/agent-skills
-# One skill
-npx skills add SugarCasino/agent-skills --skill sugar-mcp
-# Codex: the same commands with the Codex agent flags
-npx skills add SugarCasino/agent-skills --agent codex --global --yes
-npx skills add SugarCasino/agent-skills --skill sugar-mcp --agent codex --global --yes
-```
+Sugar agent skills live in the separate `SugarCasino/agent-skills` repository. Install them with the commands in the [README](README.md#agent-skills).
 
 Skills to use when building a product with this SDK:
 
