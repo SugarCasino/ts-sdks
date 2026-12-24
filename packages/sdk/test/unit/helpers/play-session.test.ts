@@ -133,7 +133,7 @@ function readFailing(error: ObjectError) {
 	getObjects.mockResolvedValue({ objects: [error] });
 	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
 	const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
-	return listPlaySessionAllowances(client, { owner: OWNER, appType: APP_TYPE });
+	return listPlaySessionAllowances({ client, owner: OWNER, appType: APP_TYPE });
 }
 
 /** The owner's allowances, the transaction their caps report as the opening. */
@@ -147,7 +147,8 @@ function findClient(opening: unknown = OPENING) {
 }
 
 const find = (client: ClientWithCoreApi) =>
-	findPlaySession(client, {
+	findPlaySession({
+		client,
 		owner: OWNER,
 		session: SESSION_KEY,
 		appType: APP_TYPE,
@@ -176,10 +177,7 @@ describe('listPlaySessionAllowances', () => {
 		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
 		const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
 
-		const allowances = await listPlaySessionAllowances(client, {
-			owner: OWNER,
-			appType: APP_TYPE,
-		});
+		const allowances = await listPlaySessionAllowances({ client, owner: OWNER, appType: APP_TYPE });
 
 		expect(listOwnedObjects).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -231,7 +229,7 @@ describe('playSessionAllowanceStatus', () => {
 		// A bet sent in the last minute could land after the expiry.
 		['expired', { ...live, expiresAtMs: NOW + 60_000 }],
 	] as const)('reads %s', (status, allowance) => {
-		expect(playSessionAllowanceStatus(allowance, NOW)).toBe(status);
+		expect(playSessionAllowanceStatus({ ...allowance, nowMs: NOW })).toBe(status);
 	});
 });
 
@@ -273,7 +271,8 @@ describe('findPlaySession', () => {
 		const { client: sui, waitForTransaction } = findClient();
 
 		await expect(
-			findPlaySession(sui, {
+			findPlaySession({
+				client: sui,
 				owner: OWNER,
 				session: PAUSED_KEY,
 				appType: APP_TYPE,
@@ -307,7 +306,8 @@ describe('findPlaySession', () => {
 		const { client: sui } = findClient();
 
 		await expect(
-			findPlaySession(sui, {
+			findPlaySession({
+				client: sui,
 				owner: OWNER,
 				session: address('9'),
 				appType: APP_TYPE,

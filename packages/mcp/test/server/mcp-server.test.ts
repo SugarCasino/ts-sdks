@@ -173,7 +173,7 @@ describe('MCP server registration', () => {
 			},
 		);
 		const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-		const handle = serveSugarMcpStdio(serverTransport);
+		const handle = serveSugarMcpStdio({ transport: serverTransport });
 		try {
 			await client.connect(clientTransport);
 			const config = await client.callTool({
@@ -228,7 +228,7 @@ describe('MCP server registration', () => {
 	it('uses the saved default network when a tool call omits network', async () => {
 		const client = new Client({ name: 'sugar-test', version: '0.0.0' });
 		const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-		const handle = serveSugarMcpStdio(serverTransport);
+		const handle = serveSugarMcpStdio({ transport: serverTransport });
 		try {
 			await setDefaultNetwork('mainnet');
 			await client.connect(clientTransport);
@@ -245,7 +245,7 @@ describe('MCP server registration', () => {
 	it('reports a corrupt saved default instead of switching networks', async () => {
 		const client = new Client({ name: 'sugar-test', version: '0.0.0' });
 		const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-		const handle = serveSugarMcpStdio(serverTransport);
+		const handle = serveSugarMcpStdio({ transport: serverTransport });
 		try {
 			await setDefaultNetwork('mainnet');
 			await writeFile(credentialsPath(), '{"defaultNetwork":');
@@ -309,7 +309,7 @@ describe('MCP 2026-07-28 stdio protocol', () => {
 	beforeEach(() => {
 		const transports = InMemoryTransport.createLinkedPair();
 		clientTransport = transports[0];
-		handle = serveSugarMcpStdio(transports[1]);
+		handle = serveSugarMcpStdio({ transport: transports[1] });
 		requestId = 0;
 	});
 

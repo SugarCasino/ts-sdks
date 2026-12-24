@@ -30,7 +30,8 @@ function buildMintNftV1PaymentCoin({
 			throw new RangeError(`NFT V1 specification not found: ${specId}`);
 		}
 
-		return spendingLimitedCoin(tx, {
+		return spendingLimitedCoin({
+			tx,
 			type: config.coins.sui.coinType,
 			amount: BigInt(spec.price),
 			maximum: maxPrice,

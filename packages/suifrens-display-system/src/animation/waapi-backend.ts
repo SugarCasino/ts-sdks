@@ -44,6 +44,12 @@ type WaapiStart = {
 	elapsed: number;
 };
 
+type TargetKeyframes = {
+	target: AnimationTarget;
+	sequence: AnimationSequence;
+	offsets: Array<number>;
+};
+
 declare global {
 	var __SUIFREN_ANIMATION_BACKEND__: BackendPreference | undefined;
 }
@@ -98,12 +104,6 @@ function buildOffsets({ duration, tracks }: AnimationSequence): Array<number> {
 	}
 	return Array.from(offsets).toSorted((a, b) => a - b);
 }
-
-type TargetKeyframes = {
-	target: AnimationTarget;
-	sequence: AnimationSequence;
-	offsets: Array<number>;
-};
 
 function buildTargetKeyframes({ target, sequence, offsets }: TargetKeyframes): Array<Keyframe> {
 	const { part, baseTransform, isHandheld } = target;

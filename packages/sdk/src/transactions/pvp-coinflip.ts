@@ -42,7 +42,8 @@ function buildPvPCoinflipJoinBetCoin(
 		if (coinType !== options.coinType) {
 			throw new RangeError('The selected coin type does not match the PvP lobby currency.');
 		}
-		return spendingLimitedCoin(tx, {
+		return spendingLimitedCoin({
+			tx,
 			type: coinType,
 			amount: BigInt(json.stake_per_player),
 			maximum: options.maxStake,

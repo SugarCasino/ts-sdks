@@ -14,11 +14,11 @@ export function buildSoccerTransaction(
 	const countryId = toU16(options.countryId);
 	const shotZoneId = toU8(options.shotZoneId);
 
-	return buildSharedStandardGameBetTransaction(
+	return buildSharedStandardGameBetTransaction({
 		options,
-		playV2,
+		play: playV2,
 		playWithSession,
-		options.config.packageIds.soccer,
-		[configId, countryId, shotZoneId],
-	);
+		packageId: options.config.packageIds.soccer,
+		gameArgs: [configId, countryId, shotZoneId],
+	});
 }

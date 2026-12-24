@@ -4,6 +4,7 @@
 import type { Transaction } from '@mysten/sui/transactions';
 import {
 	COIN_SIDES,
+	type CreateGameBetOptions,
 	type Game,
 	type PvPCoinflipAction,
 	type StandardGame,
@@ -63,6 +64,29 @@ import {
 	getMode,
 } from './shared.js';
 
+type BetTransactionToolInput =
+	| StandardTransactionToolInput
+	| PvpCoinflipCreateInput
+	| PvpCoinflipJoinInput;
+
+type StakeOptions = Awaited<ReturnType<typeof stakeOptions>>;
+
+type GameTool = {
+	input: TransactionToolInput;
+	game: Game;
+	action?: PvPCoinflipAction | undefined;
+	requiredInputs: ReadonlyArray<string>;
+	note: string;
+};
+
+/** The validated inputs of a transaction that is not only planned. */
+type PreparedGameTransaction = Pick<TransactionSummaryContext, 'stakeDisplay' | 'gameInputs'> & {
+	createTransaction: (options: {
+		bundle: SugarClientBundle;
+		context: TransactionSummaryContext;
+	}) => Promise<Transaction>;
+};
+
 const BET_COUNT_LIMITS: Partial<Record<Game, { parameter: string; label: string }>> = {
 	keno: { parameter: 'max_number_of_games', label: 'games' },
 	limbo: { parameter: 'max_number_of_games', label: 'games' },
@@ -72,133 +96,65 @@ const BET_COUNT_LIMITS: Partial<Record<Game, { parameter: string; label: string 
 	wheel: { parameter: 'max_number_of_spins', label: 'spins' },
 };
 
-type BetTransactionToolInput =
-	| StandardTransactionToolInput
-	| PvpCoinflipCreateInput
-	| PvpCoinflipJoinInput;
-
-export async function buildCoinflipTransactionTool(
-	input: CoinflipInput = {},
-): Promise<ToolTextResult> {
-	if (getMode(input.mode) === 'read-only') {
-		return asTextResponse(
-			readOnlyPlan({
-				input,
-				game: 'coinflip',
-				requiredInputs: [...COINFLIP_REQUIRED_FIELDS],
-				notes: [
-					'Uses the configured SweetHouse object, Pyth price info, clock, and randomness objects.',
-				],
-			}),
-		);
-	}
-
-	const side = requireChoice({ value: input.side, choices: COIN_SIDES, fieldName: 'side' });
-	return buildTransactionTool({
+export function buildCoinflipTransactionTool(input: CoinflipInput = {}): Promise<ToolTextResult> {
+	return buildStandardGameTransactionTool({
 		input,
 		game: 'coinflip',
-		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
-		gameInputs: { side },
-		createTransaction: async (bundle, context) =>
-			bundle.client.sugar.tx.createGameBet({
-				game: 'coinflip',
-				...(await stakeOptions({ input, bundle, context })),
-				side,
-			}),
+		requiredInputs: COINFLIP_REQUIRED_FIELDS,
+		note: 'Uses the configured SweetHouse object, Pyth price info, clock, and randomness objects.',
+		readGameInputs: () => ({
+			side: requireChoice({ value: input.side, choices: COIN_SIDES, fieldName: 'side' }),
+		}),
+		toBet: (options) => ({ game: 'coinflip', ...options }),
 	});
 }
 
-export async function buildLimboTransactionTool(input: LimboInput = {}): Promise<ToolTextResult> {
-	if (getMode(input.mode) === 'read-only') {
-		return asTextResponse(
-			readOnlyPlan({
-				input,
-				game: 'limbo',
-				requiredInputs: [...LIMBO_REQUIRED_FIELDS],
-				notes: [
-					'Target multiplier is encoded by @sugarcasino/sdk using the public fixed-point utility defaults.',
-				],
-			}),
-		);
-	}
-
-	const targetMultiplier = requireNumber({
-		value: input.targetMultiplier,
-		fieldName: 'targetMultiplier',
-	});
-	return buildTransactionTool({
+export function buildLimboTransactionTool(input: LimboInput = {}): Promise<ToolTextResult> {
+	return buildStandardGameTransactionTool({
 		input,
 		game: 'limbo',
-		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
-		gameInputs: { targetMultiplier },
-		createTransaction: async (bundle, context) =>
-			bundle.client.sugar.tx.createGameBet({
-				game: 'limbo',
-				...(await stakeOptions({ input, bundle, context })),
-				targetMultiplier,
+		requiredInputs: LIMBO_REQUIRED_FIELDS,
+		note: 'Target multiplier is encoded by @sugarcasino/sdk using the public fixed-point utility defaults.',
+		readGameInputs: () => ({
+			targetMultiplier: requireNumber({
+				value: input.targetMultiplier,
+				fieldName: 'targetMultiplier',
 			}),
+		}),
+		toBet: (options) => ({ game: 'limbo', ...options }),
 	});
 }
 
-export async function buildKenoTransactionTool(input: KenoInput = {}): Promise<ToolTextResult> {
-	if (getMode(input.mode) === 'read-only') {
-		return asTextResponse(
-			readOnlyPlan({
-				input,
-				game: 'keno',
-				requiredInputs: [...KENO_REQUIRED_FIELDS],
-				notes: ['Config id and picks select the on-chain Keno board configuration and numbers.'],
-			}),
-		);
-	}
-
-	const configId = requireNumber({ value: input.configId, fieldName: 'configId' });
-	const picks = requireNumberArray({ value: input.picks, fieldName: 'picks' });
-	return buildTransactionTool({
+export function buildKenoTransactionTool(input: KenoInput = {}): Promise<ToolTextResult> {
+	return buildStandardGameTransactionTool({
 		input,
 		game: 'keno',
-		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
-		gameInputs: { configId, picks },
-		createTransaction: async (bundle, context) =>
-			bundle.client.sugar.tx.createGameBet({
-				game: 'keno',
-				...(await stakeOptions({ input, bundle, context })),
-				configId,
-				picks,
-			}),
+		requiredInputs: KENO_REQUIRED_FIELDS,
+		note: 'Config id and picks select the on-chain Keno board configuration and numbers.',
+		readGameInputs: () => ({
+			configId: requireNumber({ value: input.configId, fieldName: 'configId' }),
+			picks: requireNumberArray({ value: input.picks, fieldName: 'picks' }),
+		}),
+		toBet: (options) => ({ game: 'keno', ...options }),
 	});
 }
 
-async function buildConfigIdTransactionTool({
+function buildConfigIdTransactionTool({
 	input,
 	game,
 }: {
 	input: ConfigIdInput;
 	game: Extract<StandardGame, 'plinko' | 'wheel'>;
 }): Promise<ToolTextResult> {
-	if (getMode(input.mode) === 'read-only') {
-		return asTextResponse(
-			readOnlyPlan({
-				input,
-				game,
-				requiredInputs: [...CONFIG_ID_REQUIRED_FIELDS],
-				notes: ['Config id selects the on-chain game configuration.'],
-			}),
-		);
-	}
-
-	const configId = requireNumber({ value: input.configId, fieldName: 'configId' });
-	return buildTransactionTool({
+	return buildStandardGameTransactionTool({
 		input,
 		game,
-		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
-		gameInputs: { configId },
-		createTransaction: async (bundle, context) =>
-			bundle.client.sugar.tx.createGameBet({
-				game,
-				...(await stakeOptions({ input, bundle, context })),
-				configId,
-			}),
+		requiredInputs: CONFIG_ID_REQUIRED_FIELDS,
+		note: 'Config id selects the on-chain game configuration.',
+		readGameInputs: () => ({
+			configId: requireNumber({ value: input.configId, fieldName: 'configId' }),
+		}),
+		toBet: (options) => ({ game, ...options }),
 	});
 }
 
@@ -210,186 +166,136 @@ export function buildWheelTransactionTool(input: ConfigIdInput = {}): Promise<To
 	return buildConfigIdTransactionTool({ input, game: 'wheel' });
 }
 
-export async function buildRangeTransactionTool(input: RangeInput = {}): Promise<ToolTextResult> {
-	if (getMode(input.mode) === 'read-only') {
-		return asTextResponse(
-			readOnlyPlan({
-				input,
-				game: 'range',
-				requiredInputs: [...RANGE_REQUIRED_FIELDS],
-				notes: ['Range points are normalized by @sugarcasino/sdk before Move call construction.'],
-			}),
-		);
-	}
-
-	const leftPoint = requireNumber({ value: input.leftPoint, fieldName: 'leftPoint' });
-	const rightPoint = requireNumber({ value: input.rightPoint, fieldName: 'rightPoint' });
-	const outOfRange = Boolean(input.outOfRange);
-	return buildTransactionTool({
+export function buildRangeTransactionTool(input: RangeInput = {}): Promise<ToolTextResult> {
+	return buildStandardGameTransactionTool({
 		input,
 		game: 'range',
-		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
-		gameInputs: { leftPoint, rightPoint, outOfRange },
-		createTransaction: async (bundle, context) =>
-			bundle.client.sugar.tx.createGameBet({
-				game: 'range',
-				...(await stakeOptions({ input, bundle, context })),
-				leftPoint,
-				rightPoint,
-				outOfRange,
-			}),
+		requiredInputs: RANGE_REQUIRED_FIELDS,
+		note: 'Range points are normalized by @sugarcasino/sdk before Move call construction.',
+		readGameInputs: () => ({
+			leftPoint: requireNumber({ value: input.leftPoint, fieldName: 'leftPoint' }),
+			rightPoint: requireNumber({ value: input.rightPoint, fieldName: 'rightPoint' }),
+			outOfRange: Boolean(input.outOfRange),
+		}),
+		toBet: (options) => ({ game: 'range', ...options }),
 	});
 }
 
-export async function buildSoccerTransactionTool(input: SoccerInput = {}): Promise<ToolTextResult> {
-	if (getMode(input.mode) === 'read-only') {
-		return asTextResponse(
-			readOnlyPlan({
-				input,
-				game: 'soccer',
-				requiredInputs: [...SOCCER_REQUIRED_FIELDS],
-				notes: ['Config, country, and shot zone ids select the on-chain Soccer game settings.'],
-			}),
-		);
-	}
-
-	const configId = requireNumber({ value: input.configId, fieldName: 'configId' });
-	const countryId = requireNumber({ value: input.countryId, fieldName: 'countryId' });
-	const shotZoneId = requireNumber({ value: input.shotZoneId, fieldName: 'shotZoneId' });
-	return buildTransactionTool({
+export function buildSoccerTransactionTool(input: SoccerInput = {}): Promise<ToolTextResult> {
+	return buildStandardGameTransactionTool({
 		input,
 		game: 'soccer',
-		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
-		gameInputs: { configId, countryId, shotZoneId },
-		createTransaction: async (bundle, context) =>
-			bundle.client.sugar.tx.createGameBet({
-				game: 'soccer',
-				...(await stakeOptions({ input, bundle, context })),
-				configId,
-				countryId,
-				shotZoneId,
-			}),
+		requiredInputs: SOCCER_REQUIRED_FIELDS,
+		note: 'Config, country, and shot zone ids select the on-chain Soccer game settings.',
+		readGameInputs: () => ({
+			configId: requireNumber({ value: input.configId, fieldName: 'configId' }),
+			countryId: requireNumber({ value: input.countryId, fieldName: 'countryId' }),
+			shotZoneId: requireNumber({ value: input.shotZoneId, fieldName: 'shotZoneId' }),
+		}),
+		toBet: (options) => ({ game: 'soccer', ...options }),
 	});
 }
 
-export async function buildPvpCoinflipCreateTransactionTool(
+export function buildPvpCoinflipCreateTransactionTool(
 	input: PvpCoinflipCreateInput = {},
 ): Promise<ToolTextResult> {
-	if (getMode(input.mode) === 'read-only') {
-		return asTextResponse(
-			readOnlyPlan({
-				input,
-				game: 'pvp-coinflip',
-				action: 'create',
-				requiredInputs: [...PVP_COINFLIP_CREATE_REQUIRED_FIELDS],
-				notes: [
-					'Creates an unresolved PvP Coinflip lobby without signing or executing the transaction.',
-				],
-			}),
-		);
-	}
-
-	const creatorSide = requireChoice({
-		value: input.creatorSide,
-		choices: COIN_SIDES,
-		fieldName: 'creatorSide',
-	});
 	return buildTransactionTool({
 		input,
 		game: 'pvp-coinflip',
 		action: 'create',
-		stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
-		gameInputs: {
-			creatorSide,
-			...(input.isPrivate == null ? {} : { isPrivate: input.isPrivate }),
+		requiredInputs: PVP_COINFLIP_CREATE_REQUIRED_FIELDS,
+		note: 'Creates an unresolved PvP Coinflip lobby without signing or executing the transaction.',
+		prepare: () => {
+			const creatorSide = requireChoice({
+				value: input.creatorSide,
+				choices: COIN_SIDES,
+				fieldName: 'creatorSide',
+			});
+			return {
+				stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
+				gameInputs: {
+					creatorSide,
+					...(input.isPrivate == null ? {} : { isPrivate: input.isPrivate }),
+				},
+				createTransaction: async ({ bundle, context }) =>
+					bundle.client.sugar.tx.pvpCoinflip.createGame({
+						...(await gameTransactionOptions({ input, bundle })),
+						stake: convertedStake(context),
+						side: creatorSide,
+						isPrivate: input.isPrivate,
+					}),
+			};
 		},
-		createTransaction: async (bundle, context) =>
-			bundle.client.sugar.tx.pvpCoinflip.createGame({
-				...(await gameTransactionOptions({ input, bundle })),
-				stake: convertedStake(context),
-				side: creatorSide,
-				isPrivate: input.isPrivate,
-			}),
 	});
 }
 
-export async function buildPvpCoinflipJoinTransactionTool(
+export function buildPvpCoinflipJoinTransactionTool(
 	input: PvpCoinflipJoinInput = {},
 ): Promise<ToolTextResult> {
-	if (getMode(input.mode) === 'read-only') {
-		return asTextResponse(
-			readOnlyPlan({
-				input,
-				game: 'pvp-coinflip',
-				action: 'join',
-				requiredInputs: [...PVP_COINFLIP_GAME_REQUIRED_FIELDS],
-				notes: [
-					'Join resolves the live game object during transaction build so the SDK can source the matching stake.',
-				],
-			}),
-		);
-	}
-
-	const gameId = requireString({ value: input.gameId, fieldName: 'gameId' });
 	return buildTransactionTool({
 		input,
 		game: 'pvp-coinflip',
 		action: 'join',
-		gameInputs: { gameId },
-		createTransaction: async (bundle, context) => {
-			const options = await gameTransactionOptions({ input, bundle });
-			const { decimals } = coinMetadataForAmount({
-				config: bundle.config,
-				coinType: input.coinType,
-			});
-			const { json } = await bundle.client.sugar.bcs.PvPCoinflipGame.get({
-				client: bundle.client,
-				objectId: gameId,
-			});
-			const stake = BigInt(json.stake_per_player);
-			if (
-				input.maxStake != null &&
-				stake > toBaseUnits({ value: input.maxStake, fieldName: 'maxStake', decimals })
-			) {
-				throw new RangeError('Lobby stake exceeds maxStake.');
-			}
-			context.stake = stake;
-			context.stakeDisplay = formatBaseUnitAmount({ value: stake, decimals });
-			return bundle.client.sugar.tx.pvpCoinflip.joinGame({ ...options, gameId, maxStake: stake });
+		requiredInputs: PVP_COINFLIP_GAME_REQUIRED_FIELDS,
+		note: 'Join resolves the live game object during transaction build so the SDK can source the matching stake.',
+		prepare: () => {
+			const gameId = requireString({ value: input.gameId, fieldName: 'gameId' });
+			return {
+				gameInputs: { gameId },
+				createTransaction: async ({ bundle, context }) => {
+					const options = await gameTransactionOptions({ input, bundle });
+					const { decimals } = coinMetadataForAmount({
+						config: bundle.config,
+						coinType: input.coinType,
+					});
+					const { json } = await bundle.client.sugar.bcs.PvPCoinflipGame.get({
+						client: bundle.client,
+						objectId: gameId,
+					});
+					const stake = BigInt(json.stake_per_player);
+					if (
+						input.maxStake != null &&
+						stake > toBaseUnits({ value: input.maxStake, fieldName: 'maxStake', decimals })
+					) {
+						throw new RangeError('Lobby stake exceeds maxStake.');
+					}
+					context.stake = stake;
+					context.stakeDisplay = formatBaseUnitAmount({ value: stake, decimals });
+					return bundle.client.sugar.tx.pvpCoinflip.joinGame({
+						...options,
+						gameId,
+						maxStake: stake,
+					});
+				},
+			};
 		},
 	});
 }
 
-export async function buildPvpCoinflipCancelTransactionTool(
+export function buildPvpCoinflipCancelTransactionTool(
 	input: PvpCoinflipCancelInput = {},
 ): Promise<ToolTextResult> {
-	if (getMode(input.mode) === 'read-only') {
-		return asTextResponse(
-			readOnlyPlan({
-				input,
-				game: 'pvp-coinflip',
-				action: 'cancel',
-				requiredInputs: [...PVP_COINFLIP_GAME_REQUIRED_FIELDS],
-				notes: ['The game creator is the sender of the cancellation transaction.'],
-			}),
-		);
-	}
-
-	const gameId = requireString({ value: input.gameId, fieldName: 'gameId' });
 	return buildTransactionTool({
 		input,
 		game: 'pvp-coinflip',
 		action: 'cancel',
-		gameInputs: { gameId },
-		createTransaction: async (bundle) =>
-			bundle.client.sugar.tx.pvpCoinflip.cancelGame({
-				...(await cancelTransactionOptions({ input, bundle })),
-				gameId,
-			}),
+		requiredInputs: PVP_COINFLIP_GAME_REQUIRED_FIELDS,
+		note: 'The game creator is the sender of the cancellation transaction.',
+		prepare: () => {
+			const gameId = requireString({ value: input.gameId, fieldName: 'gameId' });
+			return {
+				gameInputs: { gameId },
+				createTransaction: async ({ bundle }) =>
+					bundle.client.sugar.tx.pvpCoinflip.cancelGame({
+						...(await cancelTransactionOptions({ input, bundle })),
+						gameId,
+					}),
+			};
+		},
 	});
 }
 
-function gameMoveAction(game: Game, action: PvPCoinflipAction | undefined) {
+function gameMoveAction({ game, action }: { game: Game; action: PvPCoinflipAction | undefined }) {
 	if (game !== 'pvp-coinflip') {
 		return { module: game, functionName: 'play_v2' };
 	}
@@ -402,22 +308,10 @@ function gameMoveAction(game: Game, action: PvPCoinflipAction | undefined) {
 	return { module: 'pvp_coinflip', functionName };
 }
 
-function readOnlyPlan({
-	input,
-	game,
-	action,
-	requiredInputs,
-	notes,
-}: {
-	input: TransactionToolInput;
-	game: Game;
-	action?: PvPCoinflipAction | undefined;
-	requiredInputs: Array<string>;
-	notes: Array<string>;
-}): ReadOnlyPlan {
+function readOnlyPlan({ input, game, action, requiredInputs, note }: GameTool): ReadOnlyPlan {
 	const { config } = createSugarClient(getConfigInput(input));
 	const coinType = resolveDefaultCoinType({ config, coinType: input.coinType });
-	const { module, functionName } = gameMoveAction(game, action ?? 'create');
+	const { module, functionName } = gameMoveAction({ game, action: action ?? 'create' });
 	return {
 		mode: 'read-only',
 		network: config.network,
@@ -427,8 +321,8 @@ function readOnlyPlan({
 		plan: {
 			target: `${getSugarPackageId({ config, pkg: game })}::${module}::${functionName}`,
 			typeArguments: [coinType],
-			requiredInputs,
-			notes,
+			requiredInputs: [...requiredInputs],
+			notes: [note],
 		},
 	};
 }
@@ -561,28 +455,48 @@ async function stakeOptions({
 	};
 }
 
+/** Bets on a standard game: `readGameInputs` validates the inputs only this game has. */
+function buildStandardGameTransactionTool<
+	TGame extends StandardGame,
+	TGameInputs extends NonNullable<TransactionSummaryContext['gameInputs']>,
+>({
+	readGameInputs,
+	toBet,
+	...tool
+}: Omit<GameTool, 'action'> & {
+	input: StandardTransactionToolInput;
+	game: TGame;
+	readGameInputs: () => TGameInputs;
+	toBet: (options: StakeOptions & TGameInputs) => CreateGameBetOptions & { game: NoInfer<TGame> };
+}): Promise<ToolTextResult> {
+	const { input } = tool;
+	return buildTransactionTool({
+		...tool,
+		prepare: () => {
+			const gameInputs = readGameInputs();
+			return {
+				stakeDisplay: toCurrencyAmountText({ value: input.stake, fieldName: 'stake' }),
+				gameInputs,
+				createTransaction: async ({ bundle, context }) =>
+					bundle.client.sugar.tx.createGameBet(
+						toBet({ ...(await stakeOptions({ input, bundle, context })), ...gameInputs }),
+					),
+			};
+		},
+	});
+}
+
 async function buildTransactionTool({
-	input,
-	game,
-	action,
-	createTransaction,
-	stakeDisplay,
-	gameInputs,
-}: {
-	input: TransactionToolInput;
-	createTransaction: (
-		bundle: SugarClientBundle,
-		context: TransactionSummaryContext,
-	) => Promise<Transaction>;
-} & { game: Game } & Pick<
-		TransactionSummaryContext,
-		'action' | 'stakeDisplay' | 'gameInputs'
-	>): Promise<ToolTextResult> {
+	prepare,
+	...tool
+}: GameTool & { prepare: () => PreparedGameTransaction }): Promise<ToolTextResult> {
+	const { input, game, action } = tool;
 	const mode = getMode(input.mode);
 	if (mode === 'read-only') {
-		throw new Error('Handle "read-only" mode before transaction execution.');
+		return asTextResponse(readOnlyPlan(tool));
 	}
 
+	const { stakeDisplay, gameInputs, createTransaction } = prepare();
 	assertTrustedExecutionConfig({ mode, input });
 	const bundle = createSugarClient(getConfigInput(input));
 	const betCount =
@@ -623,7 +537,7 @@ async function buildTransactionTool({
 	}
 	return finishTransaction({
 		mode,
-		transaction: await createTransaction(bundle, context),
+		transaction: await createTransaction({ bundle, context }),
 		bundle,
 		context,
 		playSession:

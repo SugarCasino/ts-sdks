@@ -17,15 +17,6 @@ import { getToolResultPayload, toolResultErrors, toolResultStatus } from './lib/
 import type { InspectorState } from './lib/types.js';
 import { resolveAppView } from './views/index.js';
 
-const initialState: InspectorState = {
-	status: 'Waiting for tool result',
-	payload: {},
-	errors: [],
-};
-
-const shellClassName =
-	'mx-auto grid min-h-dvh max-w-6xl content-start gap-4 bg-background p-3.5 text-foreground sm:p-4.5';
-
 type AppViewState = {
 	error: Error | null;
 	hostContext: McpUiHostContext | undefined;
@@ -50,6 +41,15 @@ type AppViewAction =
 			errors: Array<string>;
 			payload: unknown;
 	  };
+
+const initialState: InspectorState = {
+	status: 'Waiting for tool result',
+	payload: {},
+	errors: [],
+};
+
+const shellClassName =
+	'mx-auto grid min-h-dvh max-w-6xl content-start gap-4 bg-background p-3.5 text-foreground sm:p-4.5';
 
 function reducer(state: AppViewState, action: AppViewAction): AppViewState {
 	switch (action.type) {

@@ -1,27 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-export const GAMES = [
-	'coinflip',
-	'keno',
-	'limbo',
-	'plinko',
-	'pvp-coinflip',
-	'range',
-	'soccer',
-	'wheel',
-] as const;
-
-export const GAME_EVENTS = [
-	'BetResultEvent',
-	'GameCreatedEvent',
-	'GameResolvedEvent',
-	'GameCancelledEvent',
-] as const;
-
-export const COIN_SIDES = ['heads', 'tails'] as const;
-export const PVP_COINFLIP_ACTIONS = ['create', 'join', 'cancel'] as const;
-
 export type Game = (typeof GAMES)[number];
 
 export type StandardGame = Exclude<Game, PvPGame>;
@@ -47,3 +26,24 @@ export type SugarGameEvent =
 			game: PvPGame;
 			event: GameEvent;
 	  };
+
+export const GAMES = [
+	'coinflip',
+	'keno',
+	'limbo',
+	'plinko',
+	'pvp-coinflip',
+	'range',
+	'soccer',
+	'wheel',
+] as const;
+
+export const GAME_EVENTS = [
+	'BetResultEvent',
+	'GameCreatedEvent',
+	'GameResolvedEvent',
+	'GameCancelledEvent',
+] as const;
+
+export const COIN_SIDES = ['heads', 'tails'] as const;
+export const PVP_COINFLIP_ACTIONS = ['create', 'join', 'cancel'] as const;

@@ -296,13 +296,14 @@ export class SugarClient {
 		hasNextPage: boolean;
 	}> {
 		const { throwOnError = false, limit = DEFAULT_QUERY_LIMIT, ...listOptions } = options ?? {};
-		const { objects, cursor, hasNextPage } = await listPvPCoinflipGameObjects(this.#client, {
+		const { objects, cursor, hasNextPage } = await listPvPCoinflipGameObjects({
 			...listOptions,
+			client: this.#client,
 			limit,
 			parentId: await this.#getPvPCoinflipRegistryId(listOptions.signal),
 		});
 
-		return { games: parsePvPCoinflipGames(objects, throwOnError), cursor, hasNextPage };
+		return { games: parsePvPCoinflipGames({ objects, throwOnError }), cursor, hasNextPage };
 	}
 
 	/**
@@ -318,7 +319,7 @@ export class SugarClient {
 		signal,
 	}: WithSignal<{ owner: string }>): Promise<Array<PlaySessionAllowance>> {
 		const { appType } = resolvePlaySessionConfig(this.#config);
-		return listPlaySessionAllowances(this.#client, { owner, appType, signal });
+		return listPlaySessionAllowances({ client: this.#client, owner, appType, signal });
 	}
 
 	/**
@@ -336,7 +337,7 @@ export class SugarClient {
 		signal,
 	}: WithSignal<{ owner: string; session: string }>): Promise<FoundPlaySession | null> {
 		const { appType, termsType } = resolvePlaySessionConfig(this.#config);
-		return findPlaySession(this.#client, { owner, session, appType, termsType, signal });
+		return findPlaySession({ client: this.#client, owner, session, appType, termsType, signal });
 	}
 
 	async #getSimulatedReferralClaimAmount(buildTransaction: () => Transaction): Promise<bigint> {

@@ -29,7 +29,7 @@ export function buildClaimReferralCommissionTransaction(
 		}),
 	);
 
-	transferToOwner(tx, claimedCoin, owner);
+	transferToOwner({ tx, result: claimedCoin, owner });
 
 	return tx;
 }
@@ -48,7 +48,7 @@ export function buildClaimReferralLevelUpUsdRewardsTransaction(
 		}),
 	);
 
-	transferToOwner(tx, claimedCoin, owner);
+	transferToOwner({ tx, result: claimedCoin, owner });
 
 	return tx;
 }

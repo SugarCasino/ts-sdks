@@ -5,12 +5,6 @@ import fs from 'node:fs/promises';
 import { RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 import { isMissingFileError } from '../utils/fs.js';
 
-export const SUGAR_MCP_APP_RESOURCE_URI = 'ui://sugar/transaction-inspector.html';
-
-export const NFT_IMAGE_RESOURCE_DOMAINS = [
-	'https://sugar-mainnet-nft.s3.eu-west-1.amazonaws.com',
-] as const;
-
 type SugarMcpAppResourceMeta = {
 	ui: {
 		csp: {
@@ -20,6 +14,12 @@ type SugarMcpAppResourceMeta = {
 		prefersBorder: boolean;
 	};
 };
+
+export const SUGAR_MCP_APP_RESOURCE_URI = 'ui://sugar/transaction-inspector.html';
+
+export const NFT_IMAGE_RESOURCE_DOMAINS = [
+	'https://sugar-mainnet-nft.s3.eu-west-1.amazonaws.com',
+] as const;
 
 export function createSugarMcpAppResourceMeta(): SugarMcpAppResourceMeta {
 	return {

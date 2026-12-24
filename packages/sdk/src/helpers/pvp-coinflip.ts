@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { InferBcsType } from '@mysten/bcs';
-import type { ClientWithCoreApi, SuiClientTypes } from '@mysten/sui/client';
+import type { SuiClientTypes } from '@mysten/sui/client';
 import { Game as PvPCoinflipGame } from '../contracts/pvp-coinflip/pvp_coinflip.js';
+import type { WithClient } from '../types/index.js';
 import { parseCoinType } from '../utils/type-tag.js';
 import { optionalOptions } from './options.js';
 
@@ -14,10 +15,10 @@ export type PvPCoinflipGameWithCoinType = InferBcsType<typeof PvPCoinflipGame> &
 type PvPCoinflipGameObject = { content?: Uint8Array | null | undefined; type: string } | Error;
 
 /** Reads one page of registry game objects, inline when possible and in bulk otherwise. */
-export async function listPvPCoinflipGameObjects(
-	client: ClientWithCoreApi,
-	options: SuiClientTypes.ListDynamicFieldsOptions,
-): Promise<{
+export async function listPvPCoinflipGameObjects({
+	client,
+	...options
+}: WithClient<SuiClientTypes.ListDynamicFieldsOptions>): Promise<{
 	objects: Array<PvPCoinflipGameObject>;
 	cursor: string | null;
 	hasNextPage: boolean;
@@ -54,10 +55,13 @@ export async function listPvPCoinflipGameObjects(
 }
 
 /** Parses game objects, skipping failures unless `throwOnError` is set. */
-export function parsePvPCoinflipGames(
-	objects: ReadonlyArray<PvPCoinflipGameObject>,
-	throwOnError: boolean,
-): Array<PvPCoinflipGameWithCoinType> {
+export function parsePvPCoinflipGames({
+	objects,
+	throwOnError,
+}: {
+	objects: ReadonlyArray<PvPCoinflipGameObject>;
+	throwOnError: boolean;
+}): Array<PvPCoinflipGameWithCoinType> {
 	return objects.flatMap((object) => {
 		try {
 			if (object instanceof Error) {

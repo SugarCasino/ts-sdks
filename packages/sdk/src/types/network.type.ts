@@ -3,9 +3,9 @@
 
 import type { SuiClientTypes } from '@mysten/sui/client';
 
+export type SugarNetwork = (typeof SUPPORTED_SUI_NETWORKS)[number];
+
 export const SUPPORTED_SUI_NETWORKS = [
 	'mainnet',
 	'testnet',
 ] as const satisfies ReadonlyArray<SuiClientTypes.Network>;
-
-export type SugarNetwork = (typeof SUPPORTED_SUI_NETWORKS)[number];
