@@ -56,7 +56,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 ## Conventions
 
 - Follow the Mysten wallet packages, such as Enoki: `mitt` from `@mysten/utils` for events and `PasskeyKeypair` from `@mysten/sui/keypairs/passkey` for passkey signatures.
-- Add dependencies shared with other workspace packages to a catalog in `pnpm-workspace.yaml`: `mysten`, `cryptography` or `tooling`.
+- Add dependencies shared with other workspace packages to a catalog in `pnpm-workspace.yaml`: `mysten`, `cryptography`, `tooling` or `typescript`.
 
 ## Tests
 

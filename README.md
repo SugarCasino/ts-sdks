@@ -4,11 +4,7 @@ Build Sugar transactions on Sui with the TypeScript SDK or MCP server, and rende
 
 ## Documentation
 
-- [Sugar SDK documentation](packages/sdk/README.md)
-- [Sugar MCP documentation](packages/mcp/README.md)
-- [Suifrens documentation](packages/suifrens-display-system/README.md)
-- [Passkey wallet documentation](packages/passkey-wallet/README.md)
-- [Sui TypeScript SDK documentation](https://sdk.mystenlabs.com/)
+Each package's README is linked under [Packages](#packages). See also the [Sui TypeScript SDK documentation](https://sdk.mystenlabs.com/).
 
 ## Install the MCP server
 
@@ -37,9 +33,7 @@ These examples pin the current Sugar MCP release. Each release updates the versi
 
 ## Agent skills
 
-The SDK, MCP server, passkey wallet and display library each include an entry under `skills/`: `sugar-sdk`, `sugar-mcp`, `passkey-wallet`, or `suifrens-display-system`. Compatible agents discover these entries and fetch the full instructions and references from the `SugarCasino/agent-skills` repository. `pnpm run changeset:version` pins the entry URLs to the current `SugarCasino/agent-skills` commit, so each release points at fixed skill content. Packing the entries needs no install hook or network access.
-
-The MCP skill explains how to install and configure `@sugarcasino/mcp`, read Sugar config, game metadata, NFTs and claimable referral amounts, build and simulate unsigned transactions, including SweetHouse transactions, and execute them through a paired browser wallet or, for standard games, a play session it approved.
+The SDK, MCP server, passkey wallet and display library each include an entry under `skills/`: `sugar-sdk`, `sugar-mcp`, `passkey-wallet`, or `suifrens-display-system`. Compatible agents discover these entries and fetch the full instructions and references from the `SugarCasino/agent-skills` repository. `pnpm run changeset:version` pins the entry URLs of the packages being released to the current `SugarCasino/agent-skills` commit, so each release points at fixed skill content. Packing the entries needs no install hook or network access.
 
 Install all Sugar skills with:
 

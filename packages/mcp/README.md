@@ -133,7 +133,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
 
 - Paired browser wallet
   - `sugar_login`, `sugar_logout`, and `get_connection_status` manage the paired browser wallet.
-  - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version, use the locally configured browser origin, and open the mainnet or testnet pairing page in the default browser. They accept `timeoutMs` and `maxBodyBytes` inputs matching the CLI bridge options. `open: false` is rejected; run `sugar login --no-open` in a terminal to get the URL instead.
+  - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version, use the locally configured browser origin, and open the mainnet or testnet pairing page in the default browser. They accept `timeoutMs` and `maxBodyBytes` inputs matching the CLI bridge options. `open: false` is rejected; run `npx -y @sugarcasino/mcp@1.0.0-beta.10 login --no-open` in a terminal to get the URL instead.
   - `get_wallet_balances` reads aggregate balances and `list_wallet_coins` reads paginated coin objects. Both accept an explicit address, and short and padded addresses use the same configured coin metadata. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata, showing raw base units when token decimals are unavailable. Balance reads return an error if the provider returns a missing, empty or repeated cursor on a nonterminal page. With no coin type, `list_wallet_coins` requests the configured SUI type.
   - Call `get_execution_status` with the request ID. The response and receipt lookup use the network where the request originated, even if the default network changes. Approval requires a matching digest, paired sender, and successful on-chain execution.
   - Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry receipt lookup without resubmitting the transaction.
@@ -145,7 +145,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - For standard game tools, `executionWallet: "play-session"` builds the bet for the session key in every mode but `read-only`, and `mode: "execute"` signs and submits it immediately. `owner` is optional and, if supplied, must be the paired wallet. Execute requires `network`. Before signing, the server checks that the transaction holds only the session stake and the game's `play_with_session` on the configured SweetHouse, with at least the default gas budget. A session bet refuses `partner`, because the session records the partner chosen at `open_play_session`, `useGasCoin`, because the stake comes from the paired wallet, and `gasBudget`, because a low budget would let losses land while wins run out of gas. The stake limit counts what is drawn from the wallet: the part of a bet paid by the wallet's free bets (`cashStake` below `stake`) is outside it.
   - `end_play_session` is signed by the session key, without browser approval. It pauses the session's allowances and returns the key's remaining SUI to the paired wallet, less the gas budget. It also returns the SUI left on the local keys whose session is closed.
   - `pause_play_session`, `resume_play_session` and `close_play_session` are signed by the paired wallet. They support `build`, `dry-run` and `execute`, which opens browser approval. Pausing stops the key's allowances; resuming gives the same key its paused allowances back, with the same limits and expiry, and is refused once they have expired or are used up, or when another key may sign for the session address; closing deletes them for good, so that a new session can open. `close_play_session` takes an `openingDigest` to close one of `otherSessions`. The wallet's owner can also revoke a session from their own wallet at any time, without this machine. Call `end_play_session` after closing to return the gas left on the key.
-  - Play sessions need `packageIds.playSession` and `objectIds.playSessionRegistry`. The SDK has defaults on testnet only, and execute rejects `config` overrides, so on mainnet play sessions work only in `build` and `dry-run` with a custom `config`.
+  - Play sessions need `packageIds.playSession` and `objectIds.playSessionRegistry`. The SDK has defaults on testnet only, and `open_play_session` rejects `config`, so no session can be opened on mainnet for now.
 - Command-line wallet management
   - Run `npx -y @sugarcasino/mcp@1.0.0-beta.10 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking; the profiles remain in `credentials.json`. Pairing stores the canonical Sui address, and a malformed profile does not prevent other profiles from loading.
@@ -157,7 +157,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Bridge URLs open automatically. Pass `--no-open` to CLI login or logout to print the URL or URLs only.
   - One MCP process keeps at most 8 approval, login and logout pages open at once. Finish or wait for one to expire before starting another. Finished and unconfirmed approval statuses stay available to `get_execution_status` for one hour after their last update. The `timeoutMs` that `sugar_login` and `sugar_logout` accept is limited to 30 minutes.
 
-If the credential or play session key file cannot be read, restore it before retrying. Oversized bridge requests raise `RangeError`. Wallet bridges validate 32-byte hexadecimal state tokens, then compare the decoded bytes with timing-safe equality. Operational failures, such as expired sessions, remain generic errors.
+If the credential or play session key file cannot be read, restore it before retrying. A wallet bridge rejects an oversized callback body and stays open until it completes or expires. Wallet bridges validate 32-byte hexadecimal state tokens, then compare the decoded bytes with timing-safe equality.
 
 ### Read tools
 
@@ -166,7 +166,7 @@ If the credential or play session key file cannot be read, restore it before ret
 - Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`) and `end_play_session` accept only `network` among the shared inputs. `get_execution_status` accepts only `requestId`.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.
 - `list_nfts` returns owned NFTs in provider order and reports a pagination error if a nonterminal page has a missing or repeated cursor.
-- Referral reads simulate the SDK's real claim transaction and return `0` when it cannot be claimed or simulated. `get_referral_commission` accepts an optional `coinType` that defaults to the configured SUI type. For USDC commissions, pass `config.sdk.coins.usdc.coinType` from `read_config` to both `get_referral_commission` and `build_referral_commission_claim_transaction`. Level-up USD rewards use configured USDC.
+- Referral reads simulate the SDK's real claim transaction and return `0` when the claim aborts, such as when there is nothing to claim. Provider errors fail the read. `get_referral_commission` accepts an optional `coinType` that defaults to the configured SUI type. For USDC commissions, pass `config.sdk.coins.usdc.coinType` from `read_config` to both `get_referral_commission` and `build_referral_commission_claim_transaction`. Level-up USD rewards use configured USDC.
 
 In hosts that support Apps, the NFT view has separate tables for the catalog and owned NFTs. It shows HTTPS NFT images as thumbnails and keeps unavailable or unsupported image URLs as text. Referral reads open a Referral Rewards view showing the referrer, reward type, coin type and simulated claimable amount.
 
@@ -194,7 +194,7 @@ Dry-run summaries include:
 
 ### Shared transaction inputs
 
-For `build`, `dry-run`, and paired-wallet `execute`, provide `owner` as a raw Sui address, a SuiNS name such as `name.sui`, or a SuiNS subname such as `sub.name.sui`. The server resolves SuiNS owners through the configured network before building or dry-running the unsigned transaction. Paired execution checks that the sender in the built transaction matches the paired wallet on that network before opening browser approval. Play session bets are always for the paired wallet, so no owner is required. Use `read-only` to inspect a tool's requirements before providing an owner.
+For `build`, `dry-run`, and paired-wallet `execute`, provide `owner` as a raw Sui address, a SuiNS name such as `name.sui`, or a SuiNS subname such as `sub.name.sui`. The server resolves SuiNS owners through the configured network before building or dry-running the unsigned transaction. Paired execution checks that the sender in the built transaction matches the paired wallet on that network before opening browser approval. Use `read-only` to inspect a tool's requirements before providing an owner.
 
 The hosted approval site supports games and play sessions. For SweetHouse, NFT minting and referral claims, use `build` or `dry-run` mode, or configure a compatible approval site.
 
@@ -220,10 +220,10 @@ When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, th
 | Range | `leftPoint`, `rightPoint` | `outOfRange` |  |
 | PvP Coinflip Create | `creatorSide` | `isPrivate` |  |
 | PvP Coinflip Join | `gameId` | `maxStake` |  |
-| PvP Coinflip Cancel | `gameId` | None | Does not accept `metadata` or `useGasCoin`. |
-| Referral Commission Claim | `owner` | `coinType` | `coinType` defaults to configured SUI. |
+| PvP Coinflip Cancel | `gameId` | None |  |
+| Referral Commission Claim | `owner` | `coinType` |  |
 | Referral Level-up USD Rewards Claim | `owner` | None | Uses configured USDC. |
-| NFT V1 Mint | `owner`, `specId` | `useGasCoin` | Resolves the specification's SUI price from the configured NFT factory when built. |
+| NFT V1 Mint | `owner`, `specId` | `maxPrice`, `useGasCoin` | Resolves the specification's SUI price from the configured NFT factory when built. |
 | SweetHouse Deposit | `owner`, `amount` | `coinType`, `useGasCoin` | Deposits into the public pool and returns staked coins to `owner`. |
 | SweetHouse Redeem Request | `owner`, `amount` | `coinType` | Spends staked coins from `owner` and creates a redeem request. |
 | SweetHouse Delayed Redeem Claim | `owner`, `requestId` | `coinType` | Must be signed by the address that created the redeem request. |
@@ -266,9 +266,9 @@ Optional `config` input follows the public SDK extension override shape:
 
 Coin metadata overrides accept integer `decimals` from 0 through 255, matching Sui coin metadata. If `coins.sui` and `coins.usdc` map to the same Move type, give both entries the same decimals and price info object ID.
 
-Game, referral, and core calls use the `@suigar/*` MVR package names by default. `packageIds` entries override them when needed. `nftV1` is not resolved from MVR, so it stays configured by network.
+Game, referral, and core calls use the `@suigar/*` MVR package names by default. `packageIds` entries override them when needed. `nftV1` and `playSession` are not resolved from MVR: the SDK configures them by network.
 
-Pass the partner wallet address as the top-level `partner` option of a standard game tool or the PvP Coinflip create or join tool. The server forwards it through `sugar({ partner })`, and the SDK records it on those bets. Other tools do not accept it.
+Pass the partner wallet address as the top-level `partner` option of a standard game tool, the PvP Coinflip create or join tool, or `open_play_session`, which records it for every bet of the session. The server forwards it through `sugar({ partner })`. Other tools do not accept it.
 
 ## Usage analytics
 

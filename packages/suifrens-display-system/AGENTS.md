@@ -71,7 +71,7 @@ Generated output in `src/generated/presets/`:
 
 - Name limb groups that follow a body part with `data-suifren-animation-part`. Animation does not detect parts from transforms.
 - Single-layer assets use one SVG.
-- Layered assets use a folder with `default.svg` and optional `body.svg`, `left.svg` and `right.svg`.
+- Layered assets use a folder with `default.svg` and optional `body.svg`, `left.svg` and `right.svg`. Runner kit folders can add a species variant, such as `bullshark.svg`.
 - Crowns have their own viewport.
 - Kits use SVG templates.
 - Run `codegen:assets` after changing accessory artwork.

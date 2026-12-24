@@ -1,6 +1,6 @@
 # `@sugarcasino/codemod`
 
-Migrate JavaScript and TypeScript source between Sui SDK versions. Requires Node.js 24 or later.
+Migrate JavaScript and TypeScript source between Sui SDK versions. Requires Node.js 24 or 26.
 
 ## Usage
 

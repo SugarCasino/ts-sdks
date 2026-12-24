@@ -16,8 +16,8 @@ Releases are published on the `beta` dist-tag. `@latest` does not yet point to a
 
 - Node.js `^24.0.0 || ^26.0.0`
 - ESM project configuration (`"type": "module"`)
-- `@mysten/sui@3`
-- `@mysten/bcs@2`
+- `@mysten/sui@^3.2.0`
+- `@mysten/bcs@^2.1.4`
 
 Before updating an existing app's Mysten packages, check the release's peer dependencies, for example with `npm view @sugarcasino/sdk@beta peerDependencies`.
 
@@ -37,7 +37,7 @@ const client = new SuiGrpcClient({
 const tx = client.sugar.tx.createGameBet({
 	game: 'coinflip',
 	owner: '0x123',
-	coinType: '0x2::sui::SUI',
+	coinType: client.sugar.getConfig().coins.sui.coinType,
 	stake: 1_000_000_000n,
 	side: 'heads',
 });
@@ -75,6 +75,7 @@ Utilities:
 
 ```ts
 import {
+	DEFAULT_CACHE_TTL_MS,
 	DEFAULT_GAS_BUDGET_MIST,
 	DEFAULT_LIMBO_MULTIPLIER_SCALE,
 	DEFAULT_QUERY_LIMIT,
@@ -83,9 +84,11 @@ import {
 	fromMoveI64,
 	isMoveFloat,
 	isMoveI64,
+	optionalOptions,
 	parseBetResultGame,
 	parseCoinType,
 	parseGameDetails,
+	parseGameEvent,
 	parseSugarEvent,
 	RANGE_POINT_LIMIT,
 	toBigInt,
@@ -102,7 +105,7 @@ Behavior:
 - `toBigInt(value)` accepts `bigint`, finite numbers, strings parsed by native `BigInt()`, and booleans. Numbers truncate toward zero (`5.9` becomes `5n` and `-0.9` becomes `0n`). String parsing accepts surrounding whitespace, empty or whitespace-only strings (zero), and hexadecimal, octal, and binary prefixes (for example, `'0x10'` becomes `16n`). Booleans convert to `1n` or `0n`. Invalid inputs throw `TypeError` and negative converted values throw `RangeError`.
 - `toU8(value)`, `toU16(value)`, and `toU32(value)` use JavaScript `Number()` coercion and return integers in the inclusive ranges `0..255`, `0..65535`, and `0..4294967295`, respectively. For example, `' 2 '`, `'0x10'`, `'1e2'`, and `2n` convert to `2`, `16`, `100`, and `2`. Blank strings, failed coercions, and non-finite results throw `TypeError`. Booleans, `null`, fractional results, and out-of-range results throw `RangeError`.
 - `fromMoveI64(value)` converts a generated Move `i64` wrapper, such as a float's `exp`, into a JavaScript `number`
-- `fromMoveFloat(value)` converts a generated Move `Float` struct into a JavaScript `number`. `getGameParameters()` already applies it to every float field, including nested game configs
+- `fromMoveFloat(value)` converts a generated Move `Float` struct into a JavaScript `number`
 - `isMoveI64(value)` and `isMoveFloat(value)` check whether an unknown value has the generated Move `i64` or float shape
 - `parseCoinType(type)` extracts the normalized first generic coin type from a Move object type string, such as PvP Coinflip `Game<T>`, and throws `TypeError` when there is none
 - `parseGameDetails({ game, gameDetails })` decodes standard `BetResultEvent.game_details` byte arrays into string, number, bigint, boolean, and address values and keeps the on-chain keys. Typed values with unread or non-canonical BCS bytes throw `TypeError`. A string value that is not exactly one BCS string is decoded as raw UTF-8
@@ -160,7 +163,7 @@ client.games.bcs;
 `sugar(options?)` resolves config from:
 
 - MVR-backed package names for generated game, referral, and core bindings
-- The internal NFT V1 package id by network, plus optional package id overrides
+- The internal NFT V1 and play session package ids by network, plus optional package id overrides
 - Internal supported coin metadata by network
 - The connected client network
 - The extension name
@@ -176,7 +179,7 @@ Supported override areas:
 
 Invalid configuration or missing price-info object IDs throw `TypeError`.
 
-Use `config` to change the NFT V1 package id, override an MVR-backed package id, change singleton object ids or adjust `sui`/`usdc` coin metadata before the next SDK release. Game, referral, and core bindings use the deployed `@suigar/*` MVR names unless a `packageIds` entry overrides them. `packageIds.nftV1` is set per network because MVR does not resolve it. Each coin entry includes its price-info object id.
+Use `config` to change the NFT V1 package id, override an MVR-backed package id, change singleton object ids or adjust `sui`/`usdc` coin metadata before the next SDK release. Game, referral, and core bindings use the deployed `@suigar/*` MVR names unless a `packageIds` entry overrides them. `packageIds.nftV1` and `packageIds.playSession` are set per network because MVR does not resolve them. Each coin entry includes its price-info object id. The default `sui` entry is TEST_SUI on testnet and native SUI on mainnet.
 
 Both coin keys accept the same partial metadata shape. `decimals` must be an integer from 0 through 255, as in Sui coin metadata. When an override points `sui` and `usdc` at the same normalized coin type, client setup throws `TypeError` if their resolved metadata conflicts, including values inherited from network defaults. For an intentional alias, give both keys the same complete metadata, for example `coins: { sui: coinMetadata, usdc: coinMetadata }`, where `coinMetadata` holds the coin's type, decimals and price-info object ID.
 
@@ -203,7 +206,7 @@ const client = new SuiGrpcClient({ network, baseUrl }).$extend(
 );
 ```
 
-`cacheTtl` sets how long the SDK caches on-chain reads such as parsed game parameters, in milliseconds. It defaults to 30 minutes. Concurrent reads share an in-flight load, and the TTL starts when the load succeeds.
+`cacheTtl` sets how long the SDK caches on-chain reads such as parsed game parameters, in milliseconds. It defaults to 30 minutes. The TTL starts when the load succeeds.
 
 ## Client API
 
@@ -215,13 +218,14 @@ The extension exposes:
 - `getPvPCoinflipGames(options?)`
 - `getPvPCoinflipGamesPage(options?)`
 - `getPlaySessionAllowances({ owner })` and `getPlaySession({ owner, session })`, see [Play sessions](#play-sessions)
+- `reset()`, which clears cached game parameters and the PvP registry lookup
 - `bcs`
 - `tx`
 - `view`
 
 ### `getConfig()`
 
-Returns the resolved SDK configuration for the connected network: `packageIds` (`nftV1` plus any configured MVR package overrides), `objectIds`, and `coins`. It is useful when debugging.
+Returns the resolved SDK configuration for the connected network: `packageIds` (`nftV1`, `playSession` and any configured MVR package overrides), `objectIds`, and `coins`. It is useful when debugging.
 
 ```ts
 const config = client.sugar.getConfig();
@@ -235,7 +239,7 @@ Returns the on-chain `Parameters<T>` object for a supported game and coin type, 
 
 The SDK reads the game's settings from the configured SweetHouse object, then fetches the coin-specific `Parameters<T>` object, and caches the parsed result for `cacheTtl`. Use it to display or validate current stake limits, house edge and game-specific config bounds.
 
-Float fields such as `min_target_multiplier`, `max_target_multiplier`, `min_rtp`, and `max_rtp` come back as JavaScript numbers, as do float multipliers nested in Plinko and Wheel configs.
+Float fields such as `min_target_multiplier`, `max_target_multiplier`, `min_rtp`, and `max_rtp` come back as JavaScript numbers, as do floats nested in Keno, Plinko, Soccer and Wheel configs.
 
 ```ts
 const parameters = await client.sugar.getGameParameters({
@@ -342,6 +346,7 @@ Shared option shape:
 - `metadata?: Record<string, string | number | boolean | bigint | Uint8Array | number[] | null | undefined>`
 - `gasBudget?: number | bigint`
 - `useGasCoin?: boolean`
+- `session?: PlaySessionBetOptions`, see [Play sessions](#play-sessions)
 
 Shared behavior:
 
@@ -357,12 +362,12 @@ Shared behavior:
 
 Error behavior:
 
-- `RangeError` when `gameId` is unsupported
+- `RangeError` when `game` is unsupported
 - `RangeError` when `coinType` is not in the resolved supported-coin config for the active network
 - `RangeError` when a Keno, Plinko, or Wheel `configId` is not a `u8` integer (`0..255`)
 - `RangeError` when a Keno `picks` value is not a `u8` integer (`0..255`)
 - `RangeError` when a Soccer `configId` or `shotZoneId` is not a `u8` integer (`0..255`), or its `countryId` is not a `u16` integer (`0..65535`)
-- `TypeError` when those selection values are not finite numbers or plain integer strings
+- `TypeError` when those selection values are blank strings or do not convert to a finite number
 
 Per-game options:
 
@@ -428,6 +433,7 @@ import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 
 const sessionKey = new Ed25519Keypair();
 const session = sessionKey.toSuiAddress();
+const suiCoinType = client.sugar.getConfig().coins.sui.coinType;
 // Expired sessions: other devices keep their live and paused sessions.
 const earlier = (await client.sugar.getPlaySessionAllowances({ owner })).filter(
 	(allowance) => allowance.status === 'expired',
@@ -436,7 +442,7 @@ const earlier = (await client.sugar.getPlaySessionAllowances({ owner })).filter(
 const openTx = client.sugar.tx.playSession.open({
 	owner,
 	session,
-	coins: [{ coinType: '0x2::sui::SUI', stakeLimit: 10_000_000_000n, deposit: 2_000_000_000n }],
+	coins: [{ coinType: suiCoinType, stakeLimit: 10_000_000_000n, deposit: 2_000_000_000n }],
 	expiresAtMs: Date.now() + 24 * 60 * 60 * 1000,
 	revoke: earlier,
 	gasFloat: 500_000_000n,
@@ -503,7 +509,7 @@ const revokeTx = client.sugar.tx.playSession.revoke({ owner, allowances });
 - Before `resume`, read `(await client.core.getAddressAliases({ address: session })).addressAliases.enabled`. When it is `true`, another key may sign for the session address: close the session and open one with a new key.
 - `revoke` cannot return the SUI left on a session key: only that key can send it, with `end` and `refund`, also after the revocation.
 
-`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or paused, with `capId`, `status`, `spender` (`null` while paused), `stakeLimit`, `spent`, `expiresAtMs`, `name` and `openingDigest`, shared by the allowances of one opening. The status check prioritizes `expired` (from one minute before the expiry, so that a bet still lands in time), then `limit-reached`, then `paused` (spender `0x0`), otherwise `active`. Only paused allowances with remaining capacity qualify for resume. Both reads reject when an allowance cannot be read, so a read error never passes for a closed session.
+`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or paused, with `coinType`, `allowanceId`, `capId`, `status`, `spender` (`null` while paused), `stakeLimit`, `spent`, `expiresAtMs`, `name` and `openingDigest`, shared by the allowances of one opening. The status check prioritizes `expired` (from one minute before the expiry, so that a bet still lands in time), then `limit-reached`, then `paused` (spender `0x0`), otherwise `active`. Only paused allowances with remaining capacity qualify for resume. Both reads reject when an allowance cannot be read, so a read error never passes for a closed session.
 
 ### PvP games
 
@@ -564,12 +570,12 @@ PvP Coinflip create/join shared options:
 Action-specific options:
 
 - `createGame`: `stake`, `side`, `isPrivate?`
-- `joinGame`: `gameId`
+- `joinGame`: `gameId`, `maxStake?`
 - `cancelGame`: `gameId`
 
 Error behavior:
 
-- `RangeError` when `coinType` is not in the resolved supported-coin config for the active network
+- `joinGame` throws `RangeError` when `coinType` is not in the resolved supported-coin config for the active network. When the transaction is built, it also throws `RangeError` if `coinType` differs from the lobby's coin or the stake exceeds `maxStake`.
 
 ### SweetHouse
 
@@ -667,7 +673,7 @@ const transaction = client.sugar.tx.nftV1.mint({
 
 ## BCS decoders
 
-`client.sugar.bcs` has generated Move decoders for the PvP Coinflip game object and Sugar event payloads:
+`client.sugar.bcs` has generated Move decoders for the PvP Coinflip game object, NFT V1 objects and Sugar event payloads:
 
 - `PvPCoinflipGame`
 - `BetResultEvent`
@@ -767,7 +773,7 @@ import { parseSugarEvent } from '@sugarcasino/sdk/utils';
 
 const sugarEvent = parseSugarEvent({ event });
 
-if (sugarEvent?.event.type === 'BetResultEvent') {
+if (sugarEvent && 'gameDetails' in sugarEvent) {
 	console.log(sugarEvent.event.data.outcome_amount);
 	if ('payout_amount' in sugarEvent.gameDetails) {
 		console.log(sugarEvent.gameDetails.payout_amount);
@@ -775,7 +781,7 @@ if (sugarEvent?.event.type === 'BetResultEvent') {
 }
 ```
 
-`parseGameDetails` keeps the on-chain keys and changes only the values. For example, coinflip details keep `player_bet` and `coin_outcome`; range details keep `roll_value`, `win`, and `payout_multiplier`.
+Coinflip details keep `player_bet` and `coin_outcome`; range details keep `roll_value`, `win`, and `payout_multiplier`.
 
 `GameDetails<Game>` is a union of the supported games' detail shapes, so check a key with `in` before reading a field that not every game has. Calling `parseGameDetails` with a literal game such as `'coinflip'` returns that game's precise shape: `{ player_bet: string; coin_outcome: string }`.
 
@@ -802,32 +808,7 @@ const redeem = client.sugar.tx.sweetHouse.redeemRequest({
 	amount: 10_000_000n,
 });
 
-const execution = await client.signAndExecuteTransaction({
-	transaction: redeem,
-	signer,
-});
-
-if (execution.$kind === 'FailedTransaction') {
-	throw new Error(
-		`Transaction execution failed: ${execution.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
-	);
-}
-
-const finalResult = await client.waitForTransaction({
-	digest: execution.Transaction.digest,
-	include: {
-		effects: true,
-		events: true,
-	},
-});
-
-if (finalResult.$kind === 'FailedTransaction') {
-	throw new Error(
-		`Transaction failed: ${finalResult.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
-	);
-}
-
-const transactionResult = finalResult.Transaction;
+// Execute `redeem` and read `transactionResult` as in "Parse standard bet results".
 const redeemRequests = [];
 
 for (const event of transactionResult.events ?? []) {
@@ -847,14 +828,6 @@ for (const event of transactionResult.events ?? []) {
 ```
 
 The decoded event contains `request_id`, `player`, `coin_type.name`, `staked_amount`, and `created_at_ms`. `staked_amount` is in the selected staked coin's base units.
-
-### Parse PvP Coinflip events
-
-Decode each PvP Coinflip event payload in `transactionResult.events` with its matching helper:
-
-- `client.sugar.bcs.PvPCoinflipGameCreatedEvent`
-- `client.sugar.bcs.PvPCoinflipGameResolvedEvent`
-- `client.sugar.bcs.PvPCoinflipGameCancelledEvent`
 
 ## Documentation
 

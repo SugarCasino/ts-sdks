@@ -116,7 +116,7 @@ Release levels:
 
 - `patch`: bug fixes or internal corrections that do not change the public API shape.
 - `minor`: new public methods, new supported fields or additive public type changes.
-- `major`: breaking API changes, changed behavior contracts or removed support.
+- `major`: breaking API changes, changed behavior contracts or removed support, once a package is stable. While the packages are in beta, use `minor` for these.
 
 Rules:
 
@@ -149,17 +149,7 @@ Rules:
 
 ## Agent skills
 
-Sugar agent skills live in the separate `SugarCasino/agent-skills` repository. Install them with the skills CLI.
-
-```bash
-# All skills
-npx skills add SugarCasino/agent-skills
-# One skill
-npx skills add SugarCasino/agent-skills --skill sugar-mcp
-# Codex: the same commands with the Codex agent flags
-npx skills add SugarCasino/agent-skills --agent codex --global --yes
-npx skills add SugarCasino/agent-skills --skill sugar-mcp --agent codex --global --yes
-```
+Sugar agent skills live in the separate `SugarCasino/agent-skills` repository. Install them with the commands in the [README](README.md#agent-skills), and add `--agent codex` for Codex.
 
 Skills to use when building a product with this SDK:
 
