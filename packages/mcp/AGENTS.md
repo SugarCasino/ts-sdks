@@ -96,6 +96,10 @@ Error cases:
 - Build outgoing events only from the operational fields in `buildUsageEvent`.
 - Keep tool arguments, results, error text and client-provided identifiers out of captures.
 
+## TypeScript
+
+- The shared configuration disables `isolatedDeclarations` so Zod can infer tool schema and handler types without declaration-only annotations across the inspector App, tests and build configuration.
+
 ## Tests
 
 - Keep tests in `test/`, grouped into `tools/handlers/`, `tools/schemas/`, `runtime/`, `server/`, `wallet/`, `app/` and `utils/`, with CLI and package-export coverage alongside them.

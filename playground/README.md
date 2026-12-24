@@ -66,6 +66,8 @@ NEXT_PUBLIC_SUGAR_GAME_PACKAGE_IDS=coinflip=0x…
 
 ## Development
 
+The playground inherits the workspace's strict checks from `../tsconfig.shared.json`, including `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, and `noPropertyAccessFromIndexSignature`. Its local configuration retains Next.js bundler resolution and disables declaration emission.
+
 From the repository root:
 
 ```bash

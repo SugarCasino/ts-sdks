@@ -121,6 +121,7 @@ Standard game transactions must fail clearly when the chosen coin type has no re
 
 ## TypeScript
 
+- The shared configuration disables `isolatedDeclarations` because the Move code generator does not emit compatible annotations.
 - SDK-owned optional value options, including `config`, `partner`, `cacheTtl` and transaction fields, accept explicit `undefined` (`field?: T | undefined`).
 - Forward those values directly internally. Use `optionalOptions` only for stricter external Sui or generated-binding APIs.
 - Preserve the generic inference of the extension `name`.
