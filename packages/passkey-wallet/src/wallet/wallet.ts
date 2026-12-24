@@ -182,10 +182,15 @@ export class PasskeyWallet implements Wallet {
 
 	/** Creates a new passkey, which gives a new address, and connects it. One prompt. */
 	#create: PasskeyWalletCreateMethod = async ({ label } = {}) => {
-		const provider = new WebAuthnProvider(this.#webauthn, { label });
+		const provider = new WebAuthnProvider({ options: this.#webauthn, label });
 		const signer = await PasskeyKeypair.getPasskeyInstance(provider);
-		this.#setState(toWalletState(signer.getPublicKey().toRawBytes(), provider.credentialId!));
-		return { accounts: this.accounts, credentialId: toBase64(provider.credentialId!) };
+		this.#setState(
+			toWalletState({
+				publicKey: signer.getPublicKey().toRawBytes(),
+				credentialId: provider.credentialId,
+			}),
+		);
+		return { accounts: this.accounts, credentialId: toBase64(provider.credentialId) };
 	};
 
 	#connect: StandardConnectMethod = async (input) => {
@@ -206,7 +211,7 @@ export class PasskeyWallet implements Wallet {
 		this.#state = null;
 		try {
 			if (this.#rememberOnDisconnect && state != null) {
-				this.#writeStoredState(state, { disconnected: true });
+				this.#writeStoredState({ state, disconnected: true });
 			} else {
 				localStorage.removeItem(this.#storageKey);
 			}
@@ -228,12 +233,16 @@ export class PasskeyWallet implements Wallet {
 	#signTransaction: SuiSignTransactionMethod = async ({ transaction, account, chain, signal }) => {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
-		const bytes = await this.#buildTransaction(
+		const bytes = await this.#buildTransaction({
 			transaction,
-			account.address,
-			this.#getClient(chain),
-		);
-		return this.#sign(account.address, signal, (signer) => signer.signTransaction(bytes));
+			sender: account.address,
+			client: this.#getClient(chain),
+		});
+		return this.#sign({
+			address: account.address,
+			signal,
+			sign: (signer) => signer.signTransaction(bytes),
+		});
 	};
 
 	#signAndExecuteTransaction: SuiSignAndExecuteTransactionMethod = async ({
@@ -245,10 +254,12 @@ export class PasskeyWallet implements Wallet {
 		signal?.throwIfAborted();
 		this.#assertConnected(account.address);
 		const client = this.#getClient(chain);
-		const bytes = await this.#buildTransaction(transaction, account.address, client);
-		const { signature } = await this.#sign(account.address, signal, (signer) =>
-			signer.signTransaction(bytes),
-		);
+		const bytes = await this.#buildTransaction({ transaction, sender: account.address, client });
+		const { signature } = await this.#sign({
+			address: account.address,
+			signal,
+			sign: (signer) => signer.signTransaction(bytes),
+		});
 		const result = await client.core.executeTransaction({
 			transaction: bytes,
 			signatures: [signature],
@@ -269,13 +280,17 @@ export class PasskeyWallet implements Wallet {
 	};
 
 	#signPersonalMessage: SuiSignPersonalMessageMethod = async ({ message, account }) =>
-		this.#sign(account.address, undefined, (signer) => signer.signPersonalMessage(message));
+		this.#sign({ address: account.address, sign: (signer) => signer.signPersonalMessage(message) });
 
-	async #buildTransaction(
-		transaction: SuiSignTransactionInput['transaction'],
-		sender: string,
-		client: ClientWithCoreApi,
-	): Promise<Uint8Array<ArrayBuffer>> {
+	async #buildTransaction({
+		transaction,
+		sender,
+		client,
+	}: {
+		transaction: SuiSignTransactionInput['transaction'];
+		sender: string;
+		client: ClientWithCoreApi;
+	}): Promise<Uint8Array<ArrayBuffer>> {
 		const parsedTransaction = Transaction.from(await transaction.toJSON());
 		parsedTransaction.setSenderIfNotSet(sender);
 		return parsedTransaction.build({ client });
@@ -303,11 +318,15 @@ export class PasskeyWallet implements Wallet {
 	 * their turn, because a browser shows one passkey prompt at a time and one prompt must never
 	 * approve two signatures.
 	 */
-	async #sign<T>(
-		address: string,
-		signal: AbortSignal | undefined,
-		sign: (signer: PasskeyKeypair) => Promise<T>,
-	): Promise<T> {
+	async #sign<T>({
+		address,
+		signal,
+		sign,
+	}: {
+		address: string;
+		signal?: AbortSignal | undefined;
+		sign: (signer: PasskeyKeypair) => Promise<T>;
+	}): Promise<T> {
 		this.#assertConnected(address);
 		const result = this.#promptQueue.then(async () => {
 			// The dApp may have aborted or disconnected while this signature waited.
@@ -316,7 +335,7 @@ export class PasskeyWallet implements Wallet {
 			return sign(
 				new PasskeyKeypair(
 					publicKey.toRawBytes(),
-					new WebAuthnProvider(this.#webauthn, { credentialId }),
+					new WebAuthnProvider({ options: this.#webauthn, credentialId }),
 					credentialId,
 				),
 			);
@@ -334,7 +353,7 @@ export class PasskeyWallet implements Wallet {
 	 * identifies it.
 	 */
 	async #recover(): Promise<WalletState> {
-		const provider = new WebAuthnProvider(this.#webauthn);
+		const provider = new WebAuthnProvider({ options: this.#webauthn });
 		// An object, so TypeScript sees the assignment made inside `sign`.
 		const prompt: { signing: Promise<Array<SignedCandidate>> | null } = { signing: null };
 		const sign = async (message: Uint8Array): Promise<PasskeyConnectSignature> => {
@@ -343,10 +362,10 @@ export class PasskeyWallet implements Wallet {
 				throw new Error('onConnect can sign only once: each signature is a passkey prompt.');
 			}
 
-			prompt.signing = this.#signAndRecover(provider, message);
+			prompt.signing = this.#signAndRecover({ provider, message });
 			const signed = await prompt.signing;
 			return {
-				credentialId: toBase64(provider.credentialId!),
+				credentialId: toBase64(provider.credentialId),
 				candidates: signed.map(({ address, signature }) => ({ address, signature })),
 			};
 		};
@@ -365,17 +384,23 @@ export class PasskeyWallet implements Wallet {
 				await PasskeyKeypair.signAndRecover(provider, randomChallenge()),
 			);
 
-		return toWalletState(publicKey.toRawBytes(), provider.credentialId!);
+		return toWalletState({
+			publicKey: publicKey.toRawBytes(),
+			credentialId: provider.credentialId,
+		});
 	}
 
 	/**
 	 * Signs `message` as a personal message with one passkey prompt, and serializes that signature
 	 * for each candidate public key it leaves.
 	 */
-	async #signAndRecover(
-		provider: WebAuthnProvider,
-		message: Uint8Array,
-	): Promise<Array<SignedCandidate>> {
+	async #signAndRecover({
+		provider,
+		message,
+	}: {
+		provider: WebAuthnProvider;
+		message: Uint8Array;
+	}): Promise<Array<SignedCandidate>> {
 		const bytes = bcs.byteVector().serialize(message).toBytes();
 		const digest = blake2b(messageWithIntent('PersonalMessage', bytes), { dkLen: 32 });
 		const replay = replayFirstAssertion(provider);
@@ -393,7 +418,7 @@ export class PasskeyWallet implements Wallet {
 
 	#setState(state: WalletState): void {
 		this.#state = state;
-		this.#writeStoredState(state);
+		this.#writeStoredState({ state });
 		this.#setAccounts([this.#createAccount(state)]);
 	}
 
@@ -436,7 +461,10 @@ export class PasskeyWallet implements Wallet {
 
 			// Rejects malformed public keys before they are shown as an address.
 			return {
-				state: toWalletState(fromBase64(stored.publicKey), fromBase64(stored.credentialId)),
+				state: toWalletState({
+					publicKey: fromBase64(stored.publicKey),
+					credentialId: fromBase64(stored.credentialId),
+				}),
 				disconnected: 'disconnected' in stored && stored.disconnected === true,
 			};
 		} catch {
@@ -444,10 +472,13 @@ export class PasskeyWallet implements Wallet {
 		}
 	}
 
-	#writeStoredState(
-		{ publicKey, credentialId }: WalletState,
-		{ disconnected = false }: { disconnected?: boolean } = {},
-	): void {
+	#writeStoredState({
+		state: { publicKey, credentialId },
+		disconnected = false,
+	}: {
+		state: WalletState;
+		disconnected?: boolean;
+	}): void {
 		const stored: StoredState = {
 			publicKey: publicKey.toBase64(),
 			credentialId: toBase64(credentialId),
