@@ -12,7 +12,7 @@ catalogs:
   frontend:
     'clsx': ^2.1.1
     'idb-keyval': ^6.3.0
-    'lucide-react': ^1.95.0
+    'lucide-react': ^1.96.0
     'react': ^19.3.1
     'react-dom': ^19.3.1
     'tailwind-merge': ^3.7.3
@@ -33,7 +33,7 @@ catalogs:
     'happy-dom': ^21.0.4
     'react-doctor': ^0.9.23
     'tailwindcss': ^4.3.5
-    'tsdown': ^0.23.11
+    'tsdown': ^0.23.12
     'vite': ^8.4.5
     'vitest': ^5.1.2
     'yargs': ^18.2.1
