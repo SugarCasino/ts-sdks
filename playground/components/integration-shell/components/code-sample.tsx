@@ -1,6 +1,6 @@
 'use client';
 
-import { FileCode2 } from 'lucide-react';
+import { FileCodeCorner } from 'lucide-react';
 import { CodeBlock } from '@/components/code-block';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,7 +21,7 @@ function CodeSampleCard({
 			<CardHeader>
 				<div className="space-y-2">
 					<CardTitle className="flex items-center gap-2">
-						<FileCode2 className="text-secondary dark:text-primary size-5" />
+						<FileCodeCorner className="text-secondary dark:text-primary size-5" />
 						{title}
 					</CardTitle>
 					<CardDescription>{description}</CardDescription>

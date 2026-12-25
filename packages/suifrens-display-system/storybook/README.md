@@ -30,6 +30,7 @@ The build writes the static site to `packages/suifrens-display-system/storybook/
 
 ```bash
 pnpm --filter @sugarcasino/suifrens-storybook typecheck
+pnpm --filter @sugarcasino/suifrens-storybook storybook:doctor
 pnpm --filter @sugarcasino/suifrens-storybook test
 ```
 

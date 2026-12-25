@@ -1,7 +1,7 @@
 'use client';
 
 import { useCurrentAccount } from '@mysten/dapp-kit-react';
-import { CheckCircle2, SendHorizontal, Swords } from 'lucide-react';
+import { CircleCheck, SendHorizontal, Swords } from 'lucide-react';
 import * as React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -61,7 +61,7 @@ export function ExecuteTransactionCard({
 					</Button>
 					{status != null && status !== '' ? (
 						<Alert variant="success" className="w-full">
-							<CheckCircle2 />
+							<CircleCheck />
 							<AlertTitle>Executed</AlertTitle>
 							<AlertDescription className="text-foreground font-mono text-xs break-all">
 								{status}

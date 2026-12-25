@@ -7,12 +7,12 @@ packages:
 
 catalogs:
   cryptography:
-    '@noble/curves': ^2.5.1
+    '@noble/curves': ^2.5.2
     '@noble/hashes': ^2.5.1
   frontend:
     'clsx': ^2.1.1
     'idb-keyval': ^6.3.0
-    'lucide-react': ^1.94.0
+    'lucide-react': ^1.95.0
     'react': ^19.3.1
     'react-dom': ^19.3.1
     'tailwind-merge': ^3.7.3
@@ -28,7 +28,7 @@ catalogs:
   tooling:
     '@tailwindcss/postcss': ^4.3.5
     '@tailwindcss/vite': ^4.3.5
-    '@vitejs/plugin-react': ^6.3.1
+    '@vitejs/plugin-react': ^6.4.0
     '@vitest/coverage-v8': ^5.1.2
     'happy-dom': ^21.0.4
     'react-doctor': ^0.9.23
