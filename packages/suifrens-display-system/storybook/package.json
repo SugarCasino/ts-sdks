@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "storybook dev -p 6006",
 		"build": "storybook build",
+		"storybook:doctor": "storybook doctor",
 		"test": "vitest run --project unit",
 		"test:stories": "vitest run --project storybook",
 		"test:coverage": "vitest run --coverage",
