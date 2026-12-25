@@ -1,13 +1,8 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { SuiFrenImage, type SuiFrenImageProps } from '@sugarcasino/suifrens-display-system';
-import { SuiFrenImage as EmbeddedSuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
-
-export const RENDERERS = [
-	{ label: 'Embedded accessories', Renderer: EmbeddedSuiFrenImage },
-	{ label: 'External accessories', Renderer: SuiFrenImage },
-] as const;
+import type { SuiFrenImageProps } from '@sugarcasino/suifrens-display-system';
+import { RENDERERS } from './renderers.js';
 
 export function KitRendererComparison(props: SuiFrenImageProps) {
 	return (

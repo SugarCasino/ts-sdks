@@ -10,7 +10,7 @@ import {
 	DEFAULT_BULLSHARK_ATTRIBUTES,
 	DEFAULT_CAPY_ATTRIBUTES,
 } from '../../utils/default-attributes.js';
-import { RENDERERS } from './KitRendererComparison.js';
+import { RENDERERS } from './renderers.js';
 
 const STATIC_VARIANTS = [
 	{

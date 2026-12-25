@@ -98,10 +98,10 @@
 		"@mysten/bcs": "catalog:mysten",
 		"@mysten/sui": "catalog:mysten",
 		"@noble/hashes": "catalog:cryptography",
-		"@posthog/mcp": "^1.16.2",
+		"@posthog/mcp": "^1.16.3",
 		"@sugarcasino/sdk": "workspace:^",
 		"open": "^11.0.4",
-		"posthog-node": "^6.13.3",
+		"posthog-node": "^6.13.5",
 		"yargs": "catalog:tooling",
 		"zod": "^4.6.7"
 	},
