@@ -1,5 +1,11 @@
 # @sugarcasino/mcp
 
+## 1.0.0-beta.12
+
+### Patch Changes
+
+- [#170](https://github.com/SugarCasino/ts-sdks/pull/170) [`a9ff8be`](https://github.com/SugarCasino/ts-sdks/commit/a9ff8be8a3de4e45f5ca6c6326ceaf53c9085b14) - Update `@posthog/mcp` to `^1.16.3` and `posthog-node` to `^6.13.5`.
+
 ## 1.0.0-beta.11
 
 ### Patch Changes

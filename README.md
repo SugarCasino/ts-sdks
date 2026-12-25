@@ -11,7 +11,7 @@ Each package's README is linked under [Packages](#packages). See also the [Sui T
 Install Sugar MCP for all detected coding agents with [add-mcp](https://www.npmjs.com/package/add-mcp).
 
 ```bash
-npx add-mcp @sugarcasino/mcp@1.0.0-beta.11 --name sugar
+npx add-mcp @sugarcasino/mcp@1.0.0-beta.12 --name sugar
 ```
 
 Add `-y` to skip the installer prompts. Restart or reload your MCP client after installation.
@@ -23,7 +23,7 @@ To configure an MCP client manually, use:
 	"mcpServers": {
 		"sugar": {
 			"command": "npx",
-			"args": ["-y", "@sugarcasino/mcp@1.0.0-beta.11"]
+			"args": ["-y", "@sugarcasino/mcp@1.0.0-beta.12"]
 		}
 	}
 }
