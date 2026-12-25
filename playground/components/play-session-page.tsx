@@ -3,8 +3,8 @@
 import { useCurrentAccount, useCurrentClient, useDAppKit } from '@mysten/dapp-kit-react';
 import type { Signer } from '@mysten/sui/cryptography';
 import {
-	CheckCircle2,
-	FileCode2,
+	CircleCheck,
+	FileCodeCorner,
 	LogOut,
 	MonitorSmartphone,
 	Pause,
@@ -92,7 +92,7 @@ function PlaySessionAlerts({ status, error }: { status: Status | null; error: st
 		<>
 			{status == null ? null : (
 				<Alert variant="success">
-					<CheckCircle2 />
+					<CircleCheck />
 					<AlertTitle>{status.title}</AlertTitle>
 					<AlertDescription className="font-mono text-xs break-all">
 						{status.digest}
@@ -453,7 +453,7 @@ function PlaySessionHeader({ code }: { code: string }) {
 				<Dialog>
 					<DialogTrigger asChild>
 						<Button variant="outline">
-							<FileCode2 />
+							<FileCodeCorner />
 							View code
 						</Button>
 					</DialogTrigger>

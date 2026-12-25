@@ -2,7 +2,7 @@
 
 import { useCurrentAccount, useCurrentClient } from '@mysten/dapp-kit-react';
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { Check, FileCode2 } from 'lucide-react';
+import { Check, FileCodeCorner } from 'lucide-react';
 import Image from 'next/image';
 import * as React from 'react';
 import type { SugarClient } from '@sugarcasino/sdk';
@@ -211,7 +211,7 @@ const ownedNfts = page.objects.map(({ content }) =>
 						<Dialog>
 							<DialogTrigger asChild>
 								<Button variant="outline">
-									<FileCode2 />
+									<FileCodeCorner />
 									View code
 								</Button>
 							</DialogTrigger>

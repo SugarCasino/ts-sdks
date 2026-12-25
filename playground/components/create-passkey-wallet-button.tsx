@@ -1,7 +1,7 @@
 'use client';
 
 import { useDAppKit, useWallets } from '@mysten/dapp-kit-react';
-import { Fingerprint } from 'lucide-react';
+import { FingerprintPattern } from 'lucide-react';
 import * as React from 'react';
 import { toast } from 'sonner';
 import {
@@ -43,7 +43,7 @@ export function CreatePasskeyWalletButton() {
 			disabled={isCreating}
 			onClick={() => void create(wallet)}
 		>
-			<Fingerprint />
+			<FingerprintPattern />
 			{isCreating ? 'Creating...' : 'Create passkey wallet'}
 		</Button>
 	);

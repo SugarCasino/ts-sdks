@@ -1,6 +1,6 @@
 'use client';
 
-import { Copy, ExternalLink, ListTree, Trash2 } from 'lucide-react';
+import { Copy, ExternalLink, ListTree, Trash } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -151,7 +151,7 @@ export function EventsTable() {
 				</div>
 				<CardAction className="absolute top-6 right-6">
 					<Button variant="destructive" size="sm" onClick={clearRows}>
-						<Trash2 className="size-4" />
+						<Trash className="size-4" />
 						Clear
 					</Button>
 				</CardAction>

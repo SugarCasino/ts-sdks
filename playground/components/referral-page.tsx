@@ -1,7 +1,7 @@
 'use client';
 
 import { useCurrentAccount, useCurrentClient } from '@mysten/dapp-kit-react';
-import { FileCode2, RefreshCw, SendHorizontal } from 'lucide-react';
+import { FileCodeCorner, RefreshCw, SendHorizontal } from 'lucide-react';
 import * as React from 'react';
 import type { SugarClient } from '@sugarcasino/sdk';
 import { AppHeader } from '@/components/app-header';
@@ -255,7 +255,7 @@ await dAppKit.signAndExecuteTransaction({ transaction: commissionTx });`;
 							<Dialog>
 								<DialogTrigger asChild>
 									<Button variant="outline">
-										<FileCode2 />
+										<FileCodeCorner />
 										View code
 									</Button>
 								</DialogTrigger>

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { RotateCcw, TriangleExclamationPoint } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function GlobalError({
@@ -17,7 +17,7 @@ export default function GlobalError({
 					<section className="border-border/70 bg-card/90 w-full rounded-3xl border p-8 shadow-[0_28px_80px_-48px_rgba(8,47,91,0.42)] backdrop-blur-xl">
 						<div className="flex items-start gap-4">
 							<div className="bg-destructive/10 text-destructive rounded-2xl p-3">
-								<AlertTriangle className="size-6" />
+								<TriangleExclamationPoint className="size-6" />
 							</div>
 							<div className="min-w-0 flex-1 space-y-4">
 								<div className="space-y-2">
