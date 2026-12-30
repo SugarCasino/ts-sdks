@@ -7,5 +7,5 @@ export { resolveSoccerCountryCode, resolveSoccerTeamKit } from './helpers/kits/s
 
 export { buildRunnerAccessories, resolveRunnerKit } from './helpers/kits/runner-kit.js';
 export type { RunnerKitOptions } from './types/runner-kit.type.js';
-export type { SoccerTeamCountryCode } from './types/soccer-country.type.js';
+export type { SoccerTeamCountryCode } from './types/accessory.type.js';
 export type { SoccerTeamKit, SoccerTeamPattern, SoccerTeamSide } from './types/soccer-kit.type.js';
