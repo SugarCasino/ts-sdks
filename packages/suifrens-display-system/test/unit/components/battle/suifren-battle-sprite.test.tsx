@@ -29,8 +29,8 @@ function MockSuiFrenImage() {
 	return <svg data-character />;
 }
 
-vi.mock('../../../../src/embed.js', () => ({
-	SuiFrenImage: MockSuiFrenImage,
+vi.mock('../../../../src/components/SuiFrenImageView.js', () => ({
+	SuiFrenImageView: MockSuiFrenImage,
 }));
 
 let view: ReturnType<typeof createTestRoot>;

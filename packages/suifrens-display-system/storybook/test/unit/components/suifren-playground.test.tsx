@@ -14,7 +14,7 @@ const actor = vi.hoisted(() => ({
 		facing: 'right',
 		locomotion: 'idle',
 		position: { x: 100, y: 200 },
-		animation: { preset: 'idle', trigger: 0 },
+		animation: null,
 	},
 	poseRef: { current: { position: { x: 100, y: 200 }, facing: 'right', elevation: 0 } },
 	controls: {
@@ -32,10 +32,6 @@ const useActor = vi.hoisted(() =>
 );
 
 vi.mock('../../../src/utils/use-suifren-actor.js', () => ({ useSuiFrenActor: useActor }));
-
-vi.mock('@sugarcasino/suifrens-display-system/embed', () => ({
-	SuiFrenImage: () => <svg />,
-}));
 
 const Playground = ControlPadPlayground.Component;
 let view: ReturnType<typeof createTestRoot>;

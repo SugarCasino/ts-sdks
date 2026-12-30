@@ -14,7 +14,7 @@ export function AccessoryRendererProvider({
 	renderer,
 	children,
 }: {
-	renderer: AccessoryRenderer;
+	renderer: AccessoryRenderer | null;
 	children: ReactNode;
 }) {
 	return (

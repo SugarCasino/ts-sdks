@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { SuiFrenImage } from '../../embed.js';
 import type { SuiFrenBattleSpriteProps } from '../../types/battle.type.js';
+import { SuiFrenImageView } from '../SuiFrenImageView.js';
 import { MinecraftHealthBar } from './MinecraftHealthBar.js';
 
 const HIT_FLASH_FILTER_ID_PREFIX = 'hit-flash-red';
@@ -118,7 +118,8 @@ export function SuiFrenBattleSprite({
 				}}
 			>
 				<div style={{ width: '100%', height: '100%', ...resolvedImageStyle }}>
-					<SuiFrenImage
+					<SuiFrenImageView
+						accessoryRenderer={null}
 						attributes={attributes}
 						shadow={shadow}
 						style={{ width: '100%', height: '100%' }}
