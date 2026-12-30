@@ -40,7 +40,7 @@ pnpm --dir packages/mcp run codegen:version
 
 - Use ext-apps 2 with MCP SDK 2: `@modelcontextprotocol/server`, `@modelcontextprotocol/server/stdio` and `@modelcontextprotocol/client`.
 - Prefer shared types, errors and transports exported by `@modelcontextprotocol/server`.
-- Use `@modelcontextprotocol/client` only for client-specific APIs. It is a development dependency for tests and the bundled App build.
+- Use `@modelcontextprotocol/client` only for client-specific APIs. It stays in `dependencies` because ext-apps requires it as a peer.
 - The SDK packages supply core transitively.
 - Use the published ext-apps React types.
 
