@@ -4,6 +4,7 @@
 import { type ReactElement, type SVGProps, useCallback, useRef } from 'react';
 import { ANIMATION_PART_ATTRIBUTE } from '../constants/data-attributes.js';
 import { isAnimationPart } from '../helpers/animation/parts.js';
+import type { AccessoryType } from '../types/accessory.type.js';
 import type { AnimationPart } from '../types/animation.type.js';
 import { useAnimationStore } from './AnimationContext.js';
 
@@ -11,10 +12,11 @@ type AnimatedAccessoryProps = {
 	/** A `<g>` is animated directly. Any other element is wrapped in one. */
 	children: ReactElement<SVGProps<SVGGElement>>;
 	fallbackPart?: AnimationPart | undefined;
-	isHandheld?: boolean | undefined;
+	type?: AccessoryType | undefined;
 };
 
-export function AnimatedAccessory({ children, fallbackPart, isHandheld }: AnimatedAccessoryProps) {
+export function AnimatedAccessory({ children, fallbackPart, type }: AnimatedAccessoryProps) {
+	const isHandheld = type === 'object';
 	const store = useAnimationStore();
 	const release = useRef<(() => void) | null>(null);
 	const attach = useCallback(
