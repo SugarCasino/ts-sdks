@@ -342,17 +342,9 @@ describe('MCP 2026-07-28 stdio protocol', () => {
 		return response;
 	}
 
-	it('discovers the server and serves complete, cacheable results without initialization', async () => {
-		expect(await request('server/discover')).toMatchObject({
-			result: {
-				resultType: 'complete',
-				supportedVersions: ['2026-07-28'],
-				capabilities: { tools: {}, resources: {} },
-				_meta: { 'io.modelcontextprotocol/serverInfo': { name: 'sugar' } },
-			},
-		});
-		for (const method of ['tools/list', 'resources/list', 'resources/templates/list']) {
-			// oxlint-disable-next-line no-await-in-loop -- The request helper replaces the transport response callback for each request.
+	it.each(['tools/list', 'resources/list', 'resources/templates/list'])(
+		'serves a complete, cacheable %s result without initialization',
+		async (method) => {
 			expect(await request(method)).toMatchObject({
 				result: {
 					resultType: 'complete',
@@ -361,7 +353,18 @@ describe('MCP 2026-07-28 stdio protocol', () => {
 					_meta: { 'io.modelcontextprotocol/serverInfo': { name: 'sugar' } },
 				},
 			});
-		}
+		},
+	);
+
+	it('discovers the server and serves complete results without initialization', async () => {
+		expect(await request('server/discover')).toMatchObject({
+			result: {
+				resultType: 'complete',
+				supportedVersions: ['2026-07-28'],
+				capabilities: { tools: {}, resources: {} },
+				_meta: { 'io.modelcontextprotocol/serverInfo': { name: 'sugar' } },
+			},
+		});
 		expect(
 			await request('tools/call', {
 				name: 'read_config',

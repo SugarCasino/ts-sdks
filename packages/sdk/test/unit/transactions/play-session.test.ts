@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { bcs } from '@mysten/sui/bcs';
-import type { ClientWithCoreApi } from '@mysten/sui/client';
 import { Transaction } from '@mysten/sui/transactions';
 import {
 	fromBase64,
@@ -24,7 +23,7 @@ import {
 	buildRevokePlaySessionTransaction,
 } from '../../../src/transactions/play-session.js';
 import type { SugarPackageIds } from '../../../src/types/index.js';
-import { TEST_CONFIG } from '../../utils.js';
+import { mockCoreClient, TEST_CONFIG } from '../../utils.js';
 import { getMoveCall } from './utils.js';
 
 const address = (fill: string) => normalizeSuiAddress(`0x${fill.repeat(64)}`);
@@ -57,8 +56,7 @@ function balanceClient(coinBalance: bigint, addressBalance = 0n) {
 			addressBalance: String(addressBalance),
 		},
 	});
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Only getBalance is read.
-	return { client: { core: { getBalance } } as unknown as ClientWithCoreApi, getBalance };
+	return { client: mockCoreClient({ getBalance }), getBalance };
 }
 
 /** Commands once the async deposits resolved, with coin intents left unresolved. */

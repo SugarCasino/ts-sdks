@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { bcs } from '@mysten/sui/bcs';
+import type { ClientWithCoreApi } from '@mysten/sui/client';
 import type { Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, SUI_TYPE_ARG } from '@mysten/sui/utils';
 import { vi } from 'vitest';
@@ -53,6 +54,12 @@ export const TEST_CONFIG = {
 		},
 	},
 } as const;
+
+/** A client with only the core methods under test. */
+export function mockCoreClient(core: object): ClientWithCoreApi {
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The code under test reads only the given methods.
+	return { core } as unknown as ClientWithCoreApi;
+}
 
 export function writeU64(value: bigint): Array<number> {
 	const bytes = Array.from({ length: 8 }, () => 0);

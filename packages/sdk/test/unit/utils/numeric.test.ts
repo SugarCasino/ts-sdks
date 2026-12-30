@@ -57,10 +57,11 @@ describe('toU8', () => {
 		expect(toU8('001')).toBe(1);
 	});
 
-	it('rejects unsupported input types', () => {
-		// oxlint-disable-next-line unicorn/no-useless-undefined -- Explicit undefined is the input under test.
-		expect(() => toU8(undefined)).toThrow('Value must be a finite number or integer string');
-		expect(() => toU8(true)).toThrow('Value must be a u8 integer');
+	it.each([
+		[undefined, 'Value must be a finite number or integer string'],
+		[true, 'Value must be a u8 integer'],
+	])('rejects the unsupported input %s', (value, message) => {
+		expect(() => toU8(value)).toThrow(message);
 	});
 
 	it('rejects non-finite numbers and invalid strings', () => {
@@ -89,10 +90,11 @@ describe('toU16', () => {
 		expect(toU16('1e3')).toBe(1000);
 	});
 
-	it('rejects unsupported input types', () => {
-		// oxlint-disable-next-line unicorn/no-useless-undefined -- Explicit undefined is the input under test.
-		expect(() => toU16(undefined)).toThrow('Value must be a finite number or integer string');
-		expect(() => toU16(true)).toThrow('Value must be a u16 integer');
+	it.each([
+		[undefined, 'Value must be a finite number or integer string'],
+		[true, 'Value must be a u16 integer'],
+	])('rejects the unsupported input %s', (value, message) => {
+		expect(() => toU16(value)).toThrow(message);
 	});
 
 	it('rejects non-finite numbers and invalid strings', () => {
@@ -120,10 +122,11 @@ describe('toU32', () => {
 		expect(toU32('1e3')).toBe(1000);
 	});
 
-	it('rejects unsupported input types', () => {
-		// oxlint-disable-next-line unicorn/no-useless-undefined -- Explicit undefined is the input under test.
-		expect(() => toU32(undefined)).toThrow('Value must be a finite number or integer string');
-		expect(() => toU32(true)).toThrow('Value must be a u32 integer');
+	it.each([
+		[undefined, 'Value must be a finite number or integer string'],
+		[true, 'Value must be a u32 integer'],
+	])('rejects the unsupported input %s', (value, message) => {
+		expect(() => toU32(value)).toThrow(message);
 	});
 
 	it('rejects non-finite numbers and invalid strings', () => {

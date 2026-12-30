@@ -142,21 +142,12 @@ async function readLayers({
 	return Object.fromEntries(layers);
 }
 
-const sources = (await readdir(SOURCE_DIR, { withFileTypes: true }))
-	.filter(
-		(entry) => entry.isDirectory() || (entry.isFile() && SVG_EXTENSION_PATTERN.test(entry.name)),
-	)
-	.map((entry) => entry.name)
-	.toSorted();
-
-for (const source of sources) {
+async function generateSource(source: string) {
 	const dir = source.replace(SVG_EXTENSION_PATTERN, '');
 	if (dir === 'crowns') {
-		// oxlint-disable-next-line no-await-in-loop -- Sources share ordered import and manifest accumulators.
 		const files = (await readdir(join(SOURCE_DIR, dir)))
 			.filter((name) => SVG_EXTENSION_PATTERN.test(name))
 			.toSorted();
-		// oxlint-disable-next-line no-await-in-loop -- Finish this source before advancing the ordered catalogue.
 		const entries = await Promise.all(
 			files.map(async (file) => {
 				const svg = await readFile(join(SOURCE_DIR, dir, file));
@@ -171,7 +162,6 @@ for (const source of sources) {
 		const urlEntries = files.map(
 			(file, index) => `${JSON.stringify(file.replace(SVG_EXTENSION_PATTERN, ''))}: crown${index}`,
 		);
-		// oxlint-disable-next-line no-await-in-loop -- Finish this source before starting the next so errors stop later writes.
 		await Promise.all([
 			writeFile(
 				join(GENERATED_DIR, 'crown-data-urls.ts'),
@@ -190,10 +180,9 @@ ${urlEntries.join(',\n')}
 `,
 			),
 		]);
-		continue;
+		return;
 	}
 	if (dir === 'patterns') {
-		// oxlint-disable-next-line no-await-in-loop -- Discover pattern folders before assigning their ordered import IDs.
 		for (const pattern of (await readdir(join(SOURCE_DIR, dir))).toSorted()) {
 			// oxlint-disable-next-line no-await-in-loop -- Shared accumulators assign import IDs in pattern order.
 			await readLayers({
@@ -202,15 +191,13 @@ ${urlEntries.join(',\n')}
 				entries: KIT_ENTRIES,
 			});
 		}
-		continue;
+		return;
 	}
 	const name = dir.replaceAll('-', ' ');
 	if (dir.startsWith('runner-') || dir.startsWith('soccer-team-')) {
-		// oxlint-disable-next-line no-await-in-loop -- Shared accumulators assign import IDs in source order.
 		await readLayers({ source, imports: KIT_IMPORTS, entries: KIT_ENTRIES });
-		continue;
+		return;
 	}
-	// oxlint-disable-next-line no-await-in-loop -- Shared accumulators assign import IDs in source order.
 	const layers = await readLayers({ source, imports: LAYER_IMPORTS, entries: LAYER_ENTRIES });
 	const symbols: Array<string> = [];
 	const baseLayer = layers['default'];
@@ -252,7 +239,6 @@ ${urlEntries.join(',\n')}
 	}
 
 	const filename = `${dir}.svg`;
-	// oxlint-disable-next-line no-await-in-loop -- Finish writing each source before adding its manifest entry.
 	await writeFile(
 		join(SVG_DIR, filename),
 		`<svg xmlns="http://www.w3.org/2000/svg">${notice}${symbols.join('')}</svg>`,
@@ -260,6 +246,18 @@ ${urlEntries.join(',\n')}
 	const assetId = dir.replaceAll('-', '_').replace(/^([0-9])/u, '_$1');
 	MANIFEST_IMPORTS.push(`import ${assetId} from './svg/${filename}?url';`);
 	MANIFEST_ENTRIES.push(`${JSON.stringify(name)}: ${assetId}`);
+}
+
+const sources = (await readdir(SOURCE_DIR, { withFileTypes: true }))
+	.filter(
+		(entry) => entry.isDirectory() || (entry.isFile() && SVG_EXTENSION_PATTERN.test(entry.name)),
+	)
+	.map((entry) => entry.name)
+	.toSorted();
+
+for (const source of sources) {
+	// oxlint-disable-next-line no-await-in-loop -- Sources share ordered import and manifest accumulators.
+	await generateSource(source);
 }
 
 const MANIFEST = `${MANIFEST_IMPORTS.join('\n')}

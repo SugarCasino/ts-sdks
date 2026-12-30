@@ -75,18 +75,9 @@ export async function runDuelScript<TExpression extends string>({
 		}
 	};
 
-	for (const step of steps) {
-		if (signal.aborted) {
-			break;
-		}
-
-		const label = step.label ?? (step.type === 'wait' ? 'Wait' : step.type);
-
-		setPhase(label);
-
+	const playStep = async (step: DuelStep<TExpression>) => {
 		switch (step.type) {
 			case 'wait': {
-				// oxlint-disable-next-line no-await-in-loop -- Run script steps in order.
 				await wait(step.ms, signal);
 				break;
 			}
@@ -100,7 +91,6 @@ export async function runDuelScript<TExpression extends string>({
 				if (step.durationMs == null) {
 					break;
 				}
-				// oxlint-disable-next-line no-await-in-loop -- Keep the pose active for its scripted duration.
 				await wait(step.durationMs, signal);
 				if (step.revertToIdle !== false && !isDead(side)) {
 					returnToIdle(side);
@@ -125,7 +115,6 @@ export async function runDuelScript<TExpression extends string>({
 				express(targetSide, target.expression);
 				playPreset({ side: attacker.side, preset: attacker.preset, playback: PLAY_ONCE });
 
-				// oxlint-disable-next-line no-await-in-loop -- Apply damage only after the attack reaches its hit frame.
 				await wait(hitDelayMs, signal);
 
 				if (!isDead(targetSide)) {
@@ -139,9 +128,7 @@ export async function runDuelScript<TExpression extends string>({
 				}
 
 				const reactionDuration = getPresetDurationMs({ preset: hitPreset }) ?? 0;
-				// oxlint-disable-next-line no-await-in-loop -- Wait for attack and reaction animations before returning to idle.
 				await pause(Math.max(attackDuration - hitDelayMs, reactionDuration));
-				// oxlint-disable-next-line no-await-in-loop -- Preserve the pause between consecutive attacks.
 				await wait(step.afterMs ?? DEFAULT_POST_ATTACK_PAUSE_MS, signal);
 
 				if (!isDead(attacker.side)) {
@@ -160,9 +147,7 @@ export async function runDuelScript<TExpression extends string>({
 				express(side, step.expression);
 				playPreset({ side, preset, playback: PLAY_ONCE, holdOnComplete: true });
 				markDead(side);
-				// oxlint-disable-next-line no-await-in-loop -- Complete the death animation before the next step.
 				await pause(getPresetDurationMs({ preset }));
-				// oxlint-disable-next-line no-await-in-loop -- Preserve the scripted pause after death.
 				await pause(step.afterMs);
 				break;
 			}
@@ -174,9 +159,7 @@ export async function runDuelScript<TExpression extends string>({
 				const playback = { iterations: step.iterations ?? DEFAULT_VICTORY_ITERATIONS };
 				express(side, step.expression);
 				playPreset({ side, preset, playback });
-				// oxlint-disable-next-line no-await-in-loop -- Complete the victory animation before the next step.
 				await pause(getPresetDurationMs({ preset, playback }));
-				// oxlint-disable-next-line no-await-in-loop -- Preserve the scripted pause after victory.
 				await pause(step.afterMs);
 
 				if (!isDead(side)) {
@@ -188,6 +171,19 @@ export async function runDuelScript<TExpression extends string>({
 				throw new Error(`Unknown duel step: ${JSON.stringify(step satisfies never)}`);
 			}
 		}
+	};
+
+	for (const step of steps) {
+		if (signal.aborted) {
+			break;
+		}
+
+		const label = step.label ?? (step.type === 'wait' ? 'Wait' : step.type);
+
+		setPhase(label);
+
+		// oxlint-disable-next-line no-await-in-loop -- Play the script steps in order.
+		await playStep(step);
 	}
 
 	if (!signal.aborted) {
