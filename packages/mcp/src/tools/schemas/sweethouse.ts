@@ -14,6 +14,18 @@ import {
 	suiObjectIdSchema,
 } from './shared.js';
 
+export type BuildSweetHouseDepositTransactionInput = z.input<
+	typeof buildSweetHouseDepositTransactionInputSchema
+>;
+
+export type BuildSweetHouseRedeemRequestTransactionInput = z.input<
+	typeof buildSweetHouseRedeemRequestTransactionInputSchema
+>;
+
+export type BuildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInput = z.input<
+	typeof buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema
+>;
+
 export const SWEETHOUSE_AMOUNT_REQUIRED_FIELDS = ['owner', 'amount'] as const;
 export const SWEETHOUSE_CLAIM_REQUIRED_FIELDS = ['owner', 'requestId'] as const;
 
@@ -63,15 +75,3 @@ export const buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchem
 		.superRefine((input, context) => {
 			requireTransactionFields({ input, context, fields: SWEETHOUSE_CLAIM_REQUIRED_FIELDS });
 		});
-
-export type BuildSweetHouseDepositTransactionInput = z.input<
-	typeof buildSweetHouseDepositTransactionInputSchema
->;
-
-export type BuildSweetHouseRedeemRequestTransactionInput = z.input<
-	typeof buildSweetHouseRedeemRequestTransactionInputSchema
->;
-
-export type BuildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInput = z.input<
-	typeof buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema
->;

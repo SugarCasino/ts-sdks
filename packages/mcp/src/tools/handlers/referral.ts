@@ -6,11 +6,7 @@ import {
 	createSugarClient,
 	getSugarPackageId,
 	type McpConfig,
-	type ReferralClaimKind,
-	type ReferralClaimReadOnlyPlan,
-	type ReferralClaimReadResult,
 	resolveOwnerAddress,
-	type ToolTextResult,
 } from '../../runtime/index.js';
 import { formatBaseUnitAmount } from '../../utils/index.js';
 import { requireString } from '../../utils/validation.js';
@@ -22,6 +18,12 @@ import {
 	type GetReferralLevelUpUsdRewardsInput,
 	REFERRAL_CLAIM_REQUIRED_FIELDS,
 } from '../schemas/index.js';
+import type {
+	ReferralClaimKind,
+	ReferralClaimReadOnlyPlan,
+	ReferralClaimReadResult,
+	ToolTextResult,
+} from '../types.js';
 import {
 	assertTrustedExecutionConfig,
 	asTextResponse,

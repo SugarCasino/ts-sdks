@@ -8,9 +8,6 @@ import {
 	getSugarPackageId,
 	resolveDefaultCoinType,
 	type SugarClientBundle,
-	type SweetHouseAction,
-	type SweetHouseReadOnlyPlan,
-	type ToolTextResult,
 	type TransactionSummaryContext,
 } from '../../runtime/index.js';
 import { toBaseUnits, toCurrencyAmountText } from '../../utils/index.js';
@@ -24,6 +21,7 @@ import {
 	SWEETHOUSE_AMOUNT_REQUIRED_FIELDS,
 	SWEETHOUSE_CLAIM_REQUIRED_FIELDS,
 } from '../schemas/index.js';
+import type { SweetHouseAction, SweetHouseReadOnlyPlan, ToolTextResult } from '../types.js';
 import {
 	assertTrustedExecutionConfig,
 	asTextResponse,

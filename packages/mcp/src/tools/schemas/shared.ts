@@ -3,8 +3,9 @@
 
 import { isValidSuiObjectId } from '@mysten/sui/utils';
 import { z } from 'zod/v4';
-import type { BuilderMode } from '../../runtime/types.js';
 import { CURRENCY_AMOUNT_PATTERN } from '../../utils/index.js';
+
+export type BuilderMode = (typeof BUILDER_MODES)[number];
 
 export type ExecutionWallet = z.infer<typeof standardGameExecutionWalletSchema>;
 

@@ -10,6 +10,10 @@ import {
 	gasBudgetSchema,
 } from './shared.js';
 
+export type OpenPlaySessionInput = z.input<typeof openPlaySessionInputSchema>;
+export type PlaySessionControlInput = z.input<typeof playSessionControlInputSchema>;
+export type ClosePlaySessionInput = z.input<typeof closePlaySessionInputSchema>;
+
 /** 30 days, like the SDK. */
 export const DEFAULT_PLAY_SESSION_HOURS = 720;
 /** 90 days: play_session refuses a later expiry. */
@@ -57,8 +61,6 @@ export const openPlaySessionInputSchema = configInputSchema
 	})
 	.strict();
 
-export type OpenPlaySessionInput = z.input<typeof openPlaySessionInputSchema>;
-
 /** Owner-signed control of the existing session: pause, resume or close. */
 export const playSessionControlInputSchema = configInputSchema
 	.omit({ partner: true })
@@ -73,8 +75,6 @@ export const playSessionControlInputSchema = configInputSchema
 	})
 	.strict();
 
-export type PlaySessionControlInput = z.input<typeof playSessionControlInputSchema>;
-
 /** Closing also reaches sessions whose key is on another device or lost. */
 export const closePlaySessionInputSchema = playSessionControlInputSchema.extend({
 	openingDigest: z
@@ -85,5 +85,3 @@ export const closePlaySessionInputSchema = playSessionControlInputSchema.extend(
 			'Closes this session instead of the one of this device: an openingDigest of otherSessions from get_play_session.',
 		),
 });
-
-export type ClosePlaySessionInput = z.input<typeof closePlaySessionInputSchema>;

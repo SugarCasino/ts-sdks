@@ -17,6 +17,35 @@ import {
 	suiObjectIdSchema,
 } from './shared.js';
 
+export type CoinflipInput = z.input<typeof coinflipInputSchema>;
+export type KenoInput = z.input<typeof kenoInputSchema>;
+export type LimboInput = z.input<typeof limboInputSchema>;
+export type ConfigIdInput = z.input<typeof configIdInputSchema>;
+export type RangeInput = z.input<typeof rangeInputSchema>;
+export type SoccerInput = z.input<typeof soccerInputSchema>;
+export type PvpCoinflipCreateInput = z.input<typeof pvpCoinflipCreateInputSchema>;
+export type PvpCoinflipJoinInput = z.input<typeof pvpCoinflipJoinInputSchema>;
+export type PvpCoinflipCancelInput = z.input<typeof pvpCoinflipCancelInputSchema>;
+
+export type TransactionToolInput =
+	| CoinflipInput
+	| KenoInput
+	| LimboInput
+	| ConfigIdInput
+	| RangeInput
+	| SoccerInput
+	| PvpCoinflipCreateInput
+	| PvpCoinflipJoinInput
+	| PvpCoinflipCancelInput;
+
+export type StandardTransactionToolInput =
+	| CoinflipInput
+	| KenoInput
+	| LimboInput
+	| ConfigIdInput
+	| RangeInput
+	| SoccerInput;
+
 export const COINFLIP_REQUIRED_FIELDS = ['owner', 'stake', 'side'] as const;
 export const KENO_REQUIRED_FIELDS = ['owner', 'stake', 'configId', 'picks'] as const;
 export const LIMBO_REQUIRED_FIELDS = ['owner', 'stake', 'targetMultiplier'] as const;
@@ -203,32 +232,3 @@ export const pvpCoinflipCancelInputSchema = cancelBuildInputSchema
 	.superRefine((input, context) => {
 		requireTransactionFields({ input, context, fields: PVP_COINFLIP_GAME_REQUIRED_FIELDS });
 	});
-
-export type CoinflipInput = z.input<typeof coinflipInputSchema>;
-export type KenoInput = z.input<typeof kenoInputSchema>;
-export type LimboInput = z.input<typeof limboInputSchema>;
-export type ConfigIdInput = z.input<typeof configIdInputSchema>;
-export type RangeInput = z.input<typeof rangeInputSchema>;
-export type SoccerInput = z.input<typeof soccerInputSchema>;
-export type PvpCoinflipCreateInput = z.input<typeof pvpCoinflipCreateInputSchema>;
-export type PvpCoinflipJoinInput = z.input<typeof pvpCoinflipJoinInputSchema>;
-export type PvpCoinflipCancelInput = z.input<typeof pvpCoinflipCancelInputSchema>;
-
-export type TransactionToolInput =
-	| CoinflipInput
-	| KenoInput
-	| LimboInput
-	| ConfigIdInput
-	| RangeInput
-	| SoccerInput
-	| PvpCoinflipCreateInput
-	| PvpCoinflipJoinInput
-	| PvpCoinflipCancelInput;
-
-export type StandardTransactionToolInput =
-	| CoinflipInput
-	| KenoInput
-	| LimboInput
-	| ConfigIdInput
-	| RangeInput
-	| SoccerInput;

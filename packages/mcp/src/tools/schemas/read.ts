@@ -6,6 +6,9 @@ import { GAMES } from '@sugarcasino/sdk/games';
 import { readInputSchema } from './config.js';
 import { coinTypeSchema } from './shared.js';
 
+export type ReadGameMetadataInput = z.input<typeof readGameMetadataInputSchema>;
+export type ListNftsInput = z.input<typeof listNftsInputSchema>;
+
 export const readGameMetadataInputSchema = readInputSchema
 	.extend({
 		game: z
@@ -27,6 +30,3 @@ export const listNftsInputSchema = readInputSchema
 			.describe('Sui address or SuiNS name whose Sugar NFTs should be listed.'),
 	})
 	.strict();
-
-export type ReadGameMetadataInput = z.input<typeof readGameMetadataInputSchema>;
-export type ListNftsInput = z.input<typeof listNftsInputSchema>;

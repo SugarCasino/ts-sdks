@@ -2,13 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type Game, GAMES } from '@sugarcasino/sdk/games';
-import {
-	createSugarClient,
-	type ReadConfigResult,
-	type ToolTextResult,
-} from '../../runtime/index.js';
+import { createSugarClient } from '../../runtime/index.js';
 import { GAME_LABELS, TOOL_NAMES } from '../names.js';
 import type { ReadConfigInput } from '../schemas/index.js';
+import type { ReadConfigResult, ToolTextResult } from '../types.js';
 import { asTextResponse, getConfigInput } from './shared.js';
 
 const GAME_TO_TOOLS = {

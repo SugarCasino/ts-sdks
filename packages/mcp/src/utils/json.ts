@@ -1,8 +1,15 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { JsonValue } from '../runtime/types.js';
 import { isRecord } from './record.js';
+
+export type JsonValue =
+	| string
+	| number
+	| boolean
+	| null
+	| Array<JsonValue>
+	| { [key: string]: JsonValue };
 
 /** Indented JSON text, with bigint values written as strings. */
 export function stringifyJson(value: unknown): string {

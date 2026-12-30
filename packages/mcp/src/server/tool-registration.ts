@@ -4,7 +4,7 @@
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import type { McpServer, ToolAnnotations } from '@modelcontextprotocol/server';
 import type { z } from 'zod/v4';
-import { assertPublicProviderUrl, type ToolTextResult } from '../runtime/index.js';
+import { assertPublicProviderUrl } from '../runtime/index.js';
 import {
 	buildCoinflipTransactionTool,
 	buildKenoTransactionTool,
@@ -70,6 +70,7 @@ import {
 	toolOutputSchema,
 } from '../tools/index.js';
 import { TOOL_NAMES, type ToolName } from '../tools/names.js';
+import type { ToolTextResult } from '../tools/types.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import { SUGAR_MCP_DATA_DIRECTORY, SUGAR_MCP_DATA_DIRECTORY_LABEL } from '../wallet/storage.js';
 

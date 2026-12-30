@@ -16,12 +16,11 @@ import type { SugarNetwork } from '@sugarcasino/sdk';
 import type { StandardGame } from '@sugarcasino/sdk/games';
 import { parseBetResultGame, parseGameEvent, parseSugarEvent } from '@sugarcasino/sdk/utils';
 import { formatAmount, formatCoinBalance, isAmountFieldName, isRecord } from '../utils/index.js';
-import { toJsonValue } from '../utils/json.js';
+import { type JsonValue, toJsonValue } from '../utils/json.js';
 import { sugarMvrName } from './defaults.js';
 import type {
 	DryRunEventSummary,
 	DryRunSummary,
-	JsonValue,
 	RawDryRunResult,
 	TransactionSummaryFormattingContext,
 } from './types.js';
