@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { SuiFrenImage } from '../../embed.js';
 import type { SuiFrenBattleSpriteProps } from '../../types/battle.type.js';
+import { SuiFrenImageView } from '../SuiFrenImageView.js';
 import { MinecraftHealthBar } from './MinecraftHealthBar.js';
 
 const HIT_FLASH_FILTER_ID_PREFIX = 'hit-flash-red';
@@ -11,6 +11,11 @@ const HIT_FLASH_DURATION_MS = 160;
 const DEFAULT_SPRITE_SIZE_PX = 220;
 const MIN_SPRITE_SIZE_PX = 120;
 const HEALTH_BAR_OFFSET_RATIO = 0.12;
+
+// The sprite takes no accessories, so it skips the renderers that bundle the artwork.
+function renderNoAccessory() {
+	return null;
+}
 
 export function SuiFrenBattleSprite({
 	attributes,
@@ -118,7 +123,8 @@ export function SuiFrenBattleSprite({
 				}}
 			>
 				<div style={{ width: '100%', height: '100%', ...resolvedImageStyle }}>
-					<SuiFrenImage
+					<SuiFrenImageView
+						accessoryRenderer={renderNoAccessory}
 						attributes={attributes}
 						shadow={shadow}
 						style={{ width: '100%', height: '100%' }}
