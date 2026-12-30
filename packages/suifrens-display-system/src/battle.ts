@@ -9,6 +9,7 @@ export type {
 	DuelDeathStep,
 	DuelFighterState,
 	DuelHealth,
+	DuelPhase,
 	DuelPoseStep,
 	DuelScript,
 	DuelSide,

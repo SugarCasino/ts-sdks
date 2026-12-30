@@ -3,7 +3,13 @@
 
 import { type AnimationPresetName, getPresetDurationMs } from '../../animation/presets/index.js';
 import type { PlaybackOptions } from '../../types/animation.type.js';
-import type { DuelHealth, DuelSide, DuelState, DuelStep } from '../../types/battle.type.js';
+import type {
+	DuelHealth,
+	DuelPhase,
+	DuelSide,
+	DuelState,
+	DuelStep,
+} from '../../types/battle.type.js';
 import { wait } from '../../utils/wait.js';
 
 export type PlayPresetOptions = {
@@ -13,9 +19,14 @@ export type PlayPresetOptions = {
 	holdOnComplete?: boolean | undefined;
 };
 
+export type SetPhaseOptions = {
+	phase: DuelPhase;
+	label?: string | undefined;
+};
+
 export type DuelScriptActions<TExpression extends string> = {
 	getState: () => DuelState<TExpression>;
-	setPhase: (phase: string) => void;
+	setPhase: (options: SetPhaseOptions) => void;
 	setExpression: (side: DuelSide, expression: TExpression) => void;
 	playPreset: (options: PlayPresetOptions) => void;
 	idle: (side: DuelSide) => void;
@@ -178,15 +189,13 @@ export async function runDuelScript<TExpression extends string>({
 			break;
 		}
 
-		const label = step.label ?? (step.type === 'wait' ? 'Wait' : step.type);
-
-		setPhase(label);
+		setPhase({ phase: step.type, label: step.label });
 
 		// oxlint-disable-next-line no-await-in-loop -- Play the script steps in order.
 		await playStep(step);
 	}
 
 	if (!signal.aborted) {
-		setPhase('Complete');
+		setPhase({ phase: 'complete' });
 	}
 }

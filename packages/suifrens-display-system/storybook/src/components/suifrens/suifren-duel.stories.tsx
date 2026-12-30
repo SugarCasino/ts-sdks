@@ -595,7 +595,7 @@ export const Duel = meta.story({
 			zIndex: rightDead ? 1 : DUEL_ACTIVE_FIGHTER_Z_INDEX,
 		} as const;
 
-		const phaseLabel = mode === 'roam' ? 'Roaming' : state.phase;
+		const phaseLabel = mode === 'roam' ? 'Roaming' : (state.label ?? state.phase);
 
 		const handleRestart = () => {
 			reset();
@@ -621,7 +621,7 @@ export const Duel = meta.story({
 					/>
 					<div className="text-sm text-slate-700 dark:text-slate-200">
 						<span className="font-semibold text-slate-900 dark:text-slate-100">Phase:</span>{' '}
-						{phaseLabel}
+						<span className="inline-block first-letter:uppercase">{phaseLabel}</span>
 					</div>
 				</div>
 
@@ -1057,13 +1057,13 @@ export const Ring = meta.story({
 					fightMetaRef.current.set(fight.id, fightMeta);
 				}
 
-				const duelHasStarted = duelState.running || duelState.phase !== 'Complete';
+				const duelHasStarted = duelState.running || duelState.phase !== 'complete';
 				if (duelHasStarted && !fightMeta.duelStarted) {
 					fightMeta.duelStarted = true;
 					fightMeta.startedAt = now;
 				}
 
-				const duelComplete = !duelState.running && duelState.phase === 'Complete';
+				const duelComplete = !duelState.running && duelState.phase === 'complete';
 				const fightDuration =
 					fightMeta.startedAt != null &&
 					fightMeta.startedAt !== 0 &&
