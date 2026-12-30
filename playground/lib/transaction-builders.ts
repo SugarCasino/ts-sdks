@@ -6,6 +6,7 @@ import type {
 	PvPAction,
 	PvPCoinflipForms,
 	PvPCoinflipLobbyGame,
+	PvPLobbyAction,
 	SharedFields,
 	StandardForms,
 	StandardGameId,
@@ -110,7 +111,7 @@ export function getReviewedLobbyStake(
 }
 
 export function buildPvPPreviewFallback(
-	action: 'join' | 'cancel',
+	action: PvPLobbyAction,
 	{
 		owner,
 		coinType,

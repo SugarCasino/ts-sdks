@@ -348,7 +348,7 @@ describe('play session tools', () => {
 
 		expect(structuredContent).toMatchObject({
 			playSession: {
-				status: 'open',
+				status: 'active',
 				owner,
 				sessionAddress: session,
 				gasBalanceDisplay: '0.09',
@@ -358,7 +358,7 @@ describe('play session tools', () => {
 				otherSessions: [
 					{
 						openingDigest: other.openingDigest,
-						status: 'open',
+						status: 'active',
 						allowances: [{ allowanceId: other.allowanceId }],
 					},
 				],
@@ -389,11 +389,11 @@ describe('play session tools', () => {
 		expect(revoke).toHaveBeenCalledExactlyOnceWith({ owner, allowances: [other] });
 	});
 
-	// Audit L4: a used-up session must not read as open. One coin left to stake keeps it open.
+	// Audit L4: a used-up session must not read as active. One coin left to stake keeps it active.
 	it.each([
 		['limit-reached', ['limit-reached', 'limit-reached']],
 		['paused', ['limit-reached', 'paused']],
-		['open', ['paused', 'limit-reached', 'active']],
+		['active', ['paused', 'limit-reached', 'active']],
 	] as const)('reports a session as %s', async (status, statuses) => {
 		const { sugar, bundle } = setup();
 		const session = (await createSigner()).toSuiAddress();

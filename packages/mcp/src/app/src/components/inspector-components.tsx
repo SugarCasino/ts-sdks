@@ -53,7 +53,7 @@ export function Header({
 					</div>
 				) : null}
 				<div className="border-primary/75 bg-primary text-primary-foreground w-max max-w-full rounded-full border px-3 py-1.5 text-xs leading-tight font-extrabold">
-					{status.toLowerCase()}
+					{status}
 				</div>
 			</div>
 		</header>

@@ -211,7 +211,7 @@ function parseExactBcs<T extends Input, Input>({
 }: {
 	schema: BcsType<T, Input>;
 	bytes: Uint8Array;
-	valueType: string;
+	valueType: GameDetailSchemaValueType | 'string';
 }): T {
 	const parsed = schema.parse(bytes);
 	const serialized = schema.serialize(parsed).toBytes();

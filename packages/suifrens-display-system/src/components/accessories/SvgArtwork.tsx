@@ -5,7 +5,11 @@ import { useMemo } from 'react';
 import { AnimatedAccessory } from '../../animation/AnimatedAccessory.js';
 import { ANIMATION_PART_ATTRIBUTE } from '../../constants/data-attributes.js';
 import { buildPlacementTransform } from '../../helpers/accessories/placement-transform.js';
-import type { AccessoryPlacement, AccessoryViewport } from '../../types/accessory.type.js';
+import type {
+	AccessoryPlacement,
+	AccessoryType,
+	AccessoryViewport,
+} from '../../types/accessory.type.js';
 import type { AnimationPart } from '../../types/animation.type.js';
 import { parseSvgRoot } from '../../utils/svg-root.js';
 
@@ -43,10 +47,10 @@ export function SvgArtwork({
 	viewport,
 	placement,
 	fallbackPart,
-	isHandheld,
+	type,
 }: ArtworkProps & {
 	fallbackPart?: AnimationPart | undefined;
-	isHandheld?: boolean | undefined;
+	type?: AccessoryType | undefined;
 }) {
 	// A named limb already carries its own pivot. Naming its wrapper as well
 	// makes SVG consumers apply the pose in the outer canvas coordinates.
@@ -55,7 +59,7 @@ export function SvgArtwork({
 			? undefined
 			: fallbackPart;
 	return (
-		<AnimatedAccessory key={source} fallbackPart={wrapperPart} isHandheld={isHandheld}>
+		<AnimatedAccessory key={source} fallbackPart={wrapperPart} type={type}>
 			<ArtworkElement source={source} viewport={viewport} placement={placement} />
 		</AnimatedAccessory>
 	);

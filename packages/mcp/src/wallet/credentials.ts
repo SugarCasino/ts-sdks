@@ -16,7 +16,7 @@ import {
 	writeWalletJson,
 } from './storage.js';
 
-type WalletType = 'wallet' | 'zklogin';
+export type WalletType = 'wallet' | 'zklogin';
 
 export type WalletProfile = {
 	address: string;

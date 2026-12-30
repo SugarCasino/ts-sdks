@@ -141,13 +141,13 @@ export const ThumbsUp = meta.story({
 	...WithShadow.input,
 	args: {
 		...WithShadow.input.args,
-		gesture: 'thumbs_up',
+		gesture: 'thumbsUp',
 	},
 });
 
 export const ThumbsDown = meta.story({
 	...WithShadow.input,
-	args: { ...WithShadow.input.args, gesture: 'thumbs_down' },
+	args: { ...WithShadow.input.args, gesture: 'thumbsDown' },
 });
 
 export const Point = meta.story({

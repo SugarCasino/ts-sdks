@@ -69,7 +69,7 @@ import {
 	sugarLogoutTool,
 	toolOutputSchema,
 } from '../tools/index.js';
-import { TOOL_NAMES } from '../tools/names.js';
+import { TOOL_NAMES, type ToolName } from '../tools/names.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import { SUGAR_MCP_DATA_DIRECTORY, SUGAR_MCP_DATA_DIRECTORY_LABEL } from '../wallet/storage.js';
 
@@ -84,7 +84,7 @@ type ToolErrorResult = {
 type ToolHandler<TInput> = Parameters<typeof withToolErrors<TInput>>[0];
 
 type ToolDefinition<TInput> = {
-	name: string;
+	name: ToolName;
 	title: string;
 	description: string;
 	inputSchema: z.ZodType<TInput>;

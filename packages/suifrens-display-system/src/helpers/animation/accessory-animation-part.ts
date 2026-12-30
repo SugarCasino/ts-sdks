@@ -1,10 +1,10 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AccessoryRendererProps } from '../../types/accessory.type.js';
+import type { AccessoryRendererProps, AccessoryType } from '../../types/accessory.type.js';
 import type { AnimationPart } from '../../types/animation.type.js';
 
-const TYPE_FALLBACK: Partial<Record<string, AnimationPart>> = {
+const TYPE_FALLBACK: Record<AccessoryType, AnimationPart> = {
 	head: 'head',
 	eyes: 'head',
 	body: 'body',

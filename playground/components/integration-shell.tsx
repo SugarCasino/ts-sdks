@@ -86,11 +86,13 @@ import {
 } from '@/lib/sugar-app';
 import type {
 	GameConfigOption,
+	Mode,
 	PvPAction,
 	PvPCoinflipForms,
 	PvPCoinflipLobbyGame,
 	PvPGameId,
 	PvPGameParametersSummary,
+	PvPLobbyAction,
 	StakeRangeSummary,
 	StandardForms,
 	StandardGameId,
@@ -133,8 +135,6 @@ const initialGameParametersState: GameParametersState<never, never> = {
 	error: null,
 	isLoading: false,
 };
-
-type Mode = 'standard' | 'pvp';
 
 type UiState = {
 	selectedCoin: SupportedCoinKey;
@@ -681,7 +681,7 @@ function IntegrationControls({
 	coinDecimals: Record<SupportedCoinKey, number>;
 	onLoadMoreLobbies: (() => void) | undefined;
 	onRefreshPvPLobbies: () => void;
-	onSelectPvPLobby: (action: 'join' | 'cancel', game: PvPCoinflipLobbyGame) => void;
+	onSelectPvPLobby: (action: PvPLobbyAction, game: PvPCoinflipLobbyGame) => void;
 	onStandardStakeBlur: (game: StandardGameId) => void;
 	onPvPCreateStakeBlur: () => void;
 	updateStandardForm: <K extends StandardGameId>(game: K, patch: Partial<StandardForms[K]>) => void;
@@ -1953,7 +1953,7 @@ function useIntegrationState({
 		});
 	}
 
-	function handleSelectPvPLobby(action: 'join' | 'cancel', game: PvPCoinflipLobbyGame) {
+	function handleSelectPvPLobby(action: PvPLobbyAction, game: PvPCoinflipLobbyGame) {
 		const matchingCoinKey = resolveCoinKeyForType(game.coin_type, coinTypes);
 		if (action === 'join') {
 			if (!matchingCoinKey) {

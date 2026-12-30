@@ -3,6 +3,7 @@
 
 import { Transaction } from '@mysten/sui/transactions';
 import { fromBase64, normalizeStructTag, normalizeSuiAddress } from '@mysten/sui/utils';
+import type { Game } from '@sugarcasino/sdk/games';
 import { DEFAULT_GAS_BUDGET_MIST } from '@sugarcasino/sdk/utils';
 import type { SugarClientBundle } from '../runtime/client.js';
 
@@ -55,7 +56,7 @@ export async function verifiedPlaySessionBytes({
 	encoded: string | undefined;
 	bundle: SugarClientBundle;
 	sender: string;
-	game: string;
+	game: Game;
 	gamePackageName: string;
 	coinType: string;
 }): Promise<Uint8Array> {

@@ -120,15 +120,10 @@ function describeOtherSessions({
 			const own = allowances.filter((allowance) => allowance.openingDigest === openingDigest);
 			return {
 				openingDigest,
-				status: describeStatus(own),
+				status: playSessionStatus(own),
 				allowances: own.map((allowance) => describeAllowance({ config, allowance })),
 			};
 		});
-}
-
-function describeStatus(allowances: ReadonlyArray<PlaySessionAllowance>) {
-	const status = playSessionStatus(allowances);
-	return status === 'active' ? 'open' : status;
 }
 
 export async function openPlaySessionTool(input: OpenPlaySessionInput): Promise<ToolTextResult> {
@@ -251,7 +246,7 @@ export async function getPlaySessionTool(input: ReadConfigInput): Promise<ToolTe
 		network: config.network,
 		config,
 		playSession: {
-			status: describeStatus(local.session.allowances),
+			status: playSessionStatus(local.session.allowances),
 			owner,
 			sessionAddress,
 			gasBalance: balance.balance,

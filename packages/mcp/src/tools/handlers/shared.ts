@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Transaction } from '@mysten/sui/transactions';
+import type { Game } from '@sugarcasino/sdk/games';
 import { optionalOptions } from '@sugarcasino/sdk/utils';
 import {
 	type BuilderMode,
@@ -64,7 +65,7 @@ export async function finishTransaction({
 	bundle: SugarClientBundle;
 	context: TransactionSummaryContext;
 	/** The game whose `play_with_session` the play session key signs. */
-	playSession?: { game: string; gamePackageName: string } | undefined;
+	playSession?: { game: Game; gamePackageName: string } | undefined;
 }): Promise<ToolTextResult> {
 	const built = await buildTransactionResult({
 		mode: mode === 'execute' ? 'build' : mode,

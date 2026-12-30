@@ -3,6 +3,8 @@
 
 import type { Game } from '@sugarcasino/sdk/games';
 
+export type ToolName = (typeof TOOL_NAMES)[keyof typeof TOOL_NAMES];
+
 export const TOOL_NAMES = {
 	openPlaySession: 'open_play_session',
 	getPlaySession: 'get_play_session',

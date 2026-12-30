@@ -1,9 +1,12 @@
 import type { SugarClient, SugarCoin } from '@sugarcasino/sdk';
 import type { CoinSide, PvPCoinflipAction, PvPGame, StandardGame } from '@sugarcasino/sdk/games';
+import type { parseSugarEvent } from '@sugarcasino/sdk/utils';
 
 export type StandardGameId = StandardGame;
 export type PvPGameId = PvPGame;
 export type PvPAction = PvPCoinflipAction;
+export type PvPLobbyAction = Exclude<PvPAction, 'create'>;
+export type Mode = 'standard' | 'pvp';
 export type SupportedCoinKey = SugarCoin;
 
 export type SharedFields = {
@@ -157,10 +160,12 @@ export type PvPCoinflipForms = {
 
 export type PvPCoinflipLobbyGame = Awaited<ReturnType<SugarClient['getPvPCoinflipGames']>>[number];
 
+export type SugarEventType = NonNullable<ReturnType<typeof parseSugarEvent>>['event']['type'];
+
 export type EventLogRow = {
 	id: string;
 	timestamp: string;
-	eventType: string;
+	eventType: SugarEventType;
 	digest: string;
 	gameId?: string | undefined;
 	actor?: string | undefined;

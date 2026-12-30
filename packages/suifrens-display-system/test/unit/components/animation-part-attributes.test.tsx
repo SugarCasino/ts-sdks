@@ -140,7 +140,7 @@ describe('animation part attributes', () => {
 
 	it.each(
 		BODIES.flatMap(([species, attributes]) =>
-			(['point', 'thumbs_up', 'thumbs_down'] as const).map(
+			(['point', 'thumbsUp', 'thumbsDown'] as const).map(
 				(gesture) => [species, gesture, attributes] as const,
 			),
 		),

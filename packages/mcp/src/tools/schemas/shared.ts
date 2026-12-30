@@ -3,7 +3,10 @@
 
 import { isValidSuiObjectId } from '@mysten/sui/utils';
 import { z } from 'zod/v4';
+import type { BuilderMode } from '../../runtime/types.js';
 import { CURRENCY_AMOUNT_PATTERN } from '../../utils/index.js';
+
+export type ExecutionWallet = z.infer<typeof standardGameExecutionWalletSchema>;
 
 export const BUILDER_MODES = ['build', 'dry-run', 'read-only', 'execute'] as const;
 
@@ -63,7 +66,7 @@ export function requireTransactionFields({
 	context,
 	fields,
 }: {
-	input: { mode?: string | undefined; executionWallet?: string | undefined } & Record<
+	input: { mode?: BuilderMode | undefined; executionWallet?: ExecutionWallet | undefined } & Record<
 		string,
 		unknown
 	>;
