@@ -1,6 +1,6 @@
-// Original character renderer by Mysten Labs. Sugar adapted it and added gesture support.
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
+// Original character renderer by Mysten Labs. Sugar adapted it and added gesture support.
 
 import { useMemo } from 'react';
 import { AnimationProvider } from '../animation/AnimationContext.js';
