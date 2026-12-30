@@ -3,7 +3,8 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import type { AnimationPresetName } from '../animation/presets/index.js';
-import type { AnimationConfig, PlaybackOptions } from './animation.type.js';
+import type { AnimationConfig } from './animation-config.type.js';
+import type { PlaybackOptions } from './animation.type.js';
 import type { SuiFrenAttributes } from './suifren.type.js';
 
 export type MinecraftHealthBarProps = {

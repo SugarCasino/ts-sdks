@@ -4,10 +4,11 @@
 
 import type { JSX } from 'react';
 import type { ACCESSORY_TYPES } from '../constants/accessory-types.js';
+import type { SOCCER_TEAM_KITS } from '../constants/soccer-team-kit.js';
 import type { AnimationPart, LegPart } from './animation.type.js';
+import type { SuiFrenSpecies } from './appearance.type.js';
 import type { RunnerKitOptions } from './runner-kit.type.js';
-import type { SoccerTeamCountryCode, SoccerTeamKit, SoccerTeamSide } from './soccer-kit.type.js';
-import type { SuiFrenSpecies } from './suifren.type.js';
+import type { SoccerTeamKit, SoccerTeamSide } from './soccer-kit.type.js';
 
 export type AccessoryType = (typeof ACCESSORY_TYPES)[number];
 
@@ -21,6 +22,8 @@ export type AccessoryPlacement = {
 	originX?: number;
 	originY?: number;
 };
+
+export type SoccerTeamCountryCode = keyof typeof SOCCER_TEAM_KITS;
 
 export type AccessoryKit =
 	| ({ type: 'runner' } & RunnerKitOptions)

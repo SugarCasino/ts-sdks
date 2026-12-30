@@ -9,7 +9,7 @@ import {
 	runDuelScript,
 	type SetPhaseOptions,
 } from '../helpers/battle/duel-script.js';
-import type { AnimationConfig } from '../types/animation.type.js';
+import type { AnimationConfig } from '../types/animation-config.type.js';
 import type {
 	DuelHealth,
 	DuelSide,

@@ -5,7 +5,6 @@ import type { ClientWithCoreApi } from '@mysten/sui/client';
 import type { Transaction } from '@mysten/sui/transactions';
 import type { BetMetadataInput } from './bet-metadata.type.js';
 import type { CoinSide, Game, PvPCoinflipAction } from './game.type.js';
-import type { PlaySessionBetOptions } from './play-session.type.js';
 import type { SugarConfig } from './sugar-config.type.js';
 
 export type WithPartner<T> = T & {
@@ -55,6 +54,25 @@ export type StakeTransactionOptions = {
 	stake: number | bigint;
 	cashStake?: number | bigint | undefined;
 	betCount?: number | bigint | undefined;
+};
+
+/** A play session allowance and the coin type it stakes. */
+export type PlaySessionCoinAllowance = WithCoinType<{ allowanceId: string }>;
+
+/** The session that signs a standard game bet instead of the player's wallet. */
+export type PlaySessionBetOptions = {
+	/**
+	 * Address of the session key, the transaction sender. `owner` stays the player who funds the bet
+	 * and receives its payout.
+	 */
+	address: string;
+	/** The session's frozen `SessionTerms` object. */
+	termsId: string;
+	/**
+	 * The session's allowances, as `getPlaySession` returns them. The bet spends the one of its coin
+	 * type.
+	 */
+	allowances: Array<PlaySessionCoinAllowance>;
 };
 
 export type SharedBetTransactionOptions = BaseTransactionOptions &

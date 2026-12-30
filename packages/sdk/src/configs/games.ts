@@ -16,8 +16,7 @@ import { Parameters as RangeParameters, RangeSettingsKey } from '../contracts/ra
 import { Parameters as SoccerParameters, SoccerSettingsKey } from '../contracts/soccer/soccer.js';
 import type { MoveStruct } from '../contracts/utils/index.js';
 import { Parameters as WheelParameters, WheelSettingsKey } from '../contracts/wheel/wheel.js';
-import type { GameDetailsSchema } from '../types/game-details.type.js';
-import type { Game } from '../types/game.type.js';
+import type { Game, GameDetailsSchema } from '../types/game.type.js';
 import type { SugarPackage } from '../types/sugar-config.type.js';
 
 /** Per-game settings key and `Parameters<T>` struct stored under SweetHouse. */

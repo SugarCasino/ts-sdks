@@ -11,8 +11,8 @@ export {
 	getPresetDurationMs,
 	getPresetSequence,
 } from './presets/index.js';
+export type { AnimationConfig } from '../types/animation-config.type.js';
 export type {
-	AnimationConfig,
 	AnimationDirection,
 	AnimationKeyframe,
 	AnimationPart,

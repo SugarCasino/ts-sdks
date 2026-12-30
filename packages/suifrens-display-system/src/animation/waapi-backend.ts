@@ -12,12 +12,8 @@ import {
 	interpolatePose,
 	sampleAnimationSequence,
 } from '../helpers/animation/pose-interpolation.js';
-import type {
-	AnimationConfig,
-	AnimationPart,
-	AnimationSequence,
-	AnimationTarget,
-} from '../types/animation.type.js';
+import type { AnimationConfig } from '../types/animation-config.type.js';
+import type { AnimationPart, AnimationSequence, AnimationTarget } from '../types/animation.type.js';
 import { clamp } from '../utils/clamp.js';
 import { matrixToAnimationTransform, parseMatrix } from '../utils/matrix.js';
 import type { AnimationStore } from './animation-store.js';

@@ -2,26 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { BetMetadataInput } from './bet-metadata.type.js';
-import type { TransactionSenderOptions, WithCoinType } from './transaction-options.type.js';
-
-/** A play session allowance and the coin type it stakes. */
-export type PlaySessionCoinAllowance = WithCoinType<{ allowanceId: string }>;
-
-/** The session that signs a standard game bet instead of the player's wallet. */
-export type PlaySessionBetOptions = {
-	/**
-	 * Address of the session key, the transaction sender. `owner` stays the player who funds the bet
-	 * and receives its payout.
-	 */
-	address: string;
-	/** The session's frozen `SessionTerms` object. */
-	termsId: string;
-	/**
-	 * The session's allowances, as `getPlaySession` returns them. The bet spends the one of its coin
-	 * type.
-	 */
-	allowances: Array<PlaySessionCoinAllowance>;
-};
+import type {
+	PlaySessionCoinAllowance,
+	TransactionSenderOptions,
+	WithCoinType,
+} from './transaction-options.type.js';
 
 /** A coin the session may stake. */
 export type PlaySessionCoinOptions = WithCoinType<{

@@ -10,7 +10,7 @@ import {
 import { SuiFrenImage as EmbeddedSuiFrenImage } from '../../../../src/embed.js';
 import { ACCESSORIES } from '../../../../src/helpers/accessories/accessory-catalogue.js';
 import { SuiFrenImage } from '../../../../src/index.js';
-import type { AnimationConfig } from '../../../../src/types/animation.type.js';
+import type { AnimationConfig } from '../../../../src/types/animation-config.type.js';
 import { parseMatrix } from '../../../../src/utils/matrix.js';
 
 const shark = {

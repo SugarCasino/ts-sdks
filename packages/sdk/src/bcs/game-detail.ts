@@ -4,7 +4,7 @@
 import type { BcsType } from '@mysten/bcs';
 import { bcs } from '@mysten/sui/bcs';
 import { Float } from '../contracts/core/float.js';
-import type { GameDetailValueType } from '../types/game-details.type.js';
+import type { GameDetailValueType } from '../types/game.type.js';
 
 /** BCS decoders for each `BetResultEvent` game detail value type. */
 export const GAME_DETAIL_BCS = {

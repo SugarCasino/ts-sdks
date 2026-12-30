@@ -3,8 +3,8 @@
 
 import { normalizePlayback } from '../helpers/animation/normalize-playback.js';
 import { interpolatePartPose } from '../helpers/animation/pose-interpolation.js';
+import type { AnimationConfig } from '../types/animation-config.type.js';
 import type {
-	AnimationConfig,
 	AnimationPart,
 	AnimationSequence,
 	PartPose,

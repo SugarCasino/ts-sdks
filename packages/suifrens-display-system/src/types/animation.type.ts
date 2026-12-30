@@ -1,8 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AnimationPresetName } from '../animation/presets/index.js';
-
 export type AnimationRegistration = {
 	element: SVGGraphicsElement;
 	baseTransform: string | undefined;
@@ -75,30 +73,6 @@ export type PlaybackSign = 1 | -1;
 export type SequenceBoundary = 'start' | 'end';
 
 export type PlayState = 'idle' | 'running' | 'paused';
-
-type AnimationBaseConfig = {
-	playback?: PlaybackOptions;
-	playState?: PlayState;
-	direction?: AnimationDirection;
-	/** Changing the trigger value restarts the animation timeline. */
-	trigger?: string | number;
-	/** Defines the resting start position when resetting or restarting. */
-	startAt?: SequenceBoundary;
-	/** Keeps the final pose instead of clearing once iterations end. */
-	holdOnComplete?: boolean;
-	/** Time in ms to blend from the previous pose into this animation. Use 0 to disable blending. */
-	transitionMs?: number;
-};
-
-export type AnimationConfig =
-	| (AnimationBaseConfig & {
-			sequence: AnimationSequence;
-			preset?: never;
-	  })
-	| (AnimationBaseConfig & {
-			preset: AnimationPresetName;
-			sequence?: never;
-	  });
 
 export type AnimationTarget = Pick<
 	AnimationRegistration,

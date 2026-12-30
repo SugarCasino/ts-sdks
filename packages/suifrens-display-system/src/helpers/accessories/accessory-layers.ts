@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { AccessorySlots, SuiFrenAccessory } from '../../types/accessory.type.js';
-import type { AnimationConfig } from '../../types/animation.type.js';
+import type { AnimationConfig } from '../../types/animation-config.type.js';
 
 // Outfits whose cuff reaches past the wrist and would cover a gesturing hand.
 const LONG_CUFF_OUTFITS = new Set(['wizard robe']);
