@@ -126,4 +126,5 @@ pnpm --filter @sugarcasino/suifrens-storybook test:coverage
 
 ## Release approval
 
-- Before committing, pushing or opening a PR, present the package contents, check results and relevant renders for explicit owner approval of the current revision and scope.
+- When a change affects rendering, such as a new accessory, get explicit owner approval of the current revision and scope before committing, pushing or opening a PR. Present the relevant renders and check results.
+- Changes that leave rendering unchanged, such as tests, imports or types, need no manual approval from the owner or the team.
