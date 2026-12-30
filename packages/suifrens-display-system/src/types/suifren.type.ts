@@ -4,12 +4,10 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import type { AccessorySlots, SuiFrenAccessory } from './accessory.type.js';
-import type { AnimationConfig } from './animation.type.js';
+import type { AnimationConfig } from './animation-config.type.js';
 import type { BullsharkAttributes } from './bullshark.type.js';
 import type { CapyAttributes } from './capy.type.js';
 import type { SuiFrenGestureProps } from './gesture.type.js';
-
-export type SuiFrenSpecies = 'capy' | 'bullshark';
 
 export type SuiFrenRenderSize =
 	| number

@@ -10,7 +10,8 @@ import { AnimationProvider } from '../../../src/animation/AnimationContext.js';
 import { getCorePresetSequence } from '../../../src/animation/presets/core-lookup.js';
 import * as deferredPresets from '../../../src/animation/presets/resolver.js';
 import * as waapi from '../../../src/animation/waapi-backend.js';
-import type { AnimationConfig, AnimationSequence } from '../../../src/types/animation.type.js';
+import type { AnimationConfig } from '../../../src/types/animation-config.type.js';
+import type { AnimationSequence } from '../../../src/types/animation.type.js';
 import { parseMatrix } from '../../../src/utils/matrix.js';
 import { createTestRoot } from '../../helpers/react-dom.js';
 

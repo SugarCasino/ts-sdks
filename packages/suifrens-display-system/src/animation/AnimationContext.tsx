@@ -15,7 +15,8 @@ import {
 	observePlaybackVisibility,
 	reducedMotionQuery,
 } from '../helpers/animation/playback-visibility.js';
-import type { AnimationConfig, AnimationShadow } from '../types/animation.type.js';
+import type { AnimationConfig } from '../types/animation-config.type.js';
+import type { AnimationShadow } from '../types/animation.type.js';
 import { nowMs } from '../utils/now.js';
 import { AnimationController } from './animation-controller.js';
 import { AnimationStore } from './animation-store.js';

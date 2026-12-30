@@ -4,11 +4,8 @@
 import { HEX_COLOR_PATTERN, TEAM_CODE_PATTERN } from '../../constants/patterns.js';
 import { SOCCER_TEAM_KITS } from '../../constants/soccer-team-kit.js';
 import { SOCCER_TEAM_PATTERNS, SOCCER_TEAM_SIDES } from '../../constants/soccer-team-options.js';
-import type {
-	SoccerTeamCountryCode,
-	SoccerTeamKit,
-	SoccerTeamSide,
-} from '../../types/soccer-kit.type.js';
+import type { SoccerTeamCountryCode } from '../../types/soccer-country.type.js';
+import type { SoccerTeamKit, SoccerTeamSide } from '../../types/soccer-kit.type.js';
 
 type SoccerTeamSelection = { team?: unknown; side?: unknown };
 

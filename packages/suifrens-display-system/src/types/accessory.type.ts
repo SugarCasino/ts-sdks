@@ -6,8 +6,9 @@ import type { JSX } from 'react';
 import type { ACCESSORY_TYPES } from '../constants/accessory-types.js';
 import type { AnimationPart, LegPart } from './animation.type.js';
 import type { RunnerKitOptions } from './runner-kit.type.js';
-import type { SoccerTeamCountryCode, SoccerTeamKit, SoccerTeamSide } from './soccer-kit.type.js';
-import type { SuiFrenSpecies } from './suifren.type.js';
+import type { SoccerTeamCountryCode } from './soccer-country.type.js';
+import type { SoccerTeamKit, SoccerTeamSide } from './soccer-kit.type.js';
+import type { SuiFrenSpecies } from './species.type.js';
 
 export type AccessoryType = (typeof ACCESSORY_TYPES)[number];
 
