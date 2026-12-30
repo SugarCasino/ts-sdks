@@ -42,9 +42,9 @@ describe.each([
 	});
 
 	it('points the thumb below the palm in the thumbs-down pose', () => {
-		const markup = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_down" />);
+		const markup = renderToStaticMarkup(<Image attributes={capy} gesture="thumbsDown" />);
 		const transform = markup.match(
-			new RegExp(`${GESTURE_ATTRIBUTE}="thumbs_down"[^>]*><g transform="([^"]+)"`, 'u'),
+			new RegExp(`${GESTURE_ATTRIBUTE}="thumbsDown"[^>]*><g transform="([^"]+)"`, 'u'),
 		);
 		const matrix = parseMatrix(transform?.[1]);
 		expect(matrix).not.toBeNull();
@@ -53,10 +53,10 @@ describe.each([
 	});
 	it('uses one foreground posed hand and leaves the resting pose unchanged by default', () => {
 		const resting = renderToStaticMarkup(<Image attributes={capy} />);
-		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
+		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbsUp" />);
 		expect(resting).not.toContain(GESTURE_ATTRIBUTE);
 		expect(resting).toContain(restingArm);
-		expect(raised.match(new RegExp(`${GESTURE_ATTRIBUTE}="thumbs_up"`, 'gu'))).toHaveLength(1);
+		expect(raised.match(new RegExp(`${GESTURE_ATTRIBUTE}="thumbsUp"`, 'gu'))).toHaveLength(1);
 		expect(raised).not.toContain(restingArm);
 		expect(raised).toContain('viewBox="0 -200 3000 3000"');
 		expect(raised.indexOf(GESTURE_ATTRIBUTE)).toBeGreaterThan(
@@ -64,9 +64,9 @@ describe.each([
 		);
 	});
 	it('keeps the thumb up and the wrist toward the belly with the small down-left offset', () => {
-		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
+		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbsUp" />);
 		const transform = raised.match(
-			new RegExp(String.raw`${GESTURE_ATTRIBUTE}="thumbs_up"[\s\S]*?<g transform="([^"]+)"`, 'u'),
+			new RegExp(String.raw`${GESTURE_ATTRIBUTE}="thumbsUp"[\s\S]*?<g transform="([^"]+)"`, 'u'),
 		);
 		expect(transform).not.toBeNull();
 		const matrix = parseMatrix(transform![1])!;
@@ -85,7 +85,7 @@ describe.each([
 		expect(shoulder.x).toBeCloseTo(nativeShoulder.x - 35, 2);
 		expect(shoulder.y).toBeCloseTo(nativeShoulder.y + 35, 2);
 	});
-	it.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
+	it.each(['thumbsUp', 'thumbsDown', 'point'] as const)(
 		'extends the hand past the wizard robe cuff for %s, but not past a cardigan',
 		(gesture) => {
 			const hand = (name?: string) => {
@@ -106,13 +106,13 @@ describe.each([
 		},
 	);
 	it('uses one continuous outline without an added thumb ellipse or a clipped wrist splice', () => {
-		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbs_up" />);
-		const gesture = raised.slice(raised.indexOf(`${GESTURE_ATTRIBUTE}="thumbs_up"`));
+		const raised = renderToStaticMarkup(<Image attributes={capy} gesture="thumbsUp" />);
+		const gesture = raised.slice(raised.indexOf(`${GESTURE_ATTRIBUTE}="thumbsUp"`));
 		expect(gesture).not.toContain('<ellipse');
 		expect(gesture).not.toContain('<clipPath');
 		expect(gesture.match(/stroke="#000"/gu)).toHaveLength(1);
 	});
-	it.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
+	it.each(['thumbsUp', 'thumbsDown', 'point'] as const)(
 		'does not change a head portrait with %s',
 		(gesture) => {
 			expect(
@@ -120,7 +120,7 @@ describe.each([
 			).toBe(renderToStaticMarkup(<Image attributes={capy} detail="head" />));
 		},
 	);
-	it.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
+	it.each(['thumbsUp', 'thumbsDown', 'point'] as const)(
 		'preserves the grip when holding an object with %s',
 		(gesture) => {
 			const object = ACCESSORIES.find((accessory) => accessory.name === 'microphone')!;

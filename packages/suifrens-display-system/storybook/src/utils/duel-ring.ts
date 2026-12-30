@@ -5,20 +5,19 @@ import { type AnimationConfig, clamp } from '@sugarcasino/suifrens-display-syste
 import type {
 	BullsharkAttributes,
 	CapyAttributes,
+	SuiFrenSpecies,
 } from '@sugarcasino/suifrens-display-system/attributes';
 import type { DuelScript, DuelSide } from '@sugarcasino/suifrens-display-system/battle';
 import type { SuiFrenExpression } from '@sugarcasino/suifrens-display-system/expressions';
 
 export type WanderPreset = 'walk' | 'run' | 'sprint';
 
-type FighterKind = 'bullshark' | 'capy';
-
 type FighterStatus = 'roam' | 'fight' | 'dead' | 'victory';
 
 export type FighterSeed = {
 	id: string;
 	label: string;
-	kind: FighterKind;
+	kind: SuiFrenSpecies;
 	attributes: BullsharkAttributes | CapyAttributes;
 	power: number;
 };
@@ -31,7 +30,7 @@ export type FighterState = FighterSeed & {
 	velocity: { x: number; y: number };
 	nextShiftAt: number;
 	wanderPreset: WanderPreset;
-	facing: 'left' | 'right';
+	facing: DuelSide;
 	animationOverride?: AnimationConfig | null | undefined;
 	expressionOverride?: SuiFrenExpression | undefined;
 };

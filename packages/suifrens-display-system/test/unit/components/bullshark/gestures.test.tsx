@@ -40,9 +40,9 @@ describe.each([
 	});
 
 	it('points the thumb below the palm in the thumbs-down pose', () => {
-		const markup = renderToStaticMarkup(<Image attributes={shark} gesture="thumbs_down" />);
+		const markup = renderToStaticMarkup(<Image attributes={shark} gesture="thumbsDown" />);
 		const transform = markup.match(
-			new RegExp(`${GESTURE_ATTRIBUTE}="thumbs_down"[^>]*><g transform="([^"]+)"`, 'u'),
+			new RegExp(`${GESTURE_ATTRIBUTE}="thumbsDown"[^>]*><g transform="([^"]+)"`, 'u'),
 		);
 		const matrix = parseMatrix(transform?.[1]);
 		expect(matrix).not.toBeNull();
@@ -51,11 +51,11 @@ describe.each([
 	});
 	it('replaces the resting arm with one foreground thumbs-up in the shark color', () => {
 		const resting = renderToStaticMarkup(<Image attributes={shark} />);
-		const raised = renderToStaticMarkup(<Image attributes={shark} gesture="thumbs_up" />);
+		const raised = renderToStaticMarkup(<Image attributes={shark} gesture="thumbsUp" />);
 		expect(resting).not.toContain(GESTURE_ATTRIBUTE);
 		expect(resting).toContain('1002.9,1719.3');
 		expect(raised).not.toContain('1002.9,1719.3');
-		expect(raised.match(new RegExp(`${GESTURE_ATTRIBUTE}="thumbs_up"`, 'gu'))).toHaveLength(1);
+		expect(raised.match(new RegExp(`${GESTURE_ATTRIBUTE}="thumbsUp"`, 'gu'))).toHaveLength(1);
 		const gesture = raised.slice(raised.indexOf(GESTURE_ATTRIBUTE));
 		expect(gesture).toContain('fill="#6fbbee"');
 		expect(gesture).not.toContain('#4e4943');
@@ -64,7 +64,7 @@ describe.each([
 		);
 	});
 
-	it.each(['thumbs_up', 'thumbs_down', 'point'] as const)(
+	it.each(['thumbsUp', 'thumbsDown', 'point'] as const)(
 		'leaves head portraits unchanged with %s',
 		(gesture) => {
 			expect(
@@ -77,7 +77,7 @@ describe.each([
 		'preserves the native grip for $name',
 		(object) => {
 			const props = { attributes: shark, accessories: [object] };
-			expect(renderToStaticMarkup(<Image {...props} gesture="thumbs_up" />)).toBe(
+			expect(renderToStaticMarkup(<Image {...props} gesture="thumbsUp" />)).toBe(
 				renderToStaticMarkup(<Image {...props} />),
 			);
 		},
@@ -96,7 +96,7 @@ describe.each([
 				},
 			};
 			const props = { attributes: shark, accessories: [object], animation };
-			expect(renderToStaticMarkup(<Image {...props} gesture="thumbs_up" />)).toBe(
+			expect(renderToStaticMarkup(<Image {...props} gesture="thumbsUp" />)).toBe(
 				renderToStaticMarkup(<Image {...props} />),
 			);
 		},

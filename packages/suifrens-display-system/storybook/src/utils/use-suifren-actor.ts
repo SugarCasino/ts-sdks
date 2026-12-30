@@ -8,10 +8,9 @@ import {
 	normalizePlayback,
 	type PlaybackOptions,
 } from '@sugarcasino/suifrens-display-system/animation';
+import type { DuelSide } from '@sugarcasino/suifrens-display-system/battle';
 
 export type LocomotionState = 'idle' | 'walk' | 'run' | 'jump' | 'crouch' | 'crouchWalk';
-
-export type FacingDirection = 'left' | 'right';
 
 type ControlState = {
 	x: number;
@@ -24,7 +23,7 @@ type ControlState = {
 export type SuiFrenActorPose = {
 	position: { x: number; y: number };
 	elevation: number;
-	facing: FacingDirection;
+	facing: DuelSide;
 };
 
 export type SuiFrenActorOptions<TExpression extends string = string> = {
@@ -55,7 +54,7 @@ type PresetAnimation = Extract<AnimationConfig, { preset: string }>;
 export type SuiFrenActorSnapshot<TExpression extends string = string> = {
 	position: { x: number; y: number };
 	elevation: number;
-	facing: FacingDirection;
+	facing: DuelSide;
 	locomotion: LocomotionState;
 	animation: PresetAnimation & { trigger: number };
 	expression: TExpression;
@@ -323,7 +322,7 @@ export function useSuiFrenActor<TExpression extends string = string>(
 				}
 			}
 
-			const facing: FacingDirection =
+			const facing: DuelSide =
 				normalizedX < -FACING_INPUT_THRESHOLD
 					? 'left'
 					: normalizedX > FACING_INPUT_THRESHOLD

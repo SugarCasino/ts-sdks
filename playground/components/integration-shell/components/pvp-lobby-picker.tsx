@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { compactAddress, formatAtomicAmount } from '@/lib/sugar-app';
-import type { PvPCoinflipLobbyGame, SupportedCoinKey } from '@/lib/sugar-types';
+import type { PvPCoinflipLobbyGame, PvPLobbyAction, SupportedCoinKey } from '@/lib/sugar-types';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -21,7 +21,7 @@ type Props = {
 	error: string | null;
 	emptyMessage: string;
 	coinTypes: Record<SupportedCoinKey, string>;
-	action: 'join' | 'cancel';
+	action: PvPLobbyAction;
 	coinDecimals: Record<SupportedCoinKey, number>;
 	onRefresh: () => void;
 	onLoadMore: (() => void) | undefined;

@@ -63,7 +63,13 @@ async function sessionBet({
 
 describe('play session signing policy', () => {
 	it('accepts only the session stake followed by the game play_with_session', async () => {
-		const policy = { bundle, sender, game: 'coinflip', gamePackageName: gamePackage, coinType };
+		const policy: Omit<Parameters<typeof verifiedPlaySessionBytes>[0], 'encoded'> = {
+			bundle,
+			sender,
+			game: 'coinflip',
+			gamePackageName: gamePackage,
+			coinType,
+		};
 		const verify = (encoded: string, changes: Partial<typeof policy> = {}) =>
 			verifiedPlaySessionBytes({ ...policy, ...changes, encoded });
 		const bet = await sessionBet();

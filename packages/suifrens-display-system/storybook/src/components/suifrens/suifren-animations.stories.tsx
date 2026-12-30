@@ -11,7 +11,7 @@ import { CataloguePreview } from './CataloguePreview.js';
 
 const microphoneAccessory = findAccessory('microphone');
 
-function getPreviewAccessories(presetName: string) {
+function getPreviewAccessories(presetName: AnimationPresetName) {
 	return presetName === 'talkMicrophone' && microphoneAccessory ? [microphoneAccessory] : [];
 }
 

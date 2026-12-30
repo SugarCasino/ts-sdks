@@ -3,7 +3,7 @@
 import { CoinIcon } from '@/components/coins';
 import { FieldCode, FieldDescription } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
-import type { PvPAction, SupportedCoinKey } from '@/lib/sugar-types';
+import type { Mode, PvPAction, SupportedCoinKey } from '@/lib/sugar-types';
 
 export function StakeDescription({
 	stakeRange,
@@ -69,7 +69,7 @@ export function PvPStakeDescription({
 	error,
 	effectiveSelectedCoin,
 }: {
-	mode: 'standard' | 'pvp';
+	mode: Mode;
 	pvpAction: PvPAction;
 	stakeRange: { min: string; max: string } | null | undefined;
 	isLoading: boolean;

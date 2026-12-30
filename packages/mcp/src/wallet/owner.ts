@@ -3,6 +3,7 @@
 
 import { resolveOwnerAddress, type SugarClientBundle } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
+import type { ExecutionWallet } from '../tools/schemas/shared.js';
 import { requireString } from '../utils/validation.js';
 import { loadCredentials } from './credentials.js';
 import { resolvePlaySessionOwner } from './play-session.js';
@@ -12,7 +13,7 @@ export async function resolveTransactionOwner({
 	input,
 	bundle,
 }: {
-	input: { owner?: string | undefined; executionWallet?: string | undefined };
+	input: { owner?: string | undefined; executionWallet?: ExecutionWallet | undefined };
 	bundle: SugarClientBundle;
 }): Promise<string> {
 	return input.executionWallet === 'play-session'

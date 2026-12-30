@@ -489,7 +489,7 @@ export const STATIC_ACCESSORIES: Array<AccessoryMetadata> = [
 	},
 	{
 		type: 'feet',
-		category: 'feet',
+		category: 'shoes',
 		renderOptions: {},
 		name: 'blue slip ons',
 		price: 2000000000,
@@ -499,7 +499,7 @@ export const STATIC_ACCESSORIES: Array<AccessoryMetadata> = [
 	},
 	{
 		type: 'feet',
-		category: 'feet',
+		category: 'shoes',
 		renderOptions: {},
 		name: 'boots',
 		price: 2000000000,
@@ -509,7 +509,7 @@ export const STATIC_ACCESSORIES: Array<AccessoryMetadata> = [
 	},
 	{
 		type: 'feet',
-		category: 'feet',
+		category: 'shoes',
 		renderOptions: {},
 		name: 'casual shoes',
 		price: 2000000000,
@@ -519,7 +519,7 @@ export const STATIC_ACCESSORIES: Array<AccessoryMetadata> = [
 	},
 	{
 		type: 'feet',
-		category: 'feet',
+		category: 'shoes',
 		renderOptions: {},
 		name: 'dress shoes',
 		price: 2000000000,
@@ -529,7 +529,7 @@ export const STATIC_ACCESSORIES: Array<AccessoryMetadata> = [
 	},
 	{
 		type: 'feet',
-		category: 'feet',
+		category: 'shoes',
 		renderOptions: {},
 		name: 'pink slip ons',
 		price: 2000000000,
@@ -539,7 +539,7 @@ export const STATIC_ACCESSORIES: Array<AccessoryMetadata> = [
 	},
 	{
 		type: 'feet',
-		category: 'feet',
+		category: 'shoes',
 		renderOptions: {},
 		name: 'sneakers',
 		price: 2000000000,

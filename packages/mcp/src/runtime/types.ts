@@ -4,8 +4,11 @@
 import type { SuiClientTypes } from '@mysten/sui/client';
 import type { sugar, SugarClient, SugarNetwork } from '@sugarcasino/sdk';
 import type { Game, PvPCoinflipAction } from '@sugarcasino/sdk/games';
+import type { parseSugarEvent } from '@sugarcasino/sdk/utils';
 import type { BUILDER_MODES } from '../tools/schemas/shared.js';
 import type { FormattedAmount } from '../utils/index.js';
+import type { WalletType } from '../wallet/credentials.js';
+import type { ExecutionStatus } from '../wallet/execution-bridge.js';
 
 export type SugarConfig = ReturnType<SugarClient['getConfig']>;
 export type SugarConfigOverrides = NonNullable<Parameters<typeof sugar>[0]>['config'];
@@ -92,7 +95,7 @@ export type TransactionSummary = {
 export type DryRunEventSummary = {
 	type: string;
 	game?: Game | undefined;
-	event?: string | undefined;
+	event?: NonNullable<ReturnType<typeof parseSugarEvent>>['event']['type'] | undefined;
 	fields: Record<string, JsonValue>;
 };
 
@@ -233,13 +236,18 @@ export type NftV1MintReadOnlyPlan = {
 	};
 };
 
+export type SweetHouseAction =
+	| 'deposit'
+	| 'redeem-request'
+	| 'claim-own-redeem-request-after-delay';
+
 export type SweetHouseReadOnlyPlan = {
 	mode: 'read-only';
 	network: SugarNetwork;
 	config: McpConfig;
 	plan: ReadOnlyPlan['plan'];
 	sweethouse: {
-		action: string;
+		action: SweetHouseAction;
 		coinType: string;
 		packageId: string;
 		sweetHouseId: string;
@@ -286,13 +294,7 @@ export type ExecutionRequestResult = {
 export type ExecutionStatusResult = {
 	network: SugarNetwork;
 	config: McpConfig;
-	execution: {
-		requestId: string;
-		network: SugarNetwork;
-		status: 'pending' | 'unconfirmed' | 'approved' | 'rejected' | 'failed' | 'expired';
-		digest?: string | undefined;
-		error?: string | undefined;
-	};
+	execution: ExecutionStatus;
 };
 
 export type ConnectionResult = {
@@ -301,7 +303,7 @@ export type ConnectionResult = {
 	connection: {
 		connected: boolean;
 		address?: string | undefined;
-		walletType?: string | undefined;
+		walletType?: WalletType | undefined;
 		loginUrl?: string | undefined;
 		command?: string | undefined;
 		pid?: number | undefined;

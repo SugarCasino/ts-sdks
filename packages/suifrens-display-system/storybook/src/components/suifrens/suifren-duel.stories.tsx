@@ -47,7 +47,7 @@ import { useElementWidth } from '../../utils/use-element-width.js';
 
 type MotionMode = 'roam' | 'fight';
 
-type WanderMotion = { preset: WanderPreset; facing: 'left' | 'right' };
+type WanderMotion = { preset: WanderPreset; facing: DuelSide };
 
 type ActiveFight = {
 	id: number;
@@ -357,7 +357,7 @@ export const Duel = meta.story({
 			left: 0,
 			right: 0,
 		});
-		const [wanderMotion, setWanderMotion] = useState<Record<'left' | 'right', WanderMotion>>({
+		const [wanderMotion, setWanderMotion] = useState<Record<DuelSide, WanderMotion>>({
 			left: { preset: 'walk', facing: 'right' },
 			right: { preset: 'walk', facing: 'left' },
 		});
@@ -376,23 +376,20 @@ export const Duel = meta.story({
 
 		const [stageRef, stageWidth] = useElementWidth<HTMLDivElement>();
 
-		const setWanderVelocity = useCallback(
-			(side: 'left' | 'right', velocity: number, now: number) => {
-				velocityRef.current[side] = velocity;
-				nextShiftRef.current[side] = now + randomBetween(WANDER_SHIFT_MIN_MS, WANDER_SHIFT_MAX_MS);
-				const speed = Math.abs(velocity);
-				const preset = pickWanderPreset(speed);
-				const facing = velocity >= 0 ? 'right' : 'left';
-				setWanderMotion((prev) => {
-					const current = prev[side];
-					if (current.preset === preset && current.facing === facing) {
-						return prev;
-					}
-					return { ...prev, [side]: { preset, facing } };
-				});
-			},
-			[],
-		);
+		const setWanderVelocity = useCallback((side: DuelSide, velocity: number, now: number) => {
+			velocityRef.current[side] = velocity;
+			nextShiftRef.current[side] = now + randomBetween(WANDER_SHIFT_MIN_MS, WANDER_SHIFT_MAX_MS);
+			const speed = Math.abs(velocity);
+			const preset = pickWanderPreset(speed);
+			const facing = velocity >= 0 ? 'right' : 'left';
+			setWanderMotion((prev) => {
+				const current = prev[side];
+				if (current.preset === preset && current.facing === facing) {
+					return prev;
+				}
+				return { ...prev, [side]: { preset, facing } };
+			});
+		}, []);
 
 		const resetRoam = useCallback(() => {
 			if (!stageWidth) {

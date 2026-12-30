@@ -20,6 +20,7 @@ import { nowMs } from '../utils/now.js';
 import { AnimationController } from './animation-controller.js';
 import { AnimationStore } from './animation-store.js';
 import { getCorePresetSequence } from './presets/core-lookup.js';
+import type { AnimationPresetName } from './presets/index.js';
 import { isDeferredPreset, loadDeferredPresetSequence } from './presets/resolver.js';
 import { startWaapiAnimation, type WaapiStartResult } from './waapi-backend.js';
 
@@ -41,7 +42,7 @@ function useResolvedAnimationConfig(
 	const presetName = animation && 'preset' in animation ? animation.preset : undefined;
 	const immediateSequence = presetName == null ? undefined : getCorePresetSequence(presetName);
 	const [deferred, setDeferred] = useState<{
-		preset: string;
+		preset: AnimationPresetName;
 		sequence: ReturnType<typeof getCorePresetSequence> | null;
 	} | null>(null);
 

@@ -8,6 +8,7 @@ import {
 	getSugarPackageId,
 	resolveDefaultCoinType,
 	type SugarClientBundle,
+	type SweetHouseAction,
 	type SweetHouseReadOnlyPlan,
 	type ToolTextResult,
 	type TransactionSummaryContext,
@@ -31,8 +32,6 @@ import {
 	getMode,
 	readOnlyPlanBase,
 } from './shared.js';
-
-type SweetHouseAction = 'deposit' | 'redeem-request' | 'claim-own-redeem-request-after-delay';
 
 type SweetHouseInput =
 	| BuildSweetHouseDepositTransactionInput

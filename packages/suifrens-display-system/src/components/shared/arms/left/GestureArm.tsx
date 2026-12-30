@@ -50,8 +50,8 @@ const THUMB = `L0.1 133.8 C0.4 143.1 3.9 150.9 10.6 157.2 C17.4 163.6 25.5 166.6
 const POINTING_HAND = `C0 122 3 136 12 141 Q19 147 31 146 L32 156C32 169 48 171 51 157 L54 143 C64 138 71 125 70.8 110`;
 
 const POSES = {
-	thumbs_up: { transform: THUMBS_UP, palm: THUMB },
-	thumbs_down: {
+	thumbsUp: { transform: THUMBS_UP, palm: THUMB },
+	thumbsDown: {
 		transform: multiplyMatrix(
 			scaleMatrix({ x: 1, y: -1, pivot: { x: 0, y: SHOULDER.y + THUMBS_UP_OFFSET.y } }),
 			THUMBS_UP,

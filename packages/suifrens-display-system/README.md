@@ -47,7 +47,7 @@ import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 <SuiFrenImage attributes={attributes} renderSize={240} />;
 ```
 
-Both renderers accept the same props. Set `detail="head"` for a portrait and pass catalogue entries or custom `SuiFrenAccessory` objects through `accessories`. The `gesture` prop accepts `thumbs_up`, `thumbs_down` or `point`, listed in `SUIFREN_GESTURES` from `/attributes`. Held objects take precedence over gestures, and gestures don't affect portraits.
+Both renderers accept the same props. Set `detail="head"` for a portrait and pass catalogue entries or custom `SuiFrenAccessory` objects through `accessories`. The `gesture` prop accepts `thumbsUp`, `thumbsDown` or `point`, listed in `SUIFREN_GESTURES` from `/attributes`. Held objects take precedence over gestures, and gestures don't affect portraits.
 
 Use `buildRunnerAccessories` from `/kits` to dress either species in a runner kit. The shirt’s color and bib come from the kit options, and each sleeve follows its own arm during animation. Sleeves also follow the raised arm during gestures.
 

@@ -43,7 +43,7 @@ type AppViewAction =
 	  };
 
 const initialState: InspectorState = {
-	status: 'Waiting for tool result',
+	status: 'waiting for tool result',
 	payload: {},
 	errors: [],
 };
@@ -74,7 +74,7 @@ function reducer(state: AppViewState, action: AppViewAction): AppViewState {
 			return {
 				...state,
 				inspector: {
-					status: 'Error',
+					status: 'error',
 					payload: action.payload,
 					errors: action.errors,
 				},
@@ -171,7 +171,7 @@ export function SugarInspectorApp(): JSX.Element | null {
 	if (viewError) {
 		return (
 			<main className={shellClassName} style={safeAreaStyle}>
-				<Header status="Error" title={title} />
+				<Header status="error" title={title} />
 				<ListPanel className="errors" items={[viewError.message]} title="Errors" />
 			</main>
 		);
@@ -180,7 +180,7 @@ export function SugarInspectorApp(): JSX.Element | null {
 	if (!isConnected) {
 		return (
 			<main className={shellClassName} style={safeAreaStyle}>
-				<Header status="Connecting" title="Sugar MCP" />
+				<Header status="connecting" title="Sugar MCP" />
 				<Panel title="Connection">
 					<p className="text-muted-foreground text-xs leading-5 font-semibold">
 						Connecting to host.
@@ -193,7 +193,7 @@ export function SugarInspectorApp(): JSX.Element | null {
 	if (Object.keys(asRecord(inspector.payload)).length === 0 && inspector.errors.length === 0) {
 		return (
 			<main className={shellClassName} style={safeAreaStyle}>
-				<Header status="Waiting for tool result" title="Sugar MCP" />
+				<Header status="waiting for tool result" title="Sugar MCP" />
 				<Panel title="Tool result">
 					<p className="text-muted-foreground text-xs leading-5 font-semibold">
 						The app is connected, but the host has not delivered a readable tool result.
@@ -206,7 +206,7 @@ export function SugarInspectorApp(): JSX.Element | null {
 	if (inspector.errors.length > 0) {
 		return (
 			<main className={shellClassName} style={safeAreaStyle}>
-				<Header status="Error" title="Tool Error" />
+				<Header status="error" title="Tool Error" />
 				<ListPanel className="errors" items={inspector.errors} title="Unable to complete request" />
 			</main>
 		);

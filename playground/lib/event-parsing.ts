@@ -1,6 +1,6 @@
 import type { SuiClientTypes } from '@mysten/sui/client';
 import { fromMoveFloat, isMoveFloat, parseSugarEvent } from '@sugarcasino/sdk/utils';
-import type { EventLogRow } from '@/lib/sugar-types';
+import type { EventLogRow, SugarEventType } from '@/lib/sugar-types';
 
 const textDecoder = new TextDecoder();
 
@@ -67,7 +67,7 @@ function formatOraclePrice(value: unknown) {
 
 function createRow(
 	digest: string,
-	eventType: string,
+	eventType: SugarEventType,
 	payload: Record<string, unknown>,
 	details: string,
 	options: Pick<EventLogRow, 'actor' | 'gameId'> = {},
