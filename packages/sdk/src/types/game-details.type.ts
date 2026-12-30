@@ -4,8 +4,7 @@
 import type { InferBcsType } from '@mysten/bcs';
 import type { GAME_DETAIL_BCS } from '../bcs/game-detail.js';
 import type { GAME_DETAILS_SCHEMAS } from '../configs/games.js';
-import type { GameDetailSchemaValueType, GameDetailValueType } from './game-details-schema.type.js';
-import type { Game } from './game.type.js';
+import type { Game, GameDetailSchemaValueType, GameDetailValueType } from './game.type.js';
 
 type ScalarGameDetail<TValueType extends GameDetailValueType> = TValueType extends 'u64' | 'u128'
 	? bigint

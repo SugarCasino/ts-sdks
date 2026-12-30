@@ -1,10 +1,46 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
+import type { ClientWithCoreApi } from '@mysten/sui/client';
+import type { Transaction } from '@mysten/sui/transactions';
 import type { BetMetadataInput } from './bet-metadata.type.js';
-import type { CoinSide, PvPCoinflipAction } from './game.type.js';
-import type { PlaySessionBetOptions } from './play-session.type.js';
-import type { TransactionSenderOptions, WithCoinType } from './shared-options.type.js';
+import type { CoinSide, Game, PvPCoinflipAction } from './game.type.js';
+import type { SugarConfig } from './sugar-config.type.js';
+
+export type WithPartner<T> = T & {
+	partner?: string | undefined;
+};
+
+export type WithThrowOnError<T> = T & {
+	throwOnError?: boolean | undefined;
+};
+
+export type WithConfig<T = unknown> = T & {
+	config: SugarConfig;
+};
+
+export type WithClient<T> = T & {
+	client: ClientWithCoreApi;
+};
+
+/** Adds an optional signal that aborts the reads. */
+export type WithSignal<T = unknown> = T & {
+	signal?: AbortSignal | undefined;
+};
+
+export type WithGame<T, TGame extends Game = Game> = T & {
+	game: TGame;
+};
+
+export type WithCoinType<T = unknown> = T & {
+	coinType: string;
+};
+
+/** Common sender and gas settings for every SDK-built transaction. */
+export type TransactionSenderOptions = {
+	owner: string;
+	gasBudget?: Parameters<Transaction['setGasBudgetIfNotSet']>[0] | undefined;
+};
 
 export type BaseTransactionOptions = TransactionSenderOptions & {
 	metadata?: BetMetadataInput | undefined;
@@ -18,6 +54,25 @@ export type StakeTransactionOptions = {
 	stake: number | bigint;
 	cashStake?: number | bigint | undefined;
 	betCount?: number | bigint | undefined;
+};
+
+/** A play session allowance and the coin type it stakes. */
+export type PlaySessionCoinAllowance = WithCoinType<{ allowanceId: string }>;
+
+/** The session that signs a standard game bet instead of the player's wallet. */
+export type PlaySessionBetOptions = {
+	/**
+	 * Address of the session key, the transaction sender. `owner` stays the player who funds the bet
+	 * and receives its payout.
+	 */
+	address: string;
+	/** The session's frozen `SessionTerms` object. */
+	termsId: string;
+	/**
+	 * The session's allowances, as `getPlaySession` returns them. The bet spends the one of its coin
+	 * type.
+	 */
+	allowances: Array<PlaySessionCoinAllowance>;
 };
 
 export type SharedBetTransactionOptions = BaseTransactionOptions &

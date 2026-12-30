@@ -6,7 +6,7 @@ import type { SuiClientTypes } from '@mysten/sui/client';
 import type { GAME_SETTINGS } from '../configs/games.js';
 import type { Game } from './game.type.js';
 import type { MoveFloat } from './move-float.type.js';
-import type { WithCoinType, WithGame } from './shared-options.type.js';
+import type { WithCoinType, WithGame } from './transaction-options.type.js';
 
 type OnChainGameParametersRegistry = {
 	[TGame in Game]: InferBcsType<(typeof GAME_SETTINGS)[TGame]['parameters']>;
