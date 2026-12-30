@@ -38,7 +38,7 @@ export function SuiFrenImageView({
 	className,
 	style,
 	animation = null,
-}: SuiFrenImageProps & { accessoryRenderer: AccessoryRenderer }) {
+}: SuiFrenImageProps & { accessoryRenderer: AccessoryRenderer | null }) {
 	const accessoriesByType = useMemo(
 		() => (accessories ? getAccessoriesByType(accessories) : undefined),
 		[accessories],

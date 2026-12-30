@@ -12,11 +12,6 @@ const DEFAULT_SPRITE_SIZE_PX = 220;
 const MIN_SPRITE_SIZE_PX = 120;
 const HEALTH_BAR_OFFSET_RATIO = 0.12;
 
-// The sprite takes no accessories, so it skips the renderers that bundle the artwork.
-function renderNoAccessory() {
-	return null;
-}
-
 export function SuiFrenBattleSprite({
 	attributes,
 	animation = null,
@@ -124,7 +119,7 @@ export function SuiFrenBattleSprite({
 			>
 				<div style={{ width: '100%', height: '100%', ...resolvedImageStyle }}>
 					<SuiFrenImageView
-						accessoryRenderer={renderNoAccessory}
+						accessoryRenderer={null}
 						attributes={attributes}
 						shadow={shadow}
 						style={{ width: '100%', height: '100%' }}
