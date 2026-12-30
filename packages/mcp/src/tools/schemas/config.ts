@@ -5,6 +5,8 @@ import { z } from 'zod/v4';
 import { type SugarCoin, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import type { SugarConfig } from '../../runtime/types.js';
 
+export type ReadConfigInput = z.input<typeof configInputSchema>;
+
 const coinMetadataSchema = z
 	.object({
 		coinType: z.string().min(1).optional(),
@@ -79,5 +81,3 @@ export const readInputSchema = configInputSchema.omit({ partner: true }).strict(
 
 /** Wallet connection, session and execution status tools only select a network. */
 export const networkInputSchema = configInputSchema.pick({ network: true }).strict();
-
-export type ReadConfigInput = z.input<typeof configInputSchema>;

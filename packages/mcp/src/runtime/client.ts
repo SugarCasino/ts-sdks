@@ -33,7 +33,6 @@ import {
 import { getProviderUrl } from './provider.js';
 import { summarizeDryRunTransaction, summarizeTransaction } from './summary.js';
 import type {
-	BuilderMode,
 	BuildTransactionResult,
 	McpConfig,
 	RawDryRunResult,
@@ -173,7 +172,7 @@ export async function buildTransactionResult({
 	client,
 	context,
 }: {
-	mode: Exclude<BuilderMode, 'read-only' | 'execute'>;
+	mode: BuildTransactionResult['mode'];
 	transaction: Transaction;
 	config: McpConfig;
 	client: SugarClientBundle['client'];

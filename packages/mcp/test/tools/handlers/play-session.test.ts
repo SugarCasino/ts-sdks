@@ -14,6 +14,7 @@ import {
 	pausePlaySessionTool,
 	resumePlaySessionTool,
 } from '../../../src/tools/handlers/index.js';
+import type { ToolTextResult } from '../../../src/tools/types.js';
 import * as credentials from '../../../src/wallet/credentials.js';
 import * as wallet from '../../../src/wallet/index.js';
 import {
@@ -104,7 +105,7 @@ function mockGas({ client }: ReturnType<typeof setup>['bundle'], balance: string
 	});
 }
 
-function commandTargets({ structuredContent }: runtime.ToolTextResult): Array<string> {
+function commandTargets({ structuredContent }: ToolTextResult): Array<string> {
 	if (!('summary' in structuredContent)) {
 		throw new Error('Expected a transaction summary.');
 	}

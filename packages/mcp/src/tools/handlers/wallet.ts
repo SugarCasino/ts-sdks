@@ -3,11 +3,7 @@
 
 import { optionalOptions } from '@sugarcasino/sdk/utils';
 import { resolveCoinDisplayMetadata } from '../../runtime/coins.js';
-import {
-	createSugarClient,
-	type SugarClientBundle,
-	type ToolTextResult,
-} from '../../runtime/index.js';
+import { createSugarClient, type SugarClientBundle } from '../../runtime/index.js';
 import { formatCoinBalance, runSugarCommand } from '../../utils/index.js';
 import { requireNextCursor } from '../../utils/validation.js';
 import { loadCredentials, refreshExecutionStatus } from '../../wallet/index.js';
@@ -19,7 +15,9 @@ import type {
 	ListWalletCoinsInput,
 } from '../schemas/index.js';
 import { DEFAULT_WALLET_COIN_PAGE_SIZE } from '../schemas/wallet.js';
+import type { ToolTextResult } from '../types.js';
 import { asTextResponse, getConfigInput } from './shared.js';
+
 const COIN_METADATA_BATCH_SIZE = 8;
 /** Unconfigured coin types whose metadata one balance read looks up; others show their type name. */
 const MAX_COIN_METADATA_LOOKUPS = 50;

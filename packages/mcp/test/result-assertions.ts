@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { assert } from 'vitest';
-import type { ToolStructuredResult } from '../src/runtime/types.js';
+import type { ToolStructuredResult } from '../src/tools/types.js';
 
 export function getBuildResult(value: ToolStructuredResult) {
 	assert('mode' in value && (value.mode === 'build' || value.mode === 'dry-run'));

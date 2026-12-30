@@ -23,6 +23,7 @@ pnpm --dir packages/mcp run codegen:version
 | `src/server/`         | Server construction, tool registration, App resource registration |
 | `src/tools/handlers/` | SDK-backed tool handlers                                          |
 | `src/tools/schemas/`  | Tool input and output schemas                                     |
+| `src/tools/types.ts`  | Tool result types                                                 |
 | `src/runtime/`        | SDK client setup and transaction runtime support                  |
 | `src/wallet/`         | Wallet bridges and play session keys                              |
 | `src/app/`            | Inspector UI                                                      |

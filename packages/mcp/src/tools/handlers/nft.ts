@@ -1,16 +1,11 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-	createSugarClient,
-	getSugarPackageId,
-	type NftV1MintReadOnlyPlan,
-	resolveOwnerAddress,
-	type ToolTextResult,
-} from '../../runtime/index.js';
+import { createSugarClient, getSugarPackageId, resolveOwnerAddress } from '../../runtime/index.js';
 import { requireString } from '../../utils/validation.js';
 import { assertHostedApprovalSupport } from '../../wallet/index.js';
 import { type BuildNftV1MintTransactionInput, NFT_MINT_REQUIRED_FIELDS } from '../schemas/index.js';
+import type { NftV1MintReadOnlyPlan, ToolTextResult } from '../types.js';
 import {
 	assertTrustedExecutionConfig,
 	asTextResponse,

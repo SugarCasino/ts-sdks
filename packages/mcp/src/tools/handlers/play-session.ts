@@ -7,11 +7,7 @@ import type { FoundPlaySession, PlaySessionAllowance } from '@sugarcasino/sdk/ga
 import { optionalOptions } from '@sugarcasino/sdk/utils';
 import type { SugarClientBundle } from '../../runtime/client.js';
 import { coinMetadataForAmount, resolveCoinMetadata } from '../../runtime/coins.js';
-import {
-	createSugarClient,
-	executeSessionTransaction,
-	type ToolTextResult,
-} from '../../runtime/index.js';
+import { createSugarClient, executeSessionTransaction } from '../../runtime/index.js';
 import { formatCoinBalance, toBaseUnits } from '../../utils/index.js';
 import { createPlaySessionSigner, loadPlaySessionSigners } from '../../wallet/play-session-keys.js';
 import {
@@ -32,6 +28,7 @@ import {
 	DEFAULT_PLAY_SESSION_HOURS,
 	MAX_PLAY_SESSION_GAS_FLOAT,
 } from '../schemas/play-session.js';
+import type { ToolTextResult } from '../types.js';
 import {
 	assertTrustedExecutionConfig,
 	asTextResponse,

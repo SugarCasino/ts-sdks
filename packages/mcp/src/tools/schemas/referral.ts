@@ -12,6 +12,20 @@ import {
 	requireTransactionFields,
 } from './shared.js';
 
+export type GetReferralCommissionInput = z.input<typeof getReferralCommissionInputSchema>;
+
+export type GetReferralLevelUpUsdRewardsInput = z.input<
+	typeof getReferralLevelUpUsdRewardsInputSchema
+>;
+
+export type BuildReferralCommissionClaimTransactionInput = z.input<
+	typeof buildReferralCommissionClaimTransactionInputSchema
+>;
+
+export type BuildReferralLevelUpUsdRewardsClaimTransactionInput = z.input<
+	typeof buildReferralLevelUpUsdRewardsClaimTransactionInputSchema
+>;
+
 export const REFERRAL_CLAIM_REQUIRED_FIELDS = ['owner'] as const;
 
 const referralClaimInputSchema = readInputSchema
@@ -49,17 +63,3 @@ export const buildReferralLevelUpUsdRewardsClaimTransactionInputSchema = referra
 	.superRefine((input, context) => {
 		requireTransactionFields({ input, context, fields: REFERRAL_CLAIM_REQUIRED_FIELDS });
 	});
-
-export type GetReferralCommissionInput = z.input<typeof getReferralCommissionInputSchema>;
-
-export type GetReferralLevelUpUsdRewardsInput = z.input<
-	typeof getReferralLevelUpUsdRewardsInputSchema
->;
-
-export type BuildReferralCommissionClaimTransactionInput = z.input<
-	typeof buildReferralCommissionClaimTransactionInputSchema
->;
-
-export type BuildReferralLevelUpUsdRewardsClaimTransactionInput = z.input<
-	typeof buildReferralLevelUpUsdRewardsClaimTransactionInputSchema
->;

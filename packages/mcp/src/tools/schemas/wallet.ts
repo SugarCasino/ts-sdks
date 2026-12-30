@@ -6,6 +6,11 @@ import { HEX_16_BYTE_PATTERN } from '../../utils/crypto.js';
 import { networkInputSchema, readInputSchema } from './config.js';
 import { coinTypeSchema } from './shared.js';
 
+export type GetWalletBalancesInput = z.input<typeof getWalletBalancesInputSchema>;
+export type ListWalletCoinsInput = z.input<typeof listWalletCoinsInputSchema>;
+export type GetExecutionStatusInput = z.input<typeof getExecutionStatusInputSchema>;
+export type ConnectionInput = z.input<typeof connectionInputSchema>;
+
 export const DEFAULT_WALLET_COIN_PAGE_SIZE = 50;
 const MAX_WALLET_COIN_PAGE_SIZE = 100;
 /** Longest login or logout bridge lifetime a tool call may request; the CLI keeps its own limit. */
@@ -79,8 +84,3 @@ export const connectionInputSchema = networkInputSchema
 			.describe('The login/logout bridge page always opens in the browser. Only true is accepted.'),
 	})
 	.strict();
-
-export type GetWalletBalancesInput = z.input<typeof getWalletBalancesInputSchema>;
-export type ListWalletCoinsInput = z.input<typeof listWalletCoinsInputSchema>;
-export type GetExecutionStatusInput = z.input<typeof getExecutionStatusInputSchema>;
-export type ConnectionInput = z.input<typeof connectionInputSchema>;
