@@ -11,12 +11,8 @@ import {
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { GAME_DETAIL_BCS } from '../../../src/bcs/game-detail.js';
 import { GameCancelledEvent } from '../../../src/contracts/pvp-coinflip/pvp_coinflip.js';
-import type { BetResultSugarEvent } from '../../../src/types/event.type.js';
-import type {
-	BetResultGameDetails,
-	GameDetail,
-	GameDetails,
-} from '../../../src/types/game-details.type.js';
+import type { BetResultGameDetails, BetResultSugarEvent } from '../../../src/types/event.type.js';
+import type { GameDetail, GameDetails } from '../../../src/types/game-details.type.js';
 import { type Game, GAME_EVENTS, type SugarGameEvent } from '../../../src/types/game.type.js';
 import {
 	parseBetResultGame,

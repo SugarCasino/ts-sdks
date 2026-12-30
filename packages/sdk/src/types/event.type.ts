@@ -12,6 +12,7 @@ import type { GameDetails } from './game-details.type.js';
 import type { Game } from './game.type.js';
 
 export type BetResultEventData = InferBcsType<typeof BetResultEvent>;
+export type BetResultGameDetails = BetResultEventData['game_details'];
 export type PvPCoinflipGameCreatedEventData = InferBcsType<typeof GameCreatedEvent>;
 export type PvPCoinflipGameResolvedEventData = InferBcsType<typeof GameResolvedEvent>;
 export type PvPCoinflipGameCancelledEventData = InferBcsType<typeof GameCancelledEvent>;

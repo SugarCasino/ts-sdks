@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { BetMetadataInput } from './bet-metadata.type.js';
-import type { TransactionSenderOptions, WithCoinType } from './transaction-options.type.js';
+import type { TransactionSenderOptions, WithCoinType } from './shared-options.type.js';
 
 /** A play session allowance and the coin type it stakes. */
 export type PlaySessionCoinAllowance = WithCoinType<{ allowanceId: string }>;

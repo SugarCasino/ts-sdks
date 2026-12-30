@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { PvPCoinflipAction, StandardGame } from './game.type.js';
+import type { WithGame } from './shared-options.type.js';
 import type {
 	CoinflipTransactionOptions,
 	KenoTransactionOptions,
@@ -11,7 +12,6 @@ import type {
 	RangeTransactionOptions,
 	SoccerTransactionOptions,
 	WheelTransactionOptions,
-	WithGame,
 } from './transaction-options.type.js';
 
 export type StandardGameTransactionOptionsRegistry = {
