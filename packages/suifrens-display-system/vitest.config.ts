@@ -1,7 +1,6 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 const ACCESSORY_SVG_IMPORT_PATTERN: RegExp = /^((?:\.\.\/)+accessories\/.+\.svg)$/u;
@@ -20,8 +19,6 @@ export default defineConfig({
 		include: ['test/**/*.test.{ts,tsx}'],
 		restoreMocks: true,
 		// Exercise compiled exports through Node, without re-transforming dist in Vite.
-		deps: {
-			moduleDirectories: ['node_modules', fileURLToPath(new URL('./dist', import.meta.url))],
-		},
+		server: { deps: { external: [/\/dist\/.*\.mjs$/u] } },
 	},
 });
