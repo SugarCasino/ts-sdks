@@ -1,6 +1,6 @@
-// Original character types by Mysten Labs. Sugar extended them with gesture and rendering options.
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
+// Original character types by Mysten Labs. Sugar extended them with gesture and rendering options.
 
 import type { CSSProperties, ReactNode } from 'react';
 import type { AccessorySlots, SuiFrenAccessory } from './accessory.type.js';

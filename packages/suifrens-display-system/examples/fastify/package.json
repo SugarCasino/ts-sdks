@@ -20,7 +20,7 @@
 		"react": "catalog:frontend",
 		"react-dom": "catalog:frontend",
 		"sharp": "^0.35.6",
-		"typebox": "^1.4.12"
+		"typebox": "^1.4.13"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:typescript",

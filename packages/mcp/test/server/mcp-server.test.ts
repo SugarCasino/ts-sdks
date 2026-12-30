@@ -1,7 +1,8 @@
-import { writeFile } from 'node:fs/promises';
-import { Client } from '@modelcontextprotocol/client';
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
+
+import { writeFile } from 'node:fs/promises';
+import { Client } from '@modelcontextprotocol/client';
 import {
 	InMemoryTransport,
 	type JSONRPCMessage,

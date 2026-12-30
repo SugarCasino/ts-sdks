@@ -1,6 +1,6 @@
-// Adapted by Sugar from the SuiFrens Display System by Mysten Labs.
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
+// Adapted by Sugar from the SuiFrens Display System by Mysten Labs.
 
 import { ObjectError, type SuiClientTypes } from '@mysten/sui/client';
 import { SuiGrpcClient } from '@mysten/sui/grpc';

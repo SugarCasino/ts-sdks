@@ -1,6 +1,6 @@
-// Original character types by Mysten Labs. Sugar extended them with gesture and rendering options.
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
+// Original character types by Mysten Labs. Sugar extended them with gesture and rendering options.
 
 import type { SVGProps } from 'react';
 import type { CAPY_EAR_SHAPES } from '../constants/ear-shapes.js';

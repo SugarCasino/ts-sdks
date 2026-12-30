@@ -1,6 +1,6 @@
-// Original character renderer by Mysten Labs. Sugar adapted it and added gesture support.
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
+// Original character renderer by Mysten Labs. Sugar adapted it and added gesture support.
 
 import { AnimatedAccessory } from '../../animation/AnimatedAccessory.js';
 import { getAccessoryLayers, hasLongCuff } from '../../helpers/accessories/accessory-layers.js';

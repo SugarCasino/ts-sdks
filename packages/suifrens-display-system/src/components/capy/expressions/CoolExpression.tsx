@@ -1,6 +1,6 @@
-// Adapted by Sugar from the SuiFrens Display System by Mysten Labs.
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
+// Adapted by Sugar from the SuiFrens Display System by Mysten Labs.
 
 import { SUIFREN_CANVAS_VIEW_BOX } from '../../../constants/viewport.js';
 

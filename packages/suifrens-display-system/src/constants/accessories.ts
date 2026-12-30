@@ -1,6 +1,6 @@
-// Adapted by Sugar from the SuiFrens Display System by Mysten Labs.
 // Copyright (c) Sugar (modifications)
 // SPDX-License-Identifier: Apache-2.0
+// Adapted by Sugar from the SuiFrens Display System by Mysten Labs.
 
 import type { AccessoryMetadata } from '../types/accessory.type.js';
 import { SOCCER_TEAM_SHIRT_NAME, SOCCER_TEAM_SWIM_TRUNKS_NAME } from './soccer-team-kit.js';
