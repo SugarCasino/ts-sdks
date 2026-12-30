@@ -235,10 +235,7 @@ describe('play session tools', () => {
 	it('makes room for a new key only by dropping one without a session or gas', async () => {
 		const { sugar, bundle } = setup();
 		mockAllowances(sugar, []);
-		for (let index = 0; index < 8; index += 1) {
-			// oxlint-disable-next-line no-await-in-loop -- Each key is stored after the previous one.
-			await createSigner();
-		}
+		await Promise.all(Array.from({ length: 8 }, createSigner));
 		const before = await loadPlaySessionSigners(keyScope);
 		mockGas(bundle, '90000000');
 		await expect(openPlaySessionTool({ coins: [{ stakeLimit: 1 }] })).rejects.toThrow(

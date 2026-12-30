@@ -71,13 +71,12 @@ const postChunks = (url: string, chunks: Array<Uint8Array>) =>
 
 async function checkInvalidCallbackBodies(origin: string) {
 	const url = origin + '/callback';
-	for (const body of ['{', 'null', '[]']) {
-		// oxlint-disable-next-line no-await-in-loop -- Send each callback to the same live bridge in sequence.
-		await expect(postChunks(url, [new TextEncoder().encode(body)])).resolves.toEqual({
-			status: 400,
-			body: JSON.stringify({ error: 'Invalid request' }),
-		});
-	}
+	const invalid = { status: 400, body: JSON.stringify({ error: 'Invalid request' }) };
+	await expect(
+		Promise.all(
+			['{', 'null', '[]'].map(async (body) => postChunks(url, [new TextEncoder().encode(body)])),
+		),
+	).resolves.toEqual([invalid, invalid, invalid]);
 	await expect(postChunks(url, [new Uint8Array(16_385)])).rejects.toThrow('socket hang up');
 }
 

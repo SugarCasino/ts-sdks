@@ -17,7 +17,7 @@ import {
 	resolvePlaySessionConfig,
 	U256_MAX,
 } from '../../../src/helpers/play-session.js';
-import { TEST_CONFIG } from '../../utils.js';
+import { mockCoreClient, TEST_CONFIG } from '../../utils.js';
 
 const address = (fill: string) => normalizeSuiAddress(`0x${fill.repeat(64)}`);
 const OWNER = address('a');
@@ -131,8 +131,7 @@ function ownerAllowances() {
 function readFailing(error: ObjectError) {
 	const { listOwnedObjects, getObjects } = ownerAllowances();
 	getObjects.mockResolvedValue({ objects: [error] });
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
-	const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
+	const client = mockCoreClient({ listOwnedObjects, getObjects });
 	return listPlaySessionAllowances({ client, owner: OWNER, appType: APP_TYPE });
 }
 
@@ -142,8 +141,7 @@ function findClient(opening: unknown = OPENING) {
 		.fn<(options: unknown) => Promise<unknown>>()
 		.mockResolvedValue(opening);
 	const core = { ...ownerAllowances(), waitForTransaction };
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
-	return { client: { core } as unknown as ClientWithCoreApi, waitForTransaction };
+	return { client: mockCoreClient(core), waitForTransaction };
 }
 
 const find = (client: ClientWithCoreApi) =>
@@ -174,8 +172,7 @@ describe('play session config', () => {
 describe('listPlaySessionAllowances', () => {
 	it('keeps the allowances bound to Sugar play sessions and reports a paused session', async () => {
 		const { listOwnedObjects, getObjects } = ownerAllowances();
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A client with only the core methods under test.
-		const client = { core: { listOwnedObjects, getObjects } } as unknown as ClientWithCoreApi;
+		const client = mockCoreClient({ listOwnedObjects, getObjects });
 
 		const allowances = await listPlaySessionAllowances({ client, owner: OWNER, appType: APP_TYPE });
 

@@ -288,18 +288,21 @@ export async function endPlaySessionTool(
 		});
 	const execution = local && (await end(local));
 	// Closing a session from the wallet leaves the gas on its key.
+	const signers = (await loadPlaySessionSigners({ network: config.network, owner })).filter(
+		(signer) => {
+			const address = signer.toSuiAddress();
+			return (
+				address !== local?.signer.toSuiAddress() &&
+				!allowances.some((allowance) => isAllowanceOf({ allowance, address }))
+			);
+		},
+	);
+	const refundable = await Promise.all(
+		signers.map(async (signer) => refundableGas({ bundle, address: signer.toSuiAddress() })),
+	);
 	const refunds = [];
-	for (const signer of await loadPlaySessionSigners({ network: config.network, owner })) {
-		const address = signer.toSuiAddress();
-		if (
-			address === local?.signer.toSuiAddress() ||
-			allowances.some((allowance) => isAllowanceOf({ allowance, address })) ||
-			// oxlint-disable-next-line no-await-in-loop -- A device keeps a few keys, usually one.
-			(await refundableGas({ bundle, address })) === 0n
-		) {
-			continue;
-		}
-		// oxlint-disable-next-line no-await-in-loop -- Same as above.
+	for (const signer of signers.filter((_, index) => refundable[index] !== 0n)) {
+		// oxlint-disable-next-line no-await-in-loop -- Return the gas of one key at a time.
 		refunds.push(await end({ signer, session: null }));
 	}
 	if (execution == null && refunds.length === 0) {
