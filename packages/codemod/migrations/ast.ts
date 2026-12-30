@@ -53,12 +53,10 @@ export function referencesInFile(binding: Node | null) {
 		return [];
 	}
 	const filename = binding.getRoot().filename();
-	return (
-		(symbols('tsx').references.get(binding.key()) ?? [])
-			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the lookups are not generic, so restore the language of the parsed file
-			.map(({ node }) => node as unknown as Node)
-			.filter((node) => node.getRoot().filename() === filename)
-	);
+	return (symbols('tsx').references.get(binding.key()) ?? [])
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the lookups are not generic, so restore the language of the parsed file
+		.map(({ node }) => node as unknown as Node)
+		.filter((node) => node.getRoot().filename() === filename);
 }
 
 export function callOf(callee: Node) {

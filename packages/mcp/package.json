@@ -99,7 +99,7 @@
 		"@mysten/bcs": "catalog:mysten",
 		"@mysten/sui": "catalog:mysten",
 		"@noble/hashes": "catalog:cryptography",
-		"@posthog/mcp": "^1.16.3",
+		"@posthog/mcp": "^1.17.0",
 		"@sugarcasino/sdk": "workspace:^",
 		"open": "^11.0.4",
 		"posthog-node": "^6.13.5",

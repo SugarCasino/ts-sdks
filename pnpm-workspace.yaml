@@ -33,7 +33,7 @@ catalogs:
     'happy-dom': ^21.0.4
     'react-doctor': ^0.9.23
     'tailwindcss': ^4.3.5
-    'tsdown': ^0.23.12
+    'tsdown': ^0.23.13
     'vite': ^8.4.6
     'vitest': ^5.1.2
     'yargs': ^18.2.1
@@ -73,3 +73,6 @@ permissions:
 overrides:
   # eslint-plugin-react-hooks comes with react-doctor; the repo lints with oxlint, not ESLint.
   'eslint-plugin-react-hooks>eslint:peer': '-'
+  # svgo 4.1.0 still depends on versions of these with known vulnerabilities.
+  'svgo>css-select': ^7.0.0
+  'svgo>css-what': ^8.1.0
