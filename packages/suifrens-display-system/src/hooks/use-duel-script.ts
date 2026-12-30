@@ -7,6 +7,7 @@ import {
 	DEFAULT_DUEL_MAX_HEALTH,
 	type PlayPresetOptions,
 	runDuelScript,
+	type SetPhaseOptions,
 } from '../helpers/battle/duel-script.js';
 import type { AnimationConfig } from '../types/animation.type.js';
 import type {
@@ -71,7 +72,8 @@ export function useDuelScript<TExpression extends string = string>({
 				status: 'alive',
 				animation: { preset: idlePreset, playback: { iterations: 'infinite' as const } },
 			},
-			phase: script.name,
+			phase: 'ready',
+			label: script.name,
 			running: false,
 		}),
 		[
@@ -110,8 +112,8 @@ export function useDuelScript<TExpression extends string = string>({
 	}, [abortRun, commit, initialState]);
 
 	const setPhase = useCallback(
-		(phase: string) => {
-			commit((prev) => ({ ...prev, phase }));
+		({ phase, label }: SetPhaseOptions) => {
+			commit((prev) => ({ ...prev, phase, label }));
 		},
 		[commit],
 	);
@@ -198,7 +200,7 @@ export function useDuelScript<TExpression extends string = string>({
 			});
 		} catch (error) {
 			if (!(error instanceof Error && error.name === 'AbortError')) {
-				setPhase('Error');
+				setPhase({ phase: 'error' });
 				// Swallow errors to keep the hook safe in Storybook / long-lived UIs.
 				// Consumers can introspect `phase` or fork the hook for stricter handling.
 				console.error(error);

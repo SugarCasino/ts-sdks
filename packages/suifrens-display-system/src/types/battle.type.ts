@@ -42,10 +42,14 @@ export type DuelFighterState<TExpression extends string = string> = {
 	status: 'alive' | 'dead';
 };
 
+export type DuelPhase = 'ready' | DuelStep['type'] | 'complete' | 'error';
+
 export type DuelState<TExpression extends string = string> = {
 	left: DuelFighterState<TExpression>;
 	right: DuelFighterState<TExpression>;
-	phase: string;
+	phase: DuelPhase;
+	/** Text of the current step, or the script name before the duel starts. */
+	label: string | undefined;
 	running: boolean;
 };
 

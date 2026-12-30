@@ -21,7 +21,7 @@ function Duel({
 	const { state, restart } = useDuelScript({ script, baseExpression, autoStart, disabled });
 	return (
 		<button onClick={restart}>
-			{state.running ? 'Running' : 'Stopped'}: {state.phase}
+			{state.running ? 'Running' : 'Stopped'}: {state.phase} {state.label}
 		</button>
 	);
 }
@@ -31,7 +31,11 @@ function InlineDuel() {
 		script: { name: 'Inline', steps: [{ type: 'wait', ms: 100, label: 'Waiting' }] },
 		baseExpression,
 	});
-	return <output>{`${state.running ? 'Running' : 'Stopped'}: ${state.phase}`}</output>;
+	return (
+		<output>
+			{state.running ? 'Running' : 'Stopped'}: {state.phase} {state.label}
+		</output>
+	);
 }
 
 describe('useDuelScript', () => {
@@ -43,13 +47,23 @@ describe('useDuelScript', () => {
 		const view = createTestRoot();
 		try {
 			await view.render(<Duel autoStart />);
-			expect(view.container.textContent).toBe('Running: Waiting');
+			expect(view.container.textContent).toBe('Running: wait Waiting');
 			await view.render(<Duel {...props} />);
 			expect(vi.getTimerCount()).toBe(0);
-			expect(view.container.textContent).toBe('Stopped: Waiting');
+			expect(view.container.textContent).toBe('Stopped: wait Waiting');
 		} finally {
 			await view.unmount();
 			vi.useRealTimers();
+		}
+	});
+
+	it('is ready under the script name until the duel starts', async () => {
+		const view = createTestRoot();
+		try {
+			await view.render(<Duel />);
+			expect(view.container.textContent).toBe('Stopped: ready Duel');
+		} finally {
+			await view.unmount();
 		}
 	});
 
@@ -92,9 +106,9 @@ describe('useDuelScript', () => {
 				await Promise.resolve();
 			});
 			await act(async () => vi.advanceTimersByTimeAsync(50));
-			expect(button.textContent).toBe('Running: Waiting');
+			expect(button.textContent).toBe('Running: wait Waiting');
 			await act(async () => vi.advanceTimersByTimeAsync(50));
-			expect(button.textContent).toBe('Stopped: Complete');
+			expect(button.textContent).toBe('Stopped: complete ');
 		} finally {
 			await view.unmount();
 			vi.useRealTimers();
@@ -107,7 +121,7 @@ describe('useDuelScript', () => {
 		try {
 			await view.render(<InlineDuel />);
 			await act(async () => vi.advanceTimersByTimeAsync(100));
-			expect(view.container.textContent).toBe('Stopped: Complete');
+			expect(view.container.textContent).toBe('Stopped: complete ');
 		} finally {
 			await view.unmount();
 			vi.useRealTimers();

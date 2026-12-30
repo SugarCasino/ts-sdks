@@ -4,7 +4,11 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getPresetDurationMs } from '../../../src/animation/presets/index.js';
-import { type PlayPresetOptions, runDuelScript } from '../../../src/helpers/battle/duel-script.js';
+import {
+	type PlayPresetOptions,
+	runDuelScript,
+	type SetPhaseOptions,
+} from '../../../src/helpers/battle/duel-script.js';
 import type { DuelState, DuelStep } from '../../../src/types/battle.type.js';
 
 const attack: DuelStep = {
@@ -28,14 +32,16 @@ function createActions() {
 	const state: DuelState = {
 		left: { ...fighter },
 		right: { ...fighter },
-		phase: 'Duel',
+		phase: 'ready',
+		label: 'Duel',
 		running: true,
 	};
 	return {
 		calls,
 		actions: {
 			getState: () => state,
-			setPhase: (phase: string) => calls.push(`phase ${phase}`),
+			setPhase: ({ phase, label }: SetPhaseOptions) =>
+				calls.push(label == null ? `phase ${phase}` : `phase ${phase} ${label}`),
 			setExpression: (side: string, expression: string) =>
 				calls.push(`expression ${side} ${expression}`),
 			playPreset: ({ side, preset }: PlayPresetOptions) => calls.push(`play ${side} ${preset}`),
@@ -56,7 +62,7 @@ describe('runDuelScript', () => {
 		const { calls, actions } = createActions();
 		const run = runDuelScript({ steps: [attack], actions, signal: new AbortController().signal });
 
-		expect(calls).toEqual(['phase Punch', 'play left punch']);
+		expect(calls).toEqual(['phase attack Punch', 'play left punch']);
 		await vi.advanceTimersByTimeAsync(40);
 		expect(calls.slice(2)).toEqual(['play right hit', 'damage right 3']);
 		const animationsLeft = Math.max(
@@ -72,7 +78,7 @@ describe('runDuelScript', () => {
 			'expression left happy',
 			'idle right',
 			'expression right happy',
-			'phase Complete',
+			'phase complete',
 		]);
 	});
 
@@ -118,7 +124,7 @@ describe('runDuelScript', () => {
 
 		controller.abort();
 		await expect(run).rejects.toMatchObject({ name: 'AbortError' });
-		expect(calls).toEqual(['phase Wait']);
+		expect(calls).toEqual(['phase wait']);
 		expect(vi.getTimerCount()).toBe(0);
 	});
 });
