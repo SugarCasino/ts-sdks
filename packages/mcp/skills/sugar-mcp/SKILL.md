@@ -12,16 +12,16 @@ This npm package ships only a pointer. The full Sugar skills live in `SugarCasin
 Read the full skill completely before configuring or using the Sugar MCP server:
 
 ```
-https://raw.githubusercontent.com/SugarCasino/agent-skills/0a1e5b5ef9fd8a73bfdde4bc0f794d01ebd28772/skills/sugar-mcp/SKILL.md
+https://raw.githubusercontent.com/SugarCasino/agent-skills/050e9349b85d4ef480d665c2d5777c3961bc4974/skills/sugar-mcp/SKILL.md
 ```
 
 Its links to `references/*.md` are relative to that URL. Fetch them from:
 
 ```
-https://raw.githubusercontent.com/SugarCasino/agent-skills/0a1e5b5ef9fd8a73bfdde4bc0f794d01ebd28772/skills/sugar-mcp/references/<file>.md
+https://raw.githubusercontent.com/SugarCasino/agent-skills/050e9349b85d4ef480d665c2d5777c3961bc4974/skills/sugar-mcp/references/<file>.md
 ```
 
-Browse the skill: https://github.com/SugarCasino/agent-skills/tree/0a1e5b5ef9fd8a73bfdde4bc0f794d01ebd28772/skills/sugar-mcp
+Browse the skill: https://github.com/SugarCasino/agent-skills/tree/050e9349b85d4ef480d665c2d5777c3961bc4974/skills/sugar-mcp
 
 ## Pinned commit
 

@@ -1,5 +1,19 @@
 # @sugarcasino/passkey-wallet
 
+## 0.1.0-beta.5
+
+### Minor Changes
+
+- [#183](https://github.com/SugarCasino/ts-sdks/pull/183) [`70a17bd`](https://github.com/SugarCasino/ts-sdks/commit/70a17bdc0cc7514e51ba63b880c51ad00694d5a0) - Errors have more specific classes, with the same messages.
+
+  - Signing with an account that is not connected throws the new `PasskeyNotConnectedError`, which extends `PasskeyWalletError`: offer to connect again.
+  - An empty `clients` list, an invalid `promptTimeoutMs` and an unsupported chain throw `RangeError`.
+  - `createPasskeyWallet()` throws `TypeError` for a wallet that is not a passkey wallet.
+
+### Patch Changes
+
+- [#184](https://github.com/SugarCasino/ts-sdks/pull/184) [`e9ea40b`](https://github.com/SugarCasino/ts-sdks/commit/e9ea40bb06877e3bca34b841b6754858a57ae54c) - Disconnecting twice keeps the wallet that `rememberOnDisconnect` remembers.
+
 ## 0.1.0-beta.4
 
 ### Minor Changes

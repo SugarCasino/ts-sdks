@@ -1,5 +1,41 @@
 # @sugarcasino/mcp
 
+## 1.0.0-beta.13
+
+### Minor Changes
+
+- [#184](https://github.com/SugarCasino/ts-sdks/pull/184) [`e9ea40b`](https://github.com/SugarCasino/ts-sdks/commit/e9ea40bb06877e3bca34b841b6754858a57ae54c) - Play session, login and logout tools report what really happened.
+
+  - `end_play_session` still reports the pause when returning the gas of another key fails, and lists that failure in `refunds`.
+  - `end_play_session` keeps the status of an expired or used-up session, and submits nothing for a paused session without gas to return.
+  - `sugar_login` and `sugar_logout` reject invalid bridge options and environment variables instead of answering `pending`.
+  - `get_connection_status` accepts only `network`. It ignored `timeoutMs`, `maxBodyBytes` and `open`.
+  - The inspector no longer shows every `false` value as an error.
+
+- [#178](https://github.com/SugarCasino/ts-sdks/pull/178) [`13790b1`](https://github.com/SugarCasino/ts-sdks/commit/13790b111b0ff7d8477c4f68b861858734bc098e) - `get_play_session` reports a usable session as `active` instead of `open`, like its allowances. This also applies to each entry of `otherSessions`.
+
+### Patch Changes
+
+- [#173](https://github.com/SugarCasino/ts-sdks/pull/173) [`eab7d41`](https://github.com/SugarCasino/ts-sdks/commit/eab7d4188259dabd932e4be065cc4e4975510efd) - Update the MCP server dependencies.
+
+  - Declare `@modelcontextprotocol/client` as a dependency, so installs without automatic peer installation no longer report a missing peer of `@modelcontextprotocol/ext-apps`.
+  - Update `@posthog/mcp` to `^1.17.0`.
+
+- [#183](https://github.com/SugarCasino/ts-sdks/pull/183) [`70a17bd`](https://github.com/SugarCasino/ts-sdks/commit/70a17bdc0cc7514e51ba63b880c51ad00694d5a0) - Tool errors name a more specific error class, with the same messages.
+
+  - `config` or `providerUrl` where only the trusted configuration is allowed reports `TypeError`.
+  - A transaction sender other than the paired wallet reports `RangeError`.
+
+- [#186](https://github.com/SugarCasino/ts-sdks/pull/186) [`fdb914d`](https://github.com/SugarCasino/ts-sdks/commit/fdb914d2742ebd8d782548115dbc9975d6dd7c8e) - Remove unused code from the server and the inspector App.
+
+- [#190](https://github.com/SugarCasino/ts-sdks/pull/190) [`5caed25`](https://github.com/SugarCasino/ts-sdks/commit/5caed254a31ebb0da6b48dc41c960cfa587b7b6e) - The README no longer describes internals and local plugin testing.
+
+- [#175](https://github.com/SugarCasino/ts-sdks/pull/175) [`39ecadd`](https://github.com/SugarCasino/ts-sdks/commit/39ecaddd01c15e5678d0243e0067be30ac58d07d) - Tests only, with no change to the published code.
+
+- [#180](https://github.com/SugarCasino/ts-sdks/pull/180) [`0be9c14`](https://github.com/SugarCasino/ts-sdks/commit/0be9c14c855135c3e5975d20079d1bcd761dcc24) - Internal type organization only, with no change to the public API or tool behavior.
+- Updated dependencies [[`cbacc2a`](https://github.com/SugarCasino/ts-sdks/commit/cbacc2acdeb63be0561b79ea470886b8bd1e8b31), [`70a17bd`](https://github.com/SugarCasino/ts-sdks/commit/70a17bdc0cc7514e51ba63b880c51ad00694d5a0), [`13790b1`](https://github.com/SugarCasino/ts-sdks/commit/13790b111b0ff7d8477c4f68b861858734bc098e), [`e9ea40b`](https://github.com/SugarCasino/ts-sdks/commit/e9ea40bb06877e3bca34b841b6754858a57ae54c), [`fdb914d`](https://github.com/SugarCasino/ts-sdks/commit/fdb914d2742ebd8d782548115dbc9975d6dd7c8e), [`5caed25`](https://github.com/SugarCasino/ts-sdks/commit/5caed254a31ebb0da6b48dc41c960cfa587b7b6e), [`39ecadd`](https://github.com/SugarCasino/ts-sdks/commit/39ecaddd01c15e5678d0243e0067be30ac58d07d)]:
+  - @sugarcasino/sdk@1.0.0-beta.12
+
 ## 1.0.0-beta.12
 
 ### Patch Changes
