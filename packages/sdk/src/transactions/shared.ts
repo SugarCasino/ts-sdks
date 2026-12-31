@@ -12,7 +12,9 @@ import { encodeBetMetadata, encodeSessionBetMetadata } from '../helpers/metadata
 import { optionalOptions } from '../helpers/options.js';
 import { addPlaySessionStake, resolvePlaySessionConfig } from '../helpers/play-session.js';
 import { checkSpendingLimit } from '../helpers/spending-limit.js';
+import { COIN_SIDES } from '../types/game.type.js';
 import type {
+	CoinSide,
 	PlaySessionBetOptions,
 	SharedBetTransactionOptions,
 	TransactionSenderOptions,
@@ -79,6 +81,14 @@ export function transactionAmount(value: number | bigint): bigint {
 		throw new RangeError('Transaction amounts must be between 0 and 2^64 - 1.');
 	}
 	return amount;
+}
+
+/** The Move bet on a coin side: true for tails. */
+export function isTails(side: CoinSide): boolean {
+	if (!COIN_SIDES.includes(side)) {
+		throw new RangeError(`Unsupported coin side: ${side}`);
+	}
+	return side === 'tails';
 }
 
 /** Sends a transaction result to the normalized `owner` address. */

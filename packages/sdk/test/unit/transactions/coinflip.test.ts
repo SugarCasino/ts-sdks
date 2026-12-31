@@ -36,6 +36,19 @@ describe('coinflip transaction builder', () => {
 		expect(getFirstMockArg(playV2)).not.toHaveProperty('package');
 	});
 
+	it.each(['Tails', undefined])('rejects %s as a side', (side) => {
+		expect(() =>
+			buildCoinflipTransaction({
+				owner: '0x123',
+				coinType: SUI_TYPE_ARG,
+				stake: 1_000,
+				// @ts-expect-error -- Untyped callers can pass an unknown side.
+				side,
+				config: TEST_CONFIG,
+			}),
+		).toThrow(new RangeError(`Unsupported coin side: ${side}`));
+	});
+
 	it('builds a coinflip transaction with a configured package override', () => {
 		const tx = buildCoinflipTransaction({
 			owner: '0x123',

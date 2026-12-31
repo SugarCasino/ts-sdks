@@ -2,7 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from 'vitest';
-import { toBigInt, toU16, toU32, toU8 } from '../../../src/utils/index.js';
+import { fromMoveI64, toBigInt, toU16, toU32, toU8 } from '../../../src/utils/index.js';
+
+describe('fromMoveI64', () => {
+	it('reads the bits as a signed integer', () => {
+		expect(fromMoveI64({ bits: '5' })).toBe(5);
+		expect(fromMoveI64({ bits: '18446744073709551615' })).toBe(-1);
+	});
+
+	it.each(['oops', '', '-1'])('rejects %j bits', (bits) => {
+		expect(() => fromMoveI64({ bits })).toThrow(TypeError);
+	});
+});
 
 describe('toBigInt', () => {
 	it('accepts bigint, number, integer string, and boolean inputs', () => {

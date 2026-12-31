@@ -99,6 +99,17 @@ describe('wallet tools', () => {
 		});
 	});
 
+	it.each([sugarLoginTool, sugarLogoutTool])(
+		'rejects invalid bridge options before starting the CLI',
+		async (tool) => {
+			await expect(tool({ maxBodyBytes: 2_000_000 })).rejects.toThrow(RangeError);
+			vi.stubEnv('SUGAR_MCP_BRIDGE_WEB_URL', 'ftp://example.com');
+			await expect(tool({})).rejects.toThrow('must use HTTP or HTTPS');
+			vi.unstubAllEnvs();
+			expect(utils.runSugarCommand).not.toHaveBeenCalled();
+		},
+	);
+
 	describe('sugar_logout', () => {
 		it('starts the CLI logout flow for the selected network', async () => {
 			vi.mocked(utils.runSugarCommand).mockReturnValue({

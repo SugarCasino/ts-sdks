@@ -110,6 +110,26 @@ describe('findSessionBet', () => {
 	});
 });
 
+describe('standard bet form', () => {
+	it.each([
+		{ field: 'configId', message: 'Config is required.' },
+		{ field: 'countryId', message: 'Country is required.' },
+		{ field: 'shotZoneId', message: 'Shot zone is required.' },
+	])('rejects a Soccer form without $field', ({ field, message }) => {
+		const form = {
+			stake: '1',
+			betCount: '',
+			configId: '1',
+			countryId: '2',
+			shotZoneId: '3',
+			[field]: '',
+		};
+		expect(() =>
+			buildStandardTransaction(client, 'soccer', form, owner, sui.decimals, sui.coinType),
+		).toThrow(new TypeError(message));
+	});
+});
+
 describe('standard bet with a play session', () => {
 	it('passes the session to createGameBet and previews session-key signing', () => {
 		const createGameBet = vi.spyOn(client.sugar.tx, 'createGameBet');

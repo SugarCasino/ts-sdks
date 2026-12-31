@@ -74,6 +74,15 @@ export function parseOptionalNumber(value?: string) {
 	return trimmed ? Number(trimmed) : undefined;
 }
 
+/** A form number that must be filled in: `Number('')` would send 0. */
+export function parseRequiredNumber({ value, label }: { value: string; label: string }) {
+	const number = parseOptionalNumber(value);
+	if (number == null) {
+		throw new TypeError(`${label} is required.`);
+	}
+	return number;
+}
+
 export function resolveGameScale(scale: number | undefined, fallback: number) {
 	return scale != null && Number.isFinite(scale) && scale > 0 ? scale : fallback;
 }

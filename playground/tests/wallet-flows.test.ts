@@ -8,15 +8,19 @@ import { AppHeader } from '@/components/app-header';
 import { PvPIntegrationPage, StandardIntegrationPage } from '@/components/integration-shell';
 import { NftPage } from '@/components/nft-page';
 import { PlaySessionPage } from '@/components/play-session-page';
+import { ReferralPage } from '@/components/referral-page';
 
 const wallet = vi.hoisted(() => ({
 	account: { address: '' },
 	client: null as ReturnType<typeof mockClient> | null,
 	sign: vi.fn<
-		(options: { transaction: { kind: string } }) => Promise<{
-			$kind: 'FailedTransaction';
-			FailedTransaction: { status: { error: { message: string } } };
-		}>
+		(options: { transaction: { kind: string } }) => Promise<
+			| {
+					$kind: 'FailedTransaction';
+					FailedTransaction: { status: { error: { message: string } } };
+			  }
+			| { $kind: 'Transaction'; Transaction: { digest: string } }
+		>
 	>(),
 }));
 
@@ -39,6 +43,8 @@ vi.mock('@/lib/session-key-store', () => ({
 		Promise.resolve(sessionKeys.addresses),
 	),
 }));
+
+vi.mock('@/lib/dapp-kit', () => ({ dAppKit: { signAndExecuteTransaction: wallet.sign } }));
 
 vi.mock('next/dynamic', () => ({ default: () => () => null }));
 
@@ -89,6 +95,7 @@ function mockClient() {
 				.mockResolvedValue({ object: { content: new Uint8Array() } }),
 			listOwnedObjects: vi.fn<(options: { cursor: string | null }) => Promise<NftPageResponse>>(),
 		},
+		waitForTransaction: vi.fn<() => Promise<unknown>>().mockResolvedValue({}),
 		getBalance: vi
 			.fn<(request: { owner: string; coinType: string }) => Promise<BalanceResponse>>()
 			.mockResolvedValue({ balance: { balance: '0' } }),
@@ -114,6 +121,12 @@ function mockClient() {
 			getGameParameters: vi
 				.fn<() => Promise<{ min_stake: string; max_stake: string; house_edge_bps?: number }>>()
 				.mockResolvedValue({ min_stake: '1', max_stake: '10', house_edge_bps: 0 }),
+			view: {
+				referral: {
+					getCommission: vi.fn<() => Promise<bigint>>().mockResolvedValue(5n),
+					getLevelUpUsdRewards: vi.fn<() => Promise<bigint>>().mockResolvedValue(0n),
+				},
+			},
 			getPlaySession: vi.fn<() => Promise<unknown>>().mockResolvedValue(null),
 			getPvPCoinflipGamesPage: vi
 				.fn<
@@ -123,6 +136,7 @@ function mockClient() {
 				>()
 				.mockResolvedValue(lobbyPage([lobby])),
 			tx: {
+				referral: { claimCommission: vi.fn<() => { kind: string }>() },
 				createGameBet:
 					vi.fn<(options: Parameters<SugarClient['tx']['createGameBet']>[0]) => unknown>(),
 				pvpCoinflip: {
@@ -199,21 +213,25 @@ function getInput(id: string) {
 	return input;
 }
 
-async function selectKenoBoard(id: number) {
+async function selectOption({ trigger, label }: { trigger: string; label: string }) {
 	await flush(() => {
 		container
-			.querySelector('#kenoConfigId')
+			.querySelector(`#${trigger}`)
 			?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 	});
 	const option = [...document.querySelectorAll('[role="option"]')].find(
-		(item) => item.textContent === `Config ${id}`,
+		(item) => item.textContent === label,
 	);
 	if (!option) {
-		throw new Error(`Missing board ${id}`);
+		throw new Error(`Missing option ${label}`);
 	}
 	await flush(() => {
 		option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 	});
+}
+
+function selectKenoBoard(id: number) {
+	return selectOption({ trigger: 'kenoConfigId', label: `Config ${id}` });
 }
 
 function kenoParameters() {
@@ -782,6 +800,8 @@ describe('Playground wallet flows', () => {
 		};
 		client.sugar.getGameParameters.mockResolvedValue(parameters);
 		await render(StandardIntegrationPage);
+		await selectOption({ trigger: 'soccerCountryId', label: 'France (1)' });
+		await selectOption({ trigger: 'soccerShotZoneId', label: 'Zone 1 (x1)' });
 		const input = getInput('stake');
 		await flush(() => {
 			input.focus();
@@ -919,7 +939,79 @@ describe('NFT ownership pagination', () => {
 	});
 });
 
+describe('referral page', () => {
+	it('keeps the submitted claim visible after reading the amounts again', async () => {
+		wallet.sign.mockResolvedValue({
+			$kind: 'Transaction',
+			Transaction: { digest: 'claim-digest' },
+		});
+		await render(ReferralPage);
+		await flush(() => button('Claim')?.click());
+
+		expect(client.waitForTransaction).toHaveBeenCalledWith({ digest: 'claim-digest' });
+		expect(client.sugar.view.referral.getCommission).toHaveBeenCalledTimes(4);
+		expect(container.textContent).toContain('claim-digest');
+	});
+
+	it('ignores a claim of the previous wallet', async () => {
+		const pending = Promise.withResolvers<never>();
+		wallet.sign.mockReturnValue(pending.promise);
+		await render(ReferralPage);
+		await flush(() => button('Claim')?.click());
+		wallet.account = { address: accountB };
+		await render(ReferralPage);
+		await flush(() => {
+			pending.reject(new Error('Rejected by the previous wallet.'));
+		});
+
+		expect(container.textContent).not.toContain('Rejected by the previous wallet.');
+		expect(button('Refresh')?.disabled).toBe(false);
+	});
+});
+
 describe('play session page', () => {
+	afterEach(() => {
+		sessionKeys.addresses = [];
+	});
+
+	it('reports a refund that failed after the session closed', async () => {
+		const allowance = {
+			coinType: coins.sui.coinType,
+			allowanceId: accountC,
+			capId: accountB,
+			status: 'active',
+			spender: accountB,
+			stakeLimit: null,
+			spent: 0n,
+			expiresAtMs: Date.now() + 3_600_000,
+			name: 'Laptop',
+			openingDigest: 'opening',
+		};
+		Object.assign(client.sugar, {
+			getPlaySessionAllowances: () => Promise.resolve([allowance]),
+		});
+		Object.assign(client.sugar.tx, {
+			playSession: { revoke: () => ({ kind: 'revoke' }), end: () => ({ kind: 'end' }) },
+		});
+		sessionKeys.addresses = [accountB];
+		client.sugar.getPlaySession.mockResolvedValue({
+			termsId: accountB,
+			allowances: [allowance],
+			expiresAtMs: allowance.expiresAtMs,
+			name: allowance.name,
+		});
+		wallet.sign.mockResolvedValue({ $kind: 'Transaction', Transaction: { digest: 'closed' } });
+		sessionSigner.signAndExecuteTransaction.mockRejectedValue(new Error('Fullnode offline.'));
+
+		await render(PlaySessionPage);
+		await flush(() => button('Close')?.click());
+
+		await vi.waitFor(() => {
+			expect(container.textContent).toContain('Session closed');
+		});
+		expect(container.textContent).toContain('could not be confirmed: Fullnode offline.');
+	});
+
 	it('shows a failed read instead of offering to open another session', async () => {
 		const config = {
 			...client.sugar.getConfig(),
@@ -939,6 +1031,5 @@ describe('play session page', () => {
 			expect(container.textContent).toContain('Your session could not be read: Fullnode offline.');
 		});
 		expect(container.textContent).not.toContain('Open session');
-		sessionKeys.addresses = [];
 	});
 });

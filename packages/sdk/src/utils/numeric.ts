@@ -47,17 +47,17 @@ export function isMoveFloat(value: unknown): value is MoveFloat {
  *
  * The generated bindings expose signed 64-bit integers through a `{ bits }` field that stores the
  * raw two's-complement bit pattern. This helper reinterprets those bits as a signed `i64` and
- * returns a plain JS number. Invalid or missing input falls back to `0`.
+ * returns a plain JS number.
  *
  * @param i64 Generated Move `i64` value, typically used for float exponents.
  * @returns The signed 64-bit value as a JavaScript number.
+ * @throws TypeError when `bits` is not an unsigned integer string.
  */
 export function fromMoveI64(i64: MoveFloat['exp']): number {
-	try {
-		return Number(BigInt.asIntN(MOVE_I64_BITS, BigInt(i64.bits ?? 0)));
-	} catch {
-		return 0;
+	if (!isMoveI64(i64) || !/^\d+$/u.test(i64.bits)) {
+		throw new TypeError('A Move i64 needs `bits` as an unsigned integer string.');
 	}
+	return Number(BigInt.asIntN(MOVE_I64_BITS, BigInt(i64.bits)));
 }
 
 /**

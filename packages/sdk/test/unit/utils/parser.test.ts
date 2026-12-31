@@ -392,6 +392,16 @@ describe('parseCoinType', () => {
 });
 
 describe('parseGameDetails', () => {
+	it('rejects an unsupported game', () => {
+		expect(() =>
+			parseGameDetails({
+				// @ts-expect-error -- Untyped callers can pass an unknown game.
+				game: 'roulette',
+				gameDetails: { contents: [] },
+			}),
+		).toThrow(new RangeError('Unsupported game: roulette'));
+	});
+
 	it('supports address scalar and vector detail types', () => {
 		expect(
 			GAME_DETAIL_BCS.address.parse(GAME_DETAIL_BCS.address.serialize(eventSender).toBytes()),

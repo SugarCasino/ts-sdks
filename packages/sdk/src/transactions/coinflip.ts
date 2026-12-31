@@ -4,7 +4,7 @@
 import type { Transaction } from '@mysten/sui/transactions';
 import { playV2, playWithSession } from '../contracts/coinflip/coinflip.js';
 import type { CoinflipTransactionOptions, WithConfig, WithPartner } from '../types/index.js';
-import { buildSharedStandardGameBetTransaction } from './shared.js';
+import { buildSharedStandardGameBetTransaction, isTails } from './shared.js';
 
 export function buildCoinflipTransaction(
 	options: WithConfig<WithPartner<CoinflipTransactionOptions>>,
@@ -14,6 +14,6 @@ export function buildCoinflipTransaction(
 		play: playV2,
 		playWithSession,
 		packageId: options.config.packageIds.coinflip,
-		gameArgs: [options.side === 'tails'],
+		gameArgs: [isTails(options.side)],
 	});
 }

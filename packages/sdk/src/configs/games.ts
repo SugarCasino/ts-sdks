@@ -150,3 +150,10 @@ export const GAME_DETAILS_SCHEMAS = {
 	soccer: SOCCER_GAME_DETAILS_SCHEMA,
 	wheel: WHEEL_GAME_DETAILS_SCHEMA,
 } satisfies Record<Game, GameDetailsSchema>;
+
+/** Rejects a game that an untyped caller made up. */
+export function assertGame(game: Game): void {
+	if (!Object.hasOwn(GAME_SETTINGS, game)) {
+		throw new RangeError(`Unsupported game: ${game}`);
+	}
+}

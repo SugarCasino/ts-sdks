@@ -5,7 +5,7 @@ import { bcs, type BcsType } from '@mysten/sui/bcs';
 import type { SuiClientTypes } from '@mysten/sui/client';
 import { isValidStructTag, normalizeSuiAddress, parseStructTag } from '@mysten/sui/utils';
 import { GAME_DETAIL_BCS } from '../bcs/game-detail.js';
-import { GAME_DETAILS_SCHEMAS } from '../configs/games.js';
+import { assertGame, GAME_DETAILS_SCHEMAS } from '../configs/games.js';
 import { BetResultEvent } from '../contracts/core/core.js';
 import {
 	GameCancelledEvent as PvPCoinflipGameCancelledEvent,
@@ -331,6 +331,7 @@ export function parseGameDetails({
 	string,
 	ReturnType<typeof parseGameDetail>
 > {
+	assertGame(game);
 	const schema: Record<string, GameDetailSchemaValueType> = GAME_DETAILS_SCHEMAS[game];
 	return gameDetails.contents.reduce<Record<string, ReturnType<typeof parseGameDetail>>>(
 		(parsedDetails, entry) => {

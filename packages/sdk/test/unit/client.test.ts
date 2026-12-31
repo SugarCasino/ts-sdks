@@ -1101,6 +1101,16 @@ describe('SugarClient', () => {
 		},
 	);
 
+	it('rejects an unsupported game', async () => {
+		await expect(
+			createSugarTestClient().sugar.getGameParameters({
+				// @ts-expect-error -- Untyped callers can pass an unknown game.
+				game: 'roulette',
+				coinType: COINS.testnet.sui.coinType,
+			}),
+		).rejects.toThrow(new RangeError('Unsupported game: roulette'));
+	});
+
 	it('caches settings ids and game parameters until ignored', async () => {
 		const client = createSugarTestClient({
 			objects: [createCoinflipParametersObject({ objectId: '0x111', minStake: 25n })],

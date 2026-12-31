@@ -9,7 +9,7 @@ import type {
 } from '@mysten/sui/client';
 import type { BuildTransactionOptions, Transaction } from '@mysten/sui/transactions';
 import { normalizeStructTag, toBase64 } from '@mysten/sui/utils';
-import { GAME_SETTINGS } from './configs/games.js';
+import { assertGame, GAME_SETTINGS } from './configs/games.js';
 import { BetResultEvent } from './contracts/core/core.js';
 import { RedeemRequestCreatedEvent } from './contracts/core/sweethouse.js';
 import { Nft as NftV1, Factory as NftV1Factory } from './contracts/nft-v1/nft.js';
@@ -200,6 +200,7 @@ export class SugarClient {
 		...options
 	}: GetGameParametersOptions<TGame>): Promise<GameParameters<TGame>> {
 		const { sweetHouse: sweetHouseObjectId } = this.#config.objectIds;
+		assertGame(game);
 		const gameDefinition = GAME_SETTINGS[game];
 		const gameSettingsKeyType = gameDefinition.settingsKey.typeTag(
 			optionalOptions({ package: this.#config.packageIds[gameDefinition.packageId] }),

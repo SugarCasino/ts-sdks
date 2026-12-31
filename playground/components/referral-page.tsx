@@ -99,10 +99,10 @@ export function ReferralPage() {
 		}
 
 		setIsRefreshing(true);
-		setStatus(null);
 		try {
 			const claims = await getReferralClaims(client, owner);
-			setClaimResult({ owner, claims });
+			// The wallet may have changed since: keep the result of the current one.
+			setClaimResult((current) => (current.owner === owner ? { owner, claims } : current));
 		} finally {
 			setIsRefreshing(false);
 		}
@@ -164,19 +164,22 @@ export function ReferralPage() {
 				);
 			}
 
-			setStatus({ owner, digest: execution.Transaction.digest });
+			const { digest } = execution.Transaction;
+			setStatus({ owner, digest });
+			await client.waitForTransaction({ digest });
 			await refreshClaims();
 		} catch (error) {
-			setClaimResult((current) => {
-				const currentClaims = current.owner === owner ? current.claims : INITIAL_CLAIMS;
-				return {
-					owner,
-					claims: {
-						...currentClaims,
-						[kind]: { ...currentClaims[kind], error: getErrorMessage(error) },
-					},
-				};
-			});
+			setClaimResult((current) =>
+				current.owner === owner
+					? {
+							owner,
+							claims: {
+								...current.claims,
+								[kind]: { ...current.claims[kind], error: getErrorMessage(error) },
+							},
+						}
+					: current,
+			);
 		} finally {
 			setIsExecuting(null);
 		}
@@ -277,7 +280,10 @@ await dAppKit.signAndExecuteTransaction({ transaction: commissionTx });`;
 							</Dialog>
 							<Button
 								variant="outline"
-								onClick={() => void refreshClaims()}
+								onClick={() => {
+									setStatus(null);
+									void refreshClaims();
+								}}
 								disabled={owner == null || owner === '' || isLoading}
 							>
 								<RefreshCw className={isLoading ? 'animate-spin' : undefined} />

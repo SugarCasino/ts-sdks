@@ -398,7 +398,8 @@ describe('standard:connect', () => {
 		const [account] = (await createPasskeyWallet({ wallet })).accounts;
 		await wallet.features[StandardDisconnect].disconnect();
 		expect(wallet.accounts).toEqual([]);
-		// The same entry stays, marked disconnected.
+		await wallet.features[StandardDisconnect].disconnect();
+		// The same entry stays, marked disconnected, however often the wallet disconnects.
 		expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toMatchObject({ disconnected: true });
 		// A reload after the disconnect does not reconnect on its own.
 		expect(createWallet({ rememberOnDisconnect: true }).accounts).toEqual([]);

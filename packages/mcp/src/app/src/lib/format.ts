@@ -87,7 +87,11 @@ export function valueTone({
 	if (text === 'success') {
 		return 'success';
 	}
-	if (value === false || lowerLabel.includes('error') || text === 'failed') {
+	if (
+		(value === false && lowerLabel === 'dry-run success') ||
+		lowerLabel.includes('error') ||
+		text === 'failed'
+	) {
 		return 'error';
 	}
 	return null;

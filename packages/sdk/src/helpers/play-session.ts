@@ -45,6 +45,11 @@ export const U256_MAX = (1n << 256n) - 1n;
 export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessionConfig {
 	const packageId = config.packageIds.playSession;
 	const registryId = config.objectIds.playSessionRegistry;
+	if (packageId === '' || registryId === '') {
+		throw new TypeError(
+			'Play sessions need packageIds.playSession and objectIds.playSessionRegistry in the config.',
+		);
+	}
 	return {
 		packageId,
 		registryId,
@@ -286,9 +291,14 @@ export async function findPlaySession({
 	const address = normalizeSuiAddress(session);
 	const allowances = await listPlaySessionAllowances({ client, owner, appType, signal });
 	// A paused allowance has no spender, but `open_session` makes its name start with the session address.
+	const own = allowances.filter(
+		({ spender, name }) => spender === address || name.startsWith(allowanceNamePrefix(address)),
+	);
+	// The same key can hold an older opening, so a session that can still run comes first.
 	const found =
-		allowances.find(({ spender }) => spender === address) ??
-		allowances.find(({ name }) => name.startsWith(allowanceNamePrefix(address)));
+		own.find(({ status }) => status === 'active') ??
+		own.find(({ status }) => status === 'paused') ??
+		own[0];
 	if (found == null) {
 		return null;
 	}
