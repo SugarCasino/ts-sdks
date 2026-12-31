@@ -156,6 +156,7 @@ If the credential or play session key file cannot be read, restore it before ret
 - SDK-backed reads accept shared `network`, `providerUrl` and `config` inputs. They build no transaction, so they do not accept `partner`.
 - Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`) and `end_play_session` accept only `network` among the shared inputs. `get_execution_status` accepts only `requestId`.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.
+- `list_nfts` returns the catalog and all NFTs held by the owner, unsorted.
 - Referral reads simulate the SDK's real claim transaction and return `0` when the claim aborts, such as when there is nothing to claim. Provider errors fail the read. `get_referral_commission` accepts an optional `coinType` that defaults to the configured SUI type. For USDC commissions, pass `config.sdk.coins.usdc.coinType` from `read_config` to both `get_referral_commission` and `build_referral_commission_claim_transaction`. Level-up USD rewards use configured USDC.
 
 In hosts that support Apps, the NFT view has separate tables for the catalog and owned NFTs. It shows HTTPS NFT images as thumbnails and keeps unavailable or unsupported image URLs as text. Referral reads open a Referral Rewards view showing the referrer, reward type, coin type and simulated claimable amount.
