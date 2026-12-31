@@ -2,24 +2,14 @@
 
 import { useCurrentAccount, useCurrentClient } from '@mysten/dapp-kit-react';
 import type { SuiClientTypes } from '@mysten/sui/client';
-import { Check, FileCodeCorner } from 'lucide-react';
+import { Check } from 'lucide-react';
 import Image from 'next/image';
 import * as React from 'react';
 import type { SugarClient } from '@sugarcasino/sdk';
-import { AppHeader } from '@/components/app-header';
-import { CodeBlock } from '@/components/code-block';
 import { getErrorMessage } from '@/components/integration-shell/helpers/errors';
+import { PageShell } from '@/components/page-shell';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getContinuationCursor } from '@/lib/pagination';
 
@@ -191,115 +181,82 @@ const ownedNfts = page.objects.map(({ content }) =>
 	}, [accountAddress, client]);
 
 	return (
-		<div className="min-h-dvh">
-			<div className="fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-5 md:pt-4 lg:px-8">
-				<div className="mx-auto max-w-[1500px]">
-					<AppHeader />
-				</div>
+		<PageShell
+			title="Sugar NFTs"
+			description="Browse the configured Sugar NFT collection, inspect live factory supply, and see which specs are already held by the connected wallet."
+			descriptionClassName="mt-2 text-sm leading-6 md:text-base"
+			code={{
+				name: 'NFT lookup code',
+				description:
+					'This mirrors the factory and ownership lookups used by this page, including the SDK BCS decoders.',
+				source: nftCode,
+			}}
+		>
+			{error != null && error !== '' ? (
+				<Card>
+					<CardHeader>
+						<CardTitle>Unable to load NFTs</CardTitle>
+						<CardDescription>{error}</CardDescription>
+					</CardHeader>
+				</Card>
+			) : null}
+			<div className="mx-auto grid max-w-[1000px] gap-4 sm:grid-cols-2 xl:grid-cols-3">
+				{isLoading
+					? Array.from({ length: 3 }, (_, index) => (
+							<Skeleton key={index} className="h-60 rounded-3xl" />
+						))
+					: specs.map((spec) => {
+							const ownedNft = ownedNftsBySpec.get(spec.id);
+							const possessed = Boolean(ownedNft);
+							const name = ownedNft?.name ?? spec.name;
+							const description = ownedNft?.description ?? spec.description;
+							const imageUrl = ownedNft?.imageUrl ?? spec.imageUrl;
+							return (
+								<Card key={spec.id} className="overflow-hidden">
+									<CardHeader className="p-4">
+										{imageUrl != null && imageUrl !== '' ? (
+											<div className="relative mx-auto mb-3 aspect-square w-full max-w-80 overflow-hidden rounded-2xl">
+												<Image
+													src={imageUrl}
+													alt={name}
+													fill
+													sizes="(min-width: 1280px) 320px, (min-width: 640px) 50vw, 100vw"
+													unoptimized
+													className="object-contain"
+												/>
+											</div>
+										) : (
+											<div className="bg-background/35 mx-auto mb-3 aspect-square w-full max-w-80 rounded-2xl" />
+										)}
+										<div className="flex w-full items-center justify-between gap-3">
+											<CardTitle>{name}</CardTitle>
+											{account ? (
+												<Badge variant={possessed ? 'success' : 'outline'}>
+													{possessed ? (
+														<>
+															<Check /> Possessed
+														</>
+													) : (
+														'Not possessed'
+													)}
+												</Badge>
+											) : null}
+										</div>
+										<CardDescription className="mt-2">{description}</CardDescription>
+									</CardHeader>
+									<CardContent className="space-y-3 p-4 pt-0">
+										<div className="text-muted-foreground flex items-center justify-between text-sm">
+											<span>Available</span>
+											<span className="text-foreground font-medium">
+												{spec.available ?? '—'}
+												{spec.supply != null && spec.supply !== '' ? ` / ${spec.supply}` : ''}
+											</span>
+										</div>
+									</CardContent>
+								</Card>
+							);
+						})}
 			</div>
-
-			<main className="mx-auto mt-2 w-full max-w-[1500px] px-3 pt-20 pb-8 md:px-5 md:pt-24 lg:px-8">
-				<section className="border-border/70 bg-card/80 mb-6 rounded-4xl border p-6 shadow-[0_28px_80px_-48px_rgba(8,47,91,0.42)] backdrop-blur-xl">
-					<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-						<div>
-							<h1 className="text-2xl leading-none md:text-4xl xl:text-5xl">Sugar NFTs</h1>
-							<p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-6 md:text-base">
-								Browse the configured Sugar NFT collection, inspect live factory supply, and see
-								which specs are already held by the connected wallet.
-							</p>
-						</div>
-						<Dialog>
-							<DialogTrigger asChild>
-								<Button variant="outline">
-									<FileCodeCorner />
-									View code
-								</Button>
-							</DialogTrigger>
-							<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" size="xl">
-								<DialogHeader>
-									<DialogTitle className="text-xl md:text-2xl">NFT lookup code</DialogTitle>
-									<DialogDescription>
-										This mirrors the factory and ownership lookups used by this page, including the
-										SDK BCS decoders.
-									</DialogDescription>
-								</DialogHeader>
-								<CodeBlock
-									code={nftCode}
-									copyDescription="The NFT lookup code was copied."
-									copyTitle="Copy NFT lookup code"
-									copyMode="icon"
-								/>
-							</DialogContent>
-						</Dialog>
-					</div>
-				</section>
-
-				{error != null && error !== '' ? (
-					<Card>
-						<CardHeader>
-							<CardTitle>Unable to load NFTs</CardTitle>
-							<CardDescription>{error}</CardDescription>
-						</CardHeader>
-					</Card>
-				) : null}
-				<div className="mx-auto grid max-w-[1000px] gap-4 sm:grid-cols-2 xl:grid-cols-3">
-					{isLoading
-						? Array.from({ length: 3 }, (_, index) => (
-								<Skeleton key={index} className="h-60 rounded-3xl" />
-							))
-						: specs.map((spec) => {
-								const ownedNft = ownedNftsBySpec.get(spec.id);
-								const possessed = Boolean(ownedNft);
-								const name = ownedNft?.name ?? spec.name;
-								const description = ownedNft?.description ?? spec.description;
-								const imageUrl = ownedNft?.imageUrl ?? spec.imageUrl;
-								return (
-									<Card key={spec.id} className="overflow-hidden">
-										<CardHeader className="p-4">
-											{imageUrl != null && imageUrl !== '' ? (
-												<div className="relative mx-auto mb-3 aspect-square w-full max-w-80 overflow-hidden rounded-2xl">
-													<Image
-														src={imageUrl}
-														alt={name}
-														fill
-														sizes="(min-width: 1280px) 320px, (min-width: 640px) 50vw, 100vw"
-														unoptimized
-														className="object-contain"
-													/>
-												</div>
-											) : (
-												<div className="bg-background/35 mx-auto mb-3 aspect-square w-full max-w-80 rounded-2xl" />
-											)}
-											<div className="flex w-full items-center justify-between gap-3">
-												<CardTitle>{name}</CardTitle>
-												{account ? (
-													<Badge variant={possessed ? 'success' : 'outline'}>
-														{possessed ? (
-															<>
-																<Check /> Possessed
-															</>
-														) : (
-															'Not possessed'
-														)}
-													</Badge>
-												) : null}
-											</div>
-											<CardDescription className="mt-2">{description}</CardDescription>
-										</CardHeader>
-										<CardContent className="space-y-3 p-4 pt-0">
-											<div className="text-muted-foreground flex items-center justify-between text-sm">
-												<span>Available</span>
-												<span className="text-foreground font-medium">
-													{spec.available ?? '—'}
-													{spec.supply != null && spec.supply !== '' ? ` / ${spec.supply}` : ''}
-												</span>
-											</div>
-										</CardContent>
-									</Card>
-								);
-							})}
-				</div>
-			</main>
-		</div>
+		</PageShell>
 	);
 }

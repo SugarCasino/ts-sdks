@@ -78,15 +78,15 @@ describe('on-chain stake ranges', () => {
 		],
 	] satisfies Array<
 		[
-			Parameters<typeof summarizeStandardGameParameters>[0],
-			Parameters<typeof summarizeStandardGameParameters>[1],
+			Parameters<typeof summarizeStandardGameParameters>[0]['game'],
+			Parameters<typeof summarizeStandardGameParameters>[0]['parameters'],
 		]
 	>;
 
 	it.each(cases)(
 		'formats game and configuration bounds independently for %s',
 		(game, parameters) => {
-			const summary = summarizeStandardGameParameters(game, parameters, 3);
+			const summary = summarizeStandardGameParameters({ game, parameters, decimals: 3 });
 			expect(summary.stakeRange).toEqual({ kind: 'range', min: '0.001', max: '9007199254740.993' });
 			expect(summary.configOptions?.[0]?.stakeRange).toEqual({
 				kind: 'range',

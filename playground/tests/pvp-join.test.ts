@@ -22,14 +22,22 @@ describe('PvP join transaction', () => {
 	])('requires a matching review for %s', (_label, reviewedLobby) => {
 		const joinGame = vi.spyOn(client.sugar.tx.pvpCoinflip, 'joinGame');
 		expect(() =>
-			buildPvPTransaction(client, 'join', form, owner, 9, coinType, reviewedLobby),
+			buildPvPTransaction({
+				client,
+				action: 'join',
+				form,
+				owner,
+				coinDecimals: 9,
+				coinType,
+				reviewedLobby,
+			}),
 		).toThrow('Select a PvP lobby card');
 		expect(joinGame).not.toHaveBeenCalled();
 	});
 
 	it('preserves the game-ID-only cancel flow', () => {
 		const cancelGame = vi.spyOn(client.sugar.tx.pvpCoinflip, 'cancelGame');
-		buildPvPTransaction(client, 'cancel', form, owner, 9, coinType);
+		buildPvPTransaction({ client, action: 'cancel', form, owner, coinDecimals: 9, coinType });
 		expect(cancelGame).toHaveBeenCalledWith({ owner, coinType, gameId: '0x3' });
 	});
 });

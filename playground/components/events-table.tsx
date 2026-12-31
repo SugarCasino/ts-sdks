@@ -22,9 +22,9 @@ import {
 import { useEventLog } from '@/hooks/use-event-log';
 import { compactAddress } from '@/lib/sugar-app';
 
-const explorerBaseUrl = 'https://testnet.suivision.xyz';
+const EXPLORER_BASE_URL = 'https://testnet.suivision.xyz';
 
-const eventTimestampFormatter = new Intl.DateTimeFormat('en-US', {
+const EVENT_TIMESTAMP_FORMATTER = new Intl.DateTimeFormat('en-US', {
 	day: 'numeric',
 	hour: '2-digit',
 	minute: '2-digit',
@@ -40,7 +40,7 @@ function toTitleCase(value: string) {
 }
 
 function toExplorerUrl(path: string, identifier: string, search?: string) {
-	const url = new URL(`${path}/${encodeURIComponent(identifier)}`, explorerBaseUrl);
+	const url = new URL(`${path}/${encodeURIComponent(identifier)}`, EXPLORER_BASE_URL);
 	if (search != null && search !== '') {
 		url.search = search;
 	}
@@ -56,7 +56,7 @@ function toAccountUrl(address: string) {
 }
 
 function formatEventTimestamp(timestamp: string) {
-	return eventTimestampFormatter.format(new Date(timestamp));
+	return EVENT_TIMESTAMP_FORMATTER.format(new Date(timestamp));
 }
 
 function handleCopied(label: string) {

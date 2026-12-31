@@ -5,7 +5,7 @@ import type { SugarClient } from '@sugarcasino/sdk';
 const KEY_STORE = createStore('sugar-playground:session-keys', 'keys');
 const ACTIVITY_STORE = createStore('sugar-playground:session-activity', 'last-active');
 
-/** A key idle this long needs the wallet again: a reload never re-arms it (audit M4). */
+/** A key idle this long needs the wallet again: a reload never re-arms it. */
 export const SESSION_IDLE_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -30,7 +30,7 @@ export async function loadSessionSigner(address: string): Promise<WebCryptoSigne
 	return WebCryptoSigner.import(exported);
 }
 
-export async function deleteSessionKey(address: string): Promise<void> {
+async function deleteSessionKey(address: string): Promise<void> {
 	await del(address, KEY_STORE);
 	await del(address, ACTIVITY_STORE);
 }

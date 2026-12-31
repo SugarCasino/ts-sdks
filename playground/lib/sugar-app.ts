@@ -1,3 +1,4 @@
+import type { Signer } from '@mysten/sui/cryptography';
 import { formatAddress, parseToUnits } from '@mysten/sui/utils';
 import { RANGE_POINT_LIMIT } from '@sugarcasino/sdk/utils';
 import type {
@@ -151,4 +152,14 @@ export function compactAddress(value?: string) {
 	}
 
 	return formatAddress(value);
+}
+
+/** The digest of an executed transaction; throws with the reason when it failed. */
+export function getDigest(execution: Awaited<ReturnType<Signer['signAndExecuteTransaction']>>) {
+	if (execution.$kind === 'FailedTransaction') {
+		throw new Error(
+			`Transaction execution failed: ${execution.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
+		);
+	}
+	return execution.Transaction.digest;
 }

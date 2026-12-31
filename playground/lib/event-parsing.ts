@@ -1,8 +1,8 @@
 import type { SuiClientTypes } from '@mysten/sui/client';
 import { fromMoveFloat, isMoveFloat, parseSugarEvent } from '@sugarcasino/sdk/utils';
-import type { EventLogRow, SugarEventType } from '@/lib/sugar-types';
+import type { EventLogRow } from '@/lib/sugar-types';
 
-const textDecoder = new TextDecoder();
+const TEXT_DECODER = new TextDecoder();
 
 function formatCoinType(value: unknown): string {
 	return value != null &&
@@ -19,7 +19,7 @@ function decodeByteArray(value: unknown) {
 	}
 
 	try {
-		return textDecoder.decode(
+		return TEXT_DECODER.decode(
 			new Uint8Array(value.filter((item): item is number => typeof item === 'number')),
 		);
 	} catch {
@@ -65,24 +65,6 @@ function formatOraclePrice(value: unknown) {
 	});
 }
 
-function createRow(
-	digest: string,
-	eventType: SugarEventType,
-	payload: Record<string, unknown>,
-	details: string,
-	options: Pick<EventLogRow, 'actor' | 'gameId'> = {},
-): EventLogRow {
-	return {
-		id: `${digest}-${eventType}-${crypto.randomUUID()}`,
-		timestamp: new Date().toISOString(),
-		eventType,
-		digest,
-		details,
-		raw: payload,
-		...options,
-	};
-}
-
 function createEventRow(digest: string, event: SuiClientTypes.Event): EventLogRow | null {
 	const sugarEvent = parseSugarEvent({ event });
 	if (!sugarEvent) {
@@ -126,10 +108,16 @@ function createEventRow(digest: string, event: SuiClientTypes.Event): EventLogRo
 		.join(' | ');
 
 	console.log(`Sugar ${eventType}`, payload);
-	return createRow(digest, eventType, payload, details, {
+	return {
+		id: `${digest}-${eventType}-${crypto.randomUUID()}`,
+		timestamp: new Date().toISOString(),
+		eventType,
+		digest,
+		details,
+		raw: payload,
 		actor: String(payload['player'] ?? payload['winner'] ?? payload['creator']),
 		...(typeof payload['game_id'] === 'string' ? { gameId: payload['game_id'] } : {}),
-	});
+	};
 }
 
 export function parseSugarEvents(digest: string, events: Array<SuiClientTypes.Event> | undefined) {

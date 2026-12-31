@@ -1,13 +1,11 @@
-import type { sugar } from '@sugarcasino/sdk';
+import type { SugarConfigOverrides } from '@sugarcasino/sdk';
 import { GAMES, type StandardGame } from '@sugarcasino/sdk/games';
-
-type SugarConfigOverrides = NonNullable<NonNullable<Parameters<typeof sugar>[0]>['config']>;
 
 /**
  * Raw `NEXT_PUBLIC_*` values. Next.js inlines only literal `process.env` reads, so callers pass
  * them in.
  */
-export type PlaygroundEnv = {
+type PlaygroundEnv = {
 	grpcUrl?: string | undefined;
 	playSessionPackageId?: string | undefined;
 	playSessionRegistryId?: string | undefined;
