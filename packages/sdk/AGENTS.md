@@ -18,10 +18,14 @@ pnpm --dir packages/sdk run typecheck
 - `tsdown` builds the SDK into `dist/`.
 - `sui-ts-codegen generate` regenerates the contract bindings in `src/contracts/`. Keep them in sync with the current Sugar packages, and change them by editing the generator inputs.
 
-| Path               | Contents                    |
-| ------------------ | --------------------------- |
-| `src/contracts/**` | Generated contracts and BCS |
-| `src/helpers/*.ts` | Internal helper modules     |
+| Path                    | Contents                    |
+| ----------------------- | --------------------------- |
+| `src/index.ts`          | Public entrypoint           |
+| `src/client.ts`         | Extension and client API    |
+| `src/transactions/*.ts` | Transaction builders        |
+| `src/contracts/**`      | Generated contracts and BCS |
+| `src/utils/*.ts`        | Public utility exports      |
+| `src/helpers/*.ts`      | Internal helper modules     |
 
 ## Public API
 

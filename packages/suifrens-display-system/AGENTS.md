@@ -21,10 +21,14 @@ pnpm turbo run build test typecheck --filter='./packages/suifrens-display-system
 
 | Path | Contents |
 | --- | --- |
+| `src/types/*.type.ts` | Shared types |
 | `src/helpers/animation/`, `accessories/`, `appearance/`, `battle/`, `kits/` | Domain helpers |
+| `src/utils/` | Generic utilities |
+| `src/animation/` | Animation state and playback |
 | `src/animation/presets/` | Animation catalogues and their resolver |
 | `src/components/shared/` | Character patterns and gestures |
 | `src/components/capy/`, `src/components/bullshark/` | Species shapes and pattern selection |
+| `src/accessories/` | Accessory artwork |
 
 - Re-export public types from the entry for their feature.
 - Keep types used by one component below that component's imports.
