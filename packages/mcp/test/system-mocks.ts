@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { vi } from 'vitest';
 
+const LAUNCH_URL_PATTERN = /location\.replace\((".*")\)/u;
+
 export const testHome = join(tmpdir(), `sugar-mcp-test-${randomUUID()}`);
 export const openBrowser = vi.fn<(url: string) => Promise<void>>(() => Promise.resolve());
 
@@ -43,7 +45,7 @@ export function launchedUrl(path: string | undefined = openBrowser.mock.lastCall
 	if (path == null) {
 		throw new Error('No browser launch was recorded.');
 	}
-	const target = /location\.replace\((".*")\)/u.exec(readFileSync(path, 'utf8'))?.[1];
+	const target = LAUNCH_URL_PATTERN.exec(readFileSync(path, 'utf8'))?.[1];
 	if (target == null) {
 		throw new Error(`No launch URL in ${path}.`);
 	}

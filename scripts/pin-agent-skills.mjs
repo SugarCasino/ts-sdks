@@ -13,9 +13,12 @@ const REF_PATTERN = /(SugarCasino\/agent-skills\/(?:tree\/)?)(?:main|[0-9a-f]{40
 const UNPINNED_PATTERN = /SugarCasino\/agent-skills\/(?!(?:tree\/)?[0-9a-f]{40}\/)\S*/u;
 
 const DOCUMENTATION_PATTERN = /^- Documentation: \S+$/mu;
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/u;
+const REMOTE_HEAD_PATTERN = /^([0-9a-f]{40})\tHEAD$/mu;
+const MISSING_FILE_ERROR_PATTERN = /exists on disk, but not in|does not exist in/u;
 
 export function parseRemoteHead(output) {
-	const match = /^([0-9a-f]{40})\tHEAD$/mu.exec(output);
+	const match = REMOTE_HEAD_PATTERN.exec(output);
 	if (match == null) {
 		throw new Error(`Could not resolve the HEAD commit of ${REPOSITORY}.`);
 	}
@@ -23,7 +26,7 @@ export function parseRemoteHead(output) {
 }
 
 export function pinSkillUrls(source, sha) {
-	if (!/^[0-9a-f]{40}$/u.test(sha)) {
+	if (!COMMIT_SHA_PATTERN.test(sha)) {
 		throw new Error('Expected a full agent-skills commit SHA.');
 	}
 	if (source.match(REF_PATTERN) == null) {
@@ -89,7 +92,7 @@ function versionAtHead(root, manifest) {
 		return JSON.parse(committed).version;
 	} catch (error) {
 		// A package added since HEAD has no committed manifest.
-		if (/exists on disk, but not in|does not exist in/u.test(String(error.stderr))) {
+		if (MISSING_FILE_ERROR_PATTERN.test(String(error.stderr))) {
 			return null;
 		}
 		throw error;

@@ -2,15 +2,24 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { inspectMessage, main, warnAboutPersonalEmails } from './validate-git-identities.mjs';
+import {
+	inspectMessage,
+	main,
+	OID_PATTERN,
+	warnAboutPersonalEmails,
+	ZERO_OID_PATTERN,
+} from './validate-git-identities.mjs';
 
 function pushBase(event) {
-	const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
-	if (!oid.test(event.before ?? '') || !oid.test(event.after ?? '') || /^0+$/.test(event.after)) {
+	if (
+		!OID_PATTERN.test(event.before ?? '') ||
+		!OID_PATTERN.test(event.after ?? '') ||
+		ZERO_OID_PATTERN.test(event.after)
+	) {
 		throw new Error('Invalid push object IDs.');
 	}
 	let rewritten = event.forced === true;
-	const created = /^0+$/.test(event.before);
+	const created = ZERO_OID_PATTERN.test(event.before);
 	if (!created && !rewritten) {
 		const ancestry = spawnSync('git', ['merge-base', '--is-ancestor', event.before, event.after], {
 			encoding: 'utf8',

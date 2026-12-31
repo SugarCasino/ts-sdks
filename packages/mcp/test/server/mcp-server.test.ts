@@ -22,6 +22,9 @@ import {
 	setDefaultNetwork,
 } from '../../src/wallet/credentials.js';
 
+const COMPATIBLE_SITE_TOOL_PATTERN = /^build_(nft|referral|sweethouse)_/u;
+const STANDARD_GAME_TOOL_PATTERN = /^build_(coinflip|keno|limbo|plinko|range|soccer|wheel)_/u;
+
 const publicToolNames = [
 	'build_coinflip_transaction',
 	'build_keno_transaction',
@@ -119,7 +122,7 @@ describe('MCP server registration', () => {
 			const transactionTools = result.tools.filter((tool) => tool.name.startsWith('build_'));
 			expect(transactionTools).toHaveLength(16);
 			for (const tool of transactionTools) {
-				const requiresCompatibleSite = /^build_(nft|referral|sweethouse)_/u.test(tool.name);
+				const requiresCompatibleSite = COMPATIBLE_SITE_TOOL_PATTERN.test(tool.name);
 				expect(tool.description?.includes('requires a compatible approval site')).toBe(
 					requiresCompatibleSite,
 				);
@@ -127,7 +130,7 @@ describe('MCP server registration', () => {
 					!requiresCompatibleSite,
 				);
 				expect(tool.description?.includes('play session key')).toBe(
-					/^build_(coinflip|keno|limbo|plinko|range|soccer|wheel)_/u.test(tool.name),
+					STANDARD_GAME_TOOL_PATTERN.test(tool.name),
 				);
 			}
 
