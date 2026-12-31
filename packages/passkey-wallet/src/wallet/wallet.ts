@@ -37,6 +37,7 @@ import {
 import { blake2b } from '@noble/hashes/blake2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { NAMESPACE } from '../constants.js';
+import { PasskeyNotConnectedError } from '../errors.js';
 import {
 	randomChallenge,
 	replayFirstAssertion,
@@ -332,7 +333,9 @@ export class PasskeyWallet implements Wallet {
 
 	#assertConnected(address: string): WalletState {
 		if (this.#state?.address !== address) {
-			throw new Error(`Account ${address} is not connected to the passkey wallet.`);
+			throw new PasskeyNotConnectedError(
+				`Account ${address} is not connected to the passkey wallet.`,
+			);
 		}
 
 		return this.#state;

@@ -26,8 +26,12 @@ export class PasskeyWalletError extends Error {
 /** The user closed or refused the passkey prompt, or it timed out. Retrying asks again. */
 export class PasskeyCancelledError extends PasskeyWalletError {}
 
+/** The account is not the connected one, such as after a disconnect in another tab. */
+export class PasskeyNotConnectedError extends PasskeyWalletError {}
+
 Object.defineProperty(PasskeyWalletError.prototype, ERROR_BRAND, { value: true });
 
 // Literal names, as on built-in errors: minifiers rename classes.
 PasskeyWalletError.prototype.name = 'PasskeyWalletError';
 PasskeyCancelledError.prototype.name = 'PasskeyCancelledError';
+PasskeyNotConnectedError.prototype.name = 'PasskeyNotConnectedError';

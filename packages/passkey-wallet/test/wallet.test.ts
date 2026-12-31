@@ -27,6 +27,7 @@ import {
 	isPasskeyWallet,
 	PasskeyCancelledError,
 	type PasskeyConnectSignature,
+	PasskeyNotConnectedError,
 	passkeyWalletInitializer,
 	type PasskeyWalletOptions,
 } from '../src/index.js';
@@ -559,7 +560,7 @@ describe('prompts', () => {
 
 		await Promise.all([
 			createPasskeyWallet({ wallet }),
-			expect(signMessage(wallet, account)).rejects.toThrow('is not connected'),
+			expect(signMessage(wallet, account)).rejects.toBeInstanceOf(PasskeyNotConnectedError),
 		]);
 
 		expect(authenticator.get).not.toHaveBeenCalled();
@@ -786,7 +787,9 @@ describe('signing', () => {
 		await wallet.features[StandardDisconnect].disconnect();
 
 		await expect(signMessage(wallet, account)).rejects.toThrow(
-			'is not connected to the passkey wallet',
+			new PasskeyNotConnectedError(
+				`Account ${account!.address} is not connected to the passkey wallet.`,
+			),
 		);
 	});
 

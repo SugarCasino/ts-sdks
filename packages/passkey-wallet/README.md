@@ -121,6 +121,7 @@ Errors the user can recover from extend `PasskeyWalletError`:
 | Error | Cause | What to show |
 | --- | --- | --- |
 | `PasskeyCancelledError` | The passkey prompt was closed, refused or timed out. The wallet stays connected. | Offer to try again: the next action asks for the passkey. |
+| `PasskeyNotConnectedError` | The account that signs is not the connected one, such as after a disconnect in another tab. | Offer to connect again. |
 
 ```ts
 import { PasskeyCancelledError } from '@sugarcasino/passkey-wallet';
