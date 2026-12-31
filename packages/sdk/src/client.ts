@@ -31,7 +31,7 @@ import {
 	listPvPCoinflipGameObjects,
 	optionalOptions,
 	parsePvPCoinflipGames,
-	type PvPCoinflipGameWithCoinType,
+	type PvPCoinflipLobbyGame,
 	readCache,
 	readGameParameters,
 	resolvePartnerAddress,
@@ -284,7 +284,7 @@ export class SugarClient {
 	 */
 	async getPvPCoinflipGames(
 		options?: WithThrowOnError<Omit<SuiClientTypes.ListDynamicFieldsOptions, 'parentId'>>,
-	): Promise<Array<PvPCoinflipGameWithCoinType>> {
+	): Promise<Array<PvPCoinflipLobbyGame>> {
 		return (await this.getPvPCoinflipGamesPage(options)).games;
 	}
 
@@ -292,7 +292,7 @@ export class SugarClient {
 	async getPvPCoinflipGamesPage(
 		options?: WithThrowOnError<Omit<SuiClientTypes.ListDynamicFieldsOptions, 'parentId'>>,
 	): Promise<{
-		games: Array<PvPCoinflipGameWithCoinType>;
+		games: Array<PvPCoinflipLobbyGame>;
 		cursor: string | null;
 		hasNextPage: boolean;
 	}> {
