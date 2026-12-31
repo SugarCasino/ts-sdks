@@ -115,6 +115,22 @@ describe('SuiFren image view', () => {
 		expect(renderIncognito({ ...character, skin })).toBe(renderIncognito(character));
 	});
 
+	it('draws the external trousers over the shirt, like the embedded artwork', () => {
+		const outfit = ACCESSORIES.filter(({ name }) => ['blue jeans', 'stripe shirt'].includes(name));
+		const markup = renderToStaticMarkup(<SuiFrenImage attributes={capy} accessories={outfit} />);
+		const symbols = Array.from(
+			markup.matchAll(/(blue-jeans|stripe-shirt)[^"#]*#(body|leftLeg|rightLeg)"/gu),
+			([, name, part]) => `${name} ${part}`,
+		);
+		expect(symbols).toEqual([
+			'blue-jeans body',
+			'stripe-shirt body',
+			'blue-jeans rightLeg',
+			'blue-jeans body',
+			'blue-jeans leftLeg',
+		]);
+	});
+
 	it('slot lookup preserves catalogue metadata and returns undefined for empty slots', () => {
 		const slots = getAccessoriesByType(ACCESSORIES.filter((item) => item.name === 'baseball cap'));
 		expect(slots['head']?.price).toBe(2000000000);
