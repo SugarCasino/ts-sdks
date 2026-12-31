@@ -110,11 +110,11 @@ Behavior:
 - Transaction builders require safe integer numbers or `bigint` between `0` and `2^64 - 1` for base-unit amounts and bet counts. Other value types throw `TypeError`; fractional, unsafe or out-of-range values throw `RangeError`.
 - `toBigInt(value)` accepts `bigint`, finite numbers, strings parsed by native `BigInt()`, and booleans. Numbers truncate toward zero (`5.9` becomes `5n` and `-0.9` becomes `0n`). String parsing accepts surrounding whitespace, empty or whitespace-only strings (zero), and hexadecimal, octal, and binary prefixes (for example, `'0x10'` becomes `16n`). Booleans convert to `1n` or `0n`. Invalid inputs throw `TypeError` and negative converted values throw `RangeError`.
 - `toU8(value)`, `toU16(value)`, and `toU32(value)` use JavaScript `Number()` coercion and return integers in the inclusive ranges `0..255`, `0..65535`, and `0..4294967295`, respectively. For example, `' 2 '`, `'0x10'`, `'1e2'`, and `2n` convert to `2`, `16`, `100`, and `2`. Blank strings, failed coercions, and non-finite results throw `TypeError`. Booleans, `null`, fractional results, and out-of-range results throw `RangeError`.
-- `fromMoveI64(value)` converts a generated Move `i64` wrapper, such as a float's `exp`, into a JavaScript `number`
+- `fromMoveI64(value)` converts a generated Move `i64` wrapper, such as a float's `exp`, into a JavaScript `number` and throws `TypeError` when `bits` is not an unsigned integer string
 - `fromMoveFloat(value)` converts a generated Move `Float` struct into a JavaScript `number`
 - `isMoveI64(value)` and `isMoveFloat(value)` check whether an unknown value has the generated Move `i64` or float shape
 - `parseCoinType(type)` extracts the normalized first generic coin type from a Move object type string, such as PvP Coinflip `Game<T>`, and throws `TypeError` when there is none
-- `parseGameDetails({ game, gameDetails })` decodes standard `BetResultEvent.game_details` byte arrays into string, number, bigint, boolean, and address values and keeps the on-chain keys. Typed values with unread or non-canonical BCS bytes throw `TypeError`. A string value that is not exactly one BCS string is decoded as raw UTF-8
+- `parseGameDetails({ game, gameDetails })` decodes standard `BetResultEvent.game_details` byte arrays into string, number, bigint, boolean, and address values and keeps the on-chain keys. Typed values with unread or non-canonical BCS bytes throw `TypeError`. A string value that is not exactly one BCS string is decoded as raw UTF-8. An unsupported `game` throws `RangeError`
 
 The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`, `OpenPlaySessionOptions`, `EndPlaySessionOptions`, `PausePlaySessionOptions`, `ResumePlaySessionOptions`, `RevokePlaySessionOptions`, `PlaySessionAllowance`, `PlaySessionAllowanceStatus`, `PlaySessionAllowanceRef`, `PlaySessionBetOptions`, `PlaySessionCoinOptions`, `FoundPlaySession`, `GameParameters`, `GetGameParametersOptions`, `PvPCoinflipLobbyGame`.
 
@@ -226,7 +226,7 @@ console.log(config.coins.sui.coinType);
 
 ### `getGameParameters({ game, coinType, ...options })`
 
-Returns the on-chain `Parameters<T>` object for a supported game and coin type, with the return type inferred from `game`. `coinType` is required because each game has a separate parameters object per coin.
+Returns the on-chain `Parameters<T>` object for a supported game and coin type, with the return type inferred from `game`. `coinType` is required because each game has a separate parameters object per coin. An unsupported `game` rejects with `RangeError`.
 
 The SDK reads the game's settings from the configured SweetHouse object, then fetches the coin-specific `Parameters<T>` object, and caches the parsed result for `cacheTtl`. Use it to display or validate current stake limits, house edge and game-specific config bounds.
 
@@ -355,6 +355,7 @@ Error behavior:
 
 - `RangeError` when `game` is unsupported
 - `RangeError` when `coinType` is not in the resolved supported-coin config for the active network
+- `RangeError` when a Coinflip `side` is neither `heads` nor `tails`
 - `RangeError` when a Keno, Plinko, or Wheel `configId` is not a `u8` integer (`0..255`)
 - `RangeError` when a Keno `picks` value is not a `u8` integer (`0..255`)
 - `RangeError` when a Soccer `configId` or `shotZoneId` is not a `u8` integer (`0..255`), or its `countryId` is not a `u16` integer (`0..65535`)
@@ -444,7 +445,7 @@ if (found == null) throw new Error('No play session.');
 const { termsId, allowances } = found;
 ```
 
-`getPlaySession` needs only the owner and the session key's address, so the same call finds the session again later, for example after a page reload. It reads the owner's allowances for that session key and the terms from the transaction that opened them, and also finds a paused session, whose allowances have no spender, from the session key its terms name. `found.allowances` carry their `status`, and `found.expiresAtMs` tells whether the session still works: an expired session is still returned so that `revoke` can close it.
+`getPlaySession` needs only the owner and the session key's address, so the same call finds the session again later, for example after a page reload. It reads the owner's allowances for that session key and the terms from the transaction that opened them, and also finds a paused session, whose allowances have no spender, from the session key its terms name. `found.allowances` carry their `status`, and `found.expiresAtMs` tells whether the session still works: an expired session is still returned so that `revoke` can close it. When the key opened several sessions, the active one comes first, then a paused one.
 
 - `coins` takes one entry per coin type, among the configured coins: another coin type throws `RangeError`. `stakeLimit` caps what the session may stake over its life; omit it for no limit.
 - Session stakes draw only from the owner's address balance. By default the opening moves every coin object of each session coin into it, keeping in SUI coins the gas budget and `gasFloat`. `deposit` instead makes sure it holds at least that amount, and `deposit: 0` moves nothing.
@@ -572,6 +573,7 @@ Action-specific options:
 
 Error behavior:
 
+- `createGame` throws `RangeError` when `side` is neither `heads` nor `tails`.
 - `joinGame` throws `RangeError` when `coinType` is not in the resolved supported-coin config for the active network. When the transaction is built, it also throws `RangeError` if `coinType` differs from the lobby's coin or the stake exceeds `maxStake`.
 
 ### SweetHouse
