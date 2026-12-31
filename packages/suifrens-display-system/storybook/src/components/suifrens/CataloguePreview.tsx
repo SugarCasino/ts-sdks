@@ -17,7 +17,7 @@ type Props = Pick<SuiFrenImageProps, 'accessories' | 'animation'> & {
 	expression?: SuiFrenExpression;
 };
 
-const species = [
+const SPECIES = [
 	{ label: 'Bullshark', attributes: DEFAULT_BULLSHARK_ATTRIBUTES },
 	{ label: 'Capy', attributes: DEFAULT_CAPY_ATTRIBUTES },
 ] as const;
@@ -40,7 +40,7 @@ export function CataloguePreview({
 				)}
 			</div>
 			<div className="mt-4 grid grid-cols-2 gap-3">
-				{species.map(({ label, attributes }) => (
+				{SPECIES.map(({ label, attributes }) => (
 					<figure key={label} className="flex flex-col items-center gap-2">
 						<div className="aspect-square w-full max-w-44">
 							<SuiFrenImage

@@ -35,6 +35,17 @@ function run(...args: Array<string>) {
 	});
 }
 
+function git(directory: string, ...args: Array<string>) {
+	const identity = ['user.name=t', 'user.email=t@example.invalid', 'commit.gpgsign=false'];
+	execFileSync('git', ['-C', directory, ...identity.flatMap((entry) => ['-c', entry]), ...args]);
+}
+
+function commitAll(directory: string) {
+	git(directory, 'init', '-q');
+	git(directory, 'add', '.');
+	git(directory, 'commit', '-qm', 'init');
+}
+
 describe('codemod CLI', () => {
 	it('previews a migration with the packed npm binary', ({ directory }) => {
 		const archive = join(directory, 'codemod.tgz');
@@ -167,21 +178,7 @@ describe('codemod CLI', () => {
 		const file = join(directory, 'example.ts');
 		const input = "import { Commands } from '@mysten/sui/transactions';\n";
 		writeFileSync(file, input);
-		const git = (...args: Array<string>) =>
-			execFileSync('git', [
-				'-C',
-				directory,
-				'-c',
-				'user.name=t',
-				'-c',
-				'user.email=t@example.invalid',
-				'-c',
-				'commit.gpgsign=false',
-				...args,
-			]);
-		git('init', '-q');
-		git('add', '.');
-		git('commit', '-qm', 'init');
+		commitAll(directory);
 		const clean = run(cli, 'sui-1-to-2', file);
 		expect(clean.status).toBe(0);
 		expect(readFileSync(file, 'utf8')).toContain('TransactionCommands as Commands');
@@ -193,22 +190,8 @@ describe('codemod CLI', () => {
 	});
 
 	it('refuses an untracked file whose name looks like Git pathspec magic', ({ directory }) => {
-		const git = (...args: Array<string>) =>
-			execFileSync('git', [
-				'-C',
-				directory,
-				'-c',
-				'user.name=t',
-				'-c',
-				'user.email=t@example.invalid',
-				'-c',
-				'commit.gpgsign=false',
-				...args,
-			]);
 		writeFileSync(join(directory, 'tracked.ts'), 'export {};\n');
-		git('init', '-q');
-		git('add', '.');
-		git('commit', '-qm', 'init');
+		commitAll(directory);
 		const file = join(directory, ':(top)example.ts');
 		const input = "import { Commands } from '@mysten/sui/transactions';\n";
 		writeFileSync(file, input);
@@ -268,22 +251,8 @@ describe('codemod CLI', () => {
 		mkdirSync(repo);
 		const file = join(repo, 'example.ts');
 		writeFileSync(file, "import { Commands } from '@mysten/sui/transactions';\n");
-		const git = (...args: Array<string>) =>
-			execFileSync('git', [
-				'-C',
-				repo,
-				'-c',
-				'user.name=t',
-				'-c',
-				'user.email=t@example.invalid',
-				'-c',
-				'commit.gpgsign=false',
-				...args,
-			]);
-		git('init', '-q');
-		git('add', '.');
-		git('commit', '-qm', 'init');
-		git('config', 'core.fsmonitor', monitor);
+		commitAll(repo);
+		git(repo, 'config', 'core.fsmonitor', monitor);
 		// The engine only accepts a directory target in a clean working tree.
 		const result = run(cli, 'sui-1-to-2', repo);
 		expect(result.status).toBe(0);

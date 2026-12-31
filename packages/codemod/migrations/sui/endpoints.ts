@@ -5,7 +5,7 @@ import type { SgNode } from 'codemod/ast-grep';
 import type TSX from 'codemod/ast-grep/langs/tsx';
 import { codeChildren, stringValue } from '../ast.ts';
 
-export const endpoints = new Map([
+export const ENDPOINTS = new Map([
 	['mainnet', 'https://fullnode.mainnet.sui.io:443'],
 	['testnet', 'https://fullnode.testnet.sui.io:443'],
 	['devnet', 'https://fullnode.devnet.sui.io:443'],
@@ -16,7 +16,7 @@ export const endpoints = new Map([
 export function networkArgument(call: SgNode<TSX>) {
 	const args = codeChildren(call.field('arguments'));
 	const [value] = args;
-	return args.length === 1 && value?.kind() === 'string' && endpoints.has(stringValue(value))
+	return args.length === 1 && value?.kind() === 'string' && ENDPOINTS.has(stringValue(value))
 		? value
 		: null;
 }

@@ -24,7 +24,7 @@ const ACCESSORY_PAGE_SIZE = 32;
 const MAX_ACCESSORY_PAGES = 8;
 const MAX_ACCESSORY_LOOKUPS = 32;
 
-export const suiClient = new SuiGrpcClient({
+const SUI_CLIENT = new SuiGrpcClient({
 	network: NETWORK,
 	baseUrl: `https://fullnode.${NETWORK}.sui.io:443`,
 });
@@ -36,7 +36,7 @@ export function isMissingObject(error: unknown): boolean {
 }
 
 export async function getSuiFrenAttributesAndAccessories(suiFrenId: string) {
-	const { object } = await suiClient.getObject({
+	const { object } = await SUI_CLIENT.getObject({
 		objectId: suiFrenId,
 		include: { content: true },
 	});
@@ -58,7 +58,7 @@ export async function getSuiFrenAccessories(suiFrenId: string) {
 	let cursor: string | null = null;
 	for (let pageIndex = 0; pageIndex < MAX_ACCESSORY_PAGES; pageIndex++) {
 		// oxlint-disable-next-line no-await-in-loop -- Each page needs the cursor returned by the previous page.
-		const page: SuiClientTypes.ListDynamicFieldsResponse = await suiClient.listDynamicFields({
+		const page: SuiClientTypes.ListDynamicFieldsResponse = await SUI_CLIENT.listDynamicFields({
 			parentId: suiFrenId,
 			cursor,
 			limit: ACCESSORY_PAGE_SIZE,
@@ -75,18 +75,16 @@ export async function getSuiFrenAccessories(suiFrenId: string) {
 			}
 			lookups++;
 			// oxlint-disable-next-line no-await-in-loop -- Keep only one accessory RPC request in flight at a time.
-			const result = await suiClient
-				.getDynamicObjectField({
-					parentId: suiFrenId,
-					name: field.name,
-					include: { content: true },
-				})
-				.catch((error: unknown) => {
-					if (isMissingObject(error)) {
-						return null;
-					}
-					throw error;
-				});
+			const result = await SUI_CLIENT.getDynamicObjectField({
+				parentId: suiFrenId,
+				name: field.name,
+				include: { content: true },
+			}).catch((error: unknown) => {
+				if (isMissingObject(error)) {
+					return null;
+				}
+				throw error;
+			});
 			if (result == null || result.object.type !== ACCESSORY_TYPE) {
 				continue;
 			}
@@ -109,9 +107,7 @@ export async function getSuiFrenAccessories(suiFrenId: string) {
 	throw new Error('Equipped accessory page limit exceeded');
 }
 
-export function getSuiFrenSpeciesFromObjectType(
-	suiFrenObjectType: string,
-): SuiFrenSpecies | undefined {
+function getSuiFrenSpeciesFromObjectType(suiFrenObjectType: string): SuiFrenSpecies | undefined {
 	if (suiFrenObjectType === `${SUIFREN_TYPE}<${CAPY_TYPE}>`) {
 		return 'capy';
 	} else if (suiFrenObjectType === `${SUIFREN_TYPE}<${BULLSHARK_TYPE}>`) {

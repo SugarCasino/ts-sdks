@@ -31,7 +31,7 @@ import {
 	listPvPCoinflipGameObjects,
 	optionalOptions,
 	parsePvPCoinflipGames,
-	type PvPCoinflipGameWithCoinType,
+	type PvPCoinflipLobbyGame,
 	readCache,
 	readGameParameters,
 	resolvePartnerAddress,
@@ -70,7 +70,7 @@ import type {
 	OpenPlaySessionOptions,
 	PausePlaySessionOptions,
 	PlaySessionAllowance,
-	PvPCoinflipGameOptions,
+	PvPCoinflipTransactionOptions,
 	RedeemSweetHouseRequestOptions,
 	ResumePlaySessionOptions,
 	RevokePlaySessionOptions,
@@ -284,7 +284,7 @@ export class SugarClient {
 	 */
 	async getPvPCoinflipGames(
 		options?: WithThrowOnError<Omit<SuiClientTypes.ListDynamicFieldsOptions, 'parentId'>>,
-	): Promise<Array<PvPCoinflipGameWithCoinType>> {
+	): Promise<Array<PvPCoinflipLobbyGame>> {
 		return (await this.getPvPCoinflipGamesPage(options)).games;
 	}
 
@@ -292,7 +292,7 @@ export class SugarClient {
 	async getPvPCoinflipGamesPage(
 		options?: WithThrowOnError<Omit<SuiClientTypes.ListDynamicFieldsOptions, 'parentId'>>,
 	): Promise<{
-		games: Array<PvPCoinflipGameWithCoinType>;
+		games: Array<PvPCoinflipLobbyGame>;
 		cursor: string | null;
 		hasNextPage: boolean;
 	}> {
@@ -366,14 +366,14 @@ export class SugarClient {
 			buildStandardGameBet({ ...options, config: this.#config, partner: this.#partner }),
 		/** PvP Coinflip transaction builders, grouped by game action. */
 		pvpCoinflip: {
-			createGame: (options: PvPCoinflipGameOptions<'create'>): Transaction => {
+			createGame: (options: PvPCoinflipTransactionOptions<'create'>): Transaction => {
 				return buildCreatePvPCoinflipTransaction({
 					...options,
 					config: this.#config,
 					partner: this.#partner,
 				});
 			},
-			joinGame: (options: PvPCoinflipGameOptions<'join'>): Transaction => {
+			joinGame: (options: PvPCoinflipTransactionOptions<'join'>): Transaction => {
 				return buildJoinPvPCoinflipTransaction({
 					...options,
 					client: this.#client,
@@ -381,7 +381,7 @@ export class SugarClient {
 					partner: this.#partner,
 				});
 			},
-			cancelGame: (options: PvPCoinflipGameOptions<'cancel'>): Transaction => {
+			cancelGame: (options: PvPCoinflipTransactionOptions<'cancel'>): Transaction => {
 				return buildCancelPvPCoinflipTransaction({
 					...options,
 					config: this.#config,

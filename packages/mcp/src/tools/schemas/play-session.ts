@@ -14,10 +14,12 @@ export type OpenPlaySessionInput = z.input<typeof openPlaySessionInputSchema>;
 export type PlaySessionControlInput = z.input<typeof playSessionControlInputSchema>;
 export type ClosePlaySessionInput = z.input<typeof closePlaySessionInputSchema>;
 
+const PLAY_SESSION_MODES = ['build', 'dry-run', 'execute'] as const;
+
 /** 30 days, like the SDK. */
 export const DEFAULT_PLAY_SESSION_HOURS = 720;
 /** 90 days: play_session refuses a later expiry. */
-export const MAX_PLAY_SESSION_HOURS = 2160;
+const MAX_PLAY_SESSION_HOURS = 2160;
 /** SUI the opening sends to the session key for gas when `gasFloat` is omitted. */
 export const DEFAULT_PLAY_SESSION_GAS_FLOAT = '0.1';
 /** Most SUI an opening sends to the session key: whoever holds the key can spend it freely. */
@@ -26,7 +28,7 @@ export const MAX_PLAY_SESSION_GAS_FLOAT = '1';
 export const openPlaySessionInputSchema = configInputSchema
 	.extend({
 		mode: z
-			.enum(['build', 'dry-run', 'execute'])
+			.enum(PLAY_SESSION_MODES)
 			.default('build')
 			.describe(
 				'build returns the unsigned opening, dry-run simulates it, and execute opens browser approval so the paired wallet signs it. Every mode rejects config and providerUrl overrides.',
@@ -66,7 +68,7 @@ export const playSessionControlInputSchema = configInputSchema
 	.omit({ partner: true })
 	.extend({
 		mode: z
-			.enum(['build', 'dry-run', 'execute'])
+			.enum(PLAY_SESSION_MODES)
 			.default('build')
 			.describe(
 				'build returns the unsigned transaction, dry-run simulates it, and execute opens browser approval so the paired wallet signs it. Execute rejects config and providerUrl overrides.',

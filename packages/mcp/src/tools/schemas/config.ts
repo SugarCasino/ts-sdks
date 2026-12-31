@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from 'zod/v4';
-import { type SugarCoin, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
-import type { SugarConfig } from '../../runtime/types.js';
+import { type SugarCoin, type SugarConfig, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 
 export type ReadConfigInput = z.input<typeof configInputSchema>;
 

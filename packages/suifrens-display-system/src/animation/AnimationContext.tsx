@@ -60,8 +60,9 @@ function useResolvedAnimationConfig(
 					setDeferred({ preset: presetName, sequence });
 				}
 			})
-			.catch(() => {
+			.catch((error: unknown) => {
 				if (!cancelled) {
+					console.error(error);
 					setDeferred({ preset: presetName, sequence: null });
 				}
 			});

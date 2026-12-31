@@ -3,7 +3,7 @@
 
 export const EXTENSIONS = ['.ts', '.mts', '.cts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'];
 
-export const SOURCES = {
+const SOURCES = {
 	include: EXTENSIONS.map((extension) => `**/*${extension}`),
 	exclude: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/coverage/**', '**/.next/**'],
 };

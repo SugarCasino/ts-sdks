@@ -8,7 +8,7 @@ import type { WithClient } from '../types/index.js';
 import { parseCoinType } from '../utils/type-tag.js';
 import { optionalOptions } from './options.js';
 
-export type PvPCoinflipGameWithCoinType = InferBcsType<typeof PvPCoinflipGame> & {
+export type PvPCoinflipLobbyGame = InferBcsType<typeof PvPCoinflipGame> & {
 	coin_type: string;
 };
 
@@ -61,7 +61,7 @@ export function parsePvPCoinflipGames({
 }: {
 	objects: ReadonlyArray<PvPCoinflipGameObject>;
 	throwOnError: boolean;
-}): Array<PvPCoinflipGameWithCoinType> {
+}): Array<PvPCoinflipLobbyGame> {
 	return objects.flatMap((object) => {
 		try {
 			if (object instanceof Error) {

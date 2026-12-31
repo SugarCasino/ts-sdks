@@ -11,7 +11,7 @@ import { hideBin, Parser } from 'yargs/helpers';
 import { EXTENSIONS } from '../migrations/sources.ts';
 import manifest from '../package.json' with { type: 'json' };
 
-const migrations = Object.entries(manifest.codemods).toSorted(([a], [b]) => a.localeCompare(b));
+const MIGRATIONS = Object.entries(manifest.codemods).toSorted(([a], [b]) => a.localeCompare(b));
 
 /** Stops repository configuration such as `core.fsmonitor` from running commands during Git checks. */
 function engineEnvironment() {
@@ -139,7 +139,7 @@ function main() {
 		});
 	// Listing also works alongside a migration name, without requiring its target.
 	if (Parser(args, { boolean: ['list'], configuration })['list'] === true) {
-		const names = migrations.map(([name]) => name);
+		const names = MIGRATIONS.map(([name]) => name);
 		cli
 			.command(
 				'$0 [migration] [path]',
@@ -152,7 +152,7 @@ function main() {
 			.parseSync();
 		return;
 	}
-	for (const [name, directory] of migrations) {
+	for (const [name, directory] of MIGRATIONS) {
 		cli.command(
 			`${name} <path>`,
 			`Run the ${name} migration`,

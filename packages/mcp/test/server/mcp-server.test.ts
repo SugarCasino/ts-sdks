@@ -18,9 +18,12 @@ import {
 import { createSugarMcpServer, serveSugarMcpStdio } from '../../src/server/mcp-server.js';
 import {
 	clearCredentials,
-	credentialsPath,
+	CREDENTIALS_FILE,
 	setDefaultNetwork,
 } from '../../src/wallet/credentials.js';
+
+const COMPATIBLE_SITE_TOOL_PATTERN = /^build_(nft|referral|sweethouse)_/u;
+const STANDARD_GAME_TOOL_PATTERN = /^build_(coinflip|keno|limbo|plinko|range|soccer|wheel)_/u;
 
 const publicToolNames = [
 	'build_coinflip_transaction',
@@ -119,7 +122,7 @@ describe('MCP server registration', () => {
 			const transactionTools = result.tools.filter((tool) => tool.name.startsWith('build_'));
 			expect(transactionTools).toHaveLength(16);
 			for (const tool of transactionTools) {
-				const requiresCompatibleSite = /^build_(nft|referral|sweethouse)_/u.test(tool.name);
+				const requiresCompatibleSite = COMPATIBLE_SITE_TOOL_PATTERN.test(tool.name);
 				expect(tool.description?.includes('requires a compatible approval site')).toBe(
 					requiresCompatibleSite,
 				);
@@ -127,7 +130,7 @@ describe('MCP server registration', () => {
 					!requiresCompatibleSite,
 				);
 				expect(tool.description?.includes('play session key')).toBe(
-					/^build_(coinflip|keno|limbo|plinko|range|soccer|wheel)_/u.test(tool.name),
+					STANDARD_GAME_TOOL_PATTERN.test(tool.name),
 				);
 			}
 
@@ -249,7 +252,7 @@ describe('MCP server registration', () => {
 		const handle = serveSugarMcpStdio({ transport: serverTransport });
 		try {
 			await setDefaultNetwork('mainnet');
-			await writeFile(credentialsPath(), '{"defaultNetwork":');
+			await writeFile(CREDENTIALS_FILE, '{"defaultNetwork":');
 			await client.connect(clientTransport);
 			const omitted = await client.callTool({ name: 'read_config', arguments: {} });
 			expect(omitted).toMatchObject({
@@ -325,8 +328,7 @@ describe('MCP 2026-07-28 stdio protocol', () => {
 	) {
 		const id = ++requestId;
 		const response = new Promise<JSONRPCMessage>((resolve) => {
-			// MCP Transport exposes onmessage callbacks, not an EventTarget API.
-			// oxlint-disable-next-line unicorn/prefer-add-event-listener
+			// oxlint-disable-next-line unicorn/prefer-add-event-listener -- MCP Transport exposes onmessage callbacks, not an EventTarget API.
 			clientTransport.onmessage = (message) => {
 				if ('id' in message && message.id === id) {
 					resolve(message);

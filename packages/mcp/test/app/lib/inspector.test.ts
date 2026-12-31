@@ -16,33 +16,30 @@ const usdcCoinType = `${testAddress('d')}::usdc::USDC`;
 describe('createInspectorViewModel', () => {
 	it('derives transaction, event, and display data from a transaction result', () => {
 		const view = createInspectorViewModel({
-			payload: {
-				network: 'testnet',
-				summary: {
-					game: 'coinflip',
-					coinType: '0x2::sui::SUI',
-					stake: '1000000000',
-					stakeDisplay: '1 SUI',
-					betCount: '2',
-					commands: [{ target: `${packageId}::coinflip::play` }],
-					gameInputs: { side: 'tails' },
-				},
-				plan: {
-					target: `${packageId}::coinflip::play`,
-					notes: ['Review before approving.'],
-				},
-				dryRun: {},
-				dryRunSummary: {
-					success: true,
-					events: [
-						{
-							event: 'BetResultEvent',
-							fields: { coin_outcome: 'tails' },
-						},
-					],
-				},
+			network: 'testnet',
+			summary: {
+				game: 'coinflip',
+				coinType: '0x2::sui::SUI',
+				stake: '1000000000',
+				stakeDisplay: '1 SUI',
+				betCount: '2',
+				commands: [{ target: `${packageId}::coinflip::play` }],
+				gameInputs: { side: 'tails' },
 			},
-			explicitErrors: [],
+			plan: {
+				target: `${packageId}::coinflip::play`,
+				notes: ['Review before approving.'],
+			},
+			dryRun: {},
+			dryRunSummary: {
+				success: true,
+				events: [
+					{
+						event: 'BetResultEvent',
+						fields: { coin_outcome: 'tails' },
+					},
+				],
+			},
 		});
 
 		expect(view.coinBadge).toBe('SUI');
@@ -55,29 +52,23 @@ describe('createInspectorViewModel', () => {
 
 	it('presents SweetHouse and NFT transaction plans with feature context', () => {
 		const sweetHouseView = createInspectorViewModel({
-			payload: {
-				network: 'testnet',
-				plan: {
-					target: `${packageId}::sweethouse::redeem_request`,
-					typeArguments: [usdcCoinType],
-					requiredInputs: ['owner', 'amount'],
-				},
-				sweethouse: {
-					action: 'redeem-request',
-					coinType: usdcCoinType,
-					packageId,
-					sweetHouseId: objectId,
-				},
+			network: 'testnet',
+			plan: {
+				target: `${packageId}::sweethouse::redeem_request`,
+				typeArguments: [usdcCoinType],
+				requiredInputs: ['owner', 'amount'],
 			},
-			explicitErrors: [],
+			sweethouse: {
+				action: 'redeem-request',
+				coinType: usdcCoinType,
+				packageId,
+				sweetHouseId: objectId,
+			},
 		});
 		const nftView = createInspectorViewModel({
-			payload: {
-				network: 'testnet',
-				plan: { target: `${packageId}::nft::mint_to_sender`, requiredInputs: ['owner', 'specId'] },
-				nft: { packageId, factoryId: objectId },
-			},
-			explicitErrors: [],
+			network: 'testnet',
+			plan: { target: `${packageId}::nft::mint_to_sender`, requiredInputs: ['owner', 'specId'] },
+			nft: { packageId, factoryId: objectId },
 		});
 
 		expect(sweetHouseView.contextEntries).toContainEqual(['Feature', 'SweetHouse']);
@@ -91,23 +82,16 @@ describe('createInspectorViewModel', () => {
 
 	it('recognizes feature metadata carried in built transaction summaries', () => {
 		const sweetHouseView = createInspectorViewModel({
-			payload: {
-				summary: {
-					coinType: usdcCoinType,
-					stake: '10000000',
-					stakeDisplay: '10 USDC',
-					gameInputs: { sweetHouseAction: 'deposit' },
-				},
+			summary: {
+				coinType: usdcCoinType,
+				stake: '10000000',
+				stakeDisplay: '10 USDC',
+				gameInputs: { sweetHouseAction: 'deposit' },
 			},
-			explicitErrors: [],
 		});
-		const nftView = createInspectorViewModel({
-			payload: { summary: { gameInputs: { nftSpecId: '0xspec' } } },
-			explicitErrors: [],
-		});
+		const nftView = createInspectorViewModel({ summary: { gameInputs: { nftSpecId: '0xspec' } } });
 		const referralView = createInspectorViewModel({
-			payload: { summary: { gameInputs: { referralClaim: 'commission' } } },
-			explicitErrors: [],
+			summary: { gameInputs: { referralClaim: 'commission' } },
 		});
 
 		expect(sweetHouseView.contextEntries).toContainEqual(['Feature', 'SweetHouse']);
@@ -120,13 +104,10 @@ describe('createInspectorViewModel', () => {
 		expect(referralView.contextEntries).toContainEqual(['Feature', 'Referral']);
 	});
 
-	it('prioritizes explicit host errors over errors in the tool payload', () => {
-		const view = createInspectorViewModel({
-			payload: { errors: ['Server-side error'] },
-			explicitErrors: ['RangeError: unsupported coin'],
-		});
-
-		expect(view.errors).toEqual(['RangeError: unsupported coin']);
+	it('lists the errors of the tool payload', () => {
+		expect(createInspectorViewModel({ errors: ['Server-side error', '', 1] }).errors).toEqual([
+			'Server-side error',
+		]);
 	});
 });
 

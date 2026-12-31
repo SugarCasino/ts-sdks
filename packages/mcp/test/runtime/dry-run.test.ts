@@ -59,6 +59,21 @@ const eventDefaults = {
 	bcs: new Uint8Array(),
 } satisfies Omit<SuiClientTypes.Event, 'eventType' | 'json'>;
 
+function summarizeEvent(eventType: string, packageIds: ReadonlyArray<string>) {
+	return summarizeDryRun({
+		dryRun: {
+			$kind: 'Transaction',
+			commandResults: undefined,
+			gasPaymentMocked: false,
+			Transaction: {
+				...transactionDefaults,
+				events: [{ ...eventDefaults, eventType, json: { stake_amount: '1' } }],
+			},
+		},
+		packageIds,
+	}).events;
+}
+
 describe('dry-run JSON conversion', () => {
 	it('converts dry-run payloads into JSON-safe values', () => {
 		expect(
@@ -424,21 +439,6 @@ describe('dry-run summaries', () => {
 		assert.deepEqual(summary.gasUsed.computation, { raw: '1000000', display: '0.001' });
 	});
 });
-
-function summarizeEvent(eventType: string, packageIds: ReadonlyArray<string>) {
-	return summarizeDryRun({
-		dryRun: {
-			$kind: 'Transaction',
-			commandResults: undefined,
-			gasPaymentMocked: false,
-			Transaction: {
-				...transactionDefaults,
-				events: [{ ...eventDefaults, eventType, json: { stake_amount: '1' } }],
-			},
-		},
-		packageIds,
-	}).events;
-}
 
 describe('Sugar event package verification', () => {
 	const otherPackageId = testAddress('d');

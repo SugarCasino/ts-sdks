@@ -14,8 +14,10 @@ import { type RenderRouteOptions, sendRenderBusy } from '../lib/render-capacity.
 import { renderImage } from '../lib/render-image.js';
 import { RENDER_ROUTE_SCHEMAS } from '../lib/render-route-schema.js';
 
+const OBJECT_ID_PATTERN = /^(?:0x)?[0-9a-f]{1,64}$/iu;
+
 function parseObjectId(value: string) {
-	if (!/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value)) {
+	if (!OBJECT_ID_PATTERN.test(value)) {
 		return null;
 	}
 	return normalizeSuiObjectId(value);
@@ -57,7 +59,11 @@ export const suifrens: FastifyPluginCallback<RenderRouteOptions> = (
 							shadow={request.query.shadow ?? true}
 						/>,
 					);
-					const image = await renderImage(renderedSvg, format, request.query);
+					const image = await renderImage({
+						svg: renderedSvg,
+						format,
+						query: request.query,
+					});
 					reply.header('Content-Type', image.contentType);
 					return await reply.send(image.body);
 				} catch (e: unknown) {

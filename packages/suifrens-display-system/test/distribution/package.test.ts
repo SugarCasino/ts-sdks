@@ -31,6 +31,20 @@ async function assertPublishedExports(entry: string) {
 	).toBe(false);
 }
 
+function assertEmbeddedAssets(svg: string): void {
+	expect(svg).not.toMatch(EXTERNAL_SVG_URL_PATTERN);
+}
+
+function assertExternalAssets(svg: string): void {
+	const references = [...svg.matchAll(EXTERNAL_SVG_FRAGMENT_PATTERN)];
+	expect(references.length, 'asset renderer must reference emitted SVGs').toBeGreaterThan(0);
+	for (const [, url] of references) {
+		expect.assert(typeof url === 'string');
+		expect(url).not.toBe('');
+		expect(existsSync(new URL(url)), `missing asset ${url}`).toBe(true);
+	}
+}
+
 describe('Published SuiFrens package', () => {
 	it('published entry . and its declaration file resolve', { timeout: 15_000 }, async () => {
 		expect(existsSync(new URL(manifest.exports['.'].types, root)), '.: missing declarations').toBe(
@@ -244,17 +258,3 @@ describe('Published SuiFrens package', () => {
 		});
 	});
 });
-
-function assertEmbeddedAssets(svg: string): void {
-	expect(svg).not.toMatch(EXTERNAL_SVG_URL_PATTERN);
-}
-
-function assertExternalAssets(svg: string): void {
-	const references = [...svg.matchAll(EXTERNAL_SVG_FRAGMENT_PATTERN)];
-	expect(references.length, 'asset renderer must reference emitted SVGs').toBeGreaterThan(0);
-	for (const [, url] of references) {
-		expect.assert(typeof url === 'string');
-		expect(url).not.toBe('');
-		expect(existsSync(new URL(url)), `missing asset ${url}`).toBe(true);
-	}
-}

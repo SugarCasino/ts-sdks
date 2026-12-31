@@ -9,10 +9,14 @@ import { getPackagesSync } from '@manypkg/get-packages';
 // Agent instructions are never published, and a generated changelog fix ships with the next release.
 const NO_RELEASE_FILES = ['AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md'];
 
-const isNote = (file) => /^\.changeset\/[^/]+\.md$/u.test(file) && file !== '.changeset/README.md';
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/u;
+const NOTE_PATTERN = /^\.changeset\/[^/]+\.md$/u;
+const LEADING_BULLET_PATTERN = /^[-*+]\s/u;
+
+const isNote = (file) => NOTE_PATTERN.test(file) && file !== '.changeset/README.md';
 
 export function checkChangesets(base, cwd = process.cwd()) {
-	if (!/^[0-9a-f]{40}$/u.test(base ?? '')) {
+	if (!COMMIT_SHA_PATTERN.test(base ?? '')) {
 		throw new Error('Expected the PR base commit SHA.');
 	}
 
@@ -101,7 +105,7 @@ export function checkChangesets(base, cwd = process.cwd()) {
 			continue;
 		}
 		// The changelog already renders the summary as a bullet, so a leading bullet shows as `- - `.
-		if (/^[-*+]\s/u.test(summary)) {
+		if (LEADING_BULLET_PATTERN.test(summary)) {
 			issues.push(
 				`${JSON.stringify(file)} must open its summary with a sentence, not a bullet. List changes below it.`,
 			);

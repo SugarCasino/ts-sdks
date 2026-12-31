@@ -77,7 +77,7 @@ describe('wallet credentials', () => {
 		expect(saved.profiles.mainnet?.walletType).toBe('wallet');
 		expect(saved.profiles.testnet?.walletType).toBe('zklogin');
 		expect((await stat(join(testHome, '.sugar-mcp'))).mode & 0o777).toBe(0o700);
-		expect((await stat(credentials.credentialsPath())).mode & 0o777).toBe(0o600);
+		expect((await stat(credentials.CREDENTIALS_FILE)).mode & 0o777).toBe(0o600);
 
 		await credentials.removeProfile('testnet');
 		expect((await credentials.loadCredentials()).profiles).toEqual({
@@ -93,28 +93,28 @@ describe('wallet credentials', () => {
 			connectedAt: '2026-01-01T00:00:00.000Z',
 		} as const;
 		await credentials.saveProfile({ network: 'testnet', profile });
-		const stored = await readFile(credentials.credentialsPath(), 'utf8');
+		const stored = await readFile(credentials.CREDENTIALS_FILE, 'utf8');
 		expect(JSON.parse(stored)).toMatchObject({ profiles: { testnet: { address } } });
 
 		await expect(
 			credentials.saveProfile({ network: 'testnet', profile: { ...profile, address: '0x' } }),
 		).rejects.toThrow('Invalid connected wallet profile');
-		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(stored);
+		expect(await readFile(credentials.CREDENTIALS_FILE, 'utf8')).toBe(stored);
 	});
 
 	it('preserves unreadable metadata when updating the default network', async () => {
 		await credentials.setDefaultNetwork('testnet');
 		const invalid = '{"defaultNetwork":"mainnet","profiles":';
-		await writeFile(credentials.credentialsPath(), invalid);
+		await writeFile(credentials.CREDENTIALS_FILE, invalid);
 
 		await expect(credentials.loadCredentials()).rejects.toThrow('Restore the file');
 		expect(() => credentials.readPersistedDefaultNetwork()).toThrow('Restore the file');
 		await expect(credentials.setDefaultNetwork('mainnet')).rejects.toThrow('Restore the file');
-		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(invalid);
+		expect(await readFile(credentials.CREDENTIALS_FILE, 'utf8')).toBe(invalid);
 	});
 
 	it('propagates credential file read errors', async () => {
-		await mkdir(credentials.credentialsPath(), { recursive: true });
+		await mkdir(credentials.CREDENTIALS_FILE, { recursive: true });
 
 		await expect(credentials.loadCredentials()).rejects.toMatchObject({ code: 'EISDIR' });
 		expect(() => credentials.readPersistedDefaultNetwork()).toThrow(
@@ -131,7 +131,7 @@ describe('wallet credentials', () => {
 	])('ignores an unrecognized credentials envelope %j, including its network', async (envelope) => {
 		await credentials.setDefaultNetwork('testnet');
 		const stored = JSON.stringify(envelope);
-		await writeFile(credentials.credentialsPath(), stored);
+		await writeFile(credentials.CREDENTIALS_FILE, stored);
 		const defaults = { version: 1, defaultNetwork: 'testnet', profiles: {} } as const;
 
 		await expect(credentials.loadCredentials()).resolves.toEqual(defaults);
@@ -140,7 +140,7 @@ describe('wallet credentials', () => {
 		await expect(credentials.setDefaultNetwork('testnet')).rejects.toThrow(
 			'Restore credentials.json',
 		);
-		expect(await readFile(credentials.credentialsPath(), 'utf8')).toBe(stored);
+		expect(await readFile(credentials.CREDENTIALS_FILE, 'utf8')).toBe(stored);
 	});
 
 	it('retains a healthy profile and preserves other stored metadata during updates', async () => {
@@ -156,7 +156,7 @@ describe('wallet credentials', () => {
 			profiles: { mainnet: healthy, testnet: { ...healthy, address: 'invalid' } },
 		};
 		await credentials.setDefaultNetwork('testnet');
-		await writeFile(credentials.credentialsPath(), JSON.stringify(stored));
+		await writeFile(credentials.CREDENTIALS_FILE, JSON.stringify(stored));
 
 		await expect(credentials.loadCredentials()).resolves.toEqual({
 			version: 1,
@@ -164,7 +164,7 @@ describe('wallet credentials', () => {
 			profiles: { mainnet: healthy },
 		});
 		await credentials.setDefaultNetwork('mainnet');
-		expect(JSON.parse(await readFile(credentials.credentialsPath(), 'utf8'))).toEqual({
+		expect(JSON.parse(await readFile(credentials.CREDENTIALS_FILE, 'utf8'))).toEqual({
 			...stored,
 			defaultNetwork: 'mainnet',
 		});

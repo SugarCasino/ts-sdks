@@ -4,9 +4,10 @@
 import { DefinitionList, ListPanel, Panel } from '../components/inspector-components.js';
 import { visibleDefinitionEntries } from '../lib/format.js';
 import { createInspectorViewModel } from '../lib/inspector.js';
+import type { AppViewProps } from '../lib/types.js';
 
-export function TransactionView({ payload, errors }: { payload: unknown; errors: Array<string> }) {
-	const viewModel = createInspectorViewModel({ payload, explicitErrors: errors });
+export function TransactionView({ payload }: AppViewProps) {
+	const viewModel = createInspectorViewModel(payload);
 
 	return (
 		<>

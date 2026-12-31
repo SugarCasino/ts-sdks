@@ -5,13 +5,13 @@ import type { ComponentProps } from 'react';
 import { SuiFrenImage } from '@sugarcasino/suifrens-display-system/embed';
 import { buildRunnerAccessories } from '@sugarcasino/suifrens-display-system/kits';
 import preview from '../../../.storybook/preview.js';
-import { imageControls } from './character-controls.js';
+import { IMAGE_CONTROLS } from './character-controls.js';
 import { KitRendererComparison } from './KitRendererComparison.js';
 
 const meta = preview.meta({
 	title: 'Suifrens/Accessories/Kits/Runner Kit',
 	component: RunnerKitPreview,
-	argTypes: imageControls,
+	argTypes: IMAGE_CONTROLS,
 	tags: ['0.0.1'],
 });
 

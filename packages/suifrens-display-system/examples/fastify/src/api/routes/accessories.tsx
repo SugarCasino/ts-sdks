@@ -57,7 +57,11 @@ export const accessories: FastifyPluginCallback<RenderRouteOptions> = (
 							incognito
 						/>,
 					);
-					const image = await renderImage(renderedSvg, format, request.query);
+					const image = await renderImage({
+						svg: renderedSvg,
+						format,
+						query: request.query,
+					});
 					reply.header('Content-Type', image.contentType);
 					return await reply.send(image.body);
 				} catch (error: unknown) {

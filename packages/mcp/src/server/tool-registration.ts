@@ -100,7 +100,7 @@ type AppToolMeta = {
 	};
 };
 
-export const readOnlyToolAnnotations = {
+export const READ_ONLY_TOOL_ANNOTATIONS = {
 	readOnlyHint: true,
 	destructiveHint: false,
 	idempotentHint: true,
@@ -108,26 +108,26 @@ export const readOnlyToolAnnotations = {
 } satisfies ToolAnnotations;
 
 /** Read-only tools that query the Sui network, whose results include third-party on-chain data. */
-export const networkReadToolAnnotations = {
-	...readOnlyToolAnnotations,
+export const NETWORK_READ_TOOL_ANNOTATIONS = {
+	...READ_ONLY_TOOL_ANNOTATIONS,
 	openWorldHint: true,
 } satisfies ToolAnnotations;
 
-const transactionToolAnnotations = {
+const TRANSACTION_TOOL_ANNOTATIONS = {
 	readOnlyHint: false,
 	destructiveHint: true,
 	idempotentHint: false,
 	openWorldHint: true,
 } satisfies ToolAnnotations;
 
-const toolDefinitions = [
+const TOOL_DEFINITIONS = [
 	defineTool({
 		name: TOOL_NAMES.openPlaySession,
 		title: 'Open Play Session',
 		description:
 			'Prepare the opening of a play session: the paired wallet lets the local play session key stake from its balance, up to a stake limit per coin and until an expiry, for standard game bets with executionWallet "play-session". Execute opens browser approval and the paired wallet signs once. Sign a built opening within an hour, or build a new one: its key may be dropped after that. Each opening has its own key, which holds only gas, has no recovery phrase and never receives the stakes or payouts. The paired wallet has one session on this device: while it is open or paused, opening is refused; resume or close it instead.',
 		inputSchema: openPlaySessionInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: openPlaySessionTool,
 		isAppTool: false,
 	}),
@@ -137,7 +137,7 @@ const toolDefinitions = [
 		description:
 			'Read the play sessions of the paired wallet: the one of this device with its status, stake limit and amount staked per coin, expiry and the gas left on its key, and otherSessions, opened from other devices or with a lost key.',
 		inputSchema: readInputSchema,
-		annotations: networkReadToolAnnotations,
+		annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 		handler: getPlaySessionTool,
 		isAppTool: false,
 	}),
@@ -147,7 +147,7 @@ const toolDefinitions = [
 		description:
 			'Pause the play session with the local play session key, without browser approval: its allowances stop working until resume_play_session, and the gas left on the local play session keys returns to the paired wallet, including keys whose session is closed. If the key is lost or compromised, close the session with close_play_session instead.',
 		inputSchema: networkInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: endPlaySessionTool,
 		isAppTool: false,
 	}),
@@ -157,7 +157,7 @@ const toolDefinitions = [
 		description:
 			'Prepare a pause of the play session from the paired wallet: the local play session key can no longer stake until resume_play_session. Execute opens browser approval and the paired wallet signs.',
 		inputSchema: playSessionControlInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: pausePlaySessionTool,
 		isAppTool: false,
 	}),
@@ -167,7 +167,7 @@ const toolDefinitions = [
 		description:
 			'Prepare the resumption of a paused play session: the local play session key stakes again within the same limits and expiry. Refused once the session has expired or used up its limits. Execute opens browser approval and the paired wallet signs.',
 		inputSchema: playSessionControlInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: resumePlaySessionTool,
 		isAppTool: false,
 	}),
@@ -177,7 +177,7 @@ const toolDefinitions = [
 		description:
 			'Prepare the closing of the play session: the paired wallet deletes its allowances for good, so open_play_session can open a new one with other limits. Pass openingDigest to close a session of another device or of a lost key. Then call end_play_session to send back the gas left on the local key. Execute opens browser approval and the paired wallet signs.',
 		inputSchema: closePlaySessionInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: closePlaySessionTool,
 		isAppTool: false,
 	}),
@@ -187,7 +187,7 @@ const toolDefinitions = [
 		description:
 			'Start the local wallet pairing flow for the selected network and open it in the default browser. Returns immediately with status pending; the paired wallet credentials are saved locally only after the user approves in the browser. Call get_connection_status to confirm the pairing.',
 		inputSchema: connectionInputSchema,
-		annotations: { ...transactionToolAnnotations, destructiveHint: false },
+		annotations: { ...TRANSACTION_TOOL_ANNOTATIONS, destructiveHint: false },
 		handler: sugarLoginTool,
 		isAppTool: false,
 	}),
@@ -197,7 +197,7 @@ const toolDefinitions = [
 		description:
 			'Start the local logout flow that forgets the paired wallet for the selected network, and open it in the default browser. Returns immediately with status pending; local credentials change only after the user confirms in the browser. Call get_connection_status to confirm.',
 		inputSchema: connectionInputSchema,
-		annotations: { ...transactionToolAnnotations, destructiveHint: true },
+		annotations: { ...TRANSACTION_TOOL_ANNOTATIONS, destructiveHint: true },
 		handler: sugarLogoutTool,
 		isAppTool: false,
 	}),
@@ -207,7 +207,7 @@ const toolDefinitions = [
 		description:
 			'Read the locally saved wallet pairing for the selected network without exposing secrets. Returns status connected with the paired address and wallet type, or status logged-out. Use it to confirm a pending sugar_login or sugar_logout.',
 		inputSchema: networkInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		handler: getConnectionStatusTool,
 		isAppTool: false,
 	}),
@@ -217,7 +217,7 @@ const toolDefinitions = [
 		description:
 			'Check a paired-wallet execution request returned by a transaction tool in execute mode, and retry receipt lookup on its originating network without submitting again. Fails for an unknown request ID, for example after the request expired or this MCP server restarted.',
 		inputSchema: getExecutionStatusInputSchema,
-		annotations: networkReadToolAnnotations,
+		annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 		handler: getExecutionStatusTool,
 		isAppTool: true,
 	}),
@@ -226,7 +226,7 @@ const toolDefinitions = [
 		title: 'Get Wallet Balances',
 		description: 'List aggregate balances for the connected wallet or an explicit address.',
 		inputSchema: getWalletBalancesInputSchema,
-		annotations: networkReadToolAnnotations,
+		annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 		handler: getWalletBalancesTool,
 		isAppTool: true,
 	}),
@@ -236,7 +236,7 @@ const toolDefinitions = [
 		description:
 			'List paginated individual coin objects for the connected wallet or an explicit address.',
 		inputSchema: listWalletCoinsInputSchema,
-		annotations: networkReadToolAnnotations,
+		annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 		handler: listWalletCoinsTool,
 		isAppTool: true,
 	}),
@@ -246,7 +246,7 @@ const toolDefinitions = [
 		description:
 			'Resolve Sugar SDK config for mainnet or testnet. Defaults to the saved default network.',
 		inputSchema: readInputSchema,
-		annotations: readOnlyToolAnnotations,
+		annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		handler: readConfigTool,
 		isAppTool: true,
 	}),
@@ -255,7 +255,7 @@ const toolDefinitions = [
 		title: 'Read Sugar Game Metadata',
 		description: 'Read live on-chain parameters for one selected Sugar game and coin type.',
 		inputSchema: readGameMetadataInputSchema,
-		annotations: networkReadToolAnnotations,
+		annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 		handler: readGameMetadataTool,
 		isAppTool: true,
 	}),
@@ -264,7 +264,7 @@ const toolDefinitions = [
 		title: 'List Sugar NFTs',
 		description: 'List the Sugar NFT catalog and the matching NFTs owned by one address.',
 		inputSchema: listNftsInputSchema,
-		annotations: networkReadToolAnnotations,
+		annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 		handler: listNftsTool,
 		isAppTool: true,
 	}),
@@ -273,7 +273,7 @@ const toolDefinitions = [
 		title: 'Get Referral Commission',
 		description: 'Simulate the commission a referrer can claim for one configured coin type.',
 		inputSchema: getReferralCommissionInputSchema,
-		annotations: networkReadToolAnnotations,
+		annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 		handler: getReferralCommissionTool,
 		isAppTool: true,
 	}),
@@ -282,7 +282,7 @@ const toolDefinitions = [
 		title: 'Get Referral Level-up USD Rewards',
 		description: 'Simulate the USD level-up rewards a referrer can claim.',
 		inputSchema: getReferralLevelUpUsdRewardsInputSchema,
-		annotations: networkReadToolAnnotations,
+		annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 		handler: getReferralLevelUpUsdRewardsTool,
 		isAppTool: true,
 	}),
@@ -294,7 +294,7 @@ const toolDefinitions = [
 			execution: 'paired-only',
 		}),
 		inputSchema: buildReferralCommissionClaimTransactionInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildReferralCommissionClaimTransactionTool,
 		isAppTool: true,
 	}),
@@ -306,7 +306,7 @@ const toolDefinitions = [
 			execution: 'paired-only',
 		}),
 		inputSchema: buildReferralLevelUpUsdRewardsClaimTransactionInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildReferralLevelUpUsdRewardsClaimTransactionTool,
 		isAppTool: true,
 	}),
@@ -315,7 +315,7 @@ const toolDefinitions = [
 		title: 'Build NFT V1 Mint Transaction',
 		description: transactionDescription({ action: 'NFT V1 mint', execution: 'paired-only' }),
 		inputSchema: buildNftV1MintTransactionInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildNftV1MintTransactionTool,
 		isAppTool: true,
 	}),
@@ -327,7 +327,7 @@ const toolDefinitions = [
 			execution: 'paired-only',
 		}),
 		inputSchema: buildSweetHouseDepositTransactionInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildSweetHouseDepositTransactionTool,
 		isAppTool: true,
 	}),
@@ -339,7 +339,7 @@ const toolDefinitions = [
 			execution: 'paired-only',
 		}),
 		inputSchema: buildSweetHouseRedeemRequestTransactionInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildSweetHouseRedeemRequestTransactionTool,
 		isAppTool: true,
 	}),
@@ -351,7 +351,7 @@ const toolDefinitions = [
 			execution: 'paired-only',
 		}),
 		inputSchema: buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildSweetHouseClaimOwnRedeemRequestAfterDelayTransactionTool,
 		isAppTool: true,
 	}),
@@ -360,7 +360,7 @@ const toolDefinitions = [
 		title: 'Build Coinflip Transaction',
 		description: transactionDescription({ action: 'coinflip', execution: 'standard-game' }),
 		inputSchema: coinflipInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildCoinflipTransactionTool,
 		isAppTool: true,
 	}),
@@ -369,7 +369,7 @@ const toolDefinitions = [
 		title: 'Build Limbo Transaction',
 		description: transactionDescription({ action: 'limbo', execution: 'standard-game' }),
 		inputSchema: limboInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildLimboTransactionTool,
 		isAppTool: true,
 	}),
@@ -378,7 +378,7 @@ const toolDefinitions = [
 		title: 'Build Keno Transaction',
 		description: transactionDescription({ action: 'Keno', execution: 'standard-game' }),
 		inputSchema: kenoInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildKenoTransactionTool,
 		isAppTool: true,
 	}),
@@ -387,7 +387,7 @@ const toolDefinitions = [
 		title: 'Build Plinko Transaction',
 		description: transactionDescription({ action: 'plinko', execution: 'standard-game' }),
 		inputSchema: configIdInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildPlinkoTransactionTool,
 		isAppTool: true,
 	}),
@@ -396,7 +396,7 @@ const toolDefinitions = [
 		title: 'Build Wheel Transaction',
 		description: transactionDescription({ action: 'wheel', execution: 'standard-game' }),
 		inputSchema: configIdInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildWheelTransactionTool,
 		isAppTool: true,
 	}),
@@ -405,7 +405,7 @@ const toolDefinitions = [
 		title: 'Build Range Transaction',
 		description: transactionDescription({ action: 'range', execution: 'standard-game' }),
 		inputSchema: rangeInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildRangeTransactionTool,
 		isAppTool: true,
 	}),
@@ -414,7 +414,7 @@ const toolDefinitions = [
 		title: 'Build Soccer Transaction',
 		description: transactionDescription({ action: 'Soccer', execution: 'standard-game' }),
 		inputSchema: soccerInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildSoccerTransactionTool,
 		isAppTool: true,
 	}),
@@ -423,7 +423,7 @@ const toolDefinitions = [
 		title: 'Build PvP Coinflip Create',
 		description: transactionDescription({ action: 'PvP Coinflip lobby creation' }),
 		inputSchema: pvpCoinflipCreateInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildPvpCoinflipCreateTransactionTool,
 		isAppTool: true,
 	}),
@@ -432,7 +432,7 @@ const toolDefinitions = [
 		title: 'Build PvP Coinflip Join',
 		description: transactionDescription({ action: 'PvP Coinflip join' }),
 		inputSchema: pvpCoinflipJoinInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildPvpCoinflipJoinTransactionTool,
 		isAppTool: true,
 	}),
@@ -441,7 +441,7 @@ const toolDefinitions = [
 		title: 'Build PvP Coinflip Cancel',
 		description: transactionDescription({ action: 'PvP Coinflip cancel' }),
 		inputSchema: pvpCoinflipCancelInputSchema,
-		annotations: transactionToolAnnotations,
+		annotations: TRANSACTION_TOOL_ANNOTATIONS,
 		handler: buildPvpCoinflipCancelTransactionTool,
 		isAppTool: true,
 	}),
@@ -526,7 +526,7 @@ export function registerSugarTools({
 	server: McpServer;
 	appToolMeta: AppToolMeta;
 }): void {
-	for (const tool of toolDefinitions) {
+	for (const tool of TOOL_DEFINITIONS) {
 		tool.register({ server, appToolMeta });
 	}
 }

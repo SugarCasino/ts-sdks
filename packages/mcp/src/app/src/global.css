@@ -19,9 +19,7 @@
 		--muted: #d4e6ef;
 		--muted-foreground: #33546b;
 		--success: #33b98d;
-		--success-foreground: #041f15;
 		--destructive: #de5978;
-		--destructive-foreground: #2c0815;
 		--border: #7eb2c7;
 		--ring: #ffbf49;
 		--font-sans:
@@ -46,9 +44,7 @@
 		--muted: #1a2a44;
 		--muted-foreground: #9db3d6;
 		--success: #45c480;
-		--success-foreground: #03150a;
 		--destructive: #ff5f74;
-		--destructive-foreground: #130104;
 		--border: #1f2d47;
 		--ring: #ffb547;
 	}
@@ -79,9 +75,7 @@
 	--color-muted: var(--muted);
 	--color-muted-foreground: var(--muted-foreground);
 	--color-success: var(--success);
-	--color-success-foreground: var(--success-foreground);
 	--color-destructive: var(--destructive);
-	--color-destructive-foreground: var(--destructive-foreground);
 	--color-border: var(--border);
 	--color-ring: var(--ring);
 	--font-sans: var(--font-sans);

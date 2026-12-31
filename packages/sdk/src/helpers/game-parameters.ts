@@ -16,10 +16,10 @@ import { fromMoveFloat, isMoveFloat } from '../utils/numeric.js';
 import { optionalOptions } from './options.js';
 
 /** Parses the schema selected by the game identifier. */
-export function parseGameParameters<TGame extends Game>(
+function parseGameParameters<TGame extends Game>(
 	options: WithGame<{ content: Uint8Array }, TGame>,
 ): OnChainGameParameters<TGame>;
-export function parseGameParameters({
+function parseGameParameters({
 	game,
 	content,
 }: WithGame<{ content: Uint8Array }>): OnChainGameParameters<Game> {

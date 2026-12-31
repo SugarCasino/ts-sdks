@@ -4,17 +4,25 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const memberPolicy = JSON.parse(
+const MEMBER_POLICY = JSON.parse(
 	readFileSync(new URL('../.github/publication-members.json', import.meta.url), 'utf8'),
 );
 
-const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
-const zero = /^0+$/;
+export const OID_PATTERN = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
+export const ZERO_OID_PATTERN = /^0+$/;
+const NOREPLY_LOGIN_PATTERN = /^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/i;
+const NOREPLY_EMAIL_PATTERN = /^(?:[^@]+@users\.noreply\.github\.com|noreply@github\.com)$/i;
+const UNSAFE_NAME_CHARACTER_PATTERN = /[<>\r\n]/;
+const EMAIL_PATTERN = /^[^\s<>@]+@[^\s<>@]+$/;
+const EMAIL_IN_TEXT_PATTERN = /[a-z0-9][a-z0-9.!#$%&'*+/=?^_{|}~[\]-]*@[a-z0-9.-]+\.[a-z]{2,}/gi;
+const IDENTITY_PATTERN = /^(.*?) <([^<>\r\n]+)>(?: \d+ [+-]\d{4})?$/;
+const IDENTITY_TRAILER_PATTERN =
+	/^\s*(?:>\s*|[-*]\s+)*(co-authored-by|signed-off-by|reviewed-by|acked-by):\s*(.*)$/i;
 
 export function isOrganizationMember(name, email, login) {
 	const normalized = (value) => (typeof value === 'string' ? value.toLowerCase() : '');
-	const noreplyLogin = /^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/i.exec(email ?? '')?.[1];
-	return memberPolicy.members.some(
+	const noreplyLogin = NOREPLY_LOGIN_PATTERN.exec(email ?? '')?.[1];
+	return MEMBER_POLICY.members.some(
 		(member) =>
 			[login, noreplyLogin, name].some((value) => normalized(value) === normalized(member.login)) ||
 			member.gitNames.some((gitName) => normalized(gitName) === normalized(name)),
@@ -22,16 +30,16 @@ export function isOrganizationMember(name, email, login) {
 }
 
 function isNoreplyEmail(email) {
-	return /^(?:[^@]+@users\.noreply\.github\.com|noreply@github\.com)$/i.test(email);
+	return NOREPLY_EMAIL_PATTERN.test(email);
 }
 
 function validIdentityFormat(name, email) {
 	return (
 		typeof name === 'string' &&
 		name.trim().length > 0 &&
-		!/[<>\r\n]/.test(name) &&
+		!UNSAFE_NAME_CHARACTER_PATTERN.test(name) &&
 		typeof email === 'string' &&
-		/^[^\s<>@]+@[^\s<>@]+$/.test(email)
+		EMAIL_PATTERN.test(email)
 	);
 }
 
@@ -89,7 +97,7 @@ export function githubCommitLogins(sha, env = process.env, run = spawnSync) {
 }
 
 function identityProblem(line, login) {
-	const match = /^(.*?) <([^<>\r\n]+)>(?: \d+ [+-]\d{4})?$/.exec(line ?? '');
+	const match = IDENTITY_PATTERN.exec(line ?? '');
 	if (!match || !validIdentityFormat(match[1], match[2])) {
 		return 'malformed identity';
 	}
@@ -100,8 +108,7 @@ function identityProblem(line, login) {
 }
 
 export function warnAboutPersonalEmails(text) {
-	const emails =
-		text.match(/[a-z0-9][a-z0-9.!#$%&'*+/=?^_{|}~[\]-]*@[a-z0-9.-]+\.[a-z]{2,}/gi) ?? [];
+	const emails = text.match(EMAIL_IN_TEXT_PATTERN) ?? [];
 	if (emails.some((email) => !isNoreplyEmail(email))) {
 		console.warn(
 			'[git-identities] A public email address is present. Use a GitHub noreply address if you prefer to keep your email private. This warning does not block external contributions.',
@@ -112,10 +119,7 @@ export function warnAboutPersonalEmails(text) {
 export function inspectMessage(message) {
 	const problems = [];
 	for (const line of message.split('\n')) {
-		const trailer =
-			/^\s*(?:>\s*|[-*]\s+)*(co-authored-by|signed-off-by|reviewed-by|acked-by):\s*(.*)$/i.exec(
-				line,
-			);
+		const trailer = IDENTITY_TRAILER_PATTERN.exec(line);
 		if (trailer) {
 			const problem = identityProblem(trailer[2]);
 			if (problem) {
@@ -136,7 +140,7 @@ function git(args) {
 }
 
 function requireOid(value) {
-	if (!oid.test(value ?? '')) {
+	if (!OID_PATTERN.test(value ?? '')) {
 		throw new Error('Expected a full Git object ID.');
 	}
 	return value;
@@ -231,7 +235,7 @@ export function main(args = process.argv.slice(2)) {
 	} else if (args[0] === '--range' && args.length === 3) {
 		const base = requireOid(args[1]);
 		const head = requireOid(args[2]);
-		commits = listCommits(zero.test(base) ? [head] : [head, `^${base}`]);
+		commits = listCommits(ZERO_OID_PATTERN.test(base) ? [head] : [head, `^${base}`]);
 		tagObjects(head, tags);
 	} else if (args[0] === '--pre-push' && args.length === 1) {
 		for (const line of readFileSync(0, 'utf8').split('\n').filter(Boolean)) {
@@ -241,12 +245,14 @@ export function main(args = process.argv.slice(2)) {
 			}
 			const local = requireOid(fields[1]);
 			const remote = requireOid(fields[3]);
-			if (zero.test(local)) {
+			if (ZERO_OID_PATTERN.test(local)) {
 				continue;
 			}
 			// New refs inspect every object not already reachable through fetched remotes.
 			commits.push(
-				...listCommits(zero.test(remote) ? [local, '--not', '--remotes'] : [local, `^${remote}`]),
+				...listCommits(
+					ZERO_OID_PATTERN.test(remote) ? [local, '--not', '--remotes'] : [local, `^${remote}`],
+				),
 			);
 			tagObjects(local, tags);
 		}

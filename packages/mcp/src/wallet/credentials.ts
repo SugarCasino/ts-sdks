@@ -5,6 +5,7 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type SugarNetwork, SUPPORTED_SUI_NETWORKS } from '@sugarcasino/sdk';
 import { DEFAULT_NETWORK } from '../runtime/defaults.js';
+import { TOOL_NAMES } from '../tools/names.js';
 import { isNonArrayRecord } from '../utils/record.js';
 import { isSugarNetwork, normalizeWalletAddress } from '../utils/validation.js';
 import { FileMutex } from './file-mutex.js';
@@ -16,7 +17,7 @@ import {
 	writeWalletJson,
 } from './storage.js';
 
-export type WalletType = 'wallet' | 'zklogin';
+export type WalletType = (typeof WALLET_TYPES)[number];
 
 export type WalletProfile = {
 	address: string;
@@ -33,10 +34,16 @@ type Credentials = {
 
 type StoredCredentials = Omit<Credentials, 'profiles'> & { profiles: Record<string, unknown> };
 
-const CREDENTIALS_FILE_NAME = 'credentials.json';
-const CREDENTIALS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, CREDENTIALS_FILE_NAME);
+const WALLET_TYPES = ['wallet', 'zklogin'] as const;
 
-const credentialsMutex = new FileMutex(join(SUGAR_MCP_DATA_DIRECTORY, 'credentials-lock.sqlite'));
+const CREDENTIALS_FILE_NAME = 'credentials.json';
+export const CREDENTIALS_FILE: string = join(SUGAR_MCP_DATA_DIRECTORY, CREDENTIALS_FILE_NAME);
+
+const CREDENTIALS_MUTEX = new FileMutex(join(SUGAR_MCP_DATA_DIRECTORY, 'credentials-lock.sqlite'));
+
+export function isWalletType(value: unknown): value is WalletType {
+	return WALLET_TYPES.some((type) => type === value);
+}
 
 /** Only version 1 files are read; any other envelope is ignored as a whole, including its network. */
 function isRecognizedCredentials(value: unknown): value is Record<string, unknown> & {
@@ -53,7 +60,7 @@ function parseWalletProfile(value: unknown): WalletProfile | undefined {
 	const { walletType, frontendOrigin, connectedAt } = value;
 	if (
 		address == null ||
-		(walletType !== 'wallet' && walletType !== 'zklogin') ||
+		!isWalletType(walletType) ||
 		typeof frontendOrigin !== 'string' ||
 		typeof connectedAt !== 'string'
 	) {
@@ -71,10 +78,6 @@ function usableCredentials(stored: StoredCredentials): Credentials {
 		}
 	}
 	return { ...stored, profiles };
-}
-
-export function credentialsPath(): string {
-	return CREDENTIALS_FILE;
 }
 
 /**
@@ -118,9 +121,20 @@ export async function loadCredentials(): Promise<Credentials> {
 	return usableCredentials(await readCredentials());
 }
 
+/** The wallet paired on `network`. */
+export async function requireProfile(network: SugarNetwork): Promise<WalletProfile> {
+	const profile = (await loadCredentials()).profiles[network];
+	if (!profile) {
+		throw new Error(
+			`No wallet is connected for ${network}. Call "${TOOL_NAMES.sugarLogin}" first.`,
+		);
+	}
+	return profile;
+}
+
 async function withCredentialsLock<T>(operation: () => Promise<T>): Promise<T> {
 	await ensureSugarMcpDataDirectory();
-	return credentialsMutex.runExclusive(operation);
+	return CREDENTIALS_MUTEX.runExclusive(operation);
 }
 
 function updateCredentials(mutate: (credentials: StoredCredentials) => void): Promise<Credentials> {

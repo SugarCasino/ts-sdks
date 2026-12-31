@@ -4,7 +4,7 @@
 import { defaultConfig, type TagBadgeParameters } from 'storybook-addon-tag-badges/manager-helpers';
 import { addons } from 'storybook/manager-api';
 import { themes } from 'storybook/theming';
-import { versionPattern } from './release-tags.js';
+import { VERSION_PATTERN } from './release-tags.js';
 
 addons.setConfig({
 	theme: {
@@ -29,7 +29,7 @@ addons.setConfig({
 				toolbar: false,
 				mdx: false,
 			},
-			tags: versionPattern,
+			tags: VERSION_PATTERN,
 			badge: ({ tag }) => ({ text: `v${tag}`, style: 'blue', tooltip: `Available since v${tag}` }),
 		},
 		...defaultConfig,

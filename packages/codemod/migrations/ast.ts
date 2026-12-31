@@ -10,7 +10,7 @@ type Node = SgNode<TSX>;
 
 type Changes = Record<string, number>;
 
-const changes = new Map<string, number>();
+const CHANGES = new Map<string, number>();
 
 /** Returns the contents of a string literal without its quotes. */
 export function stringValue(node: Node) {
@@ -113,12 +113,12 @@ export function isCommonJsRequire(callee: Node | null | undefined) {
 }
 
 export function countChange(change: string, by = 1) {
-	changes.set(change, (changes.get(change) ?? 0) + by);
+	CHANGES.set(change, (CHANGES.get(change) ?? 0) + by);
 }
 
 export function finishEdits(root: SgRoot<TSX>, edits: Array<Edit>) {
-	const data: Changes = Object.fromEntries(changes);
-	changes.clear();
+	const data: Changes = Object.fromEntries(CHANGES);
+	CHANGES.clear();
 	if (edits.length === 0) {
 		return null;
 	}

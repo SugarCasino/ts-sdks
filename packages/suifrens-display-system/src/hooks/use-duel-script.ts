@@ -201,8 +201,7 @@ export function useDuelScript<TExpression extends string = string>({
 		} catch (error) {
 			if (!(error instanceof Error && error.name === 'AbortError')) {
 				setPhase({ phase: 'error' });
-				// Swallow errors to keep the hook safe in Storybook / long-lived UIs.
-				// Consumers can introspect `phase` or fork the hook for stricter handling.
+				// Callers read the failure from `phase`.
 				console.error(error);
 			}
 		} finally {

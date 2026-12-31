@@ -185,7 +185,6 @@ export type ConnectionResult = {
 		connected: boolean;
 		address?: string | undefined;
 		walletType?: WalletType | undefined;
-		loginUrl?: string | undefined;
 		command?: string | undefined;
 		pid?: number | undefined;
 		note?: string | undefined;

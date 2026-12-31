@@ -101,7 +101,7 @@ export const stripVictorySteps = <TExpression extends string>(
 	steps: script.steps.filter((step) => step.type !== 'victory'),
 });
 
-export const randomVelocityVector = (minSpeed = WANDER_MIN_SPEED) => {
+const randomVelocityVector = (minSpeed = WANDER_MIN_SPEED) => {
 	const speed = randomBetween(minSpeed, WANDER_MAX_SPEED);
 	const angle = randomBetween(0, Math.PI * 2);
 	return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };

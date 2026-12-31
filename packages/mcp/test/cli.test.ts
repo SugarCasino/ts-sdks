@@ -9,21 +9,6 @@ import * as wallet from '../src/wallet/index.js';
 
 const address = `0x${'a'.repeat(64)}`;
 
-describe('sugar cli telemetry options', () => {
-	it.each([
-		{ argv: [], telemetry: true },
-		{ argv: ['--no-telemetry'], telemetry: false },
-	])('passes the startup preference for $argv', async ({ argv, telemetry }) => {
-		const start = vi.spyOn(server, 'startSugarMcpServer').mockResolvedValue();
-		try {
-			await runSugarCli(argv);
-			expect(start).toHaveBeenCalledWith({ telemetry });
-		} finally {
-			start.mockRestore();
-		}
-	});
-});
-
 async function loginWithoutNetwork() {
 	const login = vi.spyOn(wallet, 'createLoginBridge').mockResolvedValue({
 		url: 'https://mcp.sugar.win/connection',
@@ -46,6 +31,21 @@ async function loginWithoutNetwork() {
 		login.mockRestore();
 	}
 }
+
+describe('sugar cli telemetry options', () => {
+	it.each([
+		{ argv: [], telemetry: true },
+		{ argv: ['--no-telemetry'], telemetry: false },
+	])('passes the startup preference for $argv', async ({ argv, telemetry }) => {
+		const start = vi.spyOn(server, 'startSugarMcpServer').mockResolvedValue();
+		try {
+			await runSugarCli(argv);
+			expect(start).toHaveBeenCalledWith({ telemetry });
+		} finally {
+			start.mockRestore();
+		}
+	});
+});
 
 describe('sugar cli login network', () => {
 	beforeEach(async () => {
@@ -191,7 +191,7 @@ describe('sugar cli clean', () => {
 			expect(clear).toHaveBeenCalledOnce();
 			const output = String(stdout.mock.calls[0]?.[0]);
 			expect(output).toContain(
-				`Removed the paired wallet credentials (${wallet.credentialsPath()}).`,
+				`Removed the paired wallet credentials (${wallet.CREDENTIALS_FILE}).`,
 			);
 			expect(output).toContain('Play session keys were kept');
 			expect(output).not.toContain('Removed all');

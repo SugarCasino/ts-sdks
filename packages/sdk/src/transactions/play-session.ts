@@ -44,8 +44,9 @@ const MAX_DURATION_MS = 90 * 86_400_000;
 const DEFAULT_DURATION_MS = 30 * 86_400_000;
 const SUI_COIN_TYPE = normalizeStructTag(SUI_TYPE_ARG);
 
-const balanceType = (coinType: string) =>
-	normalizeStructTag(Balance.typeTag({ typeArguments: [coinType] }));
+function balanceType(coinType: string) {
+	return normalizeStructTag(Balance.typeTag({ typeArguments: [coinType] }));
+}
 
 /**
  * Moves the owner's `coinType` coin objects into the address balance, where session stakes draw
