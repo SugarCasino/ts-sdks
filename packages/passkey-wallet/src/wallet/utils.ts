@@ -48,7 +48,7 @@ function getFeature<TName extends keyof PasskeyWalletFeatures>(
 		return getWalletFeature(wallet, name) as PasskeyWalletFeatures[TName];
 	}
 
-	throw new Error(`${wallet.name} is not a passkey wallet.`);
+	throw new TypeError(`${wallet.name} is not a passkey wallet.`);
 }
 
 function isWalletHandle(wallet: Wallet | UiWallet): wallet is UiWallet {

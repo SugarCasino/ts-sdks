@@ -136,6 +136,8 @@ try {
 
 Each error's `name` is its class name, so logs and error trackers show the type. `instanceof` also matches errors from another copy of the package, when npm or Yarn installs two.
 
+An empty `clients` list, an invalid `promptTimeoutMs` and an unsupported chain throw `RangeError`. `createPasskeyWallet()` throws `TypeError` for a wallet that is not a passkey wallet.
+
 ## Choose the relying party ID
 
 The browser only lets a page use an `rpId` equal to its own domain or a parent domain, so another site cannot open your users' wallets.

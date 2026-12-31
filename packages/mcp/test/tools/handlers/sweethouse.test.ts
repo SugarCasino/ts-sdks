@@ -31,7 +31,11 @@ describe('SweetHouse transaction tools', () => {
 					mode: 'execute',
 					...override,
 				}),
-			).rejects.toThrow(/configuration/u);
+			).rejects.toThrow(
+				new TypeError(
+					'Execute mode uses the trusted Sugar SDK configuration and network provider. Remove config and providerUrl, or use mode "build" to inspect a custom configuration.',
+				),
+			);
 		},
 	);
 	it.each([

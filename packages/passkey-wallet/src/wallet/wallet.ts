@@ -102,11 +102,11 @@ export class PasskeyWallet implements Wallet {
 		wallet: { name = 'Sign in with Passkey', icon = ICON } = {},
 	}: PasskeyWalletOptions) {
 		if (clients.length === 0) {
-			throw new Error('At least one Sui client is required.');
+			throw new RangeError('At least one Sui client is required.');
 		}
 
 		if (!Number.isFinite(promptTimeoutMs) || promptTimeoutMs <= 0) {
-			throw new Error('promptTimeoutMs must be a finite number of milliseconds, more than 0.');
+			throw new RangeError('promptTimeoutMs must be a finite number of milliseconds, more than 0.');
 		}
 
 		this.#clients = clients;
@@ -324,7 +324,7 @@ export class PasskeyWallet implements Wallet {
 	#getClient(chain: IdentifierString): ClientWithCoreApi {
 		const client = this.#clients.find(({ network }) => `sui:${network}` === chain);
 		if (client == null) {
-			throw new Error(`Unsupported chain ${chain}. Use one of: ${this.chains.join(', ')}.`);
+			throw new RangeError(`Unsupported chain ${chain}. Use one of: ${this.chains.join(', ')}.`);
 		}
 
 		return client;
