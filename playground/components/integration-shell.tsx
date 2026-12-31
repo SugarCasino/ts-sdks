@@ -976,7 +976,7 @@ function deriveGameSettings({
 	const isStandard = mode === 'standard';
 	const { summary, payload, error, isLoading } = isStandard ? standardSettings : pvpSettings;
 	return {
-		serializedGameSettings: payload ? stringifyGameParameters(payload) : null,
+		serializedGameSettings: payload == null ? null : stringifyGameParameters(payload),
 		settingsCallPreview: `client.sugar.getGameParameters({ game: '${isStandard ? standardGame : pvpGame}', coinType: '${coinType}' })`,
 		settingsSummary: summary,
 		settingsError: error,
