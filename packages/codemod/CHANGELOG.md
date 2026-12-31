@@ -1,5 +1,13 @@
 # @sugarcasino/codemod
 
+## 0.1.0-beta.7
+
+### Patch Changes
+
+- [#173](https://github.com/SugarCasino/ts-sdks/pull/173) [`eab7d41`](https://github.com/SugarCasino/ts-sdks/commit/eab7d4188259dabd932e4be065cc4e4975510efd) - Formatting only, in a helper shared by the migrations.
+
+- [#186](https://github.com/SugarCasino/ts-sdks/pull/186) [`fdb914d`](https://github.com/SugarCasino/ts-sdks/commit/fdb914d2742ebd8d782548115dbc9975d6dd7c8e) - Clean up the internals of the migrations, whose results are unchanged.
+
 ## 0.1.0-beta.6
 
 ### Patch Changes

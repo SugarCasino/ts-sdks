@@ -1,5 +1,34 @@
 # @sugarcasino/sdk
 
+## 1.0.0-beta.12
+
+### Minor Changes
+
+- [#184](https://github.com/SugarCasino/ts-sdks/pull/184) [`e9ea40b`](https://github.com/SugarCasino/ts-sdks/commit/e9ea40bb06877e3bca34b841b6754858a57ae54c) - Invalid values throw instead of falling back to a default.
+
+  - Coinflip and PvP Coinflip bets throw `RangeError` for a `side` other than `heads` or `tails`, which used to bet on heads.
+  - `getGameParameters()` and `parseGameDetails()` throw `RangeError` for an unsupported game.
+  - `fromMoveI64()` throws `TypeError` for invalid `bits` instead of returning `0`.
+  - `getPlaySession()` returns the active or paused session of a key when the key also has an older, expired one.
+
+- [#186](https://github.com/SugarCasino/ts-sdks/pull/186) [`fdb914d`](https://github.com/SugarCasino/ts-sdks/commit/fdb914d2742ebd8d782548115dbc9975d6dd7c8e) - Export the types that applications had to derive from the client.
+
+  - `@sugarcasino/sdk`: `SugarConfig`, `SugarConfigOverrides`, `SugarExtensionOptions`, and the option types of the NFT, SweetHouse and referral transactions.
+  - `@sugarcasino/sdk/games`: `GameParameters`, `GetGameParametersOptions` and `PvPCoinflipLobbyGame`.
+  - `@sugarcasino/sdk/utils`: `SugarEvent`.
+
+### Patch Changes
+
+- [#181](https://github.com/SugarCasino/ts-sdks/pull/181) [`cbacc2a`](https://github.com/SugarCasino/ts-sdks/commit/cbacc2acdeb63be0561b79ea470886b8bd1e8b31) - Internal type organization only, with no change to the public API.
+
+- [#183](https://github.com/SugarCasino/ts-sdks/pull/183) [`70a17bd`](https://github.com/SugarCasino/ts-sdks/commit/70a17bdc0cc7514e51ba63b880c51ad00694d5a0) - A play session bet throws `RangeError` instead of `Error` when the session has no allowance for the coin type.
+
+- [#178](https://github.com/SugarCasino/ts-sdks/pull/178) [`13790b1`](https://github.com/SugarCasino/ts-sdks/commit/13790b111b0ff7d8477c4f68b861858734bc098e) - Internal types only, with no change to the published code.
+
+- [#190](https://github.com/SugarCasino/ts-sdks/pull/190) [`5caed25`](https://github.com/SugarCasino/ts-sdks/commit/5caed254a31ebb0da6b48dc41c960cfa587b7b6e) - The README lists the errors thrown for an invalid coin side, an unsupported game and an invalid Move `i64`, corrects how `getPlaySession` finds a paused session, and no longer describes internals.
+
+- [#175](https://github.com/SugarCasino/ts-sdks/pull/175) [`39ecadd`](https://github.com/SugarCasino/ts-sdks/commit/39ecaddd01c15e5678d0243e0067be30ac58d07d) - Tests only, with no change to the published code.
+
 ## 1.0.0-beta.11
 
 ### Minor Changes

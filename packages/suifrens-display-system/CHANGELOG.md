@@ -1,5 +1,47 @@
 # @sugarcasino/suifrens-display-system
 
+## 1.0.0-beta.10
+
+### Minor Changes
+
+- [#177](https://github.com/SugarCasino/ts-sdks/pull/177) [`301d3fe`](https://github.com/SugarCasino/ts-sdks/commit/301d3fe6a1de5ccdb654e4f05c9275747c0e022f) - Type the phase of a duel and move its display text to a separate field.
+
+  - `useDuelScript` returns `state.phase` as a `DuelPhase`: `ready`, `wait`, `pose`, `attack`, `death`, `victory`, `complete` or `error`. The type is exported from `/battle`.
+  - Replace `'Complete'` with `'complete'` and `'Error'` with `'error'` where you compare `state.phase`.
+  - Read the step `label`, or the script name before the duel starts, from `state.label`. To always show a text, use `state.label ?? state.phase`.
+
+- [#178](https://github.com/SugarCasino/ts-sdks/pull/178) [`13790b1`](https://github.com/SugarCasino/ts-sdks/commit/13790b111b0ff7d8477c4f68b861858734bc098e) - Align the names of the thumb gestures and of the accessory categories.
+
+  - Replace `gesture="thumbs_up"` with `gesture="thumbsUp"` and `gesture="thumbs_down"` with `gesture="thumbsDown"`. The SVG `data-suifren-gesture` attribute uses the new names.
+  - Rename the accessory categories where you compare `category`: `feet` to `shoes`, `shirt` to `shirts`, `legs` to `pants`, `body` to `outerwear` and `object` to `props`. The accessory `type` does not change.
+
+### Patch Changes
+
+- [#176](https://github.com/SugarCasino/ts-sdks/pull/176) [`9d7e8df`](https://github.com/SugarCasino/ts-sdks/commit/9d7e8dfc454585be1d28f33e6b629f2dadd6f214) - `/battle` no longer bundles the accessory artwork, which `SuiFrenBattleSprite` never displays. An app that imports only this entry ships about 300 kB less gzipped JavaScript.
+
+- [#181](https://github.com/SugarCasino/ts-sdks/pull/181) [`cbacc2a`](https://github.com/SugarCasino/ts-sdks/commit/cbacc2acdeb63be0561b79ea470886b8bd1e8b31) - Internal type organization only, with no change to the public API.
+
+- [#175](https://github.com/SugarCasino/ts-sdks/pull/175) [`39ecadd`](https://github.com/SugarCasino/ts-sdks/commit/39ecaddd01c15e5678d0243e0067be30ac58d07d) - Simplify how duel scripts run their steps, without changing playback.
+
+- [#183](https://github.com/SugarCasino/ts-sdks/pull/183) [`70a17bd`](https://github.com/SugarCasino/ts-sdks/commit/70a17bdc0cc7514e51ba63b880c51ad00694d5a0) - Unknown duel steps, skins and other unsupported values throw `RangeError` instead of `Error`.
+
+- [#186](https://github.com/SugarCasino/ts-sdks/pull/186) [`fdb914d`](https://github.com/SugarCasino/ts-sdks/commit/fdb914d2742ebd8d782548115dbc9975d6dd7c8e) - Log the error when an animation preset fails to load.
+
+  - `getPresetSequence('stand').name` is now `'stand'` instead of `'standUp'`.
+  - The README no longer asks for React DOM, which the package does not need.
+
+- [#173](https://github.com/SugarCasino/ts-sdks/pull/173) [`eab7d41`](https://github.com/SugarCasino/ts-sdks/commit/eab7d4188259dabd932e4be065cc4e4975510efd) - Correct the peer dependencies to match what the package imports.
+
+  - `react-dom` is no longer a peer dependency.
+  - `@types/react` is an optional peer dependency, needed only by TypeScript projects.
+
+- [#190](https://github.com/SugarCasino/ts-sdks/pull/190) [`5caed25`](https://github.com/SugarCasino/ts-sdks/commit/5caed254a31ebb0da6b48dc41c960cfa587b7b6e) - The README no longer describes playback internals.
+
+- [#189](https://github.com/SugarCasino/ts-sdks/pull/189) [`d220a5a`](https://github.com/SugarCasino/ts-sdks/commit/d220a5acd67549922da8464de677024195ada583) - The default renderer draws trousers like `/embed`, and incognito Capys hide their head pattern.
+
+  - `SuiFrenImage` from the package root draws blue jeans, bell bottoms, business slacks, cutoffs and swim trunks over the shirt, so the whole belt shows.
+  - The right leg of the swim trunks is no longer partly black.
+
 ## 1.0.0-beta.9
 
 ### Minor Changes
