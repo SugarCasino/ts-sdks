@@ -11,6 +11,7 @@
 		"genversion.ts",
 		"package.json",
 		"tsdown.config.ts",
-		"vite.config.ts"
+		"vite.config.ts",
+		"vitest.config.ts"
 	]
 }
