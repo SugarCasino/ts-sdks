@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it, vi } from 'vitest';
-import { PasskeyCancelledError, PasskeyWalletError } from '../src/errors.js';
+import {
+	PasskeyCancelledError,
+	PasskeyNotConnectedError,
+	PasskeyWalletError,
+} from '../src/errors.js';
 
 describe('errors', () => {
 	it('names each error after its class', () => {
@@ -11,6 +15,7 @@ describe('errors', () => {
 		expect(error.name).toBe('PasskeyCancelledError');
 		expect(error.cause).toBe('cause');
 		expect(String(error)).toBe('PasskeyCancelledError: Closed');
+		expect(new PasskeyNotConnectedError('Account').name).toBe('PasskeyNotConnectedError');
 	});
 
 	it('matches errors thrown by another copy of the package', async () => {
@@ -29,6 +34,7 @@ describe('errors', () => {
 
 		expect(error).not.toBeInstanceOf(PasskeyCancelledError);
 		expect(error).not.toBeInstanceOf(PasskeyWalletError);
+		expect(new PasskeyNotConnectedError('Account')).not.toBeInstanceOf(PasskeyCancelledError);
 		expect(new PasskeyWalletError('Wallet')).not.toBeInstanceOf(PasskeyCancelledError);
 	});
 });

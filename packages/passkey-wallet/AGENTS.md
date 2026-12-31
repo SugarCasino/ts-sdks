@@ -48,7 +48,7 @@ pnpm --dir packages/passkey-wallet/demo dev
 
 ## Errors
 
-- Throw a `PasskeyWalletError` subclass for every failure the user can fix, such as a cancelled prompt. Configuration mistakes stay plain `Error`.
+- Throw a `PasskeyWalletError` subclass for every failure the user can fix, such as a cancelled prompt or a disconnected account. Throw `RangeError` for an option or argument outside the accepted values, `TypeError` for one of the wrong kind, and `Error` for an operational failure.
 - Map the browser's `NotAllowedError` to `PasskeyCancelledError` with the original error as `cause`.
 - Declare error classes empty, as in the Mysten packages. Set each `name` on the prototype as a literal, because minifiers rename classes.
 - Keep `ERROR_BRAND` and `Symbol.hasInstance` on the base class, so `instanceof` works when npm or Yarn installs two copies of the package.

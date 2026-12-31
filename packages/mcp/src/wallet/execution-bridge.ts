@@ -140,7 +140,7 @@ export async function createExecutionBridge({
 	const { sender } = TransactionDataBuilder.fromBytes(bytes);
 	const normalizedSender = sender == null ? null : normalizeSuiAddress(sender);
 	if (normalizedSender == null || normalizedSender !== normalizeSuiAddress(profile.address)) {
-		throw new Error(
+		throw new RangeError(
 			`Transaction sender must match the paired wallet address on ${network}. Use the paired address as "owner" or call "${TOOL_NAMES.sugarLogin}" to pair the intended wallet.`,
 		);
 	}

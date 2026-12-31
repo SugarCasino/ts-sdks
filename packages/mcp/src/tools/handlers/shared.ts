@@ -81,7 +81,7 @@ export async function finishTransaction({
 	}
 	const { coinType } = context;
 	if (coinType == null) {
-		throw new Error('Resolve the coin type before signing a session transaction.');
+		throw new TypeError('Resolve the coin type before signing a session transaction.');
 	}
 	const signers = await loadPlaySessionSigners({
 		network: bundle.config.network,
@@ -136,7 +136,7 @@ export function assertTrustedExecutionConfig({
 	input: ReadConfigInput;
 }): void {
 	if (mode === 'execute' && (input.config != null || input.providerUrl != null)) {
-		throw new Error(
+		throw new TypeError(
 			'Execute mode uses the trusted Sugar SDK configuration and network provider. Remove config and providerUrl, or use mode "build" to inspect a custom configuration.',
 		);
 	}

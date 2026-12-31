@@ -121,6 +121,7 @@ Errors the user can recover from extend `PasskeyWalletError`:
 | Error | Cause | What to show |
 | --- | --- | --- |
 | `PasskeyCancelledError` | The passkey prompt was closed, refused or timed out. The wallet stays connected. | Offer to try again: the next action asks for the passkey. |
+| `PasskeyNotConnectedError` | The account that signs is not the connected one, such as after a disconnect in another tab. | Offer to connect again. |
 
 ```ts
 import { PasskeyCancelledError } from '@sugarcasino/passkey-wallet';
@@ -135,6 +136,8 @@ try {
 ```
 
 Each error's `name` is its class name, so logs and error trackers show the type. `instanceof` also matches errors from another copy of the package, when npm or Yarn installs two.
+
+An empty `clients` list, an invalid `promptTimeoutMs` and an unsupported chain throw `RangeError`. `createPasskeyWallet()` throws `TypeError` for a wallet that is not a passkey wallet.
 
 ## Choose the relying party ID
 

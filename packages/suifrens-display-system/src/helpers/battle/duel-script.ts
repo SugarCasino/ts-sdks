@@ -179,7 +179,7 @@ export async function runDuelScript<TExpression extends string>({
 				break;
 			}
 			default: {
-				throw new Error(`Unknown duel step: ${JSON.stringify(step satisfies never)}`);
+				throw new RangeError(`Unknown duel step: ${JSON.stringify(step satisfies never)}`);
 			}
 		}
 	};

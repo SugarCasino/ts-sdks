@@ -461,7 +461,7 @@ describe('play session bets', () => {
 				session: { ...SESSION, allowances: SESSION.allowances.slice(0, 1) },
 				config: CONFIG,
 			}),
-		).toThrow('The play session has no allowance for');
+		).toThrow(RangeError);
 	});
 });
 

@@ -127,7 +127,7 @@ export async function openPlaySessionTool(input: OpenPlaySessionInput): Promise<
 	const mode = input.mode ?? 'build';
 	// Every mode stores a key, and another provider could report a live session's key as unused.
 	if (input.config != null || input.providerUrl != null) {
-		throw new Error(
+		throw new TypeError(
 			'A play session opens with the trusted Sugar SDK configuration and network provider. Remove config and providerUrl.',
 		);
 	}

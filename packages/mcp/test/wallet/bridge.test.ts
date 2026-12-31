@@ -327,7 +327,11 @@ describe('wallet loopback bridges', () => {
 				summary: { sender: address },
 				timeoutMs: 300,
 			}),
-		).rejects.toThrow('Transaction sender must match the paired wallet address on testnet.');
+		).rejects.toThrow(
+			new RangeError(
+				'Transaction sender must match the paired wallet address on testnet. Use the paired address as "owner" or call "sugar_login" to pair the intended wallet.',
+			),
+		);
 		expect(openBrowser).not.toHaveBeenCalled();
 	});
 

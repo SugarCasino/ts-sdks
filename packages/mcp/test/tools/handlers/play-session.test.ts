@@ -286,7 +286,11 @@ describe('play session tools', () => {
 		setup();
 		await expect(
 			openPlaySessionTool({ mode, coins: [{ stakeLimit: 1 }], ...overrides }),
-		).rejects.toThrow(/trusted Sugar SDK configuration/u);
+		).rejects.toThrow(
+			new TypeError(
+				'A play session opens with the trusted Sugar SDK configuration and network provider. Remove config and providerUrl.',
+			),
+		);
 		await expect(loadPlaySessionSigners(keyScope)).resolves.toEqual([]);
 	});
 

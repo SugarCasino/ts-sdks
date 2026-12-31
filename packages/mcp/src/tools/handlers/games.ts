@@ -299,7 +299,7 @@ function gameMoveAction({ game, action }: { game: Game; action: PvPCoinflipActio
 		return { module: game, functionName: 'play_v2' };
 	}
 	if (!action) {
-		throw new Error('Missing PvP action.');
+		throw new TypeError('Missing PvP action.');
 	}
 	const functionName = { create: 'create_game', join: 'join_game_v2', cancel: 'cancel_game' }[
 		action

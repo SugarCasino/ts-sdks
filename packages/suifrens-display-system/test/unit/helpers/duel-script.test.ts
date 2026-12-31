@@ -127,4 +127,17 @@ describe('runDuelScript', () => {
 		expect(calls).toEqual(['phase wait']);
 		expect(vi.getTimerCount()).toBe(0);
 	});
+
+	it('rejects an unknown step with a RangeError', async () => {
+		const { actions } = createActions();
+
+		await expect(
+			runDuelScript({
+				// @ts-expect-error -- Deliberately unknown step type.
+				steps: [{ type: 'dance' }],
+				actions,
+				signal: new AbortController().signal,
+			}),
+		).rejects.toThrow(new RangeError('Unknown duel step: {"type":"dance"}'));
+	});
 });

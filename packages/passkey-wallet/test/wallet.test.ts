@@ -27,6 +27,7 @@ import {
 	isPasskeyWallet,
 	PasskeyCancelledError,
 	type PasskeyConnectSignature,
+	PasskeyNotConnectedError,
 	passkeyWalletInitializer,
 	type PasskeyWalletOptions,
 } from '../src/index.js';
@@ -430,7 +431,15 @@ describe('standard:connect', () => {
 
 		expect(authenticator.create.mock.calls[0]?.[0].publicKey).toMatchObject({ timeout: 120_000 });
 		expect(authenticator.get.mock.calls[0]?.[0].publicKey).toMatchObject({ timeout: 120_000 });
-		expect(() => createWallet({ webauthn: { promptTimeoutMs: 0 } })).toThrow('promptTimeoutMs');
+		expect(() => createWallet({ webauthn: { promptTimeoutMs: 0 } })).toThrow(
+			new RangeError('promptTimeoutMs must be a finite number of milliseconds, more than 0.'),
+		);
+	});
+
+	it('rejects an empty client list', () => {
+		expect(() => createWallet({ clients: [] })).toThrow(
+			new RangeError('At least one Sui client is required.'),
+		);
 	});
 
 	it('ignores malformed stored data', () => {
@@ -551,7 +560,7 @@ describe('prompts', () => {
 
 		await Promise.all([
 			createPasskeyWallet({ wallet }),
-			expect(signMessage(wallet, account)).rejects.toThrow('is not connected'),
+			expect(signMessage(wallet, account)).rejects.toBeInstanceOf(PasskeyNotConnectedError),
 		]);
 
 		expect(authenticator.get).not.toHaveBeenCalled();
@@ -778,7 +787,9 @@ describe('signing', () => {
 		await wallet.features[StandardDisconnect].disconnect();
 
 		await expect(signMessage(wallet, account)).rejects.toThrow(
-			'is not connected to the passkey wallet',
+			new PasskeyNotConnectedError(
+				`Account ${account!.address} is not connected to the passkey wallet.`,
+			),
 		);
 	});
 
@@ -792,7 +803,7 @@ describe('signing', () => {
 				account: account!,
 				chain: 'sui:mainnet',
 			}),
-		).rejects.toThrow('Unsupported chain sui:mainnet');
+		).rejects.toThrow(new RangeError(`Unsupported chain sui:mainnet. Use one of: ${CHAIN}.`));
 	});
 });
 
@@ -844,11 +855,11 @@ describe('dApp Kit integration', () => {
 
 		expect(isPasskeyWallet(other)).toBe(false);
 		await expect(createPasskeyWallet({ wallet: other })).rejects.toThrow(
-			'Other is not a passkey wallet.',
+			new TypeError('Other is not a passkey wallet.'),
 		);
 		await expect(
 			createPasskeyWallet({ wallet: getOrCreateUiWalletForStandardWallet(other) }),
-		).rejects.toThrow('Other is not a passkey wallet.');
+		).rejects.toThrow(new TypeError('Other is not a passkey wallet.'));
 	});
 });
 

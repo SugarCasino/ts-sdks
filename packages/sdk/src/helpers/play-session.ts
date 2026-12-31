@@ -99,7 +99,7 @@ export function addPlaySessionStake({
 		(candidate) => normalizeStructTag(candidate.coinType) === coinType,
 	)?.allowanceId;
 	if (allowanceId == null) {
-		throw new Error(`The play session has no allowance for ${coinType}.`);
+		throw new RangeError(`The play session has no allowance for ${coinType}.`);
 	}
 	if (amount === 0n) {
 		return tx.add(

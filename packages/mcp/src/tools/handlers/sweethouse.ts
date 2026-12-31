@@ -87,7 +87,7 @@ async function buildSweetHouseTransactionTool({
 }): Promise<ToolTextResult> {
 	const mode = getMode(input.mode);
 	if (mode === 'read-only') {
-		throw new Error('Handle "read-only" mode before transaction execution.');
+		throw new TypeError('Handle "read-only" mode before transaction execution.');
 	}
 
 	assertTrustedExecutionConfig({ mode, input });
