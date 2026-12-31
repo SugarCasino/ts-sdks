@@ -13,7 +13,7 @@ const GRPC_URLS: Record<PlaygroundNetwork, string> = {
 	testnet: 'https://fullnode.testnet.sui.io:443',
 };
 
-const playgroundEnv = parsePlaygroundEnv({
+const PLAYGROUND_ENV = parsePlaygroundEnv({
 	grpcUrl: process.env['NEXT_PUBLIC_SUI_GRPC_URL'],
 	playSessionPackageId: process.env['NEXT_PUBLIC_SUGAR_PLAY_SESSION_PACKAGE_ID'],
 	playSessionRegistryId: process.env['NEXT_PUBLIC_SUGAR_PLAY_SESSION_REGISTRY_ID'],
@@ -23,8 +23,8 @@ const playgroundEnv = parsePlaygroundEnv({
 function createClient(network: PlaygroundNetwork) {
 	return new SuiGrpcClient({
 		network,
-		baseUrl: playgroundEnv.grpcUrl ?? GRPC_URLS[network],
-	}).$extend(sugar({ config: playgroundEnv.config }));
+		baseUrl: PLAYGROUND_ENV.grpcUrl ?? GRPC_URLS[network],
+	}).$extend(sugar({ config: PLAYGROUND_ENV.config }));
 }
 
 export const dAppKit = createDAppKit({

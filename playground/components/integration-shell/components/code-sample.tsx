@@ -7,24 +7,19 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 const SKELETON_LINE_WIDTHS = ['92%', '86%', '78%', '88%', '64%', '72%'] as const;
 
-function CodeSampleCard({
-	children,
-	description = 'The code block updates live from the current form state and matches the builder call executed by the wallet.',
-	title = 'Transaction code',
-}: {
-	children: React.ReactNode;
-	description?: string | undefined;
-	title?: string | undefined;
-}) {
+function CodeSampleCard({ children }: { children: React.ReactNode }) {
 	return (
 		<Card className="h-full">
 			<CardHeader>
 				<div className="space-y-2">
 					<CardTitle className="flex items-center gap-2">
 						<FileCodeCorner className="text-secondary dark:text-primary size-5" />
-						{title}
+						Transaction code
 					</CardTitle>
-					<CardDescription>{description}</CardDescription>
+					<CardDescription>
+						The code block updates live from the current form state and matches the builder call
+						executed by the wallet.
+					</CardDescription>
 				</div>
 			</CardHeader>
 			<CardContent>{children}</CardContent>
@@ -32,24 +27,13 @@ function CodeSampleCard({
 	);
 }
 
-export function CodeSample({
-	code,
-	copyTitle = 'Copy transaction code',
-	description,
-	title,
-}: {
-	code: string;
-	copyTitle?: string | undefined;
-	description?: string | undefined;
-	title?: string | undefined;
-}) {
+export function CodeSample({ code }: { code: string }) {
 	return (
-		<CodeSampleCard description={description} title={title}>
+		<CodeSampleCard>
 			<CodeBlock
 				code={code}
-				copyDescription={`${title ?? 'Transaction'} block code was copied.`}
-				copyMode="icon"
-				copyTitle={copyTitle}
+				copyDescription="Transaction block code was copied."
+				copyTitle="Copy transaction code"
 			/>
 		</CodeSampleCard>
 	);

@@ -1,11 +1,14 @@
 import { normalizeStructTag } from '@mysten/sui/utils';
 import type { SugarClient } from '@sugarcasino/sdk';
-import { COIN_SIDES, type PlaySessionBetOptions } from '@sugarcasino/sdk/games';
+import {
+	COIN_SIDES,
+	type PlaySessionBetOptions,
+	type PvPCoinflipLobbyGame,
+} from '@sugarcasino/sdk/games';
 import { parseOptionalNumber, parseRequiredNumber, toAtomicAmount } from '@/lib/sugar-app';
 import type {
 	PvPAction,
 	PvPCoinflipForms,
-	PvPCoinflipLobbyGame,
 	PvPLobbyAction,
 	SharedFields,
 	StandardForms,
@@ -35,12 +38,17 @@ function parseBetCount(value: string) {
 	return betCount;
 }
 
-function buildSharedOptions(
-	owner: string,
-	coinType: string,
-	coinDecimals: number,
-	fields: SharedFields,
-) {
+function buildSharedOptions({
+	owner,
+	coinType,
+	coinDecimals,
+	fields,
+}: {
+	owner: string;
+	coinType: string;
+	coinDecimals: number;
+	fields: SharedFields;
+}) {
 	const atomicStake = toAtomicAmount(fields.stake, coinDecimals);
 	const baseOptions = {
 		owner,
@@ -59,13 +67,18 @@ function buildSharedOptions(
 	};
 }
 
-function buildStandardSharedOptions(
-	owner: string,
-	coinType: string,
-	coinDecimals: number,
-	fields: StandardSharedFields,
-) {
-	const { baseOptions, codeLines } = buildSharedOptions(owner, coinType, coinDecimals, fields);
+function buildStandardSharedOptions({
+	owner,
+	coinType,
+	coinDecimals,
+	fields,
+}: {
+	owner: string;
+	coinType: string;
+	coinDecimals: number;
+	fields: StandardSharedFields;
+}) {
+	const { baseOptions, codeLines } = buildSharedOptions({ owner, coinType, coinDecimals, fields });
 	const rawBetCount = getBetCountInput(fields);
 
 	if (rawBetCount) {
@@ -128,16 +141,24 @@ export function buildPvPPreviewFallback(
 	]);
 }
 
-export function buildStandardTransaction(
-	client: { sugar: SugarClient },
-	gameId: StandardGameId,
-	form: StandardForms[StandardGameId],
-	owner: string,
-	coinDecimals: number,
-	coinType: string,
-	session?: PlaySessionBetOptions,
-) {
-	const shared = buildStandardSharedOptions(owner, coinType, coinDecimals, form);
+export function buildStandardTransaction({
+	client,
+	gameId,
+	form,
+	owner,
+	coinDecimals,
+	coinType,
+	session,
+}: {
+	client: { sugar: SugarClient };
+	gameId: StandardGameId;
+	form: StandardForms[StandardGameId];
+	owner: string;
+	coinDecimals: number;
+	coinType: string;
+	session?: PlaySessionBetOptions | undefined;
+}) {
+	const shared = buildStandardSharedOptions({ owner, coinType, coinDecimals, fields: form });
 	const { codeLines } = shared;
 	const baseOptions = { ...shared.baseOptions, session };
 	const txApi: TxApi = client.sugar.tx;
@@ -286,22 +307,35 @@ export function buildStandardTransaction(
 	};
 }
 
-export function buildPvPTransaction(
-	client: { sugar: SugarClient },
-	action: PvPAction,
-	form: PvPCoinflipForms[PvPAction],
-	owner: string,
-	coinDecimals: number,
-	coinType: string,
-	reviewedLobby?: ReviewedPvPLobby | null,
-) {
+export function buildPvPTransaction({
+	client,
+	action,
+	form,
+	owner,
+	coinDecimals,
+	coinType,
+	reviewedLobby,
+}: {
+	client: { sugar: SugarClient };
+	action: PvPAction;
+	form: PvPCoinflipForms[PvPAction];
+	owner: string;
+	coinDecimals: number;
+	coinType: string;
+	reviewedLobby?: ReviewedPvPLobby | null | undefined;
+}) {
 	const txApi = client.sugar.tx.pvpCoinflip;
 	switch (action) {
 		case 'create': {
 			if (!('side' in form)) {
 				throw new TypeError('Form does not match the selected game.');
 			}
-			const { baseOptions, codeLines } = buildSharedOptions(owner, coinType, coinDecimals, form);
+			const { baseOptions, codeLines } = buildSharedOptions({
+				owner,
+				coinType,
+				coinDecimals,
+				fields: form,
+			});
 			codeLines.push(`side: '${form.side}',`, `isPrivate: ${form.isPrivate},`);
 			return {
 				transaction: txApi.createGame({

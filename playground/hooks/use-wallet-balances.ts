@@ -7,8 +7,8 @@ import { type CoinBalanceState, formatBalance } from '@/components/integration-s
 import { parseError } from '@/components/integration-shell/helpers/errors';
 import type { SupportedCoinKey } from '@/lib/sugar-types';
 
-const loadingBalance: CoinBalanceState = { balance: null, isLoading: true, error: null };
-const loadingBalances = { sui: loadingBalance, usdc: loadingBalance };
+const LOADING_BALANCE: CoinBalanceState = { balance: null, isLoading: true, error: null };
+const LOADING_BALANCES = { sui: LOADING_BALANCE, usdc: LOADING_BALANCE };
 
 export function useWalletBalances(enabled: boolean) {
 	const address = useCurrentAccount()?.address;
@@ -34,7 +34,7 @@ export function useWalletBalances(enabled: boolean) {
 		const refresh = async () => {
 			const request = ++latestRequest;
 			const { coins } = balanceClient.sugar.getConfig();
-			setResult({ scope, balances: loadingBalances });
+			setResult({ scope, balances: LOADING_BALANCES });
 
 			const entries = await Promise.all(
 				SUGAR_COINS.map(async (coin) => {
@@ -56,7 +56,7 @@ export function useWalletBalances(enabled: boolean) {
 			);
 
 			if (active && request === latestRequest) {
-				const balances = { ...loadingBalances };
+				const balances = { ...LOADING_BALANCES };
 				for (const [coin, balance] of entries) {
 					balances[coin] = balance;
 				}
@@ -78,7 +78,7 @@ export function useWalletBalances(enabled: boolean) {
 
 	const currentResult = result?.scope === scope ? result : null;
 	return {
-		coinBalances: currentResult?.balances ?? loadingBalances,
+		coinBalances: currentResult?.balances ?? LOADING_BALANCES,
 		balanceOwner: currentResult?.scope.address ?? null,
 		refreshBalances,
 	};

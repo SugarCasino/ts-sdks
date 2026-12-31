@@ -1,6 +1,6 @@
 'use client';
 
-import type { SugarClient } from '@sugarcasino/sdk';
+import type { Game, GameParameters } from '@sugarcasino/sdk/games';
 import { toBigInt } from '@sugarcasino/sdk/utils';
 import { formatAtomicAmount } from '@/lib/sugar-app';
 import type {
@@ -11,8 +11,6 @@ import type {
 	StandardGameId,
 	StandardGameParametersSummary,
 } from '@/lib/sugar-types';
-
-type StandardGameParametersResult = Awaited<ReturnType<SugarClient['getGameParameters']>>;
 
 type ConfigEntry = {
 	key: number;
@@ -106,11 +104,15 @@ function toKenoPaytableMultipliers({
 	}).flat();
 }
 
-export function summarizeStandardGameParameters(
-	game: StandardGameId,
-	parameters: StandardGameParametersResult,
-	decimals: number,
-): StandardGameParametersSummary {
+export function summarizeStandardGameParameters({
+	game,
+	parameters,
+	decimals,
+}: {
+	game: StandardGameId;
+	parameters: GameParameters<Game>;
+	decimals: number;
+}): StandardGameParametersSummary {
 	switch (game) {
 		case 'coinflip': {
 			if (!('max_stake' in parameters)) {
@@ -302,11 +304,15 @@ export function summarizeStandardGameParameters(
 	}
 }
 
-export function summarizePvPGameParameters(
-	game: PvPGameId,
-	parameters: StandardGameParametersResult,
-	decimals: number,
-): PvPGameParametersSummary {
+export function summarizePvPGameParameters({
+	game,
+	parameters,
+	decimals,
+}: {
+	game: PvPGameId;
+	parameters: GameParameters<Game>;
+	decimals: number;
+}): PvPGameParametersSummary {
 	switch (game) {
 		case 'pvp-coinflip': {
 			if (!('house_edge_bps' in parameters)) {

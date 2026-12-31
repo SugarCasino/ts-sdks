@@ -43,7 +43,7 @@ const CreatePasskeyWalletButton = dynamic(
 	{ ssr: false },
 );
 
-const links = [
+const LINKS = [
 	{
 		href: '/standard?game=coinflip',
 		label: 'Games',
@@ -165,7 +165,7 @@ export function AppHeader({
 
 			<div className="ml-auto flex w-full min-w-0 flex-1 items-center justify-end gap-2 sm:w-auto">
 				<div className="hidden items-center gap-2 md:flex">
-					{links.map((link) => (
+					{LINKS.map((link) => (
 						<Button
 							key={link.href}
 							asChild
@@ -196,7 +196,7 @@ export function AppHeader({
 							className="border-border/70 w-56 rounded-2xl border p-2"
 						>
 							<div className="flex flex-col gap-1">
-								{links.map((link) => (
+								{LINKS.map((link) => (
 									<Link
 										key={link.href}
 										href={link.href}

@@ -1,10 +1,8 @@
 'use client';
 
 import { useCurrentAccount, useCurrentClient, useDAppKit } from '@mysten/dapp-kit-react';
-import type { Signer } from '@mysten/sui/cryptography';
 import {
 	CircleCheck,
-	FileCodeCorner,
 	LogOut,
 	MonitorSmartphone,
 	Pause,
@@ -16,22 +14,13 @@ import {
 import * as React from 'react';
 import { SUGAR_COINS, type SugarClient } from '@sugarcasino/sdk';
 import type { PlaySessionAllowance } from '@sugarcasino/sdk/games';
-import { AppHeader } from '@/components/app-header';
-import { CodeBlock } from '@/components/code-block';
 import { CoinIcon } from '@/components/coins';
 import { formatBalance, resolveCoinKeyForType } from '@/components/integration-shell/helpers/coin';
 import { getErrorMessage } from '@/components/integration-shell/helpers/errors';
+import { PageShell } from '@/components/page-shell';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -60,12 +49,11 @@ import {
 	deleteEndedSessionKey,
 	loadSessionSigner,
 } from '@/lib/session-key-store';
-
-type Execution = Awaited<ReturnType<Signer['signAndExecuteTransaction']>>;
+import { getDigest } from '@/lib/sugar-app';
 
 type Status = { title: string; digest: string };
 
-const timeFormatter = new Intl.DateTimeFormat('en-US', {
+const TIME_FORMATTER = new Intl.DateTimeFormat('en-US', {
 	day: 'numeric',
 	month: 'short',
 	hour: '2-digit',
@@ -76,15 +64,6 @@ const timeFormatter = new Intl.DateTimeFormat('en-US', {
 
 function subscribe() {
 	return () => {};
-}
-
-function getDigest(execution: Execution) {
-	if (execution.$kind === 'FailedTransaction') {
-		throw new Error(
-			`Transaction execution failed: ${execution.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
-		);
-	}
-	return execution.Transaction.digest;
 }
 
 function PlaySessionAlerts({ status, error }: { status: Status | null; error: string | null }) {
@@ -366,7 +345,7 @@ function SessionAllowancesTable({
 						<TableCell className="text-xs">
 							{allowance.expiresAtMs == null
 								? 'Never'
-								: timeFormatter.format(allowance.expiresAtMs)}
+								: TIME_FORMATTER.format(allowance.expiresAtMs)}
 						</TableCell>
 					</TableRow>
 				))}
@@ -416,7 +395,7 @@ function OtherSessions({
 										? 'Paused'
 										: session.expiresAtMs == null
 											? 'Never'
-											: timeFormatter.format(session.expiresAtMs)}
+											: TIME_FORMATTER.format(session.expiresAtMs)}
 								</TableCell>
 								<TableCell className="text-right">
 									<Button
@@ -439,45 +418,6 @@ function OtherSessions({
 	);
 }
 
-function PlaySessionHeader({ code }: { code: string }) {
-	return (
-		<section className="border-border/70 bg-card/80 mb-6 rounded-4xl border p-6 shadow-[0_28px_80px_-48px_rgba(8,47,91,0.42)] backdrop-blur-xl">
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-				<div>
-					<h1 className="text-2xl leading-none md:text-4xl xl:text-5xl">Play Session</h1>
-					<p className="text-muted-foreground mt-3 max-w-2xl">
-						Your wallet signs once to open a session. Game bets can then use it without a wallet
-						prompt: stakes come from your playable balance and winnings go to your wallet.
-					</p>
-				</div>
-				<Dialog>
-					<DialogTrigger asChild>
-						<Button variant="outline">
-							<FileCodeCorner />
-							View code
-						</Button>
-					</DialogTrigger>
-					<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" size="xl">
-						<DialogHeader>
-							<DialogTitle className="text-xl md:text-2xl">Play session code</DialogTitle>
-							<DialogDescription>
-								Opening with the settings below, a bet signed by the session key, then pausing,
-								resuming and closing the session.
-							</DialogDescription>
-						</DialogHeader>
-						<CodeBlock
-							code={code}
-							copyDescription="The play session code was copied."
-							copyTitle="Copy play session code"
-							copyMode="icon"
-						/>
-					</DialogContent>
-				</Dialog>
-			</div>
-		</section>
-	);
-}
-
 function describeSession({
 	allowances,
 	expiresAtMs,
@@ -487,7 +427,7 @@ function describeSession({
 	if (statuses.has('active')) {
 		return expiresAtMs == null
 			? 'Open with no expiry.'
-			: `Open until ${timeFormatter.format(expiresAtMs)}.`;
+			: `Open until ${TIME_FORMATTER.format(expiresAtMs)}.`;
 	}
 	if (statuses.has('paused')) {
 		return 'Paused. Resume it to bet again with the same limits.';
@@ -809,41 +749,38 @@ export function PlaySessionPage() {
 	}
 
 	return (
-		<div className="min-h-dvh">
-			<div className="fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-5 md:pt-4 lg:px-8">
-				<div className="mx-auto max-w-[1500px]">
-					<AppHeader />
-				</div>
-			</div>
-
-			<main className="mx-auto mt-2 w-full max-w-[1500px] px-3 pt-20 pb-8 md:px-5 md:pt-24 lg:px-8">
-				<PlaySessionHeader code={buildPlaySessionCode({ client, form, owner })} />
-
-				<Card className="mx-auto max-w-2xl">
-					<CardHeader>
-						<CardTitle className="flex items-center gap-2">
-							<Timer className="text-secondary dark:text-primary size-5" />
-							{isMounted && live != null ? 'Your session' : 'Session settings'}
-						</CardTitle>
-					</CardHeader>
-					<CardContent className="space-y-4">
-						<PlaySessionAlerts status={status} error={error} />
-						{reads?.error == null ? null : (
-							<p className="text-destructive text-sm">{reads.error}</p>
-						)}
-						{renderAction()}
-					</CardContent>
-				</Card>
-				{owner == null || others.length === 0 ? null : (
-					<OtherSessions
-						sessions={others}
-						pending={pending}
-						onRevoke={(session) => {
-							revokeSession(owner, session);
-						}}
-					/>
-				)}
-			</main>
-		</div>
+		<PageShell
+			title="Play Session"
+			description="Your wallet signs once to open a session. Game bets can then use it without a wallet prompt: stakes come from your playable balance and winnings go to your wallet."
+			code={{
+				name: 'play session code',
+				description:
+					'Opening with the settings below, a bet signed by the session key, then pausing, resuming and closing the session.',
+				source: buildPlaySessionCode({ client, form, owner }),
+			}}
+		>
+			<Card className="mx-auto max-w-2xl">
+				<CardHeader>
+					<CardTitle className="flex items-center gap-2">
+						<Timer className="text-secondary dark:text-primary size-5" />
+						{isMounted && live != null ? 'Your session' : 'Session settings'}
+					</CardTitle>
+				</CardHeader>
+				<CardContent className="space-y-4">
+					<PlaySessionAlerts status={status} error={error} />
+					{reads?.error == null ? null : <p className="text-destructive text-sm">{reads.error}</p>}
+					{renderAction()}
+				</CardContent>
+			</Card>
+			{owner == null || others.length === 0 ? null : (
+				<OtherSessions
+					sessions={others}
+					pending={pending}
+					onRevoke={(session) => {
+						revokeSession(owner, session);
+					}}
+				/>
+			)}
+		</PageShell>
 	);
 }

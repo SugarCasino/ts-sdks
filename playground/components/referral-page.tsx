@@ -1,28 +1,20 @@
 'use client';
 
 import { useCurrentAccount, useCurrentClient } from '@mysten/dapp-kit-react';
-import { FileCodeCorner, RefreshCw, SendHorizontal } from 'lucide-react';
+import { RefreshCw, SendHorizontal } from 'lucide-react';
 import * as React from 'react';
 import type { SugarClient } from '@sugarcasino/sdk';
-import { AppHeader } from '@/components/app-header';
-import { CodeBlock } from '@/components/code-block';
 import { CoinIcon } from '@/components/coins';
 import { formatBalance } from '@/components/integration-shell/helpers/coin';
 import { getErrorMessage } from '@/components/integration-shell/helpers/errors';
+import { PageShell } from '@/components/page-shell';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { dAppKit } from '@/lib/dapp-kit';
+import { getDigest } from '@/lib/sugar-app';
 import type { SupportedCoinKey } from '@/lib/sugar-types';
 
 type ClaimKind = 'commission-sui' | 'commission-usdc' | 'level-up';
@@ -158,13 +150,7 @@ export function ReferralPage() {
 				transaction,
 			});
 
-			if (execution.$kind === 'FailedTransaction') {
-				throw new Error(
-					`Transaction execution failed: ${execution.FailedTransaction.status.error?.message ?? 'No details provided.'}`,
-				);
-			}
-
-			const { digest } = execution.Transaction;
+			const digest = getDigest(execution);
 			setStatus({ owner, digest });
 			await client.waitForTransaction({ digest });
 			await refreshClaims();
@@ -237,123 +223,89 @@ await dAppKit.signAndExecuteTransaction({ transaction: commissionTx });`;
 	];
 
 	return (
-		<div className="min-h-dvh">
-			<div className="fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-5 md:pt-4 lg:px-8">
-				<div className="mx-auto max-w-[1500px]">
-					<AppHeader />
-				</div>
+		<PageShell
+			title="Sugar Rewards Claim"
+			description="Amounts are simulated from the current on-chain referral state before you sign a claim."
+			code={{
+				name: 'referral code',
+				description:
+					'The preview shows the simulated reward reads and the unsigned SDK claim builders used by this page.',
+				source: referralCode,
+			}}
+			actions={
+				<Button
+					variant="outline"
+					onClick={() => {
+						setStatus(null);
+						void refreshClaims();
+					}}
+					disabled={owner == null || owner === '' || isLoading}
+				>
+					<RefreshCw className={isLoading ? 'animate-spin' : undefined} />
+					Refresh
+				</Button>
+			}
+		>
+			{submittedDigest != null && submittedDigest !== '' ? (
+				<Alert variant="success" className="mb-6">
+					<SendHorizontal />
+					<AlertTitle>Claim submitted</AlertTitle>
+					<AlertDescription className="font-mono text-xs break-all">
+						{submittedDigest}
+					</AlertDescription>
+				</Alert>
+			) : null}
+
+			<div className="grid gap-4 md:grid-cols-3">
+				{claimCards.map((card) => {
+					const claim = claims[card.kind];
+					const amount = claim.amount == null ? '—' : formatBalance(claim.amount, card.decimals);
+					return (
+						<Card key={card.kind}>
+							<CardHeader>
+								<div className="flex items-center justify-between gap-3">
+									<CardTitle>{card.title}</CardTitle>
+									<Badge variant="outline" className="gap-1.5">
+										<CoinIcon coinKey={card.coinKey} className="size-4" />
+										{card.coin}
+									</Badge>
+								</div>
+								<CardDescription>{card.description}</CardDescription>
+							</CardHeader>
+							<CardContent className="space-y-4">
+								<div>
+									<p className="text-muted-foreground text-sm">Claimable now</p>
+									{isLoading ? (
+										<Skeleton className="mt-2 h-9 w-32" />
+									) : (
+										<p className="mt-1 text-3xl font-semibold tracking-tight">
+											{amount} {card.coin}
+										</p>
+									)}
+								</div>
+								{claim.error != null && claim.error !== '' ? (
+									<p className="text-destructive text-sm">{claim.error}</p>
+								) : null}
+								<Button
+									className="w-full"
+									disabled={
+										owner == null ||
+										owner === '' ||
+										isLoading ||
+										isExecuting != null ||
+										claim.amount == null ||
+										claim.amount === BigInt(0)
+									}
+									onClick={() => void executeClaim(card.kind)}
+								>
+									<SendHorizontal />
+									{isExecuting === card.kind ? 'Claiming...' : 'Claim'}
+								</Button>
+							</CardContent>
+						</Card>
+					);
+				})}
 			</div>
-
-			<main className="mx-auto mt-2 w-full max-w-[1500px] px-3 pt-20 pb-8 md:px-5 md:pt-24 lg:px-8">
-				<section className="border-border/70 bg-card/80 mb-6 rounded-4xl border p-6 shadow-[0_28px_80px_-48px_rgba(8,47,91,0.42)] backdrop-blur-xl">
-					<div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-						<div>
-							<h1 className="text-2xl leading-none md:text-4xl xl:text-5xl">Sugar Rewards Claim</h1>
-							<p className="text-muted-foreground mt-3 max-w-2xl">
-								Amounts are simulated from the current on-chain referral state before you sign a
-								claim.
-							</p>
-						</div>
-						<div className="flex gap-2">
-							<Dialog>
-								<DialogTrigger asChild>
-									<Button variant="outline">
-										<FileCodeCorner />
-										View code
-									</Button>
-								</DialogTrigger>
-								<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" size="xl">
-									<DialogHeader>
-										<DialogTitle className="text-xl md:text-2xl">Referral code</DialogTitle>
-										<DialogDescription>
-											The preview shows the simulated reward reads and the unsigned SDK claim
-											builders used by this page.
-										</DialogDescription>
-									</DialogHeader>
-									<CodeBlock
-										code={referralCode}
-										copyDescription="The referral code was copied."
-										copyTitle="Copy referral code"
-										copyMode="icon"
-									/>
-								</DialogContent>
-							</Dialog>
-							<Button
-								variant="outline"
-								onClick={() => {
-									setStatus(null);
-									void refreshClaims();
-								}}
-								disabled={owner == null || owner === '' || isLoading}
-							>
-								<RefreshCw className={isLoading ? 'animate-spin' : undefined} />
-								Refresh
-							</Button>
-						</div>
-					</div>
-				</section>
-
-				{submittedDigest != null && submittedDigest !== '' ? (
-					<Alert variant="success" className="mb-6">
-						<SendHorizontal />
-						<AlertTitle>Claim submitted</AlertTitle>
-						<AlertDescription className="font-mono text-xs break-all">
-							{submittedDigest}
-						</AlertDescription>
-					</Alert>
-				) : null}
-
-				<div className="grid gap-4 md:grid-cols-3">
-					{claimCards.map((card) => {
-						const claim = claims[card.kind];
-						const amount = claim.amount == null ? '—' : formatBalance(claim.amount, card.decimals);
-						return (
-							<Card key={card.kind}>
-								<CardHeader>
-									<div className="flex items-center justify-between gap-3">
-										<CardTitle>{card.title}</CardTitle>
-										<Badge variant="outline" className="gap-1.5">
-											<CoinIcon coinKey={card.coinKey} className="size-4" />
-											{card.coin}
-										</Badge>
-									</div>
-									<CardDescription>{card.description}</CardDescription>
-								</CardHeader>
-								<CardContent className="space-y-4">
-									<div>
-										<p className="text-muted-foreground text-sm">Claimable now</p>
-										{isLoading ? (
-											<Skeleton className="mt-2 h-9 w-32" />
-										) : (
-											<p className="mt-1 text-3xl font-semibold tracking-tight">
-												{amount} {card.coin}
-											</p>
-										)}
-									</div>
-									{claim.error != null && claim.error !== '' ? (
-										<p className="text-destructive text-sm">{claim.error}</p>
-									) : null}
-									<Button
-										className="w-full"
-										disabled={
-											owner == null ||
-											owner === '' ||
-											isLoading ||
-											isExecuting != null ||
-											claim.amount == null ||
-											claim.amount === BigInt(0)
-										}
-										onClick={() => void executeClaim(card.kind)}
-									>
-										<SendHorizontal />
-										{isExecuting === card.kind ? 'Claiming...' : 'Claim'}
-									</Button>
-								</CardContent>
-							</Card>
-						);
-					})}
-				</div>
-			</main>
-		</div>
+		</PageShell>
 	);
 }

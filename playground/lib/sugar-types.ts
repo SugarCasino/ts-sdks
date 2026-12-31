@@ -1,6 +1,6 @@
-import type { SugarClient, SugarCoin } from '@sugarcasino/sdk';
+import type { SugarCoin } from '@sugarcasino/sdk';
 import type { CoinSide, PvPCoinflipAction, PvPGame, StandardGame } from '@sugarcasino/sdk/games';
-import type { parseSugarEvent } from '@sugarcasino/sdk/utils';
+import type { SugarEvent } from '@sugarcasino/sdk/utils';
 
 export type StandardGameId = StandardGame;
 export type PvPGameId = PvPGame;
@@ -23,12 +23,12 @@ export type StakeRangeSummary = {
 	kind?: 'range' | 'minimum' | undefined;
 };
 
-export type NumberRangeSummary = {
+type NumberRangeSummary = {
 	min: number;
 	max: number;
 };
 
-export type RangeBoundsSummary = {
+type RangeBoundsSummary = {
 	minZoneSize: number;
 	maxZoneSize: number;
 	minRtp: number;
@@ -125,7 +125,7 @@ export type SoccerFormValues = StandardSharedFields & {
 	shotZoneId: string;
 };
 
-export type WheelFormValues = StandardSharedFields & {
+type WheelFormValues = StandardSharedFields & {
 	configId: string;
 };
 
@@ -158,9 +158,7 @@ export type PvPCoinflipForms = {
 	cancel: PvPCoinflipCancelFormValues;
 };
 
-export type PvPCoinflipLobbyGame = Awaited<ReturnType<SugarClient['getPvPCoinflipGames']>>[number];
-
-export type SugarEventType = NonNullable<ReturnType<typeof parseSugarEvent>>['event']['type'];
+export type SugarEventType = SugarEvent['event']['type'];
 
 export type EventLogRow = {
 	id: string;

@@ -426,7 +426,6 @@ function GameSettingsPanels({
 				<AccordionContent>
 					<CodeBlock
 						code={settingsCallPreview}
-						copyMode="icon"
 						copyTitle="Copy lookup request"
 						copyDescription="The lookup request was copied."
 					/>
@@ -470,7 +469,6 @@ function GameSettingsPanels({
 					) : serializedGameSettings != null && serializedGameSettings !== '' ? (
 						<CodeBlock
 							code={serializedGameSettings}
-							copyMode="icon"
 							copyTitle="Copy raw payload"
 							copyDescription="The raw payload was copied."
 						/>

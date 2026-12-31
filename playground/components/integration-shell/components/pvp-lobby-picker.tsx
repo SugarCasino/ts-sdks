@@ -2,6 +2,7 @@
 
 import { parseStructTag } from '@mysten/sui/utils';
 import { RefreshCw } from 'lucide-react';
+import type { PvPCoinflipLobbyGame } from '@sugarcasino/sdk/games';
 import { CoinIcon } from '@/components/coins';
 import { resolveCoinKeyForType } from '@/components/integration-shell/helpers/coin';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { compactAddress, formatAtomicAmount } from '@/lib/sugar-app';
-import type { PvPCoinflipLobbyGame, PvPLobbyAction, SupportedCoinKey } from '@/lib/sugar-types';
+import type { PvPLobbyAction, SupportedCoinKey } from '@/lib/sugar-types';
 import { cn } from '@/lib/utils';
 
 type Props = {

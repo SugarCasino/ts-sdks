@@ -125,7 +125,14 @@ describe('standard bet form', () => {
 			[field]: '',
 		};
 		expect(() =>
-			buildStandardTransaction(client, 'soccer', form, owner, sui.decimals, sui.coinType),
+			buildStandardTransaction({
+				client,
+				gameId: 'soccer',
+				form,
+				owner,
+				coinDecimals: sui.decimals,
+				coinType: sui.coinType,
+			}),
 		).toThrow(new TypeError(message));
 	});
 });
@@ -133,15 +140,15 @@ describe('standard bet form', () => {
 describe('standard bet with a play session', () => {
 	it('passes the session to createGameBet and previews session-key signing', () => {
 		const createGameBet = vi.spyOn(client.sugar.tx, 'createGameBet');
-		const { code } = buildStandardTransaction(
+		const { code } = buildStandardTransaction({
 			client,
-			'coinflip',
-			{ stake: '1', betCount: '', side: 'heads' },
+			gameId: 'coinflip',
+			form: { stake: '1', betCount: '', side: 'heads' },
 			owner,
-			sui.decimals,
-			sui.coinType,
+			coinDecimals: sui.decimals,
+			coinType: sui.coinType,
 			session,
-		);
+		});
 
 		expect(createGameBet).toHaveBeenCalledWith(
 			expect.objectContaining({ game: 'coinflip', owner, stake: 1_000_000_000n, session }),
