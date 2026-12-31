@@ -4,5 +4,12 @@
 		"allowImportingTsExtensions": true,
 		"rootDir": "."
 	},
-	"include": ["src/**/*.ts", "test/**/*.ts", "*.ts"]
+	"include": [
+		"src/**/*.ts",
+		"test/**/*.ts",
+		"sugar-packages.ts",
+		"sui-codegen.config.ts",
+		"tsdown.config.ts",
+		"vitest.config.ts"
+	]
 }

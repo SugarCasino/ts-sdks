@@ -8,6 +8,8 @@
 	},
 	"ignorePatterns": ["**/*.{m,c}js", "packages/*/test/fixtures/**"],
 	"options": {
+		"denyWarnings": true,
+		"reportUnusedDisableDirectives": "error",
 		"typeAware": true
 	},
 	"plugins": [
