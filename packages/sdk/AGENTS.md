@@ -9,8 +9,8 @@
 pnpm --dir packages/sdk run build
 # Regenerate bindings only
 pnpm --dir packages/sdk run codegen
-# Typecheck the test project separately
-pnpm --dir packages/sdk exec tsc -p test/tsconfig.json
+# Typecheck the sources, tests and configuration files
+pnpm --dir packages/sdk run typecheck
 ```
 
 ## Package structure
@@ -130,4 +130,3 @@ Standard game transactions must fail clearly when the chosen coin type has no re
 ## Tests
 
 - Keep tests in `test/unit/`, grouped into `transactions/`, `helpers/` and `utils/`, with client and public-export coverage alongside them.
-- When SDK tests change, run the test-project typecheck above. The main package typecheck excludes tests.
