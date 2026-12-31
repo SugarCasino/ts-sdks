@@ -107,9 +107,7 @@ jobs:
         run: pnpm turbo run build --filter='./packages/*'
 
       - name: Lint workspace sources and tests
-        run: |
-          pnpm run oxlint --deny-warnings --report-unused-disable-directives-severity error
-          pnpm run oxfmt
+        run: pnpm run lint
 
       - name: Run packages tests
         shell: bash
