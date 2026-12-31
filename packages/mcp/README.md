@@ -141,6 +141,7 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
 - Command-line wallet management
   - Run `npx -y @sugarcasino/mcp@1.0.0-beta.12 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
   - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions.
+  - If the connected-wallet file uses an unrecognized format, profile reads return an empty profile list. Profile updates require a recognized format and leave the existing file intact if they fail.
   - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the paired-wallet credential file without opening a browser. Play session keys survive it.
   - Set `SUGAR_MCP_BRIDGE_WEB_URL` or pass `--web-url` to use a local or custom connection-page origin. Use an HTTP(S) URL without credentials. Paths and trailing slashes resolve to the same browser origin.
   - Set `SUGAR_MCP_BRIDGE_TIMEOUT_MS` or pass `--timeout-ms` to control how long login, logout, and approval bridges wait before expiring. The default is `300000`.
@@ -178,7 +179,7 @@ Dry-run summaries include:
 - Gas computation, storage, rebate, non-refundable storage fee, and net gas delta as raw base units plus decimal-formatted display values
 - Balance changes as raw base units with a display value for each asset, using each asset's configured decimals or raw base units for unknown assets
 - Event amounts with their raw values. Their display fields use the transaction coin's precision when known and show labeled base units otherwise.
-- Decoded event fields when available, including standard `BetResultEvent` game details such as `player_bet`, `coin_outcome`, `stake_amount`, and `outcome_amount`. The MCP App renders every parsed result field it receives, so non-coinflip games show their own parsed result keys.
+- Decoded event fields when available, including standard `BetResultEvent` game details such as `player_bet`, `coin_outcome`, `stake_amount`, and `outcome_amount`.
 - Only Sugar events from Sugar packages, including the package IDs set in `config.packageIds`. If MVR resolution fails, Sugar events of the affected types are left out, `errors` says so, and the next dry-run retries.
 
 ### Shared transaction inputs
@@ -193,7 +194,7 @@ PvP joins report the lobby stake and accept a currency-denominated `maxStake`. S
 
 `coinType` defaults to configured SUI. Transaction `stake`, `cashStake`, and SweetHouse `amount` inputs are currency amounts in the chosen coin, not base-unit integers. For example, `stake: 1` or `amount: 1` means `1` SUI or `1` USDC depending on the resolved coin type. The server converts these amounts to base units using the configured coin `decimals` before calling the SDK transaction builders. A numeric SUI amount of `1e-9` converts to one MIST. For string inputs, write `"0.000000001"`. Amounts with more fractional digits than the coin supports are rejected.
 
-Set the optional `gasBudget` in MIST. Bet builders also accept `metadata`. Use JSON-compatible strings, numbers, or booleans for metadata values and send large integers as strings. Tools that source native SUI coins, including native SUI bets and NFT V1 mint, accept `useGasCoin`. PvP Coinflip cancel neither creates a bet coin nor writes metadata, so it accepts neither `metadata` nor `useGasCoin`.
+Set the optional `gasBudget` in MIST. Bet builders also accept `metadata`. Use JSON-compatible strings, numbers, or booleans for metadata values and send large integers as strings. Tools that source native SUI coins, including native SUI bets and NFT V1 mint, accept `useGasCoin`.
 
 When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, the MCP server reads the active on-chain parameters and rejects a value above that game's declared maximum. For Keno the maximum belongs to the selected coin and board configuration (`configId`). Read-only plans do not fetch game parameters. Coinflip does not declare a maximum bet count.
 
@@ -221,7 +222,7 @@ When `betCount` is provided for Keno, Limbo, Plinko, Range, Soccer, or Wheel, th
 
 `network` defaults to the saved default network: the one set by the server `--network` option or the latest `login`, else `testnet`. Only `mainnet` and `testnet` are supported.
 
-Before forwarding config overrides to the SDK, the server skips nested fields set to `undefined` and keeps concrete values, including zero. `execute` requests, paired or play session, always use the default provider and SDK configuration and reject `config` and `providerUrl`; use `build` or `dry-run` to inspect a custom configuration. `open_play_session` rejects both in every mode, because each opening stores a key. `providerUrl` must use HTTPS and cannot name a localhost, loopback, private or link-local IP address.
+`execute` requests, paired or play session, always use the default provider and SDK configuration and reject `config` and `providerUrl`; use `build` or `dry-run` to inspect a custom configuration. `open_play_session` rejects both in every mode, because each opening stores a key. `providerUrl` must use HTTPS and cannot name a localhost, loopback, private or link-local IP address.
 
 Optional `config` input follows the public SDK extension override shape:
 

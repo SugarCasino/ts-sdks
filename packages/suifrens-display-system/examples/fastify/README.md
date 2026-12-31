@@ -1,6 +1,6 @@
 # Suifrens Fastify rendering server
 
-This server renders Suifrens and accessories as SVG or PNG images with the built display library's public exports. It reads each Suifren's attributes and equipped accessories from Sui over gRPC. It has no game or transaction endpoints.
+This server renders Suifrens and accessories as SVG or PNG images with the built display library's public exports. It reads each Suifren's attributes and equipped accessories from Sui over gRPC.
 
 ## Setup
 

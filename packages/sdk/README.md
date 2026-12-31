@@ -267,7 +267,7 @@ for (const game of games) {
 
 ### `getPvPCoinflipGamesPage(options?)`
 
-Returns one registry page as `{ games, cursor, hasNextPage }`, with the same options, parsing rules and 50-entry default as `getPvPCoinflipGames`. The default also applies when you pass only a cursor or abort signal. Use the cursor to continue even if every game on the page was skipped.
+Returns one registry page as `{ games, cursor, hasNextPage }`, with the same options, parsing rules and 50-entry default as `getPvPCoinflipGames`. Use the cursor to continue even if every game on the page was skipped.
 
 ```ts
 const first = await client.sugar.getPvPCoinflipGamesPage({ limit: 20 });
@@ -421,7 +421,7 @@ if (found == null) throw new Error('No play session.');
 const { termsId, allowances } = found;
 ```
 
-`getPlaySession` needs only the owner and the session key's address, so the same call finds the session again later, for example after a page reload. It reads the owner's allowances for that session key and the terms from the transaction that opened them, and also finds a paused session, whose allowances have no spender, from the session key its terms name. `found.allowances` carry their `status`, and `found.expiresAtMs` tells whether the session still works: an expired session is still returned so that `revoke` can close it. When the key opened several sessions, the active one comes first, then a paused one.
+`getPlaySession` needs only the owner and the session key's address, so the same call finds the session again later, for example after a page reload. It also finds a paused session. `found.allowances` carry their `status`, and `found.expiresAtMs` tells whether the session still works: an expired session is still returned so that `revoke` can close it.
 
 - `coins` takes one entry per coin type, among the configured coins: another coin type throws `RangeError`. `stakeLimit` caps what the session may stake over its life; omit it for no limit.
 - Session stakes draw only from the owner's address balance. By default the opening moves every coin object of each session coin into it, keeping in SUI coins the gas budget and `gasFloat`. `deposit` instead makes sure it holds at least that amount, and `deposit: 0` moves nothing.
@@ -483,7 +483,7 @@ const revokeTx = client.sugar.tx.playSession.revoke({ owner, allowances });
 - Before `resume`, read `(await client.core.getAddressAliases({ address: session })).addressAliases.enabled`. When it is `true`, another key may sign for the session address: close the session and open one with a new key.
 - `revoke` cannot return the SUI left on a session key: only that key can send it, with `end` and `refund`, also after the revocation.
 
-`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or paused, with `coinType`, `allowanceId`, `capId`, `status`, `spender` (`null` while paused), `stakeLimit`, `spent`, `expiresAtMs`, `name` and `openingDigest`, shared by the allowances of one opening. The status check prioritizes `expired` (from one minute before the expiry, so that a bet still lands in time), then `limit-reached`, then `paused` (spender `0x0`), otherwise `active`. Only paused allowances with remaining capacity qualify for resume. Both reads reject when an allowance cannot be read, so a read error never passes for a closed session.
+`getPlaySessionAllowances({ owner })` lists the owner's play session allowances, live or paused, with `coinType`, `allowanceId`, `capId`, `status`, `spender` (`null` while paused), `stakeLimit`, `spent`, `expiresAtMs`, `name` and `openingDigest`, shared by the allowances of one opening. The status check prioritizes `expired` (from one minute before the expiry, so that a bet still lands in time), then `limit-reached`, then `paused`, otherwise `active`. Only paused allowances with remaining capacity qualify for resume. Both reads reject when an allowance cannot be read, so a read error never passes for a closed session.
 
 ### PvP games
 
@@ -592,7 +592,7 @@ const claim = client.sugar.tx.sweetHouse.claimOwnRedeemRequestAfterDelay({
 });
 ```
 
-Deposit amounts are in the underlying coin's base units, so `10_000_000n` is 10 USDC for the default USDC coin. Redeem request amounts are in the same pool's staked coin base units. Each builder resolves the core package id and SweetHouse shared object from SDK configuration. `deposit` transfers the returned staked coin to `owner`; `redeemRequest` spends staked coins from `owner` and creates a redeem request. `owner` must sign, and a delayed self-claim must be signed by the address that created the redeem request.
+Deposit amounts are in the underlying coin's base units, so `10_000_000n` is 10 USDC for the default USDC coin. Redeem request amounts are in the same pool's staked coin base units. `deposit` transfers the returned staked coin to `owner`; `redeemRequest` spends staked coins from `owner` and creates a redeem request. `owner` must sign, and a delayed self-claim must be signed by the address that created the redeem request.
 
 ### Referral claims
 
@@ -636,7 +636,7 @@ The deployed referral contract has no public balance getters. These reads run th
 
 #### Minting
 
-Mint an NFT V1 to the transaction sender with a factory specification ID. When the transaction is built, it reads that specification's SUI price from the configured factory and resolves the NFT package and SweetHouse object from SDK configuration:
+Mint an NFT V1 to the transaction sender with a factory specification ID. When the transaction is built, it reads that specification's SUI price from the configured factory:
 
 ```ts
 const transaction = client.sugar.tx.nftV1.mint({
