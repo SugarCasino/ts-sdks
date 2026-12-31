@@ -5,19 +5,19 @@ import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repository = 'https://github.com/SugarCasino/agent-skills';
-const stubPattern = 'packages/*/skills/*/SKILL.md';
+const REPOSITORY = 'https://github.com/SugarCasino/agent-skills';
+const STUB_PATTERN = 'packages/*/skills/*/SKILL.md';
 // Matches raw (`agent-skills/<ref>/`) and browse (`agent-skills/tree/<ref>/`) URLs, pinned or not.
-const refPattern = /(SugarCasino\/agent-skills\/(?:tree\/)?)(?:main|[0-9a-f]{40})\//gu;
+const REF_PATTERN = /(SugarCasino\/agent-skills\/(?:tree\/)?)(?:main|[0-9a-f]{40})\//gu;
 // Any agent-skills path left that is not on a full commit, such as `blob/main/` or `refs/heads/main/`.
-const unpinnedPattern = /SugarCasino\/agent-skills\/(?!(?:tree\/)?[0-9a-f]{40}\/)\S*/u;
+const UNPINNED_PATTERN = /SugarCasino\/agent-skills\/(?!(?:tree\/)?[0-9a-f]{40}\/)\S*/u;
 
-const documentationPattern = /^- Documentation: \S+$/mu;
+const DOCUMENTATION_PATTERN = /^- Documentation: \S+$/mu;
 
 export function parseRemoteHead(output) {
 	const match = /^([0-9a-f]{40})\tHEAD$/mu.exec(output);
 	if (match == null) {
-		throw new Error(`Could not resolve the HEAD commit of ${repository}.`);
+		throw new Error(`Could not resolve the HEAD commit of ${REPOSITORY}.`);
 	}
 	return match[1];
 }
@@ -26,11 +26,11 @@ export function pinSkillUrls(source, sha) {
 	if (!/^[0-9a-f]{40}$/u.test(sha)) {
 		throw new Error('Expected a full agent-skills commit SHA.');
 	}
-	if (source.match(refPattern) == null) {
+	if (source.match(REF_PATTERN) == null) {
 		throw new Error('Missing SugarCasino/agent-skills URLs.');
 	}
-	const pinned = source.replaceAll(refPattern, `$1${sha}/`);
-	const unpinned = unpinnedPattern.exec(pinned);
+	const pinned = source.replaceAll(REF_PATTERN, `$1${sha}/`);
+	const unpinned = UNPINNED_PATTERN.exec(pinned);
 	if (unpinned != null) {
 		throw new Error(`Unpinned SugarCasino/agent-skills URL: ${unpinned[0]}`);
 	}
@@ -41,18 +41,18 @@ export function setDocumentationUrl(source, homepage) {
 	if (typeof homepage !== 'string' || !homepage.startsWith('https://')) {
 		throw new Error('Expected an https package homepage.');
 	}
-	if (!documentationPattern.test(source)) {
+	if (!DOCUMENTATION_PATTERN.test(source)) {
 		throw new Error('Missing "- Documentation:" line.');
 	}
-	return source.replace(documentationPattern, `- Documentation: ${homepage}`);
+	return source.replace(DOCUMENTATION_PATTERN, `- Documentation: ${homepage}`);
 }
 
 // `committedVersion(manifest)` returns the version of a package.json path, relative to `root`,
 // before `changeset version` ran, or null for a new package.
 export function pinStubs(root, sha, committedVersion) {
-	const stubs = globSync(stubPattern, { cwd: root });
+	const stubs = globSync(STUB_PATTERN, { cwd: root });
 	if (stubs.length === 0) {
-		throw new Error(`No SKILL.md stubs match ${stubPattern}.`);
+		throw new Error(`No SKILL.md stubs match ${STUB_PATTERN}.`);
 	}
 	const pinnedStubs = [];
 	for (const stub of stubs) {
@@ -98,7 +98,7 @@ function versionAtHead(root, manifest) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const sha = parseRemoteHead(
-		execFileSync('git', ['ls-remote', repository, 'HEAD'], { encoding: 'utf8' }),
+		execFileSync('git', ['ls-remote', REPOSITORY, 'HEAD'], { encoding: 'utf8' }),
 	);
 	const root = fileURLToPath(new URL('..', import.meta.url));
 	for (const stub of pinStubs(root, sha, (manifest) => versionAtHead(root, manifest))) {

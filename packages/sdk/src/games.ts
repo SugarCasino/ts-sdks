@@ -10,6 +10,7 @@
 
 export { GAME_SETTINGS } from './configs/games.js';
 export { COIN_SIDES, GAMES, PVP_COINFLIP_ACTIONS } from './types/game.type.js';
+export type { PvPCoinflipGameWithCoinType } from './helpers/pvp-coinflip.js';
 export type {
 	CoinSide,
 	CancelPvPCoinflipTransactionOptions,
@@ -26,6 +27,8 @@ export type {
 	EndPlaySessionOptions,
 	FoundPlaySession,
 	Game,
+	GameParameters,
+	GetGameParametersOptions,
 	OpenPlaySessionOptions,
 	PausePlaySessionOptions,
 	PlaySessionAllowance,

@@ -87,6 +87,11 @@ function mockElementAnimations() {
 	return { effects, animate, keyframes };
 }
 
+const grip = (armRoll: boolean, rotate: number): AnimationSequence => ({
+	duration: 500,
+	tracks: [{ part: 'leftArm', keyframes: [{ at: 0, pose: { rotate, armRoll } }] }],
+});
+
 describe('accessory playback lifecycle', () => {
 	let view: ReturnType<typeof createTestRoot>;
 	const originalAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
@@ -547,11 +552,6 @@ describe('shared animation targets', () => {
 		expect(store.getAnimationTargets()).toHaveLength(0);
 		expect(changes).toEqual(['add', 'remove']);
 	});
-});
-
-const grip = (armRoll: boolean, rotate: number): AnimationSequence => ({
-	duration: 500,
-	tracks: [{ part: 'leftArm', keyframes: [{ at: 0, pose: { rotate, armRoll } }] }],
 });
 
 describe('AnimationController transitions', () => {

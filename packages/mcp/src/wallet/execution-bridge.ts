@@ -25,7 +25,7 @@ import {
 	resolveBridgeOptions,
 	respond,
 } from './bridge.js';
-import { loadCredentials } from './credentials.js';
+import { requireProfile } from './credentials.js';
 import { asyncRequestListener, loopbackOrigin } from './loopback.js';
 
 export type ExecutionStatus = {
@@ -46,7 +46,7 @@ const EXECUTIONS: Map<string, { execution: ExecutionStatus; updatedAt: number }>
 
 const RECEIPT_RECHECK_TIMEOUT_MS = 2000;
 
-const unconfirmedReceipts = new Map<string, ReceiptLookup>();
+const UNCONFIRMED_RECEIPTS = new Map<string, ReceiptLookup>();
 
 /**
  * Records a status and drops requests not updated within the retention window. Pending requests
@@ -57,7 +57,7 @@ function setExecution(execution: ExecutionStatus): void {
 	for (const [requestId, entry] of EXECUTIONS) {
 		if (entry.execution.status !== 'pending' && now - entry.updatedAt > EXECUTION_RETENTION_MS) {
 			EXECUTIONS.delete(requestId);
-			unconfirmedReceipts.delete(requestId);
+			UNCONFIRMED_RECEIPTS.delete(requestId);
 		}
 	}
 	EXECUTIONS.set(execution.requestId, { execution, updatedAt: now });
@@ -82,7 +82,7 @@ async function checkReceipt({
 	requestId: string;
 	timeout?: number;
 }): Promise<void> {
-	const receipt = unconfirmedReceipts.get(requestId);
+	const receipt = UNCONFIRMED_RECEIPTS.get(requestId);
 	if (!receipt || receipt.checking) {
 		return;
 	}
@@ -103,7 +103,7 @@ async function checkReceipt({
 						error: 'On-chain execution did not confirm the requested wallet transaction.',
 					},
 		);
-		unconfirmedReceipts.delete(requestId);
+		UNCONFIRMED_RECEIPTS.delete(requestId);
 	} catch {
 		// Keep the digest available for another receipt lookup after a provider failure.
 	} finally {
@@ -129,13 +129,7 @@ export async function createExecutionBridge({
 	summary: unknown;
 } & BridgeOptions): Promise<{ requestId: string; approvalUrl?: string | undefined }> {
 	const options = resolveBridgeOptions(bridgeOptions);
-	const credentials = await loadCredentials();
-	const profile = credentials.profiles[network];
-	if (!profile) {
-		throw new Error(
-			`No wallet is connected for ${network}. Call "${TOOL_NAMES.sugarLogin}" first.`,
-		);
-	}
+	const profile = await requireProfile(network);
 	const bytes = fromBase64(transactionBytesBase64);
 	const { sender } = TransactionDataBuilder.fromBytes(bytes);
 	const normalizedSender = sender == null ? null : normalizeSuiAddress(sender);
@@ -216,7 +210,7 @@ export async function createExecutionBridge({
 						return;
 					}
 					setExecution({ ...identity, status: 'unconfirmed', digest: expectedDigest });
-					unconfirmedReceipts.set(requestId, {
+					UNCONFIRMED_RECEIPTS.set(requestId, {
 						network,
 						sender: normalizedSender,
 						digest: expectedDigest,

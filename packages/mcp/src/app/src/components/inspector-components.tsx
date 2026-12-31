@@ -8,13 +8,13 @@ import type { DefinitionEntry } from '../lib/types.js';
 import { isSafeActionUrl } from '../lib/url.js';
 import { cn } from '../lib/utils.js';
 
-const panelClassName =
+const PANEL_CLASS_NAME =
 	'grid min-w-0 content-start gap-3 rounded-lg border border-border/70 bg-card/88 p-3.5 text-card-foreground';
 
-const valueClassName =
+const VALUE_CLASS_NAME =
 	'flex min-h-8 min-w-0 items-center overflow-x-auto overflow-y-hidden whitespace-nowrap rounded-md border border-border/70 bg-background/75 px-2.5 py-1 font-mono text-xs leading-5 text-foreground';
 
-const actionLinkClassName =
+const ACTION_LINK_CLASS_NAME =
 	'border-primary/75 bg-primary text-primary-foreground focus-visible:outline-ring inline-flex min-h-10 items-center justify-center rounded-md border px-5 py-2 text-sm font-extrabold transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2';
 
 const LIST_ITEM_CLASS_NAMES: Record<'errors' | 'notes' | 'targets', string> = {
@@ -66,7 +66,7 @@ export function ExecutionApproval({ url }: { url: string | null }) {
 	}
 
 	return (
-		<section className={cn(panelClassName, 'justify-items-center px-4 py-5 text-center')}>
+		<section className={cn(PANEL_CLASS_NAME, 'justify-items-center px-4 py-5 text-center')}>
 			<div>
 				<h2 className="text-card-foreground text-sm leading-tight font-extrabold">
 					Transaction approval
@@ -85,7 +85,7 @@ export function ActionLink({ children, href }: { children: ReactNode; href: stri
 		return null;
 	}
 	return (
-		<a className={actionLinkClassName} href={href} rel="noreferrer" target="_blank">
+		<a className={ACTION_LINK_CLASS_NAME} href={href} rel="noreferrer" target="_blank">
 			{children}
 		</a>
 	);
@@ -107,7 +107,7 @@ export function Panel({
 	}
 
 	return (
-		<section className={cn(panelClassName, className)}>
+		<section className={cn(PANEL_CLASS_NAME, className)}>
 			<div className="flex min-w-0 items-center justify-between gap-3">
 				<h2 className="text-card-foreground text-sm leading-tight font-extrabold">{title}</h2>
 			</div>
@@ -134,7 +134,7 @@ export function DefinitionList({ entries }: { entries: Array<DefinitionEntry> })
 						</dt>
 						<dd
 							className={cn(
-								valueClassName,
+								VALUE_CLASS_NAME,
 								tone === 'success' && 'border-success/70 bg-success/12 text-foreground',
 								tone === 'error' && 'border-destructive/70 bg-destructive/10 text-foreground',
 							)}
@@ -198,7 +198,7 @@ export function ListPanel({
 
 export function RawPayload({ payload }: { payload: unknown }) {
 	return (
-		<details className={cn(panelClassName, 'block')}>
+		<details className={cn(PANEL_CLASS_NAME, 'block')}>
 			<summary className="text-muted-foreground outline-ring cursor-pointer list-inside text-xs font-extrabold focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2">
 				Raw payload
 			</summary>

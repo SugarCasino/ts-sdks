@@ -64,12 +64,17 @@ import {
 	SUGAR_COINS,
 	SUPPORTED_SUI_NETWORKS,
 	type SugarCoin,
+	type SugarConfig,
+	type SugarConfigOverrides,
+	type SugarExtensionOptions,
 	type SugarNetwork,
 	type SugarPackage,
 } from '@sugarcasino/sdk';
 ```
 
-`SUGAR_COINS` is the readonly list `['sui', 'usdc']`, and `SugarCoin` is its element type. Iterate it instead of copying the coin keys. `SugarPackage` lists the keys of `config.packageIds`.
+`SUGAR_COINS` is the readonly list `['sui', 'usdc']`, and `SugarCoin` is its element type. Iterate it instead of copying the coin keys. `SugarPackage` lists the keys of `config.packageIds`. `SugarConfig` is the resolved configuration that `getConfig()` returns, and `SugarConfigOverrides` is the `config` field of `SugarExtensionOptions`, the argument of `sugar()`.
+
+The root entrypoint also exports the option types of the NFT, SweetHouse and referral transactions: `MintNftV1Options`, `DepositSweetHouseOptions`, `RedeemSweetHouseRequestOptions`, `ClaimOwnSweetHouseRedeemRequestAfterDelayOptions`, `ClaimReferralCommissionOptions` and `ClaimReferralLevelUpUsdRewardsOptions`.
 
 Utilities:
 
@@ -91,6 +96,7 @@ import {
 	parseGameEvent,
 	parseSugarEvent,
 	RANGE_POINT_LIMIT,
+	type SugarEvent,
 	toBigInt,
 	toU8,
 	toU16,
@@ -110,7 +116,7 @@ Behavior:
 - `parseCoinType(type)` extracts the normalized first generic coin type from a Move object type string, such as PvP Coinflip `Game<T>`, and throws `TypeError` when there is none
 - `parseGameDetails({ game, gameDetails })` decodes standard `BetResultEvent.game_details` byte arrays into string, number, bigint, boolean, and address values and keeps the on-chain keys. Typed values with unread or non-canonical BCS bytes throw `TypeError`. A string value that is not exactly one BCS string is decoded as raw UTF-8
 
-The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`, `OpenPlaySessionOptions`, `EndPlaySessionOptions`, `PausePlaySessionOptions`, `ResumePlaySessionOptions`, `RevokePlaySessionOptions`, `PlaySessionAllowance`, `PlaySessionAllowanceStatus`, `PlaySessionAllowanceRef`, `PlaySessionBetOptions`, `PlaySessionCoinOptions`, `FoundPlaySession`.
+The `@sugarcasino/sdk/games` subpath exports `COIN_SIDES`, `GAME_SETTINGS`, `GAMES`, `PVP_COINFLIP_ACTIONS`, `Game`, `StandardGame`, `PvPGame`, `CoinSide`, `PvPCoinflipAction`, `CreateGameBetOptions`, `CoinflipTransactionOptions`, `KenoTransactionOptions`, `LimboTransactionOptions`, `PlinkoTransactionOptions`, `RangeTransactionOptions`, `SoccerTransactionOptions`, `WheelTransactionOptions`, `CreatePvPCoinflipTransactionOptions`, `JoinPvPCoinflipTransactionOptions`, `CancelPvPCoinflipTransactionOptions`, `OpenPlaySessionOptions`, `EndPlaySessionOptions`, `PausePlaySessionOptions`, `ResumePlaySessionOptions`, `RevokePlaySessionOptions`, `PlaySessionAllowance`, `PlaySessionAllowanceStatus`, `PlaySessionAllowanceRef`, `PlaySessionBetOptions`, `PlaySessionCoinOptions`, `FoundPlaySession`, `GameParameters`, `GetGameParametersOptions`, `PvPCoinflipGameWithCoinType`.
 
 `COIN_SIDES` is the readonly list `['heads', 'tails']`; `CoinSide` is its element type. `PVP_COINFLIP_ACTIONS` lists `['create', 'join', 'cancel']` and defines `PvPCoinflipAction`. Reuse these lists for validation and selectors.
 

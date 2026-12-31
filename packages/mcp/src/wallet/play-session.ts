@@ -7,15 +7,12 @@ import type {
 	FoundPlaySession,
 	PlaySessionAllowance,
 	PlaySessionAllowanceStatus,
+	PlaySessionBetOptions,
 } from '@sugarcasino/sdk/games';
 import { resolveOwnerAddress, type SugarClientBundle } from '../runtime/client.js';
 import { TOOL_NAMES } from '../tools/names.js';
-import { loadCredentials } from './credentials.js';
+import { requireProfile } from './credentials.js';
 import { loadPlaySessionSigners } from './play-session-keys.js';
-
-type PlaySessionBet = NonNullable<
-	Parameters<SugarClientBundle['client']['sugar']['tx']['createGameBet']>[0]['session']
->;
 
 /** The paired wallet, the only owner the local play session key acts for. */
 export async function resolvePlaySessionOwner({
@@ -27,12 +24,7 @@ export async function resolvePlaySessionOwner({
 	bundle: SugarClientBundle;
 }): Promise<string> {
 	const { network } = bundle.config;
-	const profile = (await loadCredentials()).profiles[network];
-	if (!profile) {
-		throw new Error(
-			`No wallet is connected for ${network}. Call "${TOOL_NAMES.sugarLogin}" first.`,
-		);
-	}
+	const profile = await requireProfile(network);
 	const paired = normalizeSuiAddress(profile.address);
 	if (owner != null && owner !== '' && (await resolveOwnerAddress({ owner, bundle })) !== paired) {
 		throw new RangeError('owner must match the paired wallet address in a play session.');
@@ -103,7 +95,7 @@ export async function resolvePlaySessionBet({
 }: {
 	owner: string;
 	bundle: SugarClientBundle;
-}): Promise<PlaySessionBet> {
+}): Promise<PlaySessionBetOptions> {
 	const { local } = await findLocalPlaySession({ owner, bundle });
 	if (local == null) {
 		throw new Error(

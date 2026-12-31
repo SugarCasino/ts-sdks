@@ -22,6 +22,18 @@ const stub = [
 
 const documented = `${stub}\n- Documentation: https://github.com/SugarCasino/ts-sdks\n`;
 
+function writeStubs(t, versions) {
+	const root = mkdtempSync(path.join(tmpdir(), 'pin-agent-skills-test-'));
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	for (const [name, version] of Object.entries(versions)) {
+		const file = path.join(root, `packages/${name}/skills/${name}/SKILL.md`);
+		mkdirSync(path.dirname(file), { recursive: true });
+		writeFileSync(file, documented);
+		const homepage = `https://sugar.win/docs/${name}`;
+		writeFileSync(path.join(file, '../../../package.json'), JSON.stringify({ homepage, version }));
+	}
+	return root;
+}
 describe('parseRemoteHead', () => {
 	it('returns the HEAD commit from git ls-remote output', () => {
 		assert.equal(parseRemoteHead(`${sha}\tHEAD\n`), sha);
@@ -80,22 +92,6 @@ describe('setDocumentationUrl', () => {
 });
 
 describe('pinStubs', () => {
-	function writeStubs(t, versions) {
-		const root = mkdtempSync(path.join(tmpdir(), 'pin-agent-skills-test-'));
-		t.after(() => rmSync(root, { recursive: true, force: true }));
-		for (const [name, version] of Object.entries(versions)) {
-			const file = path.join(root, `packages/${name}/skills/${name}/SKILL.md`);
-			mkdirSync(path.dirname(file), { recursive: true });
-			writeFileSync(file, documented);
-			const homepage = `https://sugar.win/docs/${name}`;
-			writeFileSync(
-				path.join(file, '../../../package.json'),
-				JSON.stringify({ homepage, version }),
-			);
-		}
-		return root;
-	}
-
 	it('rewrites the stubs of bumped and new packages only', (t) => {
 		const root = writeStubs(t, { bumped: '1.1.0', added: '0.1.0', unchanged: '2.0.0' });
 		const committed = {

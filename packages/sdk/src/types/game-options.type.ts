@@ -1,13 +1,12 @@
 // Copyright (c) Sugar
 // SPDX-License-Identifier: Apache-2.0
 
-import type { PvPCoinflipAction, StandardGame } from './game.type.js';
+import type { StandardGame } from './game.type.js';
 import type {
 	CoinflipTransactionOptions,
 	KenoTransactionOptions,
 	LimboTransactionOptions,
 	PlinkoTransactionOptions,
-	PvPCoinflipTransactionOptions,
 	RangeTransactionOptions,
 	SoccerTransactionOptions,
 	WheelTransactionOptions,
@@ -27,6 +26,3 @@ export type StandardGameTransactionOptionsRegistry = {
 export type CreateGameBetOptions<TGame extends StandardGame = StandardGame> = {
 	[Game in TGame]: WithGame<StandardGameTransactionOptionsRegistry[Game], Game>;
 }[TGame];
-
-export type PvPCoinflipGameOptions<Action extends PvPCoinflipAction> =
-	PvPCoinflipTransactionOptions<Action>;

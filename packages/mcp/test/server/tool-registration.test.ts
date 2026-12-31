@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { SUGAR_MCP_APP_RESOURCE_URI } from '../../src/server/app-resource.js';
 import {
-	networkReadToolAnnotations,
-	readOnlyToolAnnotations,
+	NETWORK_READ_TOOL_ANNOTATIONS,
+	READ_ONLY_TOOL_ANNOTATIONS,
 	registerSugarTools,
 	withToolErrors,
 } from '../../src/server/tool-registration.js';
@@ -56,7 +56,7 @@ const registeredToolNames = [
 	'build_wheel_transaction',
 ];
 
-const transactionToolAnnotations = {
+const TRANSACTION_TOOL_ANNOTATIONS = {
 	readOnlyHint: false,
 	destructiveHint: true,
 	idempotentHint: false,
@@ -133,32 +133,32 @@ describe('MCP tool registration', () => {
 		});
 		expect(registeredTools['read_config']).toMatchObject({
 			title: 'Read Sugar Config',
-			annotations: readOnlyToolAnnotations,
+			annotations: READ_ONLY_TOOL_ANNOTATIONS,
 		});
 		expect(registeredTools['read_config']?._meta).toMatchObject(appToolMeta);
 		expect(registeredTools['read_game_metadata']).toMatchObject({
 			title: 'Read Sugar Game Metadata',
-			annotations: networkReadToolAnnotations,
+			annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 		});
 		expect(registeredTools['read_game_metadata']?._meta).toMatchObject(appToolMeta);
 		expect(registeredTools['list_nfts']).toMatchObject({
 			title: 'List Sugar NFTs',
-			annotations: networkReadToolAnnotations,
+			annotations: NETWORK_READ_TOOL_ANNOTATIONS,
 			_meta: appToolMeta,
 		});
 		expect(registeredTools['build_coinflip_transaction']).toMatchObject({
 			title: 'Build Coinflip Transaction',
-			annotations: transactionToolAnnotations,
+			annotations: TRANSACTION_TOOL_ANNOTATIONS,
 			_meta: appToolMeta,
 		});
 		expect(registeredTools['build_nft_v1_mint_transaction']).toMatchObject({
 			title: 'Build NFT V1 Mint Transaction',
-			annotations: transactionToolAnnotations,
+			annotations: TRANSACTION_TOOL_ANNOTATIONS,
 			_meta: appToolMeta,
 		});
 		expect(registeredTools['build_pvp_coinflip_create_transaction']).toMatchObject({
 			title: 'Build PvP Coinflip Create',
-			annotations: transactionToolAnnotations,
+			annotations: TRANSACTION_TOOL_ANNOTATIONS,
 			_meta: appToolMeta,
 		});
 		for (const name of appToolNames) {

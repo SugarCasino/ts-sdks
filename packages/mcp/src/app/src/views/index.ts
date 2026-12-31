@@ -4,6 +4,7 @@
 import type { ComponentType } from 'react';
 import { asRecord } from '../../../utils/record.js';
 import { createInspectorViewModel } from '../lib/inspector.js';
+import type { AppViewProps } from '../lib/types.js';
 import { ConfigView } from './config.js';
 import { ExecutionStatusView } from './execution-status.js';
 import { GameMetadataView } from './game-metadata.js';
@@ -11,11 +12,6 @@ import { NftView } from './nft.js';
 import { ReferralView } from './referral.js';
 import { TransactionView } from './transaction.js';
 import { WalletView } from './wallet.js';
-
-export type AppViewProps = {
-	payload: unknown;
-	errors: Array<string>;
-};
 
 export type ResolvedAppView = {
 	coinBadge: string | null;
@@ -40,7 +36,7 @@ export function resolveAppView(payload: unknown): ResolvedAppView {
 	if (hasReferral && !hasSummary) {
 		return { coinBadge: null, title: 'Referral Rewards', View: ReferralView };
 	}
-	const { coinBadge } = createInspectorViewModel({ payload, explicitErrors: [] });
+	const { coinBadge } = createInspectorViewModel(payload);
 	if (Array.isArray(result['ownedNfts'])) {
 		return { coinBadge, title: 'NFT Collection', View: NftView };
 	}

@@ -279,7 +279,7 @@ const SIT_SEQUENCE: AnimationSequence = {
 };
 
 const STAND_SEQUENCE: AnimationSequence = {
-	name: 'standUp',
+	name: 'stand',
 	duration: STAND_DURATION,
 	tracks: [
 		track(

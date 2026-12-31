@@ -16,7 +16,7 @@ import {
 	resolveBridgeOptions,
 	respond,
 } from './bridge.js';
-import { saveProfile, type WalletProfile } from './credentials.js';
+import { isWalletType, saveProfile, type WalletProfile } from './credentials.js';
 import { asyncRequestListener, loopbackOrigin } from './loopback.js';
 
 export type LoginBridge = {
@@ -81,11 +81,7 @@ export async function createLoginBridge({
 					return;
 				}
 				const address = normalizeWalletAddress(payload['address']);
-				if (
-					!preflight ||
-					address == null ||
-					(payload['walletType'] !== 'wallet' && payload['walletType'] !== 'zklogin')
-				) {
+				if (!preflight || address == null || !isWalletType(payload['walletType'])) {
 					respond({ response, status: 400, body: { error: 'Invalid wallet callback' } });
 					return;
 				}

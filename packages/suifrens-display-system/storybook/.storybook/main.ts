@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { defineMain } from '@storybook/react-vite/node';
 import { getReleaseVersions, withReleaseFilters } from './release-tags.js';
 
-const changelog = readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8');
-const releases = getReleaseVersions(changelog);
+const CHANGELOG = readFileSync(new URL('../../CHANGELOG.md', import.meta.url), 'utf8');
+const RELEASES = getReleaseVersions(CHANGELOG);
 
 export default defineMain({
 	staticDirs: ['../public'],
@@ -19,7 +19,7 @@ export default defineMain({
 				const entries = await indexer.createIndex(file, options);
 				return entries.map((entry) => ({
 					...entry,
-					tags: withReleaseFilters({ tags: entry.tags ?? [], releases }),
+					tags: withReleaseFilters({ tags: entry.tags ?? [], releases: RELEASES }),
 				}));
 			},
 		})),

@@ -16,17 +16,17 @@ import {
 	requote,
 	stringValue,
 } from '../../ast.ts';
-import { endpoints, networkArgument } from '../endpoints.ts';
+import { ENDPOINTS, networkArgument } from '../endpoints.ts';
 
 type Node = SgNode<TSX>;
-const jsonRpc = '@mysten/sui/jsonRpc';
-const bcs = '@mysten/sui/bcs';
-const urlHelper = 'getJsonRpcFullnodeUrl';
+const JSON_RPC = '@mysten/sui/jsonRpc';
+const BCS = '@mysten/sui/bcs';
+const URL_HELPER = 'getJsonRpcFullnodeUrl';
 
-const decoders = new Set(['parse', 'fromBase64', 'fromBase58', 'fromHex']);
+const DECODERS = new Set(['parse', 'fromBase64', 'fromBase58', 'fromHex']);
 
-const manualReview = new Map([
-	[jsonRpc, 'Migrate remaining JSON-RPC imports and calls to gRPC or GraphQL.'],
+const MANUAL_REVIEW = new Map([
+	[JSON_RPC, 'Migrate remaining JSON-RPC imports and calls to gRPC or GraphQL.'],
 	['@mysten/dapp-kit', 'Migrate legacy dApp Kit to @mysten/dapp-kit-react before upgrading Sui.'],
 ]);
 
@@ -40,7 +40,7 @@ function replaceUrl(callee: Node) {
 		return null;
 	}
 	const network = networkArgument(call);
-	const url = network == null ? undefined : endpoints.get(stringValue(network));
+	const url = network == null ? undefined : ENDPOINTS.get(stringValue(network));
 	return network == null || url == null ? null : call.replace(requote(network, url));
 }
 
@@ -50,7 +50,7 @@ function renameDecodedFields(reference: Node, indirect: Array<Node>): Array<Edit
 		return [];
 	}
 	const method = memberOf(schema);
-	if (method == null || !decoders.has(method.field('property').text())) {
+	if (method == null || !DECODERS.has(method.field('property').text())) {
 		return [];
 	}
 	const call = callOf(method);
@@ -108,7 +108,7 @@ function migrateBinding({
 		if (use == null || (namespace && use.field('property')?.text() !== symbol)) {
 			continue;
 		}
-		if (source === bcs) {
+		if (source === BCS) {
 			const fields = renameDecodedFields(use, indirect);
 			if (fields.length > 0) {
 				edits.push(...fields);
@@ -126,8 +126,18 @@ function migrateBinding({
 	return converted > 0 && converted === references.length;
 }
 
-function migrateImport(statement: Node, source: string, edits: Array<Edit>, indirect: Array<Node>) {
-	const symbol = source === jsonRpc ? urlHelper : 'bcs';
+function migrateImport({
+	statement,
+	source,
+	edits,
+	indirect,
+}: {
+	statement: Node;
+	source: string;
+	edits: Array<Edit>;
+	indirect: Array<Node>;
+}) {
+	const symbol = source === JSON_RPC ? URL_HELPER : 'bcs';
 	const specs = statement.findAll<'import_specifier'>({ rule: { kind: 'import_specifier' } });
 	const namespace = statement.find({ rule: { kind: 'namespace_import' } });
 	const bindings = specs
@@ -166,7 +176,7 @@ export function migrate(root: SgRoot<TSX>) {
 		.filter((node) => node.is('import_statement') || node.is('export_statement'));
 	const warn = reporter(root);
 	function report(node: Node, source: string) {
-		const message = manualReview.get(source);
+		const message = MANUAL_REVIEW.get(source);
 		if (message != null) {
 			warn(node, message);
 		}
@@ -187,14 +197,14 @@ export function migrate(root: SgRoot<TSX>) {
 	for (const statement of modules) {
 		const sourceNode = statement.field('source');
 		const source = sourceNode == null ? undefined : stringValue(sourceNode);
-		if (source !== jsonRpc && source !== bcs && source !== '@mysten/dapp-kit') {
+		if (source !== JSON_RPC && source !== BCS && source !== '@mysten/dapp-kit') {
 			continue;
 		}
 		const valueImport = statement.is('import_statement') && !hasTypeModifier(statement);
 		if (
 			valueImport &&
 			source !== '@mysten/dapp-kit' &&
-			migrateImport(statement, source, edits, indirect)
+			migrateImport({ statement, source, edits, indirect })
 		) {
 			removals.push(statement);
 		} else {

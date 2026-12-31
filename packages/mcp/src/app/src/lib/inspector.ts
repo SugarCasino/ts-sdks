@@ -88,13 +88,7 @@ function firstString(...values: Array<unknown>): string | undefined {
 	return values.find((value): value is string => typeof value === 'string' && value !== '');
 }
 
-export function createInspectorViewModel({
-	payload,
-	explicitErrors,
-}: {
-	payload: unknown;
-	explicitErrors: Array<string>;
-}): InspectorViewModel {
+export function createInspectorViewModel(payload: unknown): InspectorViewModel {
 	const record = asRecord(payload);
 	const config = asRecord(record['config']);
 	const summary = asRecord(record['summary']);
@@ -207,6 +201,6 @@ export function createInspectorViewModel({
 		],
 		targets: targetsFor(record),
 		notes: notesFor(record),
-		errors: explicitErrors.length > 0 ? explicitErrors : errorsFor(record),
+		errors: errorsFor(record),
 	};
 }

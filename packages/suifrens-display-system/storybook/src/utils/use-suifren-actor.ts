@@ -31,16 +31,11 @@ export type SuiFrenActorOptions<TExpression extends string = string> = {
 	bounds?: { width: number; height: number; padding?: number };
 	moveSpeed?: number;
 	runMultiplier?: number;
-	crouchMultiplier?: number;
-	/** Units per second squared applied while moving. */
-	acceleration?: number;
-	/** Units per second squared applied while stopping. */
-	deceleration?: number;
 	jumpStrength?: number;
 	gravity?: number;
 	/**
 	 * How often (ms) to sync React state. Higher = fewer rerenders; visual pose still updates via
-	 * poseRef/onPose.
+	 * onPose.
 	 */
 	reactSyncIntervalMs?: number;
 	/** Expression used when no emote is active. */
@@ -66,18 +61,14 @@ export type SuiFrenActorControls<TExpression extends string = string> = {
 	setRun: (run: boolean) => void;
 	setCrouch: (crouch: boolean) => void;
 	requestJump: () => void;
-	triggerEmote: (expression: TExpression, durationMs?: number) => void;
-	setBaseExpression: (expression: TExpression) => void;
-	reset: (position?: { x: number; y: number }) => void;
+	triggerEmote: (expression: TExpression, durationMs: number) => void;
+	reset: () => void;
 };
 
 type DerivedConfig<TExpression extends string> = {
 	bounds: SuiFrenActorOptions<TExpression>['bounds'];
 	moveSpeed: number;
 	runMultiplier: number;
-	crouchMultiplier: number;
-	acceleration: number;
-	deceleration: number;
 	jumpStrength: number;
 	gravity: number;
 	padding: number;
@@ -91,16 +82,17 @@ type EmoteState<TExpression extends string> = { expression: TExpression; until: 
 const ACTOR_DEFAULTS = {
 	moveSpeed: 280,
 	runMultiplier: 1.6,
-	crouchMultiplier: 0.6,
-	acceleration: 2200,
-	deceleration: 1800,
 	jumpStrength: 780,
 	gravity: 2400,
 	padding: 32,
 	reactSyncIntervalMs: 80,
-	emoteDurationMs: 1500,
 };
 
+const CROUCH_MULTIPLIER = 0.6;
+/** Units per second squared applied while moving. */
+const ACCELERATION = 2200;
+/** Units per second squared applied while stopping. */
+const DECELERATION = 1800;
 const MIN_CROUCH_ANIMATION_SPEED = 0.5;
 const TARGET_VELOCITY_EPSILON = 0.0001;
 const STOP_SPEED_THRESHOLD = 2;
@@ -168,9 +160,6 @@ export function useSuiFrenActor<TExpression extends string = string>(
 			bounds,
 			moveSpeed: options.moveSpeed ?? ACTOR_DEFAULTS.moveSpeed,
 			runMultiplier: options.runMultiplier ?? ACTOR_DEFAULTS.runMultiplier,
-			crouchMultiplier: options.crouchMultiplier ?? ACTOR_DEFAULTS.crouchMultiplier,
-			acceleration: options.acceleration ?? ACTOR_DEFAULTS.acceleration,
-			deceleration: options.deceleration ?? ACTOR_DEFAULTS.deceleration,
 			jumpStrength: options.jumpStrength ?? ACTOR_DEFAULTS.jumpStrength,
 			gravity: options.gravity ?? ACTOR_DEFAULTS.gravity,
 			padding: options.bounds?.padding ?? ACTOR_DEFAULTS.padding,
@@ -181,9 +170,6 @@ export function useSuiFrenActor<TExpression extends string = string>(
 		[
 			bounds,
 			options.bounds?.padding,
-			options.acceleration,
-			options.deceleration,
-			options.crouchMultiplier,
 			options.defaultExpression,
 			options.gravity,
 			options.jumpStrength,
@@ -207,11 +193,6 @@ export function useSuiFrenActor<TExpression extends string = string>(
 	const verticalVelocityRef = useRef(0);
 	const jumpingRef = useRef(false);
 	const planarVelocityRef = useRef({ x: 0, y: 0 });
-	const poseRef = useRef<SuiFrenActorPose>({
-		position: config.startPosition,
-		elevation: 0,
-		facing: 'right',
-	});
 	const onPoseRef = useRef(options.onPose);
 
 	useEffect(() => {
@@ -277,15 +258,15 @@ export function useSuiFrenActor<TExpression extends string = string>(
 			const normalizedY = directionMagnitude > 1 ? controls.y / directionMagnitude : controls.y;
 
 			const movementMultiplier = controls.crouch
-				? config.crouchMultiplier
+				? CROUCH_MULTIPLIER
 				: runEnabled
 					? config.runMultiplier
 					: 1;
 			const maxSpeed = config.moveSpeed * movementMultiplier;
 			const desiredVelocity = { x: normalizedX * maxSpeed, y: normalizedY * maxSpeed };
 
-			const accelerationStep = config.acceleration * deltaSeconds;
-			const decelerationStep = config.deceleration * deltaSeconds;
+			const accelerationStep = ACCELERATION * deltaSeconds;
+			const decelerationStep = DECELERATION * deltaSeconds;
 			const nextPlanarVelocity = { ...planarVelocityRef.current };
 
 			for (const axis of ['x', 'y'] as const) {
@@ -374,12 +355,7 @@ export function useSuiFrenActor<TExpression extends string = string>(
 			controls.jumpRequested = false;
 			planarVelocityRef.current = nextPlanarVelocity;
 
-			poseRef.current = {
-				position: { x: nextX, y: nextY },
-				elevation,
-				facing,
-			};
-			onPoseRef.current?.(poseRef.current);
+			onPoseRef.current?.({ position: { x: nextX, y: nextY }, elevation, facing });
 
 			const lastSynced = syncedStateRef.current;
 			const previous = lastSynced.animation;
@@ -457,56 +433,38 @@ export function useSuiFrenActor<TExpression extends string = string>(
 		controlsRef.current.jumpRequested = true;
 	}, []);
 
-	const triggerEmote = useCallback(
-		(expression: TExpression, durationMs = ACTOR_DEFAULTS.emoteDurationMs) => {
-			const until = performance.now() + durationMs;
-			emoteRef.current = { expression, until };
-			const next = { ...stateRef.current, expression };
-			stateRef.current = next;
-			syncedStateRef.current = next;
-			setReactState(next);
-		},
-		[],
-	);
-
-	const setBaseExpression = useCallback((expression: TExpression) => {
-		baseExpressionRef.current = expression;
-		if (!emoteRef.current) {
-			const next = { ...stateRef.current, expression, baseExpression: expression };
-			stateRef.current = next;
-			syncedStateRef.current = next;
-			setReactState(next);
-		}
+	const triggerEmote = useCallback((expression: TExpression, durationMs: number) => {
+		const until = performance.now() + durationMs;
+		emoteRef.current = { expression, until };
+		const next = { ...stateRef.current, expression };
+		stateRef.current = next;
+		syncedStateRef.current = next;
+		setReactState(next);
 	}, []);
 
-	const reset = useCallback(
-		(position?: { x: number; y: number }) => {
-			controlsRef.current = { x: 0, y: 0, run: false, crouch: false, jumpRequested: false };
-			emoteRef.current = null;
-			jumpingRef.current = false;
-			verticalVelocityRef.current = 0;
-			planarVelocityRef.current = { x: 0, y: 0 };
+	const reset = useCallback(() => {
+		controlsRef.current = { x: 0, y: 0, run: false, crouch: false, jumpRequested: false };
+		emoteRef.current = null;
+		jumpingRef.current = false;
+		verticalVelocityRef.current = 0;
+		planarVelocityRef.current = { x: 0, y: 0 };
 
-			const nextPosition = position ?? config.startPosition;
-			const animation = deriveAnimation('idle', config.runMultiplier);
-			const expression = baseExpressionRef.current;
-			const nextState: SuiFrenActorSnapshot<TExpression> = {
-				position: nextPosition,
-				elevation: 0,
-				facing: 'right',
-				locomotion: 'idle',
-				animation: { ...animation, trigger: stateRef.current.animation.trigger + 1 },
-				expression,
-				baseExpression: expression,
-			};
+		const animation = deriveAnimation('idle', config.runMultiplier);
+		const expression = baseExpressionRef.current;
+		const nextState: SuiFrenActorSnapshot<TExpression> = {
+			position: config.startPosition,
+			elevation: 0,
+			facing: 'right',
+			locomotion: 'idle',
+			animation: { ...animation, trigger: stateRef.current.animation.trigger + 1 },
+			expression,
+			baseExpression: expression,
+		};
 
-			poseRef.current = { position: nextPosition, elevation: 0, facing: 'right' };
-			stateRef.current = nextState;
-			syncedStateRef.current = nextState;
-			setReactState(nextState);
-		},
-		[config.runMultiplier, config.startPosition],
-	);
+		stateRef.current = nextState;
+		syncedStateRef.current = nextState;
+		setReactState(nextState);
+	}, [config.runMultiplier, config.startPosition]);
 
 	const controls = useMemo<SuiFrenActorControls<TExpression>>(
 		() => ({
@@ -515,11 +473,10 @@ export function useSuiFrenActor<TExpression extends string = string>(
 			setCrouch,
 			requestJump,
 			triggerEmote,
-			setBaseExpression,
 			reset,
 		}),
-		[requestJump, reset, setBaseExpression, setCrouch, setDirection, setRun, triggerEmote],
+		[requestJump, reset, setCrouch, setDirection, setRun, triggerEmote],
 	);
 
-	return { state: reactState, controls, poseRef };
+	return { state: reactState, controls };
 }

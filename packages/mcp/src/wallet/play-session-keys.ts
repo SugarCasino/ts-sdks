@@ -31,7 +31,7 @@ const PLAY_SESSION_KEYS_LABEL = `${SUGAR_MCP_DATA_DIRECTORY_LABEL}/${PLAY_SESSIO
 /** Removing the file would lose keys that still hold gas, so recovery is a restore. */
 const INVALID_KEYS_MESSAGE = `Invalid play session keys in ${PLAY_SESSION_KEYS_LABEL}. Restore the file before retrying.`;
 
-const playSessionKeysMutex = new FileMutex(
+const PLAY_SESSION_KEYS_MUTEX = new FileMutex(
 	join(SUGAR_MCP_DATA_DIRECTORY, 'play-session-keys-lock.sqlite'),
 );
 
@@ -41,7 +41,9 @@ const MAX_PLAY_SESSION_KEYS = 8;
 /** An opening built with a key may still be approved this long after: the key stays until then. */
 const PLAY_SESSION_KEY_GRACE_MS = 3_600_000;
 
-const scopeKey = ({ network, owner }: PlaySessionKeyScope) => `${network}:${owner}`;
+function scopeKey({ network, owner }: PlaySessionKeyScope) {
+	return `${network}:${owner}`;
+}
 
 async function readStoredKeys(): Promise<StoredKeys> {
 	let stored: unknown;
@@ -111,7 +113,7 @@ export async function createPlaySessionSigner({
 	isUnused: (signer: Keypair) => Promise<boolean>;
 }): Promise<Keypair> {
 	await ensureSugarMcpDataDirectory();
-	return playSessionKeysMutex.runExclusive(async () => {
+	return PLAY_SESSION_KEYS_MUTEX.runExclusive(async () => {
 		const keys = await readPlaySessionKeys(scope);
 		const now = Date.now();
 		if (keys.length >= MAX_PLAY_SESSION_KEYS) {

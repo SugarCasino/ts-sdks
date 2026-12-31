@@ -18,7 +18,7 @@ import {
 import { createSugarMcpServer, serveSugarMcpStdio } from '../../src/server/mcp-server.js';
 import {
 	clearCredentials,
-	credentialsPath,
+	CREDENTIALS_FILE,
 	setDefaultNetwork,
 } from '../../src/wallet/credentials.js';
 
@@ -249,7 +249,7 @@ describe('MCP server registration', () => {
 		const handle = serveSugarMcpStdio({ transport: serverTransport });
 		try {
 			await setDefaultNetwork('mainnet');
-			await writeFile(credentialsPath(), '{"defaultNetwork":');
+			await writeFile(CREDENTIALS_FILE, '{"defaultNetwork":');
 			await client.connect(clientTransport);
 			const omitted = await client.callTool({ name: 'read_config', arguments: {} });
 			expect(omitted).toMatchObject({
@@ -325,8 +325,7 @@ describe('MCP 2026-07-28 stdio protocol', () => {
 	) {
 		const id = ++requestId;
 		const response = new Promise<JSONRPCMessage>((resolve) => {
-			// MCP Transport exposes onmessage callbacks, not an EventTarget API.
-			// oxlint-disable-next-line unicorn/prefer-add-event-listener
+			// oxlint-disable-next-line unicorn/prefer-add-event-listener -- MCP Transport exposes onmessage callbacks, not an EventTarget API.
 			clientTransport.onmessage = (message) => {
 				if ('id' in message && message.id === id) {
 					resolve(message);

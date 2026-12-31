@@ -117,17 +117,11 @@ function commandTargets({ structuredContent }: ToolTextResult): Array<string> {
 describe('play session tools', () => {
 	beforeEach(async () => {
 		await rm(testHome, { force: true, recursive: true });
-		vi.spyOn(credentials, 'loadCredentials').mockResolvedValue({
-			version: 1,
-			defaultNetwork: 'testnet',
-			profiles: {
-				testnet: {
-					address: owner,
-					walletType: 'wallet',
-					frontendOrigin: 'https://mcp.testnet.sugar.win',
-					connectedAt: '2026-01-01T00:00:00Z',
-				},
-			},
+		vi.spyOn(credentials, 'requireProfile').mockResolvedValue({
+			address: owner,
+			walletType: 'wallet',
+			frontendOrigin: 'https://mcp.testnet.sugar.win',
+			connectedAt: '2026-01-01T00:00:00Z',
 		});
 	});
 

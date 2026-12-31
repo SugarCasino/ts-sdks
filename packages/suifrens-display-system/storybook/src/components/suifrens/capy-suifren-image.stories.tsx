@@ -9,7 +9,7 @@ import {
 import preview from '../../../.storybook/preview.js';
 import { DEFAULT_CAPY_ATTRIBUTES } from '../../utils/default-attributes.js';
 import { SuiLogo } from '../logos/SuiLogo.js';
-import { characterControls } from './character-controls.js';
+import { CHARACTER_CONTROLS } from './character-controls.js';
 import {
 	type CharacterArgs,
 	CharacterPreview,
@@ -23,7 +23,7 @@ const meta = preview.type<{ args: Args }>().meta({
 	title: 'Suifrens/Characters/Capy',
 	render: (args) => <CharacterPreview {...args} />,
 	argTypes: {
-		...characterControls,
+		...CHARACTER_CONTROLS,
 		earShape: { control: 'select', options: CAPY_EAR_SHAPES },
 	},
 	tags: ['0.0.1'],

@@ -17,13 +17,13 @@ import {
 	stringValue,
 } from '../../ast.ts';
 import { networkArgument } from '../endpoints.ts';
-import { jsonRpcExports } from './json-rpc-exports.ts';
+import { JSON_RPC_EXPORTS } from './json-rpc-exports.ts';
 
 type Node = SgNode<TSX>;
-const client = '@mysten/sui/client';
-const jsonRpc = '@mysten/sui/jsonRpc';
+const CLIENT = '@mysten/sui/client';
+const JSON_RPC = '@mysten/sui/jsonRpc';
 
-const stableExports = new Map([
+const STABLE_EXPORTS = new Map([
 	['Experimental_BaseClient', 'BaseClient'],
 	['Experimental_CoreClient', 'CoreClient'],
 	['Experimental_SuiClientTypes', 'SuiClientTypes'],
@@ -41,8 +41,8 @@ const stableExports = new Map([
 ]);
 
 // Client exports that v2 removed without a JSON-RPC equivalent.
-const removedClientExports = new Set(['SuiTransportSubscribeOptions', 'Unsubscribe']);
-const versionedSchema = /^@mysten\/sui\/graphql\/schemas\/(?:2024\.[14]|latest)$/u;
+const REMOVED_CLIENT_EXPORTS = new Set(['SuiTransportSubscribeOptions', 'Unsubscribe']);
+const VERSIONED_SCHEMA = /^@mysten\/sui\/graphql\/schemas\/(?:2024\.[14]|latest)$/u;
 
 function renamedSpecifier({ spec, name, renamed }: { spec: Node; name: Node; renamed: string }) {
 	// Preserve local bindings, shorthand properties and public re-exports.
@@ -86,10 +86,10 @@ function readsLegacyClientExport(call: Node) {
 	}
 	if (assignment?.kind() === 'subscript_expression') {
 		const index = assignment.field('index');
-		return index?.kind() === 'string' && jsonRpcExports.has(stringValue(index));
+		return index?.kind() === 'string' && JSON_RPC_EXPORTS.has(stringValue(index));
 	}
 	if (assignment?.kind() === 'member_expression') {
-		return jsonRpcExports.has(assignment.field('property')?.text() ?? '');
+		return JSON_RPC_EXPORTS.has(assignment.field('property')?.text() ?? '');
 	}
 	if (
 		assignment?.kind() !== 'variable_declarator' &&
@@ -105,19 +105,24 @@ function readsLegacyClientExport(call: Node) {
 			const key = entry.field('key');
 			if (key?.kind() === 'computed_property_name') {
 				const [value] = codeChildren(key);
-				return value?.kind() === 'string' && jsonRpcExports.has(stringValue(value));
+				return value?.kind() === 'string' && JSON_RPC_EXPORTS.has(stringValue(value));
 			}
-			return jsonRpcExports.has(propertyName(entry));
+			return JSON_RPC_EXPORTS.has(propertyName(entry));
 		})
 	);
 }
 
-function addNetwork(
-	call: Node,
-	urls: Map<string, string>,
-	edits: Array<Edit>,
-	report: (node: Node, message: string) => void,
-) {
+function addNetwork({
+	call,
+	urls,
+	edits,
+	report,
+}: {
+	call: Node;
+	urls: Map<string, string>;
+	edits: Array<Edit>;
+	report: (node: Node, message: string) => void;
+}) {
 	const [options] = codeChildren(call.field('arguments'));
 	const properties = codeChildren(options);
 	if (options?.kind() === 'object' && properties.some((prop) => propertyName(prop) === 'network')) {
@@ -207,22 +212,22 @@ export function migrate(root: SgRoot<TSX>) {
 		const specs = statement.findAll({
 			rule: { any: [{ kind: 'import_specifier' }, { kind: 'export_specifier' }] },
 		});
-		if (versionedSchema.test(source)) {
+		if (VERSIONED_SCHEMA.test(source)) {
 			rewriteSchema(literal);
 		} else if (source === '@mysten/sui/experimental') {
 			if (
-				!updateImports({ statement, literal, specs, names: stableExports, target: client, edits })
+				!updateImports({ statement, literal, specs, names: STABLE_EXPORTS, target: CLIENT, edits })
 			) {
 				report(statement, 'Review experimental exports against the v2 @mysten/sui/client API.');
 			}
-		} else if (source === client || source === jsonRpc) {
-			if (source === client) {
+		} else if (source === CLIENT || source === JSON_RPC) {
+			if (source === CLIENT) {
 				const moved = updateImports({
 					statement,
 					literal,
 					specs,
-					names: jsonRpcExports,
-					target: jsonRpc,
+					names: JSON_RPC_EXPORTS,
+					target: JSON_RPC,
 					edits,
 				});
 				if (
@@ -231,8 +236,8 @@ export function migrate(root: SgRoot<TSX>) {
 						specs.some((spec) => {
 							const name = spec.field('name')?.text() ?? '';
 							return (
-								jsonRpcExports.has(name) ||
-								removedClientExports.has(name) ||
+								JSON_RPC_EXPORTS.has(name) ||
+								REMOVED_CLIENT_EXPORTS.has(name) ||
 								name.endsWith('Response')
 							);
 						}))
@@ -245,8 +250,8 @@ export function migrate(root: SgRoot<TSX>) {
 			}
 			if (statement.is('import_statement') && !hasTypeModifier(statement)) {
 				const values = specs.filter((spec) => !hasTypeModifier(spec));
-				const urlName = source === client ? 'getFullnodeUrl' : 'getJsonRpcFullnodeUrl';
-				const clientName = source === client ? 'SuiClient' : 'SuiJsonRpcClient';
+				const urlName = source === CLIENT ? 'getFullnodeUrl' : 'getJsonRpcFullnodeUrl';
+				const clientName = source === CLIENT ? 'SuiClient' : 'SuiJsonRpcClient';
 				helpers.push(...values.filter((spec) => spec.field('name')?.text() === urlName));
 				constructors.push(...values.filter((spec) => spec.field('name')?.text() === clientName));
 			}
@@ -291,7 +296,7 @@ export function migrate(root: SgRoot<TSX>) {
 				call.is('new_expression') &&
 				call.field('constructor').id() === ref.id()
 			) {
-				addNetwork(call, urls, edits, report);
+				addNetwork({ call, urls, edits, report });
 			}
 		}
 	}
@@ -304,9 +309,9 @@ export function migrate(root: SgRoot<TSX>) {
 			report(literal, 'Migrate this CommonJS SDK import to ESM for Sui v2.');
 		} else if (call != null && callee?.kind() === 'import') {
 			const source = stringValue(literal);
-			if (versionedSchema.test(source)) {
+			if (VERSIONED_SCHEMA.test(source)) {
 				rewriteSchema(literal);
-			} else if (source === client && readsLegacyClientExport(call)) {
+			} else if (source === CLIENT && readsLegacyClientExport(call)) {
 				report(literal, 'Review legacy client exports in this dynamic import for Sui v2.');
 			}
 		}

@@ -52,7 +52,7 @@ const SUGAR_EVENT_TYPES: ReadonlyArray<string> = [
 	),
 ];
 
-const sugarEventPackages = new Map<SugarNetwork, Promise<SugarEventPackages>>();
+const SUGAR_EVENT_PACKAGES = new Map<SugarNetwork, Promise<SugarEventPackages>>();
 
 /**
  * Resolves the original (defining) package addresses of the Sugar event types through MVR. Event
@@ -67,7 +67,7 @@ export function resolveSugarEventPackages({
 	network: SugarNetwork;
 	mvr: Pick<SuiGrpcClient['core']['mvr'], 'resolveType'>;
 }): Promise<SugarEventPackages> {
-	const cached = sugarEventPackages.get(network);
+	const cached = SUGAR_EVENT_PACKAGES.get(network);
 	if (cached) {
 		return cached;
 	}
@@ -89,11 +89,11 @@ export function resolveSugarEventPackages({
 			}
 		}
 		if (unresolved.length > 0) {
-			sugarEventPackages.delete(network);
+			SUGAR_EVENT_PACKAGES.delete(network);
 		}
 		return { packageIds, unresolved };
 	});
-	sugarEventPackages.set(network, pending);
+	SUGAR_EVENT_PACKAGES.set(network, pending);
 	return pending;
 }
 
@@ -113,7 +113,7 @@ export function sugarEventPackageIds({
 
 /** Clears cached MVR resolutions. For tests. */
 export function clearSugarEventPackages(): void {
-	sugarEventPackages.clear();
+	SUGAR_EVENT_PACKAGES.clear();
 }
 
 function getDryRunTransaction(

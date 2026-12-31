@@ -16,7 +16,7 @@ import {
 	clearCredentials,
 	createLoginBridge,
 	createLogoutBridge,
-	credentialsPath,
+	CREDENTIALS_FILE,
 	DEFAULT_MAX_BODY_BYTES,
 	DEFAULT_TIMEOUT_MS,
 	loadCredentials,
@@ -174,7 +174,7 @@ export async function runSugarCli(argv: Array<string> = hideBin(process.argv)): 
 				process.stdout.write(
 					args.json
 						? `${JSON.stringify({ cleaned: true })}\n`
-						: `Removed the paired wallet credentials (${credentialsPath()}).\nPlay session keys were kept.\n`,
+						: `Removed the paired wallet credentials (${CREDENTIALS_FILE}).\nPlay session keys were kept.\n`,
 				);
 			},
 		)

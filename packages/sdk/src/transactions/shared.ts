@@ -11,7 +11,6 @@ import { resolvePriceInfoObjectId } from '../helpers/config.js';
 import { encodeBetMetadata, encodeSessionBetMetadata } from '../helpers/metadata.js';
 import { optionalOptions } from '../helpers/options.js';
 import { addPlaySessionStake, resolvePlaySessionConfig } from '../helpers/play-session.js';
-import { checkSpendingLimit } from '../helpers/spending-limit.js';
 import { COIN_SIDES } from '../types/game.type.js';
 import type {
 	CoinSide,
@@ -118,9 +117,17 @@ export function spendingLimitedCoin({
 	maximum: bigint | undefined;
 	useGasCoin?: boolean | undefined;
 }): TransactionResult {
+	if (maximum !== undefined) {
+		if (typeof maximum !== 'bigint' || maximum < 0n) {
+			throw new RangeError('The spending limit must be a non-negative bigint in base units.');
+		}
+		if (amount > maximum) {
+			throw new RangeError('The required amount exceeds the configured spending limit.');
+		}
+	}
 	return tx.coin({
 		type,
-		balance: checkSpendingLimit({ amount, maximum }),
+		balance: amount,
 		...optionalOptions({ useGasCoin }),
 	});
 }

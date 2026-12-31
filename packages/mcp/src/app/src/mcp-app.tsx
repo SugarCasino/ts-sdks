@@ -18,7 +18,6 @@ import type { InspectorState } from './lib/types.js';
 import { resolveAppView } from './views/index.js';
 
 type AppViewState = {
-	error: Error | null;
 	hostContext: McpUiHostContext | undefined;
 	inspector: InspectorState | null;
 };
@@ -27,9 +26,6 @@ type AppViewAction =
 	| {
 			type: 'host-context';
 			context: McpUiHostContext | undefined;
-	  }
-	| {
-			type: 'tool-input';
 	  }
 	| {
 			type: 'tool-result';
@@ -42,13 +38,13 @@ type AppViewAction =
 			payload: unknown;
 	  };
 
-const initialState: InspectorState = {
+const INITIAL_STATE: InspectorState = {
 	status: 'waiting for tool result',
 	payload: {},
 	errors: [],
 };
 
-const shellClassName =
+const SHELL_CLASS_NAME =
 	'mx-auto grid min-h-dvh max-w-6xl content-start gap-4 bg-background p-3.5 text-foreground sm:p-4.5';
 
 function reducer(state: AppViewState, action: AppViewAction): AppViewState {
@@ -57,10 +53,6 @@ function reducer(state: AppViewState, action: AppViewAction): AppViewState {
 			return action.context
 				? { ...state, hostContext: { ...state.hostContext, ...action.context } }
 				: state;
-		case 'tool-input':
-			// Keep the last result visible while a host starts or repeats a tool call.
-			// Some hosts can deliver tool-input after the app has already rendered.
-			return state;
 		case 'tool-result':
 			return {
 				...state,
@@ -88,7 +80,6 @@ function reducer(state: AppViewState, action: AppViewAction): AppViewState {
 
 export function SugarInspectorApp(): JSX.Element | null {
 	const [viewState, dispatch] = useReducer(reducer, {
-		error: null,
 		hostContext: undefined,
 		inspector: null,
 	});
@@ -100,10 +91,6 @@ export function SugarInspectorApp(): JSX.Element | null {
 		},
 		[],
 	);
-
-	const onToolInput = () => {
-		dispatch({ type: 'tool-input' });
-	};
 
 	const onToolResult = (result: CallToolResult) => {
 		if (result.isError === true) {
@@ -133,11 +120,9 @@ export function SugarInspectorApp(): JSX.Element | null {
 		onAppCreated: (createdApp) => {
 			removeAppListeners.current?.();
 
-			createdApp.addEventListener('toolinput', onToolInput);
 			createdApp.addEventListener('toolresult', onToolResult);
 			createdApp.addEventListener('hostcontextchanged', onHostContextChanged);
 			removeAppListeners.current = () => {
-				createdApp.removeEventListener('toolinput', onToolInput);
 				createdApp.removeEventListener('toolresult', onToolResult);
 				createdApp.removeEventListener('hostcontextchanged', onHostContextChanged);
 			};
@@ -154,12 +139,11 @@ export function SugarInspectorApp(): JSX.Element | null {
 		dispatch({ type: 'host-context', context });
 	}, [app]);
 
-	const inspector = viewState.inspector ?? initialState;
+	const inspector = viewState.inspector ?? INITIAL_STATE;
 	const { coinBadge, title, View } = resolveAppView(inspector.payload);
 	const execution = asRecord(asRecord(inspector.payload)['execution']);
 	const approvalUrl =
 		typeof execution['approvalUrl'] === 'string' ? execution['approvalUrl'] : null;
-	const viewError = error ?? viewState.error;
 	const safeAreaInsets = viewState.hostContext?.safeAreaInsets;
 	const safeAreaStyle = {
 		paddingTop: safeAreaInsets?.top,
@@ -168,18 +152,18 @@ export function SugarInspectorApp(): JSX.Element | null {
 		paddingLeft: safeAreaInsets?.left,
 	};
 
-	if (viewError) {
+	if (error) {
 		return (
-			<main className={shellClassName} style={safeAreaStyle}>
+			<main className={SHELL_CLASS_NAME} style={safeAreaStyle}>
 				<Header status="error" title={title} />
-				<ListPanel className="errors" items={[viewError.message]} title="Errors" />
+				<ListPanel className="errors" items={[error.message]} title="Errors" />
 			</main>
 		);
 	}
 
 	if (!isConnected) {
 		return (
-			<main className={shellClassName} style={safeAreaStyle}>
+			<main className={SHELL_CLASS_NAME} style={safeAreaStyle}>
 				<Header status="connecting" title="Sugar MCP" />
 				<Panel title="Connection">
 					<p className="text-muted-foreground text-xs leading-5 font-semibold">
@@ -192,7 +176,7 @@ export function SugarInspectorApp(): JSX.Element | null {
 
 	if (Object.keys(asRecord(inspector.payload)).length === 0 && inspector.errors.length === 0) {
 		return (
-			<main className={shellClassName} style={safeAreaStyle}>
+			<main className={SHELL_CLASS_NAME} style={safeAreaStyle}>
 				<Header status="waiting for tool result" title="Sugar MCP" />
 				<Panel title="Tool result">
 					<p className="text-muted-foreground text-xs leading-5 font-semibold">
@@ -205,7 +189,7 @@ export function SugarInspectorApp(): JSX.Element | null {
 
 	if (inspector.errors.length > 0) {
 		return (
-			<main className={shellClassName} style={safeAreaStyle}>
+			<main className={SHELL_CLASS_NAME} style={safeAreaStyle}>
 				<Header status="error" title="Tool Error" />
 				<ListPanel className="errors" items={inspector.errors} title="Unable to complete request" />
 			</main>
@@ -213,10 +197,10 @@ export function SugarInspectorApp(): JSX.Element | null {
 	}
 
 	return (
-		<main className={shellClassName} style={safeAreaStyle}>
+		<main className={SHELL_CLASS_NAME} style={safeAreaStyle}>
 			<Header coinBadge={coinBadge} status={inspector.status} title={title} />
 			<ExecutionApproval url={approvalUrl} />
-			<View payload={inspector.payload} errors={inspector.errors} />
+			<View payload={inspector.payload} />
 			<RawPayload payload={inspector.payload} />
 		</main>
 	);

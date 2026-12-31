@@ -12,7 +12,7 @@ pnpm add @sugarcasino/suifrens-display-system@beta
 
 Releases are published on the `beta` dist-tag. `@latest` does not yet point to a usable release.
 
-Use ESM imports and install React and React DOM `^18.2.0 || ^19.0.0` as peer dependencies.
+Use ESM imports and install React `^18.2.0 || ^19.0.0` as a peer dependency.
 
 ## Usage
 

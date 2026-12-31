@@ -3,7 +3,15 @@
 
 import sharp from 'sharp';
 
-export async function renderImage(svg: string, format: 'svg' | 'png', query: object) {
+export async function renderImage({
+	svg,
+	format,
+	query,
+}: {
+	svg: string;
+	format: 'svg' | 'png';
+	query: object;
+}) {
 	if (format === 'svg') {
 		return { contentType: 'image/svg+xml', body: svg };
 	}

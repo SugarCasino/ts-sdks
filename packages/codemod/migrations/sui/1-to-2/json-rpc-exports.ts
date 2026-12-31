@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Legacy client exports available from the v2 JSON-RPC entry point.
-export const jsonRpcExports = new Map([
+export const JSON_RPC_EXPORTS = new Map([
 	['SuiClient', 'SuiJsonRpcClient'],
 	['SuiClientOptions', 'SuiJsonRpcClientOptions'],
 	['isSuiClient', 'isSuiJsonRpcClient'],

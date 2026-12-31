@@ -4,17 +4,17 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const memberPolicy = JSON.parse(
+const MEMBER_POLICY = JSON.parse(
 	readFileSync(new URL('../.github/publication-members.json', import.meta.url), 'utf8'),
 );
 
-const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
-const zero = /^0+$/;
+const OID = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i;
+const ZERO_OID = /^0+$/;
 
 export function isOrganizationMember(name, email, login) {
 	const normalized = (value) => (typeof value === 'string' ? value.toLowerCase() : '');
 	const noreplyLogin = /^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/i.exec(email ?? '')?.[1];
-	return memberPolicy.members.some(
+	return MEMBER_POLICY.members.some(
 		(member) =>
 			[login, noreplyLogin, name].some((value) => normalized(value) === normalized(member.login)) ||
 			member.gitNames.some((gitName) => normalized(gitName) === normalized(name)),
@@ -136,7 +136,7 @@ function git(args) {
 }
 
 function requireOid(value) {
-	if (!oid.test(value ?? '')) {
+	if (!OID.test(value ?? '')) {
 		throw new Error('Expected a full Git object ID.');
 	}
 	return value;
@@ -231,7 +231,7 @@ export function main(args = process.argv.slice(2)) {
 	} else if (args[0] === '--range' && args.length === 3) {
 		const base = requireOid(args[1]);
 		const head = requireOid(args[2]);
-		commits = listCommits(zero.test(base) ? [head] : [head, `^${base}`]);
+		commits = listCommits(ZERO_OID.test(base) ? [head] : [head, `^${base}`]);
 		tagObjects(head, tags);
 	} else if (args[0] === '--pre-push' && args.length === 1) {
 		for (const line of readFileSync(0, 'utf8').split('\n').filter(Boolean)) {
@@ -241,12 +241,14 @@ export function main(args = process.argv.slice(2)) {
 			}
 			const local = requireOid(fields[1]);
 			const remote = requireOid(fields[3]);
-			if (zero.test(local)) {
+			if (ZERO_OID.test(local)) {
 				continue;
 			}
 			// New refs inspect every object not already reachable through fetched remotes.
 			commits.push(
-				...listCommits(zero.test(remote) ? [local, '--not', '--remotes'] : [local, `^${remote}`]),
+				...listCommits(
+					ZERO_OID.test(remote) ? [local, '--not', '--remotes'] : [local, `^${remote}`],
+				),
 			);
 			tagObjects(local, tags);
 		}

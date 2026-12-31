@@ -17,7 +17,6 @@
 		"@storybook/addon-docs": "^11.1.2",
 		"@storybook/addon-links": "^11.1.2",
 		"@storybook/addon-vitest": "^11.1.2",
-		"@storybook/react": "^11.1.2",
 		"@storybook/react-vite": "^11.1.2",
 		"@sugarcasino/suifrens-display-system": "workspace:*",
 		"@tailwindcss/postcss": "catalog:tooling",

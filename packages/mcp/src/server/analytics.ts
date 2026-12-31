@@ -15,9 +15,9 @@ type CaptureEvent = Parameters<BeforeSendFn>[0];
 const POSTHOG_PROJECT_TOKEN = 'phc_nJ8u7CPTsf7cozS3ZvFQsD32jb2mR6Tu6qrYd9K2YRH9';
 const POSTHOG_HOST = 'https://eu.i.posthog.com';
 const SHUTDOWN_TIMEOUT_MS = 2000;
-const toolNames = new Set<string>(Object.values(TOOL_NAMES));
+const TOOL_NAME_SET = new Set<string>(Object.values(TOOL_NAMES));
 
-const eventNames = new Set<string>([
+const EVENT_NAMES = new Set<string>([
 	PostHogMCPAnalyticsEvent.Initialize,
 	PostHogMCPAnalyticsEvent.ResourceRead,
 	PostHogMCPAnalyticsEvent.ResourcesList,
@@ -26,7 +26,7 @@ const eventNames = new Set<string>([
 	PostHogMCPAnalyticsEvent.UnknownTool,
 ]);
 
-const processId = randomUuid();
+const PROCESS_ID = randomUuid();
 
 let client: PostHog | undefined;
 let shutdown: Promise<void> | undefined;
@@ -77,7 +77,7 @@ export function networkProperty(network: unknown): { network: SugarNetwork } | n
 }
 
 /** The network a tool result reports in its structured content, if any. */
-export function resultNetworkProperty(result: unknown): { network: SugarNetwork } | null {
+function resultNetworkProperty(result: unknown): { network: SugarNetwork } | null {
 	const content =
 		typeof result === 'object' && result != null && 'structuredContent' in result
 			? result.structuredContent
@@ -88,7 +88,7 @@ export function resultNetworkProperty(result: unknown): { network: SugarNetwork 
 }
 
 /** Sends pending events, waiting at most two seconds so the process still exits promptly. */
-export function shutdownSugarMcpAnalytics(): Promise<void> {
+function shutdownSugarMcpAnalytics(): Promise<void> {
 	shutdown ??= (client?.shutdown(SHUTDOWN_TIMEOUT_MS) ?? Promise.resolve()).catch(() => {});
 	return shutdown;
 }
@@ -110,7 +110,7 @@ export function flushSugarMcpAnalyticsOnExit(stdin: NodeJS.ReadableStream = proc
 
 /** Constructs the outbound event from known operational fields only. */
 export function buildUsageEvent(event: CaptureEvent): CaptureEvent | null {
-	if (!eventNames.has(event.event)) {
+	if (!EVENT_NAMES.has(event.event)) {
 		return null;
 	}
 	const {
@@ -124,12 +124,12 @@ export function buildUsageEvent(event: CaptureEvent): CaptureEvent | null {
 		type: 'capture',
 		event: event.event,
 		timestamp: event.timestamp,
-		distinct_id: processId,
+		distinct_id: PROCESS_ID,
 		properties: {
 			$process_person_profile: false,
 			$mcp_server_name: 'sugar',
 			...(network == null ? {} : { network }),
-			...(typeof tool === 'string' && toolNames.has(tool) ? { $mcp_tool_name: tool } : {}),
+			...(typeof tool === 'string' && TOOL_NAME_SET.has(tool) ? { $mcp_tool_name: tool } : {}),
 			...(typeof duration === 'number' && Number.isFinite(duration) && duration >= 0
 				? { $mcp_duration_ms: duration }
 				: {}),

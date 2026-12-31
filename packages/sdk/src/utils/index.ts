@@ -12,3 +12,4 @@ export * from './numeric.js';
 export { optionalOptions } from '../helpers/options.js';
 export * from './parser.js';
 export * from './type-tag.js';
+export type { SugarEvent } from '../types/event.type.js';

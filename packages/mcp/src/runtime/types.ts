@@ -2,14 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { SuiClientTypes } from '@mysten/sui/client';
-import type { sugar, SugarClient, SugarNetwork } from '@sugarcasino/sdk';
+import type { SugarConfig, SugarConfigOverrides, SugarNetwork } from '@sugarcasino/sdk';
 import type { Game, PvPCoinflipAction } from '@sugarcasino/sdk/games';
-import type { parseSugarEvent } from '@sugarcasino/sdk/utils';
+import type { SugarEvent } from '@sugarcasino/sdk/utils';
 import type { FormattedAmount } from '../utils/index.js';
 import type { JsonValue } from '../utils/json.js';
-
-export type SugarConfig = ReturnType<SugarClient['getConfig']>;
-export type SugarConfigOverrides = NonNullable<Parameters<typeof sugar>[0]>['config'];
 
 export type RawDryRunResult = SuiClientTypes.SimulateTransactionResult<{
 	effects: true;
@@ -83,7 +80,7 @@ export type TransactionSummary = {
 export type DryRunEventSummary = {
 	type: string;
 	game?: Game | undefined;
-	event?: NonNullable<ReturnType<typeof parseSugarEvent>>['event']['type'] | undefined;
+	event?: SugarEvent['event']['type'] | undefined;
 	fields: Record<string, JsonValue>;
 };
 

@@ -3,12 +3,12 @@
 
 import preview from '../../../.storybook/preview.js';
 import { CataloguePreview } from './CataloguePreview.js';
-import { expressionControl } from './character-controls.js';
+import { EXPRESSION_CONTROL } from './character-controls.js';
 
 const meta = preview.meta({
 	title: 'Suifrens/Characters/Expressions',
 	component: CataloguePreview,
-	argTypes: { expression: expressionControl, title: { table: { disable: true } } },
+	argTypes: { expression: EXPRESSION_CONTROL, title: { table: { disable: true } } },
 	render: (args) => <CataloguePreview {...args} title={args.expression ?? args.title} />,
 	tags: ['0.0.1', '!autodocs'],
 });

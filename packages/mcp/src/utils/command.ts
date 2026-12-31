@@ -12,7 +12,7 @@ export const MAX_RUNNING_COMMANDS = 8;
 
 const CLI_PATH = fileURLToPath(new URL('../../dist/bin.mjs', import.meta.url));
 
-const runningCommands = new Set<ChildProcess>();
+const RUNNING_COMMANDS = new Set<ChildProcess>();
 
 /**
  * Drops every `node_modules/.bin` directory from a PATH value. `npx` puts those of the project it
@@ -33,7 +33,7 @@ export function runSugarCommand(...args: Array<string>): {
 	command: string;
 	pid: number | undefined;
 } {
-	if (runningCommands.size >= MAX_RUNNING_COMMANDS) {
+	if (RUNNING_COMMANDS.size >= MAX_RUNNING_COMMANDS) {
 		throw new Error(
 			`Too many Sugar login or logout requests are open (limit ${MAX_RUNNING_COMMANDS}). Finish one in the browser, or wait for it to expire, then retry.`,
 		);
@@ -43,9 +43,9 @@ export function runSugarCommand(...args: Array<string>): {
 		detached: true,
 		stdio: 'ignore',
 	});
-	runningCommands.add(child);
+	RUNNING_COMMANDS.add(child);
 	const release = () => {
-		runningCommands.delete(child);
+		RUNNING_COMMANDS.delete(child);
 	};
 	child.on('error', release);
 	child.on('exit', release);

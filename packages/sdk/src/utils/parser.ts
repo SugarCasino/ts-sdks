@@ -13,7 +13,7 @@ import {
 	GameResolvedEvent as PvPCoinflipGameResolvedEvent,
 } from '../contracts/pvp-coinflip/pvp_coinflip.js';
 import type { SugarEvent } from '../types/event.type.js';
-import { GAMES } from '../types/game.type.js';
+import { GAME_EVENTS, GAMES } from '../types/game.type.js';
 import type {
 	BetResultGameDetails,
 	Game,
@@ -43,7 +43,7 @@ export type BetResultGame = {
 	packageId: string;
 };
 
-const textDecoder = new TextDecoder();
+const TEXT_DECODER = new TextDecoder();
 const MOVE_VECTOR_PREFIX = 'vector<';
 
 /**
@@ -91,10 +91,10 @@ function fromPackages({
 /**
  * Resolves a supported Sugar event into its normalized SDK game and event name.
  *
- * This helper recognizes all supported Sugar event names in `GAME_EVENTS`. Standard
- * `BetResultEvent` payloads encode the game family through the reported event module or the module
- * of their game witness type argument, such as `coinflip::CoinFlip`, while PvP Coinflip events
- * resolve to the `pvp-coinflip` game id from their `pvp_coinflip` module.
+ * This helper recognizes all supported Sugar event names. Standard `BetResultEvent` payloads encode
+ * the game family through the reported event module or the module of their game witness type
+ * argument, such as `coinflip::CoinFlip`, while PvP Coinflip events resolve to the `pvp-coinflip`
+ * game id from their `pvp_coinflip` module.
  *
  * @param options.event Sui event returned by the core client.
  * @param options.packageIds Optional Sugar package addresses that the event type must come from.
@@ -109,7 +109,10 @@ export function parseGameEvent(
 	if (!fromPackages({ tag, packageIds })) {
 		return null;
 	}
-	const { name: event } = tag;
+	const event = GAME_EVENTS.find((known) => known === tag.name);
+	if (event == null) {
+		return null;
+	}
 	const module = suiEvent.module.replaceAll('_', '-');
 	const genericGame = betResultGame(tag)?.game;
 	// With an allowlist, trust only the event type: a core bet result names its game through its
@@ -130,15 +133,7 @@ export function parseGameEvent(
 	if (event === 'BetResultEvent') {
 		return { game, event };
 	}
-	if (
-		game === 'pvp-coinflip' &&
-		(event === 'GameCreatedEvent' ||
-			event === 'GameResolvedEvent' ||
-			event === 'GameCancelledEvent')
-	) {
-		return { game, event };
-	}
-	return null;
+	return game === 'pvp-coinflip' ? { game, event } : null;
 }
 
 /**
@@ -231,7 +226,7 @@ function parseStringGameDetail(value: Array<number>): string {
 		return parseExactBcs({ schema: bcs.String, bytes, valueType: 'string' });
 	} catch {
 		// Some details are raw UTF-8 bytes rather than BCS strings.
-		return textDecoder.decode(bytes);
+		return TEXT_DECODER.decode(bytes);
 	}
 }
 

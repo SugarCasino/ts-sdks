@@ -7,4 +7,8 @@ export type InspectorState = {
 	errors: Array<string>;
 };
 
+export type AppViewProps = {
+	payload: unknown;
+};
+
 export type DefinitionEntry = [label: string, value: unknown];
