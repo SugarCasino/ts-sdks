@@ -48,7 +48,7 @@ Install the package directly to import its programmatic API or run a local copy:
 npm install @sugarcasino/mcp@1.0.0-beta.12
 ```
 
-The server targets MCP [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28) and also works with older clients that use initialization.
+The server targets MCP [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28) and supports MCP Apps 1.x hosts. It also works with older clients that use initialization.
 
 Call `startSugarMcpServer()` to start stdio, or `createSugarMcpServer()` to get an `McpServer` from `@modelcontextprotocol/server` v2.
 

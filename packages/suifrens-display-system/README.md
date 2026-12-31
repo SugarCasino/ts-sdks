@@ -93,7 +93,7 @@ The image's `shadow` prop shows a ground shadow. The optional `shadow` field of 
 
 Each animated group in the rendered SVG is named with `data-suifren-animation-part` (`body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`, `tail` or `fin`). `ANIMATION_PART_PIVOTS` from `/animation` gives the point each part rotates around, in SVG units of the full-detail canvas.
 
-Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Playback also pauses while the page is hidden, the image is off-screen or the user prefers reduced motion. Switching sequences during playback blends from the visible pose over 140 ms by default. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
+Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Playback also pauses while the page is hidden, the image is off-screen or the user prefers reduced motion. Switching sequences during playback blends from the visible pose over 140 ms by default. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
 
 ## Public exports
 

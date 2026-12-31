@@ -95,6 +95,12 @@ Error cases:
 - Build outgoing events only from the operational fields in `buildUsageEvent`.
 - Keep tool arguments, results, error text and client-provided identifiers out of captures.
 
+## Local plugin testing
+
+- Codex and Claude Code: use `.` instead of `SugarCasino/ts-sdks` in the marketplace-add commands of the [README](README.md#plugins).
+- ChatGPT desktop: open the repository, restart the app, then install `sugar-mcp` from the `Sugar` source in the Plugins directory.
+- Cursor: copy or symlink `packages/mcp/plugin` into Cursor's local plugin directory, then reload Cursor.
+
 ## Tests
 
 - Keep tests in `test/`, grouped into `tools/handlers/`, `tools/schemas/`, `runtime/`, `server/`, `wallet/`, `app/` and `utils/`, with CLI and package-export coverage alongside them.
