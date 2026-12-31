@@ -56,9 +56,14 @@ export function AssetAccessory(props: AccessoryRendererProps) {
 		SPLIT_LIMB_ASSET_NAMES.has(name) &&
 		(type === 'feet' || (type === 'legs' && layer !== 'body'))
 	) {
+		// The belly covers the back leg and the waistband covers the shirt.
+		const parts =
+			type === 'legs'
+				? (['rightLeg', 'body', 'leftLeg'] as const)
+				: (['rightLeg', 'leftLeg'] as const);
 		return (
 			<>
-				{(['rightLeg', 'leftLeg'] as const).map((part) => (
+				{parts.map((part) => (
 					<AnimatedAccessory key={part} fallbackPart={part}>
 						<SvgAccessory
 							assetSrc={assetSrc}

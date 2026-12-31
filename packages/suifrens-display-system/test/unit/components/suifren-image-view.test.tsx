@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // @vitest-environment happy-dom
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACCESSORIES, getAccessoriesByType } from '../../../src/accessories/index.js';
 import { AnimationStore } from '../../../src/animation/animation-store.js';
@@ -25,6 +26,11 @@ const attributes = {
 
 const capy = { ...attributes, earShape: 'default' } satisfies SuiFrenAttributes;
 const bullshark = { ...attributes, finStyle: 'classic' } satisfies SuiFrenAttributes;
+
+function renderIncognito(character: SuiFrenAttributes) {
+	return renderToStaticMarkup(<EmbeddedSuiFrenImage attributes={character} incognito />);
+}
+
 let view: ReturnType<typeof createTestRoot> | undefined;
 
 afterEach(async () => {
@@ -99,6 +105,31 @@ describe('SuiFren image view', () => {
 			expect(view.container.querySelector('image')?.getAttribute('href')).toBe('/custom.svg');
 		},
 	);
+
+	it.each(
+		(['cheetah', 'fox', 'snake', 'stripes'] as const).flatMap((skin) => [
+			['capy', skin, capy] as const,
+			['bullshark', skin, bullshark] as const,
+		]),
+	)('an incognito %s hides its %s patterns', (_name, skin, character) => {
+		expect(renderIncognito({ ...character, skin })).toBe(renderIncognito(character));
+	});
+
+	it('draws the external trousers over the shirt, like the embedded artwork', () => {
+		const outfit = ACCESSORIES.filter(({ name }) => ['blue jeans', 'stripe shirt'].includes(name));
+		const markup = renderToStaticMarkup(<SuiFrenImage attributes={capy} accessories={outfit} />);
+		const symbols = Array.from(
+			markup.matchAll(/(blue-jeans|stripe-shirt)[^"#]*#(body|leftLeg|rightLeg)"/gu),
+			([, name, part]) => `${name} ${part}`,
+		);
+		expect(symbols).toEqual([
+			'blue-jeans body',
+			'stripe-shirt body',
+			'blue-jeans rightLeg',
+			'blue-jeans body',
+			'blue-jeans leftLeg',
+		]);
+	});
 
 	it('slot lookup preserves catalogue metadata and returns undefined for empty slots', () => {
 		const slots = getAccessoriesByType(ACCESSORIES.filter((item) => item.name === 'baseball cap'));

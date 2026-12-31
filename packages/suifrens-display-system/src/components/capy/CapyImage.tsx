@@ -56,7 +56,11 @@ function CapyHead({
 			{!runnerHeadband && rightEar}
 
 			<Head fill={colorTheme.head} />
-			<HeadPattern skin={skin} fill={colorTheme.patterns} noseProps={{ fill: colorTheme.nose }} />
+			<HeadPattern
+				skin={incognito ? 'basic' : skin}
+				fill={colorTheme.patterns}
+				noseProps={{ fill: colorTheme.nose }}
+			/>
 			{!incognito && <Nostrils />}
 
 			{runnerHeadband && rightEar}
