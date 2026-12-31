@@ -1,11 +1,14 @@
 import { normalizeStructTag } from '@mysten/sui/utils';
 import type { SugarClient } from '@sugarcasino/sdk';
-import { COIN_SIDES, type PlaySessionBetOptions } from '@sugarcasino/sdk/games';
+import {
+	COIN_SIDES,
+	type PlaySessionBetOptions,
+	type PvPCoinflipLobbyGame,
+} from '@sugarcasino/sdk/games';
 import { parseOptionalNumber, parseRequiredNumber, toAtomicAmount } from '@/lib/sugar-app';
 import type {
 	PvPAction,
 	PvPCoinflipForms,
-	PvPCoinflipLobbyGame,
 	PvPLobbyAction,
 	SharedFields,
 	StandardForms,

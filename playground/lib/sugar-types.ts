@@ -1,11 +1,5 @@
 import type { SugarCoin } from '@sugarcasino/sdk';
-import type {
-	CoinSide,
-	PvPCoinflipAction,
-	PvPCoinflipGameWithCoinType,
-	PvPGame,
-	StandardGame,
-} from '@sugarcasino/sdk/games';
+import type { CoinSide, PvPCoinflipAction, PvPGame, StandardGame } from '@sugarcasino/sdk/games';
 import type { SugarEvent } from '@sugarcasino/sdk/utils';
 
 export type StandardGameId = StandardGame;
@@ -163,8 +157,6 @@ export type PvPCoinflipForms = {
 	join: PvPCoinflipJoinFormValues;
 	cancel: PvPCoinflipCancelFormValues;
 };
-
-export type PvPCoinflipLobbyGame = PvPCoinflipGameWithCoinType;
 
 export type SugarEventType = SugarEvent['event']['type'];
 

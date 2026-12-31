@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as React from 'react';
 import type { SugarClient } from '@sugarcasino/sdk';
-import type { PlaySessionBetOptions } from '@sugarcasino/sdk/games';
+import type { PlaySessionBetOptions, PvPCoinflipLobbyGame } from '@sugarcasino/sdk/games';
 import { DEFAULT_RANGE_SCALE } from '@sugarcasino/sdk/utils';
 import { AppHeader } from '@/components/app-header';
 import { EventsTable } from '@/components/events-table';
@@ -91,7 +91,6 @@ import type {
 	Mode,
 	PvPAction,
 	PvPCoinflipForms,
-	PvPCoinflipLobbyGame,
 	PvPGameId,
 	PvPGameParametersSummary,
 	PvPLobbyAction,
