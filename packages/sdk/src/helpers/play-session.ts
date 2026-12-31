@@ -45,11 +45,6 @@ export const U256_MAX = (1n << 256n) - 1n;
 export function resolvePlaySessionConfig(config: SugarConfig): ResolvedPlaySessionConfig {
 	const packageId = config.packageIds.playSession;
 	const registryId = config.objectIds.playSessionRegistry;
-	if (packageId === '' || registryId === '') {
-		throw new TypeError(
-			'Play sessions need packageIds.playSession and objectIds.playSessionRegistry in the config.',
-		);
-	}
 	return {
 		packageId,
 		registryId,

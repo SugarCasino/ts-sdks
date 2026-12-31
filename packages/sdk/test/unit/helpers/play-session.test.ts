@@ -181,16 +181,6 @@ describe('play session config', () => {
 			termsType: TERMS_TYPE,
 		});
 	});
-
-	it.each([
-		{ missing: 'package', ids: { packageIds: { ...TEST_CONFIG.packageIds, playSession: '' } } },
-		{
-			missing: 'registry',
-			ids: { objectIds: { ...TEST_CONFIG.objectIds, playSessionRegistry: '' } },
-		},
-	])('rejects a config without a $missing id', ({ ids }) => {
-		expect(() => resolvePlaySessionConfig({ ...TEST_CONFIG, ...ids })).toThrow(TypeError);
-	});
 });
 
 describe('listPlaySessionAllowances', () => {
