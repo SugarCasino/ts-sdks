@@ -97,10 +97,11 @@ describe('valueTone', () => {
 	it('marks failed and error values as error', () => {
 		expect(valueTone({ label: 'Execution Error', value: 'pending' })).toBe('error');
 		expect(valueTone({ label: 'Status', value: 'failed' })).toBe('error');
-		expect(valueTone({ label: 'Status', value: false })).toBe('error');
+		expect(valueTone({ label: 'Dry-run success', value: false })).toBe('error');
 	});
 
 	it('returns null for neutral values', () => {
+		expect(valueTone({ label: 'Has next page', value: false })).toBeNull();
 		expect(valueTone({ label: 'Status', value: 'pending' })).toBeNull();
 	});
 });

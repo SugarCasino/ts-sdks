@@ -724,8 +724,11 @@ export function PlaySessionPage() {
 				);
 				await client.waitForTransaction({ digest: refund });
 				await deleteEndedSessionKey({ client, owner: session.owner, address: session.address });
-			} catch {
-				// The SUI or the key stays: the session itself is closed.
+			} catch (refundError) {
+				// The session itself is closed, but its key may still hold SUI.
+				setError(
+					`The session is closed, but returning its SUI could not be confirmed: ${getErrorMessage(refundError)}`,
+				);
 			}
 			setSession(session.owner, null);
 			return digest;

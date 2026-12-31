@@ -1,7 +1,7 @@
 import { normalizeStructTag } from '@mysten/sui/utils';
 import type { SugarClient } from '@sugarcasino/sdk';
 import { COIN_SIDES, type PlaySessionBetOptions } from '@sugarcasino/sdk/games';
-import { parseOptionalNumber, toAtomicAmount } from '@/lib/sugar-app';
+import { parseOptionalNumber, parseRequiredNumber, toAtomicAmount } from '@/lib/sugar-app';
 import type {
 	PvPAction,
 	PvPCoinflipForms,
@@ -158,12 +158,13 @@ export function buildStandardTransaction(
 			if (!('picks' in form)) {
 				throw new TypeError('Form does not match the selected game.');
 			}
+			const configId = parseRequiredNumber({ value: form.configId, label: 'Config' });
 			const picks = parseKenoPicks(form.picks);
-			codeLines.push(`configId: ${Number(form.configId)},`, `picks: [${picks.join(', ')}],`);
+			codeLines.push(`configId: ${configId},`, `picks: [${picks.join(', ')}],`);
 			transaction = txApi.createGameBet({
 				game: 'keno',
 				...baseOptions,
-				configId: Number(form.configId),
+				configId,
 				picks,
 			});
 			break;
@@ -172,7 +173,11 @@ export function buildStandardTransaction(
 			if (!('targetMultiplier' in form)) {
 				throw new TypeError('Form does not match the selected game.');
 			}
-			codeLines.push(`targetMultiplier: ${Number(form.targetMultiplier)},`);
+			const targetMultiplier = parseRequiredNumber({
+				value: form.targetMultiplier,
+				label: 'Target multiplier',
+			});
+			codeLines.push(`targetMultiplier: ${targetMultiplier},`);
 			const scale = parseOptionalNumber(form.scale);
 			if (scale != null) {
 				codeLines.push(`scale: ${scale},`);
@@ -180,7 +185,7 @@ export function buildStandardTransaction(
 			transaction = txApi.createGameBet({
 				game: 'limbo',
 				...baseOptions,
-				targetMultiplier: Number(form.targetMultiplier),
+				targetMultiplier,
 				scale,
 			});
 			break;
@@ -189,11 +194,12 @@ export function buildStandardTransaction(
 			if (!('configId' in form)) {
 				throw new TypeError('Form does not match the selected game.');
 			}
-			codeLines.push(`configId: ${Number(form.configId)},`);
+			const configId = parseRequiredNumber({ value: form.configId, label: 'Config' });
+			codeLines.push(`configId: ${configId},`);
 			transaction = txApi.createGameBet({
 				game: 'plinko',
 				...baseOptions,
-				configId: Number(form.configId),
+				configId,
 			});
 			break;
 		}
@@ -201,9 +207,11 @@ export function buildStandardTransaction(
 			if (!('leftPoint' in form)) {
 				throw new TypeError('Form does not match the selected game.');
 			}
+			const leftPoint = parseRequiredNumber({ value: form.leftPoint, label: 'Left point' });
+			const rightPoint = parseRequiredNumber({ value: form.rightPoint, label: 'Right point' });
 			codeLines.push(
-				`leftPoint: ${Number(form.leftPoint)},`,
-				`rightPoint: ${Number(form.rightPoint)},`,
+				`leftPoint: ${leftPoint},`,
+				`rightPoint: ${rightPoint},`,
 				`outOfRange: ${form.outOfRange},`,
 			);
 			const scale = parseOptionalNumber(form.scale);
@@ -213,8 +221,8 @@ export function buildStandardTransaction(
 			transaction = txApi.createGameBet({
 				game: 'range',
 				...baseOptions,
-				leftPoint: Number(form.leftPoint),
-				rightPoint: Number(form.rightPoint),
+				leftPoint,
+				rightPoint,
 				outOfRange: form.outOfRange,
 				scale,
 			});
@@ -224,17 +232,20 @@ export function buildStandardTransaction(
 			if (!('countryId' in form)) {
 				throw new TypeError('Form does not match the selected game.');
 			}
+			const configId = parseRequiredNumber({ value: form.configId, label: 'Config' });
+			const countryId = parseRequiredNumber({ value: form.countryId, label: 'Country' });
+			const shotZoneId = parseRequiredNumber({ value: form.shotZoneId, label: 'Shot zone' });
 			codeLines.push(
-				`configId: ${Number(form.configId)},`,
-				`countryId: ${Number(form.countryId)},`,
-				`shotZoneId: ${Number(form.shotZoneId)},`,
+				`configId: ${configId},`,
+				`countryId: ${countryId},`,
+				`shotZoneId: ${shotZoneId},`,
 			);
 			transaction = txApi.createGameBet({
 				game: 'soccer',
 				...baseOptions,
-				configId: Number(form.configId),
-				countryId: Number(form.countryId),
-				shotZoneId: Number(form.shotZoneId),
+				configId,
+				countryId,
+				shotZoneId,
 			});
 			break;
 		}
@@ -242,11 +253,12 @@ export function buildStandardTransaction(
 			if (!('configId' in form)) {
 				throw new TypeError('Form does not match the selected game.');
 			}
-			codeLines.push(`configId: ${Number(form.configId)},`);
+			const configId = parseRequiredNumber({ value: form.configId, label: 'Config' });
+			codeLines.push(`configId: ${configId},`);
 			transaction = txApi.createGameBet({
 				game: 'wheel',
 				...baseOptions,
-				configId: Number(form.configId),
+				configId,
 			});
 			break;
 		}

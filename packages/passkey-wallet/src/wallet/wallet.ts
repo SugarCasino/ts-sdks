@@ -236,10 +236,10 @@ export class PasskeyWallet implements Wallet {
 		const state = this.#state;
 		this.#state = null;
 		try {
-			if (this.#rememberOnDisconnect && state != null) {
-				this.#writeStoredState({ state, disconnected: true });
-			} else {
+			if (!this.#rememberOnDisconnect) {
 				localStorage.removeItem(this.#storageKey);
+			} else if (state != null) {
+				this.#writeStoredState({ state, disconnected: true });
 			}
 		} catch {
 			// Storage is blocked: nothing was saved.

@@ -57,11 +57,13 @@ function allowanceContent({
 	spender,
 	lifetimeCap,
 	name = LIVE_NAME,
+	expiresAtMs = 1_900_000_000_000n,
 }: {
 	app: string;
 	spender: string;
 	lifetimeCap: bigint | null;
 	name?: string;
+	expiresAtMs?: bigint;
 }) {
 	return Allowance.serialize({
 		id: address('0'),
@@ -71,7 +73,7 @@ function allowanceContent({
 			app: { name: app.slice(2) },
 			lifetime_cap: lifetimeCap,
 			start_timestamp_ms: null,
-			expiration_timestamp_ms: 1_900_000_000_000n,
+			expiration_timestamp_ms: expiresAtMs,
 			rate_limit: null,
 			name,
 		},
@@ -136,11 +138,23 @@ function readFailing(error: ObjectError) {
 }
 
 /** The owner's allowances, the transaction their caps report as the opening. */
-function findClient(opening: unknown = OPENING) {
+function findClient(
+	opening: unknown = OPENING,
+	openings?: Array<{ spender: string; name: string; expiresAtMs?: bigint }>,
+) {
 	const waitForTransaction = vi
 		.fn<(options: unknown) => Promise<unknown>>()
 		.mockResolvedValue(opening);
 	const core = { ...ownerAllowances(), waitForTransaction };
+	if (openings != null) {
+		core.getObjects.mockResolvedValue({
+			objects: openings.map((options, index) => ({
+				objectId: [LIVE, PAUSED][index],
+				type: ALLOWANCE_TYPE,
+				content: allowanceContent({ app: APP_TYPE, lifetimeCap: 1_000n, ...options }),
+			})),
+		});
+	}
 	return { client: mockCoreClient(core), waitForTransaction };
 }
 
@@ -282,6 +296,20 @@ describe('findPlaySession', () => {
 			],
 			expiresAtMs: 1_900_000_000_000,
 			name: PAUSED_NAME,
+		});
+		expect(waitForTransaction).toHaveBeenCalledWith(
+			expect.objectContaining({ digest: 'opening-1' }),
+		);
+	});
+
+	it('prefers a live session over an expired opening of the same key', async () => {
+		const { client: sui, waitForTransaction } = findClient(OPENING, [
+			{ spender: SESSION_KEY, name: LIVE_NAME, expiresAtMs: 1n },
+			{ spender: SESSION_KEY, name: LIVE_NAME },
+		]);
+
+		await expect(find(sui)).resolves.toMatchObject({
+			allowances: [{ allowanceId: PAUSED, status: 'active' }],
 		});
 		expect(waitForTransaction).toHaveBeenCalledWith(
 			expect.objectContaining({ digest: 'opening-1' }),

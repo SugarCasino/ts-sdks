@@ -6,7 +6,8 @@ import { resolveCoinDisplayMetadata } from '../../runtime/coins.js';
 import { createSugarClient, type SugarClientBundle } from '../../runtime/index.js';
 import { formatCoinBalance, runSugarCommand } from '../../utils/index.js';
 import { requireNextCursor } from '../../utils/validation.js';
-import { loadCredentials, refreshExecutionStatus } from '../../wallet/index.js';
+import { resolveBridgeOptions } from '../../wallet/bridge.js';
+import { loadCredentials, refreshExecutionStatus, resolveWebOrigin } from '../../wallet/index.js';
 import { resolveWalletOwner } from '../../wallet/owner.js';
 import type {
 	ConnectionInput,
@@ -150,7 +151,9 @@ export async function getExecutionStatusTool(
 	return asTextResponse({ network, config, execution });
 }
 
-export async function getConnectionStatusTool(input: ConnectionInput): Promise<ToolTextResult> {
+export async function getConnectionStatusTool(
+	input: Pick<ConnectionInput, 'network'>,
+): Promise<ToolTextResult> {
 	const { config } = createSugarClient(getConfigInput(input));
 	const {
 		profiles: { [config.network]: profile },
@@ -178,6 +181,9 @@ function startConnectionCommand({
 }): Promise<ToolTextResult> {
 	return Promise.try(() => {
 		const { config } = createSugarClient(getConfigInput(input));
+		// The detached command cannot report an invalid option, so check them all first.
+		resolveBridgeOptions(input);
+		resolveWebOrigin({ network: config.network });
 		const started = runSugarCommand(
 			command,
 			'--network',

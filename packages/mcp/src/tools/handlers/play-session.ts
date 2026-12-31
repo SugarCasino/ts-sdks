@@ -278,23 +278,39 @@ export async function endPlaySessionTool(
 			client,
 			signer,
 		});
-	const execution = local && (await end(local));
+	const localStatus = local && playSessionStatus(local.session.allowances);
+	// An ended session without gas left has nothing to submit.
+	const hasWork =
+		local != null &&
+		(local.session.allowances.some(({ spender }) => spender != null) ||
+			(await refundableGas({ bundle, address: local.signer.toSuiAddress() })) > 0n);
+	const execution = hasWork ? await end(local) : null;
 	// Closing a session from the wallet leaves the gas on its key.
 	const refunds = [];
 	for (const signer of await loadPlaySessionSigners({ network: config.network, owner })) {
 		const address = signer.toSuiAddress();
 		if (
 			address === local?.signer.toSuiAddress() ||
-			allowances.some((allowance) => isAllowanceOf({ allowance, address })) ||
-			// oxlint-disable-next-line no-await-in-loop -- A device keeps a few keys, usually one.
-			(await refundableGas({ bundle, address })) === 0n
+			allowances.some((allowance) => isAllowanceOf({ allowance, address }))
 		) {
 			continue;
 		}
-		// oxlint-disable-next-line no-await-in-loop -- Same as above.
-		refunds.push(await end({ signer, session: null }));
+		// The session may already be paused on chain, so a refund that fails is reported beside it.
+		try {
+			// oxlint-disable-next-line no-await-in-loop -- A device keeps a few keys, usually one.
+			if ((await refundableGas({ bundle, address })) > 0n) {
+				// oxlint-disable-next-line no-await-in-loop -- Same as above.
+				refunds.push(await end({ signer, session: null }));
+			}
+		} catch (error) {
+			refunds.push({
+				address,
+				status: 'failed' as const,
+				error: error instanceof Error ? error.message : String(error),
+			});
+		}
 	}
-	if (execution == null && refunds.length === 0) {
+	if (local == null && refunds.length === 0) {
 		throw new Error(
 			`No play session is open for the paired wallet on ${config.network} with a key of this device, and no local key holds gas to return.`,
 		);
@@ -305,7 +321,12 @@ export async function endPlaySessionTool(
 		playSession: {
 			owner,
 			...execution,
-			status: execution == null ? 'closed' : execution.status === 'success' ? 'paused' : 'failed',
+			status:
+				execution?.status === 'failed'
+					? 'failed'
+					: localStatus === 'active'
+						? 'paused'
+						: (localStatus ?? 'closed'),
 			...(refunds.length === 0 ? {} : { refunds }),
 		},
 	});

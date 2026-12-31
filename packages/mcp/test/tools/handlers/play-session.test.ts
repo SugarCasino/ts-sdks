@@ -448,6 +448,50 @@ describe('play session tools', () => {
 		]);
 	});
 
+	it('reports the pause when returning the gas of another key fails', async () => {
+		const { sugar, submit, bundle } = setup();
+		const closed = (await createSigner()).toSuiAddress();
+		const session = (await createSigner()).toSuiAddress();
+		mockAllowances(sugar, [allowance(session, '1')]);
+		mockGas(bundle, '90000000');
+		submit
+			.mockResolvedValueOnce({ address: session, digest: 'pause', status: 'success' })
+			.mockRejectedValueOnce(new Error('network down'));
+
+		await expect(endPlaySessionTool({})).resolves.toMatchObject({
+			structuredContent: {
+				playSession: {
+					status: 'paused',
+					digest: 'pause',
+					refunds: [{ address: closed, status: 'failed', error: 'network down' }],
+				},
+			},
+		});
+	});
+
+	it.each([
+		{ status: 'paused', gas: '0', submits: 0 },
+		{ status: 'paused', gas: '90000000', submits: 1 },
+		{ status: 'expired', gas: '0', submits: 1 },
+	] as const)(
+		'ends a $status session holding $gas MIST with $submits submissions',
+		async ({ status, gas, submits }) => {
+			const { sugar, submit, bundle } = setup();
+			const key = (await createSigner()).toSuiAddress();
+			const held = {
+				paused: allowance(null, '1', { key }),
+				expired: allowance(key, '1', { expiresAtMs: Date.now() - 1 }),
+			};
+			mockAllowances(sugar, [held[status]]);
+			mockGas(bundle, gas);
+
+			await expect(endPlaySessionTool({})).resolves.toMatchObject({
+				structuredContent: { playSession: { status } },
+			});
+			expect(submit).toHaveBeenCalledTimes(submits);
+		},
+	);
+
 	it('pauses, resumes and closes the session from the paired wallet', async () => {
 		const { bundle, sugar } = setup();
 		const key = (await createSigner()).toSuiAddress();

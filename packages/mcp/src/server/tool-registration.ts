@@ -206,7 +206,7 @@ const toolDefinitions = [
 		title: 'Get Sugar Connection Status',
 		description:
 			'Read the locally saved wallet pairing for the selected network without exposing secrets. Returns status connected with the paired address and wallet type, or status logged-out. Use it to confirm a pending sugar_login or sugar_logout.',
-		inputSchema: connectionInputSchema,
+		inputSchema: networkInputSchema,
 		annotations: readOnlyToolAnnotations,
 		handler: getConnectionStatusTool,
 		isAppTool: false,

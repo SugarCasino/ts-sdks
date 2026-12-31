@@ -19,7 +19,12 @@ import type {
 	WithPartner,
 } from '../types/index.js';
 import { parseCoinType } from '../utils/type-tag.js';
-import { createBaseTransaction, spendingLimitedCoin, transactionAmount } from './shared.js';
+import {
+	createBaseTransaction,
+	isTails,
+	spendingLimitedCoin,
+	transactionAmount,
+} from './shared.js';
 
 /**
  * Creates the asynchronous coin-selection thunk used when joining a PvP game.
@@ -72,7 +77,7 @@ export function buildCreatePvPCoinflipTransaction(
 					balance: stake,
 					...optionalOptions({ useGasCoin: options.useGasCoin }),
 				}),
-				options.side === 'tails',
+				isTails(options.side),
 				Boolean(options.isPrivate),
 				encodedMetadata.keys,
 				encodedMetadata.values,
