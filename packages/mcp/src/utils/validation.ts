@@ -12,6 +12,8 @@ export const MAX_PROVIDER_PAGES: number = 100;
 /** Largest delay `setTimeout` honors; larger values fire after 1 ms. */
 export const MAX_TIMEOUT_MS: number = 2_147_483_647;
 
+const SUI_ADDRESS_PATTERN: RegExp = /^(?:0x)?[0-9a-f]{1,64}$/iu;
+
 export function requireChoice<T extends string>({
 	value,
 	choices,
@@ -144,7 +146,7 @@ export function resolvePositiveInteger({
 
 /** Normalizes a hex Sui address, or returns `undefined` when the value is not one. */
 export function normalizeWalletAddress(value: unknown): string | undefined {
-	if (typeof value !== 'string' || !/^(?:0x)?[0-9a-f]{1,64}$/iu.test(value.trim())) {
+	if (typeof value !== 'string' || !SUI_ADDRESS_PATTERN.test(value.trim())) {
 		return undefined;
 	}
 	return normalizeSuiAddress(value.trim());
