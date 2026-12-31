@@ -77,11 +77,10 @@ Shared files:
 
 ## Verification
 
-For code or lint changes, run these and the affected packages' tests and typechecks:
+For code or lint changes, run this and the affected packages' tests and typechecks:
 
 ```bash
 pnpm run lint
-pnpm exec oxlint --deny-warnings --report-unused-disable-directives-severity error
 ```
 
 - For documentation changes, check formatting and the diff.

@@ -1,7 +1,15 @@
 {
 	"extends": "../../tsconfig.shared.json",
 	"compilerOptions": {
+		"allowImportingTsExtensions": true,
 		"rootDir": "."
 	},
-	"include": ["src/**/*.ts", "scripts/**/*.ts", "vitest.config.ts"]
+	"include": [
+		"src/**/*.ts",
+		"test/**/*.ts",
+		"sugar-packages.ts",
+		"sui-codegen.config.ts",
+		"tsdown.config.ts",
+		"vitest.config.ts"
+	]
 }

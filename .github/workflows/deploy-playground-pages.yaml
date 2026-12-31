@@ -9,6 +9,7 @@ on:
       - '.github/workflows/deploy-playground-pages.yaml'
       - '.node-version'
       - 'package.json'
+      - 'packages/passkey-wallet/**'
       - 'packages/sdk/**'
       - 'playground/**'
       - 'pnpm-lock.yaml'
