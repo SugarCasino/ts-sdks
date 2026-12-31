@@ -96,16 +96,14 @@ Error cases:
 - Build outgoing events only from the operational fields in `buildUsageEvent`.
 - Keep tool arguments, results, error text and client-provided identifiers out of captures.
 
-## TypeScript
+## Local plugin testing
 
-- The shared configuration disables `isolatedDeclarations` so Zod can infer tool schema and handler types without declaration-only annotations across the inspector App, tests and build configuration.
+- Codex and Claude Code: use `.` instead of `SugarCasino/ts-sdks` in the marketplace-add commands of the [README](README.md#plugins).
+- ChatGPT desktop: open the repository, restart the app, then install `sugar-mcp` from the `Sugar` source in the Plugins directory.
+- Cursor: copy or symlink `packages/mcp/plugin` into Cursor's local plugin directory, then reload Cursor.
 
 ## Tests
 
 - Keep tests in `test/`, grouped into `tools/handlers/`, `tools/schemas/`, `runtime/`, `server/`, `wallet/`, `app/` and `utils/`, with CLI and package-export coverage alongside them.
 - `test/setup.ts` gives the PostHog client the mocked `analyticsFetch`, so analytics run in tests without reaching PostHog.
 - Assert sent events through the `analyticsFetch` mock calls.
-
-## Documentation
-
-- Review the `sugar-mcp` skill in `SugarCasino/agent-skills` when installation, configuration, tool usage or App guidance changes.

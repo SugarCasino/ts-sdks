@@ -101,19 +101,8 @@ Accessory codegen runs directly with Node and uses [SVGO](https://github.com/svg
 - Fixed demos: use `preview.meta` without a component.
 - Hide Controls for fixed demos and catalogue docs.
 - Unit tests render a story with `Story.Component`, which applies the preview decorators.
-
-Browser tests:
-
-```bash
-# Install Chromium
-pnpm --filter @sugarcasino/suifrens-storybook exec playwright install --only-shell chromium
-# Full suite, including portrait screenshots
-pnpm --filter @sugarcasino/suifrens-storybook test:coverage
-```
-
-- Run interactions and accessibility checks from the testing widget, or run the full suite.
+- Run the browser tests as described in the [Storybook README](storybook/README.md#checks).
 - Reuse a running Storybook or dev server instead of starting another, and stop the servers you started once the check is done.
-- Coverage output: `storybook/coverage/index.html`.
 
 ## Tests
 

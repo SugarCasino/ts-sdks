@@ -11,7 +11,6 @@ pnpm run lint
 pnpm run lint:fix
 pnpm run changeset
 pnpm run changeset:version
-pnpm run release
 ```
 
 Build, code generation, test and typecheck commands are in each package's scoped instructions.
@@ -34,7 +33,6 @@ Shared files:
 - `pnpm-workspace.yaml`: shared dependencies, catalogs and `overrides`.
 - To force a transitive dependency version, such as for a security fix, add an entry to `overrides` in `pnpm-workspace.yaml`. Do not edit a published dependency's manifest.
 - `tsconfig.shared.json`: shared compiler options.
-- Each workspace has its own source, scripts, tests and `dist/` build output.
 
 ## Instruction files
 
@@ -91,7 +89,7 @@ pnpm run lint
 
 Package-specific test typechecks and fixtures are in the scoped instructions.
 
-- Use Vitest 5 in the Node.js environment.
+- Use Vitest 5. Tests run in Node.js by default, and DOM tests use happy-dom.
 - Declare every case with `it` inside a `describe` suite, including single cases, distribution checks and Node.js script tests.
 - Name the suite after the function or behavior under test. Name each case after the expected result.
 - Use `it.each` for parameterized cases. Do not use the `test` or `test.each` aliases.
@@ -128,11 +126,9 @@ Rules:
 - Keep it concise. Each bullet states what changes for the user, with the identifiers, values and migration steps they need. Do not repeat the opening sentence, and give a reason only when it changes what the user must do.
 - Select the highest release level required by any change to that package.
 - Count only changeset files the PR introduces relative to its base branch. Preserve changesets inherited from the base branch for their original releases.
-- Before opening or updating a PR, check its diff against the base branch for exactly one changeset per affected publishable package.
 
 ## Implementation checks
 
-- Edit the relevant package under `packages/*/src/`.
 - When contract bindings or generated SDK sources change, regenerate SDK bindings with `pnpm --dir packages/sdk run codegen`.
 - Run any other generation the affected package requires.
 

@@ -6,9 +6,9 @@
 
 ```bash
 # Start the dev server
-pnpm --dir playground run dev
+pnpm turbo run dev --filter='./playground'
 # Production build
-pnpm --dir playground run build
+pnpm turbo run build --filter='./playground'
 ```
 
 ## Configuration
@@ -30,11 +30,6 @@ pnpm --dir playground run build
 - Read join and cancel lobbies with `getPvPCoinflipGamesPage()`.
 - Keep the continuation available when local filters hide a whole page.
 - Refresh replaces the accumulated results.
-- Prefer SDK constants and numeric helpers over copied defaults.
 - Use `bigint` for on-chain amounts. Convert human-readable stake inputs to atomic units at the UI boundary.
-- Configure partner wallet attribution through `sugar({ partner })`.
-- Pass plain application values as transaction metadata.
-- Use `client.sugar.getConfig()` for supported coins and object ids.
-- Use the SDK's BCS helpers for object and event decoding.
 - Keep code previews in sync with the public SDK APIs, ESM requirements, explicit network selection and `@mysten/sui/grpc` setup.
 - Read the [SDK instructions](../packages/sdk/AGENTS.md) before changing SDK source to support a playground feature.

@@ -16,20 +16,9 @@ npx add-mcp @sugarcasino/mcp@1.0.0-beta.12 --name sugar
 
 Add `-y` to skip the installer prompts. Restart or reload your MCP client after installation.
 
-To configure an MCP client manually, use:
+To configure an MCP client manually, see the [MCP package README](packages/mcp/README.md#manual-configuration).
 
-```json
-{
-	"mcpServers": {
-		"sugar": {
-			"command": "npx",
-			"args": ["-y", "@sugarcasino/mcp@1.0.0-beta.12"]
-		}
-	}
-}
-```
-
-These examples pin the current Sugar MCP release. Each release updates the version, and `@latest` does not point to a release with the server yet.
+The command pins the current Sugar MCP release, because `@latest` does not point to a release with the server yet.
 
 ## Agent skills
 
@@ -48,8 +37,6 @@ npx skills add SugarCasino/agent-skills --skill sugar-mcp --global --yes
 ```
 
 ## Packages
-
-The npm scope is `@sugarcasino`. Use it for package installation and all public imports, including subpaths. The client extension remains `sugar()` and `client.sugar`.
 
 - [`@sugarcasino/codemod`](packages/codemod/README.md) migrates application source between Sui SDK versions. Run `npx @sugarcasino/codemod@beta --list` to see the available migrations.
 - [`@sugarcasino/sdk`](packages/sdk/README.md) in `packages/sdk`: ESM-only TypeScript SDK for transactions involving Sugar's provably fair casino games on Sui, SweetHouse, NFTs and referrals.
@@ -75,26 +62,20 @@ Dependency install scripts are disabled by default in `pnpm-workspace.yaml`. Rev
 
 ```bash
 pnpm run build
-# or
-pnpm turbo run build
 ```
 
 ### Unit tests
 
 ```bash
 pnpm run test
-# or
-pnpm turbo run test
 ```
 
 ### Type checking
 
-Workspace packages inherit the strict checks in `tsconfig.shared.json`. It disables `isolatedDeclarations` because generated SDK bindings lack the required annotations and MCP relies on Zod to infer schema and handler types. SDK and MCP keep the other shared strict checks.
+Workspace packages inherit the strict checks in `tsconfig.shared.json`.
 
 ```bash
 pnpm run typecheck
-# or
-pnpm turbo run typecheck
 ```
 
 ### Linting

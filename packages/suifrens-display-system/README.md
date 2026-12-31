@@ -91,9 +91,9 @@ The image's `shadow` prop shows a ground shadow. The optional `shadow` field of 
 | `'projected'` | The shadow projects the body's transformations onto the ground, following horizontal motion and rotation. Used by the three death presets. |
 | `'airborne'` | The shadow stays on the ground and shrinks and fades as the body moves above its resting height (negative body translation on the y-axis). Used by `jump`, `walkJumpSit`, `celebrate` and `jackpot`. |
 
-Each animated group in the rendered SVG is named with `data-suifren-animation-part` (`body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`, `tail` or `fin`). `ANIMATION_PART_PIVOTS` from `/animation` gives the point each part rotates around, in SVG units of the full-detail canvas. Equipping or replacing an accessory during playback synchronizes its limbs with the current pose. Switching between head and full detail or replacing the microphone arm also preserves playback time.
+Each animated group in the rendered SVG is named with `data-suifren-animation-part` (`body`, `head`, `leftArm`, `rightArm`, `leftLeg`, `rightLeg`, `tail` or `fin`). `ANIMATION_PART_PIVOTS` from `/animation` gives the point each part rotates around, in SVG units of the full-detail canvas.
 
-Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Both browser and frame-based playback resume from the paused position. Playback also pauses while the page is hidden, the image is off-screen or the user prefers reduced motion. Switching sequences during playback blends from the visible pose over 140 ms by default. The ground shadow follows the body until the blend ends. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
+Omit `animation` or pass `null` for a static image. Animations play once at their original speed by default. Set `playState` to control playback and change `trigger` to restart it. Playback also pauses while the page is hidden, the image is off-screen or the user prefers reduced motion. Switching sequences during playback blends from the visible pose over 140 ms by default. Set `transitionMs: 0` for an immediate cut. To display the last frame without motion, use `playState: 'paused'` with `startAt: 'end'`. A zero-duration sequence immediately clears its pose unless `holdOnComplete` is enabled. Import `AnimationConfig` and `PlaybackOptions` from `/animation`.
 
 ## Public exports
 
@@ -108,8 +108,6 @@ Omit `animation` or pass `null` for a static image. Animations play once at thei
 | `@sugarcasino/suifrens-display-system/colors` | Color palette |
 | `@sugarcasino/suifrens-display-system/attributes` | Ear gene mappings and skin, ear shape, gesture and fin style values |
 | `@sugarcasino/suifrens-display-system/expressions` | Shared expression lists |
-
-In the `/battle` duel script hook, disabling a duel or turning off automatic playback during an automatic run stops playback and clears the running flag. Unmounting the hook cancels pending duel timers, including timers started by a manual restart.
 
 ## Documentation
 
