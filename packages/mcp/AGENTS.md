@@ -23,7 +23,6 @@ pnpm --dir packages/mcp run codegen:version
 | `src/server/`         | Server construction, tool registration, App resource registration |
 | `src/tools/handlers/` | SDK-backed tool handlers                                          |
 | `src/tools/schemas/`  | Tool input and output schemas                                     |
-| `src/tools/types.ts`  | Tool result types                                                 |
 | `src/runtime/`        | SDK client setup and transaction runtime support                  |
 | `src/wallet/`         | Wallet bridges and play session keys                              |
 | `src/app/`            | Inspector UI                                                      |
@@ -96,16 +95,8 @@ Error cases:
 - Build outgoing events only from the operational fields in `buildUsageEvent`.
 - Keep tool arguments, results, error text and client-provided identifiers out of captures.
 
-## TypeScript
-
-- The shared configuration disables `isolatedDeclarations` so Zod can infer tool schema and handler types without declaration-only annotations across the inspector App, tests and build configuration.
-
 ## Tests
 
 - Keep tests in `test/`, grouped into `tools/handlers/`, `tools/schemas/`, `runtime/`, `server/`, `wallet/`, `app/` and `utils/`, with CLI and package-export coverage alongside them.
 - `test/setup.ts` gives the PostHog client the mocked `analyticsFetch`, so analytics run in tests without reaching PostHog.
 - Assert sent events through the `analyticsFetch` mock calls.
-
-## Documentation
-
-- Review the `sugar-mcp` skill in `SugarCasino/agent-skills` when installation, configuration, tool usage or App guidance changes.

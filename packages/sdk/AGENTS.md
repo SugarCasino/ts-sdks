@@ -18,39 +18,18 @@ pnpm --dir packages/sdk run typecheck
 - `tsdown` builds the SDK into `dist/`.
 - `sui-ts-codegen generate` regenerates the contract bindings in `src/contracts/`. Keep them in sync with the current Sugar packages, and change them by editing the generator inputs.
 
-| Path                    | Contents                    |
-| ----------------------- | --------------------------- |
-| `src/index.ts`          | Public entrypoint           |
-| `src/client.ts`         | Extension and client API    |
-| `src/transactions/*.ts` | Transaction builders        |
-| `src/contracts/**`      | Generated contracts and BCS |
-| `src/utils/*.ts`        | Public utility exports      |
-| `src/helpers/*.ts`      | Internal helper modules     |
+| Path               | Contents                    |
+| ------------------ | --------------------------- |
+| `src/contracts/**` | Generated contracts and BCS |
+| `src/helpers/*.ts` | Internal helper modules     |
 
 ## Public API
 
 - Read the client extension and the affected transaction builder before changing behavior.
 - Integrate through `sugar()` on an existing `SuiGrpcClient` or another `ClientWithCoreApi` implementation.
 - Keep all game flows typed through `CreateGameBetOptions`, action-specific PvP options and normalized config helpers.
-
-Public entrypoints:
-
-| Entrypoint               | Exports                                                 |
-| ------------------------ | ------------------------------------------------------- |
-| `@sugarcasino/sdk`       | `sugar()`, `SugarClient`, network, coin, package types  |
-| `@sugarcasino/sdk/games` | Game types, choices and per-game settings               |
-| `@sugarcasino/sdk/utils` | Parsers, numeric helpers, defaults and public constants |
-
 - Reuse `SUGAR_COINS`, `SUPPORTED_SUI_NETWORKS`, `COIN_SIDES` and `PVP_COINFLIP_ACTIONS` for validation and iteration.
 - Downstream apps import public constants and numeric helpers from `@sugarcasino/sdk/utils` instead of duplicating SDK defaults.
-
-## Client architecture
-
-Layers:
-
-1. Public SDK API: `sugar()` and `SugarClient` from the package root, plus the public `games` and `utils` subpaths.
-2. Client extension: `src/client.ts` registers the extension on a `ClientWithCoreApi` and exposes serialization, BCS helpers and transaction builders.
-3. Transactions and contracts: `src/transactions/` consumes network-resolved config, normalizes app-facing input and invokes the generated Move wrappers in `src/contracts/`.
 
 ## Standard and PvP flows
 
@@ -86,44 +65,13 @@ Error types (document and test them this way):
 - Missing price info object id -> `TypeError`.
 - Operational failure -> `Error`.
 
-Keep generated error classes aligned with `@mysten/codegen`.
-
-## Game parameters
-
-`client.sugar.getGameParameters({ game, coinType, ...options })`:
-
-- Requires `coinType`.
-- Reads the selected game's settings object from SweetHouse, then that coin's `Parameters<T>` object.
-- Parses the result and converts Move float fields to JavaScript numbers, including floats nested in Keno, Plinko, Soccer and Wheel configs.
-- Caches the result for `cacheTtl`.
-
 Standard game transactions must fail clearly when the chosen coin type has no required price info object configuration.
-
-## Referral
-
-- `client.sugar.tx.referral` uses `@suigar/referral` by default, or `packageIds.referral` when an override is configured.
-- Use `client.sugar.view.referral` for simulated claimable amounts.
-
-## NFT V1
-
-- Use `packageIds.nftV1` and `objectIds.nftV1Factory` for lookups.
-- Mint with `client.sugar.tx.nftV1.mint({ owner, specId })`.
-- Read the selected specification's SUI price from the configured factory when the transaction is built.
-
-## Metadata and amounts
-
-- Treat `stake` as the logical wager used in the Move call.
-- Use `cashStake` only when the withdrawn balance should differ from the logical stake.
-- Prefer `bigint` for all non-UI amount handling.
-- Pass plain application values to supported bet transaction `metadata`. The SDK encodes them into byte arrays.
-- Set the extension-level `partner` option to a partner wallet address, not a label or slug.
-- When partner attribution is required, configure `sugar({ partner: '<wallet-address>' })` once during extension setup. Do not pass partner data through transaction metadata.
 
 ## TypeScript
 
-- The shared configuration disables `isolatedDeclarations` because the Move code generator does not emit compatible annotations.
 - SDK-owned optional value options, including `config`, `partner`, `cacheTtl` and transaction fields, accept explicit `undefined` (`field?: T | undefined`).
 - Forward those values directly internally. Use `optionalOptions` only for stricter external Sui or generated-binding APIs.
+- Prefer `bigint` for all non-UI amount handling.
 - Preserve the generic inference of the extension `name`.
 - Do not widen nested config override values validated as concrete configuration.
 

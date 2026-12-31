@@ -48,7 +48,7 @@ Install the package directly to import its programmatic API or run a local copy:
 npm install @sugarcasino/mcp@1.0.0-beta.12
 ```
 
-The server registers tools and resources through the MCP server and MCP Apps APIs and targets MCP [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28). The server and bundled App use MCP SDK 2 and ext-apps 2 and support MCP Apps 1.x hosts. Older clients that use initialization are also supported.
+The server targets MCP [`2026-07-28`](https://modelcontextprotocol.io/specification/2026-07-28) and also works with older clients that use initialization.
 
 Call `startSugarMcpServer()` to start stdio, or `createSugarMcpServer()` to get an `McpServer` from `@modelcontextprotocol/server` v2.
 
@@ -62,12 +62,6 @@ The package ships `plugin/` manifests for plugin-capable hosts:
 - `plugin/plugin.json` for Antigravity, which reads the same MCP server from `plugin/mcp_config.json`
 
 The Codex, Claude, and Cursor manifests use the bundled `.mcp.json`, which registers the `npx -y @sugarcasino/mcp@<package-version>` stdio server.
-
-Repository marketplace catalogs support GitHub installation and local plugin testing:
-
-- `.agents/plugins/marketplace.json` for ChatGPT desktop and Codex
-- `.claude-plugin/marketplace.json` for Claude Code
-- `.cursor-plugin/marketplace.json` for Cursor multi-plugin repository discovery
 
 Codex:
 
@@ -83,11 +77,9 @@ claude plugin marketplace add SugarCasino/ts-sdks
 claude plugin install sugar-mcp@sugar
 ```
 
-Inside an interactive Claude Code session, use `/plugin marketplace add SugarCasino/ts-sdks` and `/plugin install sugar-mcp@sugar` instead. For local development, replace `SugarCasino/ts-sdks` with `.` in either marketplace-add command.
+Inside an interactive Claude Code session, use `/plugin marketplace add SugarCasino/ts-sdks` and `/plugin install sugar-mcp@sugar` instead.
 
-To test locally in ChatGPT desktop, open the repository, restart the app, open the Plugins directory in Work mode or Codex, and install `sugar-mcp` from the `Sugar` source.
-
-For local Cursor development, you can also copy or symlink `packages/mcp/plugin` into Cursor's local plugin directory and reload Cursor. If you only need the MCP tools, use the manual stdio configuration above.
+If you only need the MCP tools, use the manual stdio configuration above.
 
 ## Tools
 
@@ -133,8 +125,8 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
 
 - Paired browser wallet
   - `sugar_login`, `sugar_logout`, and `get_connection_status` manage the paired browser wallet.
-  - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version, use the locally configured browser origin, and open the mainnet or testnet pairing page in the default browser. They accept `timeoutMs` and `maxBodyBytes` inputs matching the CLI bridge options. An invalid input or bridge environment variable is a tool error, and no page opens. `open: false` is rejected; run `npx -y @sugarcasino/mcp@1.0.0-beta.12 login --no-open` in a terminal to get the URL instead.
-  - `get_wallet_balances` reads aggregate balances and `list_wallet_coins` reads paginated coin objects. Both accept an explicit address, and short and padded addresses use the same configured coin metadata. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata, showing raw base units when token decimals are unavailable. Balance reads return an error if the provider returns a missing, empty or repeated cursor on a nonterminal page. With no coin type, `list_wallet_coins` requests the configured SUI type.
+  - `sugar_login` and `sugar_logout` launch the CLI from the running server's package version, use the locally configured browser origin, and open the mainnet or testnet pairing page in the default browser. They accept `timeoutMs` and `maxBodyBytes` inputs matching the CLI bridge options. `open: false` is rejected; run `npx -y @sugarcasino/mcp@1.0.0-beta.12 login --no-open` in a terminal to get the URL instead.
+  - `get_wallet_balances` reads aggregate balances and `list_wallet_coins` reads paginated coin objects. Both accept an explicit address, and short and padded addresses use the same configured coin metadata. Balance reads combine all result pages and format amounts using configured or on-chain coin metadata, showing raw base units when token decimals are unavailable. With no coin type, `list_wallet_coins` requests the configured SUI type.
   - Call `get_execution_status` with the request ID. The response and receipt lookup use the network where the request originated, even if the default network changes. Approval requires a matching digest, paired sender, and successful on-chain execution.
   - Requests expire if the wallet never reports submission. After a matching callback, an unavailable receipt produces `unconfirmed` with the expected digest. Poll the same request ID to retry receipt lookup without resubmitting the transaction.
 - Play session
@@ -148,23 +140,21 @@ Hosts that support MCP Apps can display config, live game parameters, the NFT ca
   - Play sessions need `packageIds.playSession` and `objectIds.playSessionRegistry`. The SDK has defaults on testnet only, and `open_play_session` rejects `config`, so no session can be opened on mainnet for now.
 - Command-line wallet management
   - Run `npx -y @sugarcasino/mcp@1.0.0-beta.12 login --network testnet` (or `mainnet`), `status`, `logout`, or `clean`.
-  - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions. Concurrent profile changes use a local `credentials-lock.sqlite` file for cross-process locking; the profiles remain in `credentials.json`. Pairing stores the canonical Sui address, and a malformed profile does not prevent other profiles from loading.
-  - If the connected-wallet file uses an unrecognized format, profile reads return an empty profile list. Profile updates require a recognized format and leave the existing file intact if they fail.
+  - Login uses a short-lived, localhost-only browser pairing flow and stores non-secret network-specific metadata in `~/.sugar-mcp/credentials.json` with owner-only permissions.
   - `status` shows the current connection. `logout --all` disconnects every stored network and opens both logout pages when using the default Sugar mainnet and testnet web origins. `clean` deletes the paired-wallet credential file without opening a browser. Play session keys survive it.
   - Set `SUGAR_MCP_BRIDGE_WEB_URL` or pass `--web-url` to use a local or custom connection-page origin. Use an HTTP(S) URL without credentials. Paths and trailing slashes resolve to the same browser origin.
   - Set `SUGAR_MCP_BRIDGE_TIMEOUT_MS` or pass `--timeout-ms` to control how long login, logout, and approval bridges wait before expiring. The default is `300000`.
   - Set `SUGAR_MCP_BRIDGE_MAX_BODY_BYTES` or pass `--max-body-bytes` to control the maximum browser callback JSON body size. The default is `16384` and the maximum is `1048576`.
-  - Bridge URLs open automatically. Pass `--no-open` to CLI login or logout to print the URL or URLs only.
+  - Pass `--no-open` to CLI login or logout to print the URL only.
   - One MCP process keeps at most 8 approval, login and logout pages open at once. Finish or wait for one to expire before starting another. Finished and unconfirmed approval statuses stay available to `get_execution_status` for one hour after their last update. The `timeoutMs` that `sugar_login` and `sugar_logout` accept is limited to 30 minutes.
 
-If the credential or play session key file cannot be read, restore it before retrying. A wallet bridge rejects an oversized callback body and stays open until it completes or expires. Wallet bridges validate 32-byte hexadecimal state tokens, then compare the decoded bytes with timing-safe equality.
+If the credential or play session key file cannot be read, restore it before retrying.
 
 ### Read tools
 
 - SDK-backed reads accept shared `network`, `providerUrl` and `config` inputs. They build no transaction, so they do not accept `partner`.
 - Wallet connection tools (`sugar_login`, `sugar_logout`, `get_connection_status`) and `end_play_session` accept only `network` among the shared inputs. `get_execution_status` accepts only `requestId`.
 - `read_game_metadata` also requires `game`. NFT and referral reads also require an `owner` address or SuiNS name.
-- `list_nfts` returns owned NFTs in provider order and reports a pagination error if a nonterminal page has a missing or repeated cursor.
 - Referral reads simulate the SDK's real claim transaction and return `0` when the claim aborts, such as when there is nothing to claim. Provider errors fail the read. `get_referral_commission` accepts an optional `coinType` that defaults to the configured SUI type. For USDC commissions, pass `config.sdk.coins.usdc.coinType` from `read_config` to both `get_referral_commission` and `build_referral_commission_claim_transaction`. Level-up USD rewards use configured USDC.
 
 In hosts that support Apps, the NFT view has separate tables for the catalog and owned NFTs. It shows HTTPS NFT images as thumbnails and keeps unavailable or unsupported image URLs as text. Referral reads open a Referral Rewards view showing the referrer, reward type, coin type and simulated claimable amount.
@@ -189,7 +179,7 @@ Dry-run summaries include:
 - Balance changes as raw base units with a display value for each asset, using each asset's configured decimals or raw base units for unknown assets
 - Event amounts with their raw values. Their display fields use the transaction coin's precision when known and show labeled base units otherwise.
 - Decoded event fields when available, including standard `BetResultEvent` game details such as `player_bet`, `coin_outcome`, `stake_amount`, and `outcome_amount`. The MCP App renders every parsed result field it receives, so non-coinflip games show their own parsed result keys.
-- Only Sugar events from Sugar packages. The server resolves the original Sugar event type addresses through MVR once per network and process, and also accepts package IDs set in `config.packageIds`. It drops look-alike Sugar events from other packages. If MVR resolution fails, Sugar events of the affected types are left out, `errors` says so, and the next dry-run retries.
+- Only Sugar events from Sugar packages, including the package IDs set in `config.packageIds`. If MVR resolution fails, Sugar events of the affected types are left out, `errors` says so, and the next dry-run retries.
 
 ### Shared transaction inputs
 
