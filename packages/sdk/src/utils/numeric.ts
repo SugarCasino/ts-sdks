@@ -5,6 +5,7 @@ import type { MoveFloat } from '../types/index.js';
 
 const MOVE_I64_BITS = 64;
 const MOVE_FLOAT_MANTISSA_FRACTION_BITS = 52;
+const UNSIGNED_INTEGER_PATTERN = /^\d+$/u;
 
 /**
  * Checks whether a value is a generated Move `i64` wrapper.
@@ -54,7 +55,7 @@ export function isMoveFloat(value: unknown): value is MoveFloat {
  * @throws TypeError when `bits` is not an unsigned integer string.
  */
 export function fromMoveI64(i64: MoveFloat['exp']): number {
-	if (!isMoveI64(i64) || !/^\d+$/u.test(i64.bits)) {
+	if (!isMoveI64(i64) || !UNSIGNED_INTEGER_PATTERN.test(i64.bits)) {
 		throw new TypeError('A Move i64 needs `bits` as an unsigned integer string.');
 	}
 	return Number(BigInt.asIntN(MOVE_I64_BITS, BigInt(i64.bits)));
